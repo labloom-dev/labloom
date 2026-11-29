@@ -1,8 +1,14 @@
 import type Database from "better-sqlite3";
+import { randomUUID } from "node:crypto";
 import { emptyValue, encodeValue } from "../../shared/attrs/values";
-import { secondsPerDay } from "../../shared/content/time";
+import { secondsPerDay, startOfWeek } from "../../shared/content/time";
+import { defaultCalendar, type CalendarParams } from "../../shared/workspace/calendar";
 import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
 import { columnField, type TableParams } from "../../shared/workspace/table";
+import { payload } from "../../shared/content/blocks";
+import { defaultBlockView, type BlockView } from "../../shared/workspace/view-block";
+import type { ContentBlock } from "../../shared/types/content";
+import type { fixture } from "./fixture";
 import { seedLibrary } from "./library-fixture";
 
 export const viewFields = {
@@ -67,4 +73,97 @@ export function viewFixtureParams(): TableParams {
         sort: [{ field: columnField(date), direction: "desc" }, { field: columnField("title"), direction: "asc" }],
         group: { field: columnField(status), collapsed: [] }
     } };
+}
+
+export function seedEmbeddedViews(f: ReturnType<typeof fixture>): { plain: string; large: string; panel: string; blocks: string[] } {
+    const [plain, large, panel] = f.sql.transaction(() => [
+        f.makePage(10000, "Large page"), f.makePage(10000, "Large page with views"), f.makePage(1, "Embedded views")
+    ])();
+    const table = viewFixtureParams();
+    const first: BlockView = { type: "table", query: table.query, columns: table.columns! };
+    const board = defaultBlockView("board");
+    board.query.group = { field: columnField(viewFields.status), collapsed: [] };
+    const views: BlockView[] = [first, board, ...Array.from({ length: 8 }, (_, i) => {
+        const type = i % 2 === 0 ? "table" : "board";
+        const view = defaultBlockView(type);
+        view.name = "View " + String.fromCharCode(67 + i);
+        view.query.conditions = i < 2 ? [{ field: columnField(viewFields.project), operator: "in", values: [{ kind: "current-page" }] }]
+            : [{ field: columnField(viewFields.category), operator: "in", values: [options[(i - 2) % options.length].id] },
+                { field: columnField("title"), operator: "contains", values: [i % 2 === 0 ? "Coastal" : "海洋"] }];
+        if (type === "board") view.query.group = board.query.group;
+        return view;
+    })];
+    function block(view: BlockView): ContentBlock {
+        return { id: randomUUID(), type: "view", children: [], payload: { ...payload("view"), view } };
+    }
+    const blocks = views.map(block), middle = [first, board, views[2]].map(block), children = [...large.children];
+    for (let i = middle.length - 1; i >= 0; i--) children.splice((i + 1) * 2500, 0, middle[i].id);
+    f.service.commitEdit({ pageId: panel.id, batch: 0, blocks, pageChildren: blocks.map(block => block.id) }, false);
+    f.service.commitEdit({ pageId: large.id, batch: 0, blocks: middle, pageChildren: children }, false);
+    return { plain: plain.id, large: large.id, panel: panel.id, blocks: blocks.map(block => block.id) };
+}
+
+export function seedCalendarViews(f: ReturnType<typeof fixture>, today: number): {
+    monday: number; month: CalendarParams; week: CalendarParams; timeline: CalendarParams; panel: string; blocks: string[];
+    monthEvent: string; timedEvent: string;
+} {
+    const { sql } = f, monday = startOfWeek(today);
+    const monthStart = new Date(today * 1000);
+    monthStart.setUTCDate(1);
+    const span = new Date(monthStart), after = new Date(monthStart);
+    span.setUTCMonth(span.getUTCMonth() - 2);
+    after.setUTCMonth(after.getUTCMonth() + 3);
+    const spanDays = (after.getTime() - span.getTime()) / 1000 / secondsPerDay;
+    const weekDate = "custom:20000000-0000-4000-8000-000000000007";
+    const ids = sql.prepare("SELECT id FROM pages ORDER BY id LIMIT 3000").pluck().all() as string[];
+    const attr = sql.prepare("INSERT INTO page_attrs(page_id,attr_id,value) VALUES(?,?,?) ON CONFLICT(page_id,attr_id) DO UPDATE SET value=excluded.value");
+    sql.transaction(() => {
+        sql.prepare("INSERT INTO attrs_meta(id,type,name,metadata) VALUES (?,'day','Week date','{}')").run(weekDate);
+        for (let i = 0; i < ids.length; i++) {
+            const id = ids[i], date = monday + i % 7 * secondsPerDay;
+            attr.run(id, "schedule_date", BigInt(span.getTime() / 1000 + i % spanDays * secondsPerDay));
+            attr.run(id, "task_status", ["todo", "doing", "done"][i % 3]);
+            if (i >= 2000) continue;
+            const start = date + (i % 13 === 0 ? 1425 : 540 + i * 11 % 48 * 15) * 60;
+            attr.run(id, weekDate, BigInt(date));
+            attr.run(id, "schedule_start", BigInt(start));
+            attr.run(id, "schedule_end", BigInt(start + (i % 6 + 1) * 1800));
+        }
+    })();
+    const month: CalendarParams = { ...defaultCalendar, anchor: today, conditions: [
+        { field: columnField("task_status"), operator: "in", values: ["todo", "doing"] },
+        { field: columnField(viewFields.text), operator: "contains", values: ["Study"] }
+    ] };
+    const week: CalendarParams = { ...defaultCalendar, layout: "week", date: { kind: "attribute", type: "day", id: weekDate }, anchor: today };
+    const timeline: CalendarParams = { ...defaultCalendar, date: defaultCalendar.start!, anchor: today, scroll: 7 * 80,
+        end: { kind: "attribute", type: "minute", id: "schedule_end" } };
+    const panel = f.makePage(1, "Calendar views"), monthEvent = f.makePage(0, "0000 Calendar test"), timedEvent = f.makePage(0, "0000 Timed test");
+    const dragDate = Math.min(Math.max(monday, monthStart.getTime() / 1000), today);
+    const panelRows = sql.prepare("SELECT page_id FROM page_attrs WHERE attr_id=? AND value=? LIMIT 6").pluck()
+        .all(weekDate, BigInt(monday)) as string[];
+    sql.transaction(() => {
+        attr.run(monthEvent.id, "schedule_date", BigInt(dragDate));
+        attr.run(monthEvent.id, "task_status", "todo");
+        attr.run(monthEvent.id, viewFields.text, "Study calendar drag");
+        attr.run(timedEvent.id, weekDate, BigInt(monday));
+        attr.run(timedEvent.id, "schedule_start", BigInt(monday + 8 * 3600));
+        attr.run(timedEvent.id, "schedule_end", BigInt(monday + 8.5 * 3600));
+        for (const id of [timedEvent.id, ...panelRows]) attr.run(id, viewFields.project, panel.id);
+    })();
+    const views = [month, week, timeline].map((settings, i) => {
+        const { anchor: _anchor, conditions, scroll: _scroll, ...calendar } = settings;
+        const view = defaultBlockView("calendar");
+        view.height = 204;
+        view.calendar = calendar;
+        view.query.conditions = i === 1 ? [{ field: columnField(viewFields.project), operator: "in", values: [{ kind: "current-page" }] }] : conditions;
+        return view;
+    });
+    for (let i = 0; i < 7; i++) {
+        const view = defaultBlockView(i % 2 ? "board" : "table");
+        view.query.conditions = [{ field: columnField(viewFields.category), operator: "in", values: [options[i % options.length].id] }];
+        views.push(view);
+    }
+    const blocks: ContentBlock[] = views.map(view => ({ id: randomUUID(), type: "view", children: [], payload: { ...payload("view"), view } }));
+    f.service.commitEdit({ pageId: panel.id, batch: 0, blocks, pageChildren: blocks.map(block => block.id) }, false);
+    return { monday, month, week, timeline, panel: panel.id, blocks: blocks.map(block => block.id), monthEvent: monthEvent.id, timedEvent: timedEvent.id };
 }

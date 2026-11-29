@@ -6,20 +6,23 @@ import { type Channels } from "../ipc/contract";
 import type { tags } from "typia";
 
 import type { OverviewIndex, OverviewPage, OverviewQuery } from "../workspace/overview";
-import type { CalendarPage, CalendarQuery } from "../workspace/calendar";
+import type { CalendarLookup, CalendarResult } from "../workspace/calendar";
 import type { uuid } from "../types/uuid";
 import type { TrashLookup, ViewLookup, ViewResult } from "../workspace/table";
+import type { BoardMove } from "../workspace/view-block";
 
 export type PagesAPI = {
     list(query?: PageQuery): Promise<PageList>;
     search(keyword: string, offset?: number, limit?: number): Promise<{ items: PageSearchResult[]; total: number }>;
-    viewIndex(lookup: ViewLookup, initialColumns?: string[]): Promise<ViewResult>;
+    viewIndex(lookup: ViewLookup, initialColumns?: string[], visibleGroups?: number & tags.Type<"uint32">): Promise<ViewResult>;
     releaseView(session: uuid): Promise<void>;
+    viewBlock(pageId: uuid, blockId: uuid): Promise<ContentBlock | null>;
+    moveViewCards(input: BoardMove, confirmation?: string, writeId?: string): Promise<CommitResult>;
     trashIndex(lookup: TrashLookup, initialColumns?: string[]): Promise<ViewResult>;
     listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[]): Promise<PageList & { order: string[]; names?: Record<string, string> }>;
     overviewIndex(query: OverviewQuery): Promise<OverviewIndex>;
     overviewRows(ids: uuid[], date?: string): Promise<OverviewPage[]>;
-    calendarRows(query: CalendarQuery): Promise<CalendarPage[]>;
+    calendarIndex(lookup: CalendarLookup): Promise<CalendarResult>;
     get(id: string): Promise<PageRecord>;
     blockList(id: string): Promise<PageBlockList>;
     readObjects(pageId: string, ids: string[]): Promise<PageObjects>;
@@ -44,11 +47,13 @@ export const pagesChannels = {
     search: "pages:search",
     viewIndex: "pages:view-index",
     releaseView: "pages:release-view",
+    viewBlock: "pages:view-block",
+    moveViewCards: "pages:move-view-cards",
     trashIndex: "pages:trash-index",
     listUpdates: "pages:list-updates",
     overviewIndex: "pages:overview-index",
     overviewRows: "pages:overview-rows",
-    calendarRows: "pages:calendar-rows",
+    calendarIndex: "pages:calendar-index",
     get: "pages:get",
     blockList: "pages:block-list",
     readObjects: "pages:read-objects",

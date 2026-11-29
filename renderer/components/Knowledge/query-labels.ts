@@ -22,7 +22,7 @@ function operandLabel(value: QueryValue, type: ViewFieldType, zone: string, name
     if (typeof value === "object") {
         if (value.kind === "relative") return relativeLabel(value);
         if (value.kind === "absolute") return pickerValueText(type as TimePrecision, value.seconds, zone);
-        return "";
+        return t("viewBlock.currentPage");
     }
     if (type === "page-type") {
         const kind = pageKinds.find(kind => kind === value);

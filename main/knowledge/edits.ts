@@ -135,7 +135,7 @@ function deletionSubject(block: ContentBlock): string {
     const names: Record<ContentBlock["type"], string> = {
         title: "标题", paragraph: "段落", heading_1: "一级标题", heading_2: "二级标题", heading_3: "三级标题",
         unordered_list: "无序列表项", ordered_list: "有序列表项", blockquote: "引言", callout: "提示块",
-        code: "代码块", table: "表格", hr: "分隔线", blocked_reference: "链接引用",
+        code: "代码块", table: "表格", hr: "分隔线", blocked_reference: "链接引用", view: "视图",
         image: "图片", video: "视频", file: "文件"
     };
     const target = block.payload.target;

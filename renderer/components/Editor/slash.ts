@@ -8,7 +8,7 @@ import { blockIcons } from "../Knowledge/labels";
 import type { IconName } from "../utils/Icon.svelte";
 
 type Reference = "inline" | "reference" | "sync";
-export type InsertItem = { kind: ContentBlockKind | Reference; label: string; icon: IconName; shortcut?: string; group: number; terms: string };
+export type InsertItem = { kind: Exclude<ContentBlockKind, "view"> | Reference | "table-view" | "board-view" | "calendar-view"; label: string; icon: IconName; shortcut?: string; group: number; terms: string };
 export type Trigger = { from: number; to: number; query: string };
 const aliases: Record<string, string> = { paragraph: "text plain", heading_1: "h1 #", heading_2: "h2 ##", heading_3: "h3 ###",
     unordered_list: "bullet", ordered_list: "numbered num", blockquote: "quote", hr: "divider div" };
@@ -16,6 +16,9 @@ const aliases: Record<string, string> = { paragraph: "text plain", heading_1: "h
 export function insertItems(query: string): InsertItem[] {
     const rows: InsertItem[] = convertibleKinds.map(kind => ({ kind, label: t(`block.${kind}`), icon: blockIcons[kind],
         shortcut: conversionShortcuts[kind], terms: en.block[kind] + " " + (aliases[kind] ?? ""), group: 0 }));
+    rows.push({ kind: "table-view", label: t("viewBlock.table"), icon: "layout", terms: en.viewBlock.table, group: 0 },
+        { kind: "board-view", label: t("viewBlock.board"), icon: "project", terms: en.viewBlock.board, group: 0 },
+        { kind: "calendar-view", label: t("viewBlock.calendar"), icon: "calendar", terms: en.viewBlock.calendar, group: 0 });
     for (const kind of mediaKinds) rows.push({ kind, label: t(`block.${kind}`), icon: blockIcons[kind], terms: en.block[kind], group: 1 });
     for (const kind of ["inline", "reference", "sync"] as const) rows.push({ kind, label: t(`insertReference.${kind}`),
         icon: kind === "sync" ? "sync" : "link-external", terms: en.insertReference[kind], group: 2 });

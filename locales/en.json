@@ -157,6 +157,8 @@
         "block-invalid-version": "The block content format version is invalid.",
         "block-invalid-language": "Only code blocks can specify a supported code language.",
         "block-invalid-media": "The media block contains invalid file or display information.",
+        "block-invalid-view": "The view block contains invalid settings.",
+        "board-invalid-move": "These cards can no longer be moved to that column.",
         "block-invalid-collapse": "The collapsed state is invalid.",
         "block-invalid-inline": "The rich text node is invalid.",
         "block-empty-text": "A text node cannot be empty.",
@@ -600,6 +602,19 @@
             "page-fit": "Fit page"
         }
     },
+    "viewBlock": {
+        "table": "Table view",
+        "board": "Board view",
+        "calendar": "Calendar view",
+        "tableTitle": "Table",
+        "boardTitle": "Board",
+        "name": "View name",
+        "openTab": "Open in tab",
+        "cardProperties": "Card properties",
+        "resize": "View height",
+        "ungrouped": "Ungrouped",
+        "currentPage": "Current page"
+    },
     "table": {
         "sort": "Sort",
         "group": "Group",
@@ -809,11 +824,15 @@
     "calendar": {
         "previousMonth": "Previous month",
         "nextMonth": "Next month",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "month": "Month",
+        "week": "Week",
         "today": "Today",
         "chooseDate": "Choose date property",
         "chooseStart": "Choose start time property",
+        "chooseEnd": "Choose end time property",
         "chooseStatus": "Choose status property",
-        "missingDate": "Date property not found",
         "agendaWidth": "Day list width",
         "remaining": "{{count}} more",
         "noPages": "No pages",
@@ -834,6 +853,7 @@
         "table": "Table",
         "hr": "Divider",
         "blocked_reference": "Linked reference",
+        "view": "View",
         "image": "Image",
         "video": "Video",
         "file": "File"

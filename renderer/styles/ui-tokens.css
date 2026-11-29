@@ -135,6 +135,7 @@
     --ui-text-on-accent: var(--ui-p-white);
     --ui-text-selected: var(--ui-p-neutral-9);
     --ui-text-danger: var(--ui-p-ink-red);
+    --ui-board-column-width: 248px;
     --ui-border: var(--ui-p-neutral-4);
     --ui-border-input: var(--ui-p-neutral-5);
     --ui-border-check: var(--ui-p-check-gray);
@@ -185,6 +186,7 @@
     --ui-active-border: 2px;
     --ui-toolbar-height: 32px;
     --ui-row-height: 24px;
+    --ui-calendar-hour-height: 80px;
     --ui-button-height: 26px;
     --ui-input-height: 26px;
     --ui-icon-small: 12px;

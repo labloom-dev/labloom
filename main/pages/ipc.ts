@@ -3,7 +3,8 @@ import typia from "typia";
 import { pagesChannels, pagesChanged, type PagesAPI } from "../../shared/pages/ipc";
 import { invalid, register, route, type Routes } from "../ipc";
 import * as records from "../knowledge/records";
-import { releaseView, trashIndex, viewIndex } from "../knowledge/query";
+import { calendarIndex, releaseView, trashIndex, viewIndex } from "../knowledge/query";
+import { moveViewCards } from "../knowledge/board";
 import * as picker from "../knowledge/block-list";
 import * as edits from "../knowledge/edits";
 import * as papers from "../knowledge/papers";
@@ -17,12 +18,14 @@ export const routes = {
     search: route(typia.createAssert<Args<"search">>(invalid), records.searchPages),
     viewIndex: route(typia.createAssert<Args<"viewIndex">>(invalid), viewIndex),
     releaseView: route(typia.createAssert<Args<"releaseView">>(invalid), releaseView),
+    viewBlock: route(typia.createAssert<Args<"viewBlock">>(invalid), records.viewBlock),
+    moveViewCards: route(typia.createAssert<Args<"moveViewCards">>(invalid), moveViewCards),
     trashIndex: route(typia.createAssert<Args<"trashIndex">>(invalid), trashIndex),
     listUpdates: route(typia.createAssert<Args<"listUpdates">>(invalid), records.listUpdates),
     blockList: route(typia.createAssert<Args<"blockList">>(invalid), picker.blockList),
     overviewIndex: route(typia.createAssert<Args<"overviewIndex">>(invalid), records.overviewIndex),
     overviewRows: route(typia.createAssert<Args<"overviewRows">>(invalid), records.overviewRows),
-    calendarRows: route(typia.createAssert<Args<"calendarRows">>(invalid), records.calendarRows),
+    calendarIndex: route(typia.createAssert<Args<"calendarIndex">>(invalid), calendarIndex),
     get: route(typia.createAssert<Args<"get">>(invalid), papers.get),
     readObjects: route(typia.createAssert<Args<"readObjects">>(invalid), records.readObjects),
     syncBlocks: route(typia.createAssert<Args<"syncBlocks">>(invalid), edits.syncBlocks),

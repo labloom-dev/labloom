@@ -3,7 +3,7 @@
     import type { Tab } from "../Tab/defs";
     import type { TablePosition } from "./table-rows";
 
-    type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition };
+    type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition; boardPosition?: BoardPosition };
     // Splitting/moving a group remounts its components, but keeps its tab objects.
     const locations = new WeakMap<Tab, Location>();
     function tabLocation(tabId: string): Location {
@@ -26,13 +26,20 @@
     import { isTimeType, nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, secondsToYear } from "../../../shared/content/time";
     import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
     import { pageKinds, type PageSummary } from "../../../shared/types/content";
-    import { conditionReady, groupGranularity, type GroupValue, type ViewCondition, type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
+    import { groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type ViewCondition, type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
     import { allowedPageKinds, columnField, defaultColumns, fieldColumn, repairTableFields, repairTrashFields,
         tableBatchSize, type TableParams, type ViewResult } from "../../../shared/workspace/table";
     import { viewCreation } from "../../../shared/workspace/query-create";
+    import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/view-block";
+    import type { BoardPosition, ViewBlockLocation } from "../../../shared/workspace/views";
+    import type { HistorySource } from "../../../shared/history/ipc";
+    import type { KnowledgeChange } from "../../../shared/types/content";
     import { currentLanguage, failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
+    import Input from "../base/Input.svelte";
+    import Menu from "../base/Menu.svelte";
+    import { hasOpenLayer } from "../base/top-layer";
     import { registerEditing } from "../layout/commands";
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
@@ -48,58 +55,99 @@
     import Resizer from "../utils/Resizer.svelte";
     import PageInformation from "./PageInformation.svelte";
     import TableGrid from "./TableGrid.svelte";
+    import BoardGrid from "./BoardGrid.svelte";
+    import TableColumns from "./TableColumns.svelte";
     import { importedPages, importPaperFiles } from "./library-import.svelte";
     import TableToolbar from "./TableToolbar.svelte";
     import TableFilters from "./TableFilters.svelte";
     import TableSorts from "./TableSorts.svelte";
     import TableGrouping from "./TableGrouping.svelte";
     import TableCellEditor from "./TableCellEditor.svelte";
-    import { conditionLabel } from "./query-labels";
+    import ViewConditions from "./ViewConditions.svelte";
+    import { viewBlockTypeItems } from "./view-block-state";
     import { tableRows, type RetainedRow, type TablePage } from "./table-rows";
 
-    type Props = ViewProps<"library" | "papers"> | ViewProps<"trash">;
+    type UserProps = {
+        tabId: string; viewType: "user"; pageId: string; blockId: string; block: BlockView; source: HistorySource; readonly?: boolean;
+        params: Pick<TableParams, "infoWidth" | "showProperties">;
+        onparams: (params: UserProps["params"]) => void; onsettings: (view: BlockView) => void;
+        onundo: (direction: "undo" | "redo") => void; onexit?: () => void;
+        onexpand?: () => void; onremove: () => void; initialFilter?: boolean;
+        initialDefinitions?: AttributeDefinition[];
+        initialLocation?: ViewBlockLocation; onlocation?: (location: ViewBlockLocation) => void;
+    };
+    type Props = ViewProps<"library" | "papers"> | ViewProps<"trash"> | UserProps;
     let props: Props = $props();
     const tabId = $derived(props.tabId), preset = $derived(props.viewType);
     const trash = $derived(preset === "trash"), paper = $derived(preset === "papers");
+    const user = $derived(props.viewType === "user" ? props : undefined);
+    const readonly = $derived(!!user?.readonly), board = $derived(user?.block.type === "board");
+    const tablePreset = $derived(preset === "user" ? "library" : preset);
     const session = crypto.randomUUID();
-    const location = untrack(() => tabLocation(props.tabId));
-    let root: HTMLElement, grid: TableGrid;
-    let index = $state.raw<ViewResult>({ ids: [], titles: [] }), definitions = $state.raw<AttributeDefinition[]>([]);
+    const addConditionId = $props.id();
+    const location: Location = untrack(() => props.viewType === "user"
+        ? { selected: new Set(props.initialLocation?.selected), keyword: props.initialLocation?.keyword ?? "",
+            top: props.initialLocation?.top, boardPosition: props.initialLocation?.boardPosition }
+        : tabLocation(props.tabId));
+    let root: HTMLElement, grid = $state<TableGrid>(), boardGrid = $state<BoardGrid>();
+    let index = $state.raw<ViewResult>({ ids: [], titles: [] });
+    let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const rows = new SvelteMap<string, PageSummary>();
     let names = $state.raw<Record<string, string>>({}), selected = $state.raw<ReadonlySet<string>>(location.selected);
     let pending = $state(true), busy = $state(false), error = $state<ErrorValue>(""), keyword = $state(location.keyword), applied = $state(location.keyword);
+    let locationTimer: ReturnType<typeof setTimeout> | undefined;
+    function saveLocation(): void {
+        user?.onlocation?.({ keyword: location.keyword, selected: [...location.selected], top: location.top, boardPosition: location.boardPosition });
+    }
+    function queuePosition(): void {
+        if (!user?.onlocation || pending) return;
+        clearTimeout(locationTimer);
+        locationTimer = setTimeout(() => {
+            if (grid) location.top = grid.position();
+            if (boardGrid) location.boardPosition = boardGrid.position();
+            saveLocation();
+        }, 100);
+    }
     $effect(() => {
         location.selected = selected;
         location.keyword = keyword;
+        untrack(saveLocation);
     });
     let subscriptions: ReturnType<typeof registerPageView> | undefined;
-    let generation = 0, schemaDirty = true, labelRevision = 0, lastLabels = 0, alive = true, loading = new SvelteSet<string>();
+    let generation = 0, schemaDirty = untrack(() => !definitions.length), labelRevision = 0, lastLabels = 0, alive = true, loading = new SvelteSet<string>();
     const defs = $derived(new Map(definitions.map(def => [def.id, trash && def.id === "recycled_at" ? { ...def, hidden: false } : def])));
     const choices = $derived(["title", ...(paper ? [] : ["kind"]), ...[...defs.values()].filter(def => !def.hidden).map(def => def.id)]);
     const noQuery: ViewQuery = { conditions: [], sort: [] };
-    const query = $derived(props.viewType === "trash" ? noQuery : props.params.query);
+    let missingPages = $state.raw<ReadonlySet<string>>(new Set());
+    const lookupQuery = $derived(props.viewType === "user" ? definitions.length ? repairViewQuery(props.block.query, defs) : props.block.query
+        : props.viewType === "trash" ? noQuery : props.params.query);
+    const query = $derived(user ? repairFilterPages(lookupQuery, defs, missingPages) : lookupQuery);
     const sort = $derived(props.viewType === "trash" ? props.params.sort : query.sort);
     const zone = $derived(currentTimeZone()), language = $derived(currentLanguage());
-    const title = $derived(t(trash ? "shell.trashView" : paper ? "command.papers" : "command.library"));
-    const columns = $derived((props.params.columns ?? defaultColumns(preset)).filter(c => !definitions.length || choices.includes(c.id)));
-    const group = $derived(query.group), canImport = $derived(!trash && (paper || allowedPageKinds(query).includes("paper")));
-    let filterOpen = $state(false), focusFilter = $state<{ index: number }>();
+    const title = $derived(user ? user.block.name || t(board ? "viewBlock.board" : "viewBlock.table")
+        : t(trash ? "shell.trashView" : paper ? "command.papers" : "command.library"));
+    const storedColumns = $derived(((props.viewType === "user" ? props.block.columns : props.params.columns) ?? defaultColumns(tablePreset))
+        .filter(c => !definitions.length || choices.includes(c.id)));
+    const columns = $derived(board ? storedColumns.filter(c => c.id !== "title") : storedColumns);
+    const group = $derived(query.group), canImport = $derived(!user && !trash && (paper || allowedPageKinds(query).includes("paper")));
+    let filterOpen = $state(untrack(() => !!user?.initialFilter)), focusFilter = $state<{ index: number }>();
+    let focusAdd = $state(untrack(() => filterOpen)), naming = $state(false), propertiesOpen = $state(false);
     const criteriaKey = $derived(JSON.stringify([applied, query.conditions, sort, group?.field, group?.granularity]));
-    const lookupKey = $derived(JSON.stringify([criteriaKey, zone, language]));
+    const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, language]));
     const columnKey = $derived(columns.map(c => c.id).join("\n"));
     let retained = $state.raw<{ criteria: string; rows: RetainedRow[] }>({ criteria: "", rows: [] });
     const keptRows = $derived(retained.criteria === criteriaKey ? retained.rows : []);
     const unfolded: GroupValue[] = [];
-    type LayoutOptions = { grouped: boolean; collapsed: GroupValue[]; retained: RetainedRow[]; result: ReturnType<typeof tableRows> };
+    type LayoutOptions = { grouped: boolean; board: boolean; collapsed: GroupValue[]; retained: RetainedRow[]; result: ReturnType<typeof tableRows> };
     const layouts = new WeakMap<ViewResult, LayoutOptions>();
     function layoutFor(index: ViewResult, grouped: boolean, collapsed: GroupValue[], retained: RetainedRow[]): ReturnType<typeof tableRows> {
         const previous = layouts.get(index);
-        if (previous?.grouped === grouped && previous.collapsed === collapsed && previous.retained === retained) return previous.result;
-        const result = tableRows(index, grouped, collapsed, retained);
-        layouts.set(index, { grouped, collapsed, retained, result });
+        if (previous?.grouped === grouped && previous.board === board && previous.collapsed === collapsed && previous.retained === retained) return previous.result;
+        const result = tableRows(index, grouped, collapsed, retained, board);
+        layouts.set(index, { grouped, board, collapsed, retained, result });
         return result;
     }
-    const layout = $derived(layoutFor(index, !!group, group?.collapsed ?? unfolded, keptRows));
+    const layout = $derived(layoutFor(index, !!group || board, group?.collapsed ?? unfolded, keptRows));
     const checkRecycled = new SvelteSet<string>();
     $effect(() => {
         const key = criteriaKey;
@@ -134,11 +182,30 @@
         return () => clearTimeout(timer);
     });
     function changeLayout(patch: Pick<Partial<TableParams>, "columns" | "infoWidth">): void {
-        if (props.viewType === "trash") props.onparams({ ...props.params, ...patch });
+        if (props.viewType === "user") {
+            if (patch.columns) updateBlock({ columns: patch.columns });
+            if (patch.infoWidth !== undefined) props.onparams({ ...props.params, infoWidth: patch.infoWidth });
+        }
+        else if (props.viewType === "trash") props.onparams({ ...props.params, ...patch });
         else props.onparams({ ...props.params, ...patch });
     }
+    function updateBlock(patch: Partial<BlockView>): void {
+        if (!user || readonly) return;
+        const next = { ...user.block, columns: storedColumns, query, ...patch };
+        if (JSON.stringify(next) !== JSON.stringify(user.block)) user.onsettings(copyData(next));
+    }
+    export function resizeView(height: number): void {
+        updateBlock({ height });
+    }
+    export function focusView(): void {
+        (boardGrid ?? grid)?.focusGrid();
+    }
+    function switchType(type: BlockView["type"]): void {
+        if (user) updateBlock(switchBlockView({ ...user.block, columns: storedColumns, query }, type, defs.values()));
+    }
     function changeQuery(next: ViewQuery): void {
-        if (props.viewType !== "trash") props.onparams({ ...props.params, query: next });
+        if (props.viewType === "user") updateBlock({ query: next });
+        else if (props.viewType !== "trash") props.onparams({ ...props.params, query: next });
     }
     function changeConditions(conditions: ViewCondition[]): void {
         changeQuery({ ...query, conditions });
@@ -166,7 +233,7 @@
         return valueText(id, page.attributes[id]);
     }
     function groupLabel(value: GroupValue): string {
-        if (!group) return "";
+        if (!group) return t("viewBlock.ungrouped");
         const id = fieldColumn(group.field), def = defs.get(id);
         if (value === null) return t("table.noGroupValue", { name: label(id) });
         if (group.field.kind === "page-type") {
@@ -211,7 +278,25 @@
     }
     const rowIds = (value: typeof layout, from: number, to: number): string[] =>
         value.items.slice(from, to).flatMap(item => item.kind === "page" ? [item.id] : []);
+    const boardRange = new SvelteSet<string>();
+    let rangeQueued = false;
     function range(first: number, end: number): void {
+        if (board) {
+            rowIds(layout, first, end).forEach(id => boardRange.add(id));
+            if (!rangeQueued) {
+                rangeQueued = true;
+                queueMicrotask(() => {
+                    rangeQueued = false;
+                    const ids = [...boardRange];
+                    boardRange.clear();
+                    const version = generation;
+                    if (alive) void fetchRows(ids, version).catch(problem => {
+                        if (alive && generation === version) error = failure(problem);
+                    });
+                });
+            }
+            return;
+        }
         if (editing) {
             const position = layout.positions.get(editing.entry.key);
             if (position === undefined || position < first || position >= end) void finishEdit(true);
@@ -223,6 +308,7 @@
         });
     }
     function repair(): boolean {
+        if (props.viewType === "user") return false;
         if (props.viewType === "trash") {
             const current = props.params, repaired = repairTrashFields(current, defs);
             if (repaired === current) return false;
@@ -236,9 +322,11 @@
         return true;
     }
     async function load(ids: string[]): Promise<void> {
-        const key = lookupKey, criteria = criteriaKey, version = ++generation, schema = schemaDirty, labels = labelRevision;
-        const reset = criteria !== lastCriteria;
+        let key = lookupKey;
+        let criteria = criteriaKey, reset = criteria !== lastCriteria;
+        const version = ++generation, schema = schemaDirty, labels = labelRevision;
         let at = !lastLookup ? location.top : reset ? undefined : grid?.position();
+        const boardAt = !lastLookup ? location.boardPosition : reset ? undefined : boardGrid?.position();
         loading = new SvelteSet();
         pending = true;
         try {
@@ -248,6 +336,7 @@
                     const next = await window.api.attributes.definitions();
                     if (!alive) return;
                     definitions = next;
+                    if (user) key = lookupKey;
                 }
                 catch (problem) {
                     schemaDirty = true;
@@ -261,13 +350,19 @@
             }
 
             const refreshAll = columnKey !== lastColumns || schema || labels !== lastLabels, changed = new SvelteSet(ids);
-            const fields = columns.map(c => c.id), requested = !at?.index ? fields : undefined;
-            const known = requested && key === lastLookup && !refreshAll && ids.length
+            const fields = columns.map(c => c.id), requested = board ? ["title", ...fields] : !at?.index ? fields : undefined;
+            const known = !board && requested && key === lastLookup && !refreshAll && ids.length
                 ? [...new Set(rowIds(layout, 0, tableBatchSize + 12))].filter(id => !changed.has(id) && rows.has(id)) : undefined;
             const type = props.viewType;
-            const { initial, ...next } = type === "trash" ? await window.api.pages.trashIndex(copyData({ sort, keyword: applied, language, session, known }), requested)
-                : await window.api.pages.viewIndex(copyData({ type, query, keyword: applied, language, session, known }), requested);
+            const common = { keyword: applied, language, session, known };
+            const { initial, missingPages: missing, ...next } = type === "trash" ? await window.api.pages.trashIndex(copyData({ sort, ...common }), requested)
+                : await window.api.pages.viewIndex(copyData(type === "user" ? { type, pageId: user!.pageId, board, query: lookupQuery, ...common }
+                    : { type, query, ...common }), requested, board ? boardGrid?.visibleColumns() : undefined);
             if (!alive || key !== lookupKey) return;
+            if (user && (missing?.length || missingPages.size)) missingPages = new Set(missing);
+            if (user) {
+                criteria = criteriaKey; reset = criteria !== lastCriteria;
+            }
             if (!reset && grid) at = grid.position();
             if (next.names) names = { ...names, ...next.names };
             for (const page of initial ?? []) {
@@ -282,22 +377,23 @@
                 checking.forEach(id => checkRecycled.delete(id));
                 if (missing.size) retained = { ...retained, rows: retained.rows.filter(row => !missing.has(row.id)) };
             }
-            const nextLayout = layoutFor(next, !!group, group?.collapsed ?? unfolded, keptRows);
+            const nextLayout = layoutFor(next, !!group || board, group?.collapsed ?? unfolded, keptRows);
             const anchor = (at?.key ? nextLayout.positions.get(at.key) : undefined) ?? (at?.id ? nextLayout.firstOccurrences.get(at.id) : undefined);
             const first = anchor ?? Math.max(0, Math.min(at?.index ?? 0, nextLayout.items.length - 1));
-            const viewport = new SvelteSet(rowIds(nextLayout, Math.max(0, first - 12), first + (grid?.viewportSize() || tableBatchSize)));
+            const viewport = new SvelteSet(board ? [] : rowIds(nextLayout, Math.max(0, first - 12), first + (grid?.viewportSize() || tableBatchSize)));
             const prefetched = new Set(initial?.map(page => page.id));
             for (const id of rows.keys()) {
                 if (!nextLayout.ids.has(id) || !viewport.has(id) && !prefetched.has(id) && (refreshAll || changed.has(id))) rows.delete(id);
             }
             if (initial) for (const page of initial) viewport.delete(page.id);
-            await fetchRows([...viewport], version, refreshAll ? viewport : changed);
+            if (!board) await fetchRows([...viewport], version, refreshAll ? viewport : changed);
             if (!alive || key !== lookupKey) return;
             index = next;
             if ([...selected].some(id => !nextLayout.ids.has(id))) selected = new SvelteSet([...selected].filter(id => nextLayout.ids.has(id)));
             lastCriteria = criteria; lastLookup = key; lastColumns = fields.join("\n"); lastLabels = labels;
             await tick();
             if (grid && (reset || at && grid.position().key !== at.key)) grid.restorePosition(first, at?.offset);
+            if (boardGrid) boardGrid.restorePosition(boardAt);
             error = "";
         }
         catch (problem) {
@@ -318,14 +414,16 @@
     }
     onMount(() => {
         const offEditing = registerEditing(root, command => {
-            if (command === "selectAll") grid.selectAll();
+            if (command === "selectAll") (boardGrid ?? grid)?.selectAll();
+            else if ((command === "undo" || command === "redo") && !readonly) user?.onundo(command);
         });
+        root.addEventListener("keydown", viewKeys);
         const flush = (): void => {
             if (editing) void finishEdit(true);
         };
         window.addEventListener("workspace-flush", flush);
-        subscriptions = registerPageView(tabId, {
-            changed(event) {
+        const observer = {
+            changed(event: KnowledgeChange) {
                 schemaDirty ||= !!event.definition;
                 if ([...(event.titlePages ?? []), ...(event.purged ?? [])].some(id => Object.hasOwn(names, id))) labelRevision++;
                 if (event.purged?.some(id => Object.hasOwn(names, id))) {
@@ -344,9 +442,47 @@
                 refreshVisibleSplit();
                 return [...changed, ...(event.purged ?? []), ...(event.definition ? [event.definition] : [])];
             }, read: load, pending: () => !!editing, flush: () => finishEdit(true)
-        });
+        };
+        if (user) {
+            const dirty = new SvelteSet<string>();
+            let running = false, requested = false;
+            const refresh = (): void => {
+                requested = true;
+                if (running) return;
+                running = true;
+                queueMicrotask(async () => {
+                    try {
+                        while (alive && requested) {
+                            requested = false;
+                            const ids = [...dirty];
+                            dirty.clear();
+                            await load(ids);
+                        }
+                    }
+                    catch (problem) {
+                        if (alive) error = failure(problem);
+                    }
+                    finally {
+                        running = false;
+                        if (alive && requested) refresh();
+                    }
+                });
+            };
+            subscriptions = Object.assign(window.api.pages.onChanged(event => {
+                const affected = observer.changed(event);
+                if (!affected.length) return;
+                affected.forEach(id => dirty.add(id));
+                refresh();
+            }), { refresh });
+            refresh();
+        }
+        else subscriptions = registerPageView(tabId, observer);
         return () => {
             if (layout.ids.size) location.top = grid?.position() ?? location.top;
+            if (layout.ids.size) location.boardPosition = boardGrid?.position() ?? location.boardPosition;
+            clearTimeout(locationTimer);
+            saveLocation();
+            root.removeEventListener("keydown", viewKeys);
             window.removeEventListener("workspace-flush", flush);
             alive = false; subscriptions?.(); offEditing();
             void window.api.pages.releaseView(session).catch(() => {});
@@ -381,6 +517,7 @@
     }
     const resultsPending = $derived(pending || lookupKey !== lastLookup || keyword.trim() !== applied.trim());
     function remove(all = false): void {
+        if (readonly) return;
         if (all && (resultsPending || !layout.ids.size && !applied.trim())) return;
         const ids = [...selected];
         void operate(() => write(() => trash ? purgePages(all ? null : ids)
@@ -388,12 +525,13 @@
     }
     function actions(row: PageSummary): ReturnType<typeof pageMenu> {
         const ids = selected.has(row.id) ? [...selected] : [row.id];
-        return pageMenu(row, props.source, ids, true).map(item => item.id === "open" || item.id === "openSide" ? { ...item, run: () => open(ids, item.id === "openSide") } : item);
+        return pageMenu(row, props.source, ids, true).filter(item => !readonly || item.id === "open" || item.id === "openSide")
+            .map(item => item.id === "open" || item.id === "openSide" ? { ...item, run: () => open(ids, item.id === "openSide") } : item);
     }
     function groupForNew(value?: GroupValue): GroupValue | undefined {
         if (!group) return undefined;
         if (value !== undefined) return value;
-        const selectedGroup = grid?.selectedGroup(), first = layout.groups.values().next().value;
+        const selectedGroup = (boardGrid ?? grid)?.selectedGroup(), first = layout.groups.values().next().value;
         return selectedGroup !== undefined ? selectedGroup : first ? first.value : index.groups?.[0]?.value ?? null;
     }
     function retainPages(pages: PageSummary[], criteria: string, value?: GroupValue): boolean {
@@ -402,13 +540,13 @@
         if (!valid.length) return false;
         for (const page of valid) rows.set(page.id, page);
         retained = { criteria, rows: [...valid.map(({ id, title }) => ({ id, title, group: value })), ...keptRows] };
-        if (value !== undefined) toggleGroup(value, false);
+        if (value !== undefined && !board) toggleGroup(value, false);
         return true;
     }
     function newRow(): void {
-        if (trash) return;
+        if (trash || readonly) return;
         const criteria = criteriaKey, value = groupForNew();
-        const { kind, initial } = viewCreation(query, defs, zone, nowSeconds(), value, paper ? "paper" : undefined);
+        const { kind, initial } = viewCreation(user ? resolveCurrentPage(query, user.pageId) : query, defs, zone, nowSeconds(), value, paper ? "paper" : undefined);
         void operate(async () => {
             const id = crypto.randomUUID(), writeId = crypto.randomUUID();
             creationWrites.add(writeId);
@@ -418,7 +556,7 @@
                 // Mount the title field while the page and its initial attributes are saved.
                 if (retainPages([{ id, kind, title: "", excerpt: "", attributes: initial }], criteria, value)) {
                     await tick();
-                    const entry = grid?.focusPage(id);
+                    const entry = (boardGrid ?? grid)?.focusPage(id);
                     if (entry) beginEdit(entry, "title");
                 }
                 const page = await request;
@@ -466,7 +604,7 @@
     });
     function editable(page: PageSummary, id: string): boolean {
         const def = defs.get(id);
-        return !trash && !page.attributes.deleted && (id === "title" || !!def && !def.readonly && id !== "deleted" &&
+        return !readonly && !trash && !page.attributes.deleted && (id === "title" || !!def && !def.readonly && id !== "deleted" &&
             (!isBuiltin(id) || (builtinAttrsByPageKind[page.kind] as readonly string[]).includes(id)));
     }
     function beginEdit(entry: TablePage, column: string): void {
@@ -491,7 +629,7 @@
         const edit = editing;
         if (!edit) return true;
         editing = undefined;
-        if (focus) grid?.focusGrid();
+        if (focus) focusView();
         const { column, value, entry, handoffs } = edit;
         let saved = true;
         try {
@@ -515,7 +653,7 @@
                 }
             }
         }
-        if (saved && step && await visits.settled(tabId) && alive && !editing) {
+        if (saved && step && !board && await visits.settled(tabId) && alive && !editing) {
             const page = rows.get(entry.id);
             if (page) {
                 const editableColumns = columns.filter(item => editable(page, item.id));
@@ -529,57 +667,124 @@
     function guardButton(event: KeyboardEvent): void {
         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
     }
+    function viewKeys(event: KeyboardEvent): void {
+        if (!user || event.defaultPrevented || isComposingKey(event)) return;
+        if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "z") {
+            event.preventDefault(); event.stopPropagation();
+            if (!readonly) user.onundo(event.shiftKey ? "redo" : "undo");
+        }
+        else if (event.key === "Escape" && !hasOpenLayer() && !editing && !naming && user.onexit) {
+            event.preventDefault(); event.stopPropagation();
+            user.onexit();
+        }
+    }
+    const dragField = $derived(group?.field.kind === "attribute" ? defs.get(group.field.id) : undefined);
+    function canDrag(page?: PageSummary): boolean {
+        const def = dragField;
+        return !!def && !def.readonly && !def.hidden && def.id !== "deleted" && !readonly && !busy && !resultsPending &&
+            (!isBuiltin(def.id) || !!page && (builtinAttrsByPageKind[page.kind] as readonly string[]).includes(def.id));
+    }
+    function moveCards(cards: BoardMove["cards"], to: GroupValue): void {
+        if (!user || !group || readonly) return;
+        const { pageId, blockId } = user;
+        void operate(async () => {
+            const saved = await write(() => confirmed(token => window.api.pages.moveViewCards({ pageId, blockId, cards, to }, token)));
+            if (saved && keptRows.length) {
+                const moved = new Set(cards.filter(card => card.from !== to).map(card => card.id));
+                retained = { ...retained, rows: keptRows.filter(row => !moved.has(row.id)) };
+            }
+        });
+    }
+    function changeCardProperties(next: typeof columns): void {
+        const title = storedColumns.find(column => column.id === "title");
+        changeLayout({ columns: title ? [title, ...next] : next });
+    }
 </script>
 
-<section class="library" data-table-view={preset} bind:this={root}>
+{#snippet editCell(entry: TablePage, id: string, _page: PageSummary | undefined, contents: import("svelte").Snippet)}
+    {#if editing?.entry.key === entry.key && editing.column === id}
+        {@const sequence = editing.sequence}
+        <TableCellEditor label={label(id)} definition={id === "title" ? undefined : defs.get(id)} value={editing.value} {contents}
+            onchange={editValue} onstage={ids => stageFiles(sequence, ids)} onfinish={(save, focus, step) => void finishEdit(save, focus, step)} />
+    {:else}{@render contents()}{/if}
+{/snippet}
+
+<section class="library" data-table-view={preset} data-history-page={user?.pageId} bind:this={root}>
     <TableToolbar query={trash ? undefined : query} {sort} bind:keyword bind:filterOpen={() => filterOpen, open => {
         filterOpen = open;
-        if (!open) focusFilter = undefined;
-    }} {busy} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
-        oncreate={trash ? undefined : newRow}
+        if (!open) {
+ focusFilter = undefined; focusAdd = false;
+}
+    }} busy={busy || !!user && resultsPending} {readonly} addConditionFocus={focusAdd ? addConditionId : undefined} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
+        oncreate={trash || readonly ? undefined : newRow}
         onimport={canImport ? () => importPDF() : undefined} onempty={trash ? () => remove(true) : undefined}>
+        {#snippet head()}
+            {#if user}
+                {#if naming}
+                    <Input label={t("viewBlock.name")} placeholder={t(board ? "viewBlock.board" : "viewBlock.table")} value={user.block.name ?? ""}
+                        inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
+                            if (isComposingKey(event)) return;
+                            if (event.key === "Enter") event.currentTarget.blur();
+                            if (event.key === "Escape") {
+                                event.preventDefault(); event.stopPropagation(); naming = false; focusView();
+                            }
+                        } }} onchange={name => updateBlock({ name: name.trim() || undefined })} />
+                {:else}
+                    <Button class="view-name" variant="text" disabled={readonly} onclick={() => {
+                        naming = true; void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                    }} onkeydown={guardButton}><span class:unnamed={!user.block.name}>{title}</span></Button>
+                {/if}
+            {/if}
+        {/snippet}
+        {#snippet tail()}
+            {#if user}
+                {#if user.onexpand}<IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />{/if}
+                <Menu items={[
+                    ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
+                    ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
+                    { label: t("editor.properties"), checked: props.params.showProperties !== false,
+                        onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
+                    ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                ]}>
+                    {#snippet trigger({ props })}<IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} onkeydown={guardButton} />{/snippet}
+                </Menu>
+            {/if}
+        {/snippet}
         {#snippet filters()}
-            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} focus={focusFilter} onchange={changeConditions} />
+            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} {addConditionId} focus={focusFilter} currentPage={!!user} onchange={changeConditions} />
         {/snippet}
         {#snippet sorts()}<TableSorts {sort} {choices} {label} onchange={changeSort} />{/snippet}
         {#snippet groups()}
-            <TableGrouping {group} {choices} definitions={defs} {label} onchange={group => changeQuery({ ...query, group })} />
+            <TableGrouping {group} {choices} definitions={defs} {label} required={board} onchange={group => changeQuery({ ...query, group })} />
         {/snippet}
     </TableToolbar>
-    {#if query.conditions.length || layout.ids.size}
-        <div class="condition-strip">
-            {#each query.conditions as condition, i (i)}
-                {@const text = conditionLabel(condition, defs, label, zone, names)}
-                <span class:incomplete={!conditionReady(condition)} data-table-filter-chip>
-                    <Button variant="text" onkeydown={guardButton} onclick={() => {
-                        focusFilter = { index: i }; filterOpen = true;
-                    }}>{text}</Button>
-                    <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guardButton} onclick={() => changeConditions(query.conditions.filter((_, index) => i !== index))} />
-                </span>
-            {/each}
-            {#if layout.ids.size}<span class="total">{t("library.count", { count: layout.ids.size })}</span>{/if}
-        </div>
+    {#if board && !readonly}
+        <TableColumns cardProperties bind:open={propertiesOpen} anchor={() => root.querySelector("[data-view-options]")}
+            {columns} choices={choices.filter(id => id !== "title")} {label} onchange={changeCardProperties} />
     {/if}
+    <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} total={layout.ids.size} onchange={changeConditions}
+        onfocus={index => {
+            focusFilter = { index }; filterOpen = true;
+        }} />
     {#if error}<div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>{/if}
     <div class="library-body" bind:clientWidth={bodyWidth}>
-        <TableGrid bind:this={grid} {layout} {rows} {columns} {choices} {sort} bind:selected pending={resultsPending} {label} {cell} {title} {groupLabel}
-            onsort={sortBy} oncolumns={columns => changeLayout({ columns })} onreset={() => changeLayout({ columns: defaultColumns(preset) })}
-            onrange={range} ongroup={toggleGroup} onfiles={canImport && !busy ? importPDF : undefined} {actions} onopen={open} ondelete={() => remove()}
-            onedit={trash ? undefined : beginEdit}>
-            {#snippet editor(entry, id, _page, contents)}
-                {#if editing?.entry.key === entry.key && editing.column === id}
-                    {@const sequence = editing.sequence}
-                    <TableCellEditor label={label(id)} definition={id === "title" ? undefined : defs.get(id)} value={editing.value} {contents}
-                        onchange={editValue} onstage={ids => stageFiles(sequence, ids)} onfinish={(save, focus, step) => void finishEdit(save, focus, step)} />
-                {:else}{@render contents()}{/if}
-            {/snippet}
-        </TableGrid>
+        {#if board}
+            <BoardGrid bind:this={boardGrid} {layout} {rows} {columns} bind:selected pending={resultsPending} {title} {groupLabel} {cell}
+                onrange={range} ongroup={toggleGroup} {actions} onopen={open} ondelete={() => remove()} onedit={readonly ? undefined : beginEdit}
+                editor={editCell} {canDrag} onmove={moveCards} onposition={user?.onlocation ? queuePosition : undefined} collapsible={!!group && !readonly} />
+        {:else}
+            <TableGrid bind:this={grid} {layout} {rows} {columns} {choices} {sort} bind:selected pending={resultsPending} {label} {cell} {title} {groupLabel} {readonly} commitWidth={!!user}
+                onsort={sortBy} oncolumns={columns => changeLayout({ columns })} onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
+                onrange={range} onposition={user?.onlocation ? queuePosition : undefined} ongroup={toggleGroup}
+                onfiles={canImport && !busy ? importPDF : undefined} {actions} onopen={open} ondelete={() => remove()}
+                onedit={trash || readonly ? undefined : beginEdit} editor={editCell} />
+        {/if}
         {#if props.params.showProperties !== false}
             <Resizer direction="vertical" label={t("library.panelWidth")} origin={bodyWidth - paneWidth} min={bodyWidth * .2} max={bodyWidth * .85}
                 changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })} />
             <aside style:width={paneWidth + "px"} aria-label={t("editor.properties")}>
                 {#if selected.size > 1}<div data-paragraph>{t("library.selected", { count: selected.size })}</div>
-                {:else if detail && detail === single}{#key detail}<PageInformation {tabId} pageId={detail} readonly={trash} />{/key}{/if}
+                {:else if detail && detail === single}{#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}{/if}
             </aside>
         {/if}
     </div>
@@ -587,14 +792,9 @@
 
 <style>
     .library { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); }
+    .unnamed { color: var(--ui-text-secondary); }
     .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); min-height: var(--ui-row-height); font-size: var(--ui-font-small); color: var(--ui-danger); }
     aside { flex: none; overflow: auto; min-width: 0; }
     aside > :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
     .library-body { flex: 1; display: flex; min-width: 0; min-height: 0; }
-    .condition-strip { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); overflow-x: auto; padding: var(--ui-space-1) var(--ui-space-2); }
-    .condition-strip > span { display: flex; flex: none; align-items: center; background: var(--ui-selected-inactive); border-radius: var(--ui-radius-control); }
-    .condition-strip > span.incomplete { background: var(--ui-surface-panel); color: var(--ui-text-secondary); }
-    .condition-strip > span.incomplete :global(button) { color: inherit; }
-    .condition-strip > .total { margin-inline-start: auto; background: none; color: var(--ui-text-secondary); font-size: var(--ui-font-small); white-space: nowrap; }
-    .condition-strip :global(button) { white-space: nowrap; height: var(--ui-row-height); font-size: var(--ui-font-small); }
 </style>

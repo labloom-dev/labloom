@@ -19,7 +19,7 @@ export function createWindow(applicationLog: LogFile | null): void {
     const bounds = settings.get().settings.window;
     const mainWindow = new BrowserWindow({
         ...(process.platform !== "darwin" ? {
-            titleBarOverlay: { height: 32 }
+            titleBarOverlay: { height: 32, ...(process.platform === "win32" ? { color: "#00000000" } : {}) }
         } : {}),
         width: bounds.width,
         height: bounds.height,

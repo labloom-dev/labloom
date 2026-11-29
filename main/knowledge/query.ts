@@ -1,14 +1,16 @@
 import { libraryText } from "../../shared/attrs/format";
 import { attributeTargetKind, decodeValue, emptyValue, encodeValue } from "../../shared/attrs/values";
-import { isTimeType, resolveTimeZone, secondsToDay, type TimePrecision } from "../../shared/content/time";
+import { isTimeType, resolveTimeZone, secondsToDay, validTimeSeconds, type TimePrecision } from "../../shared/content/time";
 import { createI18n, type Translate } from "../../shared/i18n";
 import type { Language } from "../../shared/locale";
 import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
 import { pageKinds, type PageKind } from "../../shared/types/content";
-import { conditionReady, groupGranularity, repairViewQuery, type GroupValue, type QueryDate, type QueryOperator,
+import { conditionReady, groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type QueryDate, type QueryOperator,
     type QueryValue, type ViewCondition, type ViewGroup, type ViewSort } from "../../shared/workspace/query";
-import { dateBounds, dateGroup } from "../../shared/workspace/query-time";
-import { repairPaperQuery, tableBatchSize, type QueryGroup, type TableViewType, type TrashLookup, type ViewLookup, type ViewResult } from "../../shared/workspace/table";
+import { dateBounds, dateGroup, groupDateValue } from "../../shared/workspace/query-time";
+import { calendarDefinitions, type CalendarLookup, type CalendarPage, type CalendarResult } from "../../shared/workspace/calendar";
+import { calendarDuration, calendarPoint } from "../../shared/workspace/calendar-time";
+import { repairPaperQuery, tableBatchSize, type QueryGroup, type TrashLookup, type ViewLookup, type ViewResult } from "../../shared/workspace/table";
 import * as workspace from "../workspace-state";
 import { definitions } from "./attributes";
 import { subscribe } from "./events";
@@ -21,7 +23,7 @@ type Row = { id: string; kind: PageKind; title: string; modified: number };
 type QueryContext = { zone: string; now: number; language: Language; compare: Intl.Collator["compare"]; t: Translate };
 type Definitions = ReadonlyMap<string, AttributeDefinition>;
 type Values = Map<string, Map<string, Stored>>;
-type Lookup = Omit<ViewLookup, "type"> & { type: TableViewType | "trash" };
+type Lookup = ViewLookup | Omit<ViewLookup, "type"> & { type: "trash" };
 type Projection = {
     criteria: string;
     rows: Map<string, Row>;
@@ -30,6 +32,7 @@ type Projection = {
     targetsChanged: boolean;
     search?: { term: string; ids: string[] };
 };
+type CalendarProjection = { criteria: string; rows: Map<string, CalendarPage>; dirty: Set<string> };
 
 const locale = createI18n("zh-CN");
 const title = "knowledge_text(b.type,b.content)";
@@ -43,11 +46,16 @@ const scans = new Set<QueryOperator>(["contains", "not-contains", "any", "all", 
 
 // One projection per mounted table. The workspace session releases all of them on close.
 const projections = new Map<string, Projection>();
+const calendars = new Map<string, CalendarProjection>();
+let unfilteredUserRows: Row[] | undefined;
 subscribe(event => {
-    if (event.type !== "knowledge" || !projections.size) return;
+    if (event.type !== "knowledge") return;
+    unfilteredUserRows = undefined;
+    if (!projections.size && !calendars.size) return;
     const { change } = event;
     if (change.definition) {
         projections.clear();
+        calendars.clear();
         return;
     }
     const affected = [...(change.summaryPages ?? change.pages), ...(change.recycledPages ?? []), ...(change.purged ?? [])];
@@ -56,6 +64,7 @@ subscribe(event => {
         projection.search = undefined;
         projection.targetsChanged ||= !!(change.titlePages?.length || change.purged?.length);
     }
+    for (const calendar of calendars.values()) for (const id of affected) calendar.dirty.add(id);
 });
 
 function timeTest(operator: QueryOperator, precision: TimePrecision, values: Operand[], { zone, now }: QueryContext): Clause {
@@ -117,6 +126,21 @@ function conditionClause(condition: ViewCondition, defs: Definitions, context: Q
         return { test: test + "a.attr_id=? AND " + clause.test + ")", params: [def.id, ...clause.params] };
     }
     return reversed ? { ...clause, test: "NOT (" + clause.test + ")" } : clause;
+}
+
+function queryContext(language: Language): QueryContext {
+    return { zone: resolveTimeZone(workspace.timeZone()), now: workspace.seconds(), language,
+        compare: new Intl.Collator(language === "zh-CN" ? "zh-CN-u-co-pinyin" : language, { numeric: true }).compare,
+        t: (key, options) => locale.t(key, { ...options, lng: language }) };
+}
+
+function missingFilterPages(conditions: ViewCondition[], defs: Definitions): string[] {
+    const links = new Set(conditions.flatMap(({ field, values }) => {
+        const def = field.kind === "attribute" && defs.get(field.id);
+        return def && attributeTargetKind(def.type) === "page" ? values.filter(value => typeof value === "string") : [];
+    }));
+    return links.size ? statement("SELECT value FROM json_each(?) j WHERE NOT EXISTS (SELECT 1 FROM pages p WHERE p.id=j.value)")
+        .pluck().all(JSON.stringify([...links])) as string[] : [];
 }
 
 function readRows(conditions: ViewCondition[], defs: Definitions, context: QueryContext, type: Lookup["type"], candidateIds?: string[]): Row[] {
@@ -192,7 +216,7 @@ function sortRows(rows: Row[], sorts: ViewSort[], defs: Definitions, values: Val
     });
 }
 
-function grouped(rows: Row[], group: ViewGroup, defs: Definitions, values: Values, context: QueryContext, names: Record<string, string>): { rows: Row[]; groups: QueryGroup[] } {
+function grouped(rows: Row[], group: ViewGroup, defs: Definitions, values: Values, context: QueryContext, names: Record<string, string>, board: boolean): { rows: Row[]; groups: QueryGroup[] } {
     const { field, granularity } = group;
     const def = field.kind === "attribute" ? defs.get(field.id) : undefined;
     const options = def?.metadata.options?.slice() ?? [];
@@ -200,6 +224,11 @@ function grouped(rows: Row[], group: ViewGroup, defs: Definitions, values: Value
     const order: readonly GroupValue[] = field.kind === "page-type" ? pageKinds : def?.type === "boolean" ? [true, false] : options.map(option => option.id);
     const ranks = new Map(order.map((value, i) => [value, i]));
     const groups = new Map<GroupValue, Row[]>(options.map(option => [option.id, []]));
+    if (board && def?.type === "boolean") {
+        groups.set(true, []);
+        groups.set(false, []);
+    }
+    if (board) groups.set(null, []);
     const stored = def && values.get(def.id), keys = new Map<Stored, GroupValue[]>();
     function groupKeys(row: Row): GroupValue[] {
         if (field.kind === "page-type") return [row.kind];
@@ -254,15 +283,15 @@ function matchingRows(projection: Projection, keyword: string | undefined, scope
     return projection.search!.ids.map(id => projection.rows.get(id)!);
 }
 
-function lookup(input: Lookup, columns?: string[]): ViewResult {
+function lookup(input: Lookup, columns?: string[], visibleGroups?: number): ViewResult {
     const { type } = input;
-    const zone = resolveTimeZone(workspace.timeZone()), { language } = input;
-    const context: QueryContext = { zone, now: workspace.seconds(), language,
-        compare: new Intl.Collator(language === "zh-CN" ? "zh-CN-u-co-pinyin" : language, { numeric: true }).compare,
-        t: (key, options) => locale.t(key, { ...options, lng: language }) };
+    const context = queryContext(input.language), { zone, language } = context;
     const defs = new Map(definitions().map(def => [def.id, type === "trash" && def.id === "recycled_at" ? { ...def, hidden: false } : def]));
-    const query = repairViewQuery(type === "papers" ? repairPaperQuery(input.query) : input.query, defs);
-    const conditions = query.conditions.filter(conditionReady);
+    let query = repairViewQuery(type === "papers" ? repairPaperQuery(input.query) : input.query, defs);
+    const board = type === "user" && !!input.board;
+    const missingPages = type === "user" ? missingFilterPages(query.conditions, defs) : [];
+    if (missingPages.length) query = repairFilterPages(query, defs, new Set(missingPages));
+    const conditions = (type === "user" ? resolveCurrentPage(query, input.pageId) : query).conditions.filter(conditionReady);
     const criteria = JSON.stringify([type, conditions, language, zone, secondsToDay(context.now, zone)]);
     let projection = input.session ? projections.get(input.session) : undefined;
     let known: Set<string> | undefined;
@@ -281,7 +310,11 @@ function lookup(input: Lookup, columns?: string[]): ViewResult {
         }
     }
     else {
-        const rows = new Map(readRows(conditions, defs, context, type).map(row => [row.id, row]));
+        // User views have independent sessions. Their unfiltered candidate lists can
+        // share page metadata until a committed change invalidates that snapshot.
+        const read = type === "user" && !conditions.length ? unfilteredUserRows ??= readRows(conditions, defs, context, type)
+            : readRows(conditions, defs, context, type);
+        const rows = new Map(read.map(row => [row.id, row]));
         projection = { criteria, rows, values: new Map(), dirty: new Set(), targetsChanged: false };
     }
     const rows = matchingRows(projection, input.keyword, type === "papers" || conditions.length > 0, zone);
@@ -298,15 +331,18 @@ function lookup(input: Lookup, columns?: string[]): ViewResult {
         if (def && attributeTargetKind(def.type) === "page") links.push([def, condition.values.filter(value => typeof value === "string")]);
     }
     const names = targetNames(links);
-    const buckets = query.group && grouped(rows, query.group, defs, values, context, names);
+    const buckets = query.group && grouped(rows, query.group, defs, values, context, names, board);
     const ordered = buckets ? buckets.rows : rows;
     const groups = buckets ? buckets.groups : undefined;
     const result: ViewResult = { ids: ordered.map(row => row.id), titles: ordered.map(row => row.title), ...(groups ? { groups } : {}) };
+    if (missingPages.length) result.missingPages = missingPages;
     if (columns?.length && ordered.length) {
         const first = new Set<string>(), collapsed = new Set(query.group?.collapsed);
-        for (const { start, count, value } of groups ?? [{ start: 0, count: ordered.length, value: null }]) {
+        const initialGroups = groups ?? [{ start: 0, count: ordered.length, value: null }];
+        const limit = board ? Math.ceil(tableBatchSize / (visibleGroups || 1)) : tableBatchSize;
+        for (const { start, count, value } of board ? initialGroups.slice(0, visibleGroups || 1) : initialGroups) {
             if (collapsed.has(value)) continue;
-            for (let i = start; i < start + count && first.size < tableBatchSize; i++) first.add(ordered[i].id);
+            for (let i = start; i < start + Math.min(count, limit) && first.size < tableBatchSize; i++) first.add(ordered[i].id);
             if (first.size >= tableBatchSize) break;
         }
         const initial = summariesForIds([...first].filter(id => !known?.has(id)));
@@ -320,16 +356,145 @@ function lookup(input: Lookup, columns?: string[]): ViewResult {
     return result;
 }
 
-export function viewIndex(input: ViewLookup, columns?: string[]): ViewResult {
-    return lookup(input, columns);
+export function viewIndex(input: ViewLookup, columns?: string[], visibleGroups?: number): ViewResult {
+    return lookup(input, columns, visibleGroups);
+}
+
+type CalendarRange = { date: string; from: number; to: number; start: string | null; end: string | null; status: string | null; duration: number };
+const live = "CROSS JOIN page_attrs r ON r.page_id=p.id AND r.attr_id='deleted' AND r.value=0";
+
+function indexedCalendarIds(range: CalendarRange): string[] {
+    const start = `SELECT d.page_id FROM page_attrs d INDEXED BY page_attrs_by_value
+        WHERE d.attr_id=@date AND d.value>=@lower AND d.value<@to AND typeof(d.value)='integer'`;
+    const overlap = ` UNION SELECT d.page_id FROM page_attrs e INDEXED BY page_attrs_by_value
+        CROSS JOIN page_attrs d ON d.page_id=e.page_id AND d.attr_id=@date
+        WHERE e.attr_id=@end AND e.value>@from AND typeof(e.value)='integer' AND d.value<@lower AND typeof(d.value)='integer'`;
+    const { date, from, to, end, duration } = range;
+    const lower = duration ? from - duration + 1 : from;
+    return statement(start + (end ? overlap : "")).pluck().all({ date, lower, to, ...(end ? { end, from } : {}) }) as string[];
+}
+
+function calendarMatches(ids: string[], conditions: ViewCondition[], defs: Definitions, context: QueryContext): string[] {
+    let matches = ids;
+    // Each chunk reuses the same condition compiler as the tables.
+    for (let offset = 0; offset < conditions.length && matches.length; offset += 32) {
+        const chunk = conditions.slice(offset, offset + 32);
+        const clauses = chunk.map(condition => conditionClause(condition, defs, context, true));
+        const sql = "SELECT p.id FROM json_each(?) j CROSS JOIN pages p ON p.id=j.value " +
+            (chunk.some(condition => condition.field.kind === "title") ? withTitle : "") + " WHERE " + clauses.map(clause => clause.test).join(" AND ");
+        matches = statement(sql).pluck().all(JSON.stringify(matches), ...clauses.flatMap(clause => clause.params)) as string[];
+    }
+    return matches;
+}
+
+function narrowCalendarIds(ids: string[], conditions: ViewCondition[], defs: Definitions, context: QueryContext): string[] {
+    if (conditions.length < 2 || !ids.length) return ids;
+    let candidates = ids;
+    for (const condition of conditions) {
+        if (condition.field.kind !== "attribute" || reverse[condition.operator] || scans.has(condition.operator) || condition.operator === "not-empty") continue;
+        const def = defs.get(condition.field.id)!;
+        const values = condition.values.filter((value): value is Operand => value !== null);
+        if (values.some(value => typeof value === "object" && value.kind === "current-page")) return [];
+        const { test, params } = valueTest(condition.operator, "a.value", values, def, context);
+        // Stop the index scan when it cannot improve on the date scan or an earlier condition.
+        const indexed = statement(`SELECT a.page_id FROM page_attrs a INDEXED BY page_attrs_by_value WHERE a.attr_id=? AND ${test} LIMIT ?`)
+            .pluck().all(def.id, ...params, candidates.length) as string[];
+        if (indexed.length < candidates.length) candidates = indexed;
+        if (!candidates.length) return [];
+    }
+    if (candidates === ids) return ids;
+    const dates = new Set(ids);
+    return candidates.filter(id => dates.has(id));
+}
+
+function readCalendar(range: CalendarRange, conditions: ViewCondition[], defs: Definitions, context: QueryContext, keyword?: string,
+    changed?: string[]): CalendarPage[] {
+    const ids = changed ?? narrowCalendarIds(indexedCalendarIds(range), conditions, defs, context);
+    let matches = calendarMatches(ids, conditions, defs, context);
+    const plan = matches.length && viewSearch(keyword, context.zone, matches);
+    if (plan) {
+        const hits = new Set(statement(plan.cte + "SELECT id FROM matches").pluck().all(plan.params));
+        matches = matches.filter(id => hits.has(id));
+    }
+    if (!matches.length) return [];
+    const rows = statement(`SELECT p.id,${title} AS title,d.value AS date,s.value AS start,e.value AS end,
+            st.value AS status,st.page_id IS NOT NULL AS hasStatus,f.value AS pinned
+        FROM json_each(@ids) j CROSS JOIN page_attrs d ON d.page_id=j.value AND d.attr_id=@date
+        CROSS JOIN pages p ON p.id=d.page_id ${live} ${withTitle}
+        LEFT JOIN page_attrs s ON s.page_id=p.id AND s.attr_id=@start
+        LEFT JOIN page_attrs e ON e.page_id=p.id AND e.attr_id=@end
+        LEFT JOIN page_attrs st ON st.page_id=p.id AND st.attr_id=@status
+        LEFT JOIN page_attrs f ON f.page_id=p.id AND f.attr_id='pinned'
+        WHERE typeof(d.value)='integer' AND d.value<@to AND (d.value>=@from OR @duration>0 AND
+            CASE WHEN typeof(e.value)='integer' AND e.value>d.value THEN e.value ELSE d.value+@duration END > @from)`)
+        .all({ ...range, ids: JSON.stringify(matches) }) as (Omit<CalendarPage, "hasStatus" | "pinned"> & { hasStatus: number; pinned: number | null })[];
+    return rows.map(page => ({ ...page, hasStatus: !!page.hasStatus, pinned: !!page.pinned }));
+}
+
+export function calendarIndex(input: CalendarLookup): CalendarResult {
+    workspace.requireWorkspace();
+    if (!validTimeSeconds("day", input.from) || !validTimeSeconds("day", input.to) || input.from >= input.to) return { rows: [] };
+    const context = queryContext(input.language), { zone, now } = context;
+    const defs = new Map(definitions().map(def => [def.id, def]));
+    const { date, start, end, status } = calendarDefinitions(input, defs);
+    let query = repairViewQuery({ conditions: input.conditions, sort: [] }, defs);
+    const missingPages = missingFilterPages(query.conditions, defs);
+    query = repairFilterPages(query, defs, new Set(missingPages));
+    const labels: [AttributeDefinition, AttributeValue][] = [];
+    for (const condition of query.conditions) if (condition.field.kind === "attribute") {
+        const def = defs.get(condition.field.id);
+        if (def && attributeTargetKind(def.type) === "page") labels.push([def, condition.values.filter(value => typeof value === "string")]);
+    }
+    if (input.pageId) query = resolveCurrentPage(query, input.pageId);
+    const conditions = query.conditions.filter(conditionReady);
+    const result: CalendarResult = { rows: [], ...(missingPages.length ? { missingPages } : {}) };
+    if (labels.length) result.names = targetNames(labels);
+    if (!date) return result;
+    const timed = date.type === "minute" || date.type === "hour";
+    const range: CalendarRange = { date: date.id, start: timed ? null : start?.id ?? null, end: end?.id ?? null, status: status?.id ?? null,
+        duration: calendarDuration(date.type),
+        from: timed ? groupDateValue(input.from, date.type, "day", zone) : input.from,
+        to: timed ? groupDateValue(input.to, date.type, "day", zone) : input.to };
+    const keyword = input.keyword?.trim().toLocaleLowerCase();
+    const criteria = JSON.stringify([range, conditions, keyword, input.language, zone, secondsToDay(now, zone)]);
+    let projection = input.session ? calendars.get(input.session) : undefined;
+    if (projection?.criteria === criteria) {
+        if (projection.dirty.size) {
+            const updated = readCalendar(range, conditions, defs, context, keyword, [...projection.dirty]);
+            for (const id of projection.dirty) projection.rows.delete(id);
+            for (const page of updated) projection.rows.set(page.id, page);
+            projection.dirty.clear();
+        }
+    }
+    else {
+        const rows = readCalendar(range, conditions, defs, context, keyword);
+        projection = { criteria, rows: new Map(rows.map(page => [page.id, page])), dirty: new Set() };
+        if (input.session) calendars.set(input.session, projection);
+    }
+    const starts = new Map<number, number>();
+    function minute(value: number | null): number {
+        if (value === null) return -1;
+        let time = starts.get(value);
+        if (time === undefined) {
+            time = calendarPoint(value, zone).minute;
+            starts.set(value, time);
+        }
+        return time;
+    }
+    result.rows = [...projection.rows.values()].sort((a, b) => a.date - b.date || minute(a.start) - minute(b.start) ||
+        context.compare(a.title, b.title) || a.id.localeCompare(b.id));
+    return result;
 }
 
 export function releaseView(session: string): void {
     projections.delete(session);
+    calendars.delete(session);
 }
 
 export function release(): void {
     projections.clear();
+    calendars.clear();
+    unfilteredUserRows = undefined;
 }
 
 export function trashIndex({ sort, ...input }: TrashLookup, columns?: string[]): ViewResult {

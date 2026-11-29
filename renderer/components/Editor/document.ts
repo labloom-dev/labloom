@@ -16,6 +16,7 @@ import fgColor from "./extensions/mark/fgColor";
 import bgColor from "./extensions/mark/bgColor";
 import webLink from "./extensions/mark/webLink";
 import { LabloomError } from "../../../shared/failure";
+import { readBlockView } from "../../../shared/workspace/view-block";
 
 const blockAttrs = (): Record<string, { default: null; rendered: boolean }> => ({ blockId: { default: null, rendered: false }, collapsed: { default: null, rendered: false } });
 const domAttrs = (node: DocNode): Record<string, string> => ({ "data-block-id": node.attrs.blockId, "data-kind": kindOf(node), ...(node.attrs.collapsed ? { "data-folded": "true" } : {}) });
@@ -175,9 +176,21 @@ export const mediaBlock = ExtensionNode.create<{ nodeView: NodeViewRenderer | nu
         return this.options.nodeView;
     }
 });
+export const viewBlock = ExtensionNode.create<{ nodeView: NodeViewRenderer | null }>({
+    name: "view", group: "workspaceBlock", atom: true, isolating: true,
+    addOptions: () => ({ nodeView: null }),
+    addAttributes: () => ({ ...blockAttrs(), view: { default: null, rendered: false } }),
+    renderHTML({ node }) {
+        const view = readBlockView(node.attrs.view);
+        return ["div", domAttrs(node), view.name || zhCN.viewBlock[view.type]];
+    },
+    addNodeView() {
+ return this.options.nodeView;
+}
+});
 export const documentExtensions = [Document.extend({ content: "pageTitle workspaceBlock*" }), title, block, body, codeLine, codeBlock, table,
 Table.configure({ resizable: false }), TableRow, TableCell.extend({ content: "paragraph+" }), TableHeader.extend({ content: "paragraph+" }),
-    cellParagraph, atom("hr"), referenceBlock, mediaBlock, inlineReference, Text, HardBreak, bold, italic, underline, strike, code, fgColor, bgColor, webLink];
+    cellParagraph, atom("hr"), referenceBlock, mediaBlock, viewBlock, inlineReference, Text, HardBreak, bold, italic, underline, strike, code, fgColor, bgColor, webLink];
 export const blankTable = (): RichNode => ({ type: "table", content: Array.from({ length: 2 }, () => ({ type: "tableRow", content: Array.from({ length: 2 }, () => ({ type: "tableCell", content: [{ type: "paragraph", content: [] }] })) })) });
 
 export function blockJSON(b: ContentBlock, children: JSONContent[] = []): JSONContent {
@@ -186,6 +199,7 @@ export function blockJSON(b: ContentBlock, children: JSONContent[] = []): JSONCo
     if (b.type === "title") return { type: "pageTitle", attrs, content: b.payload.inline };
     if (b.type === "table") return { type: "pageTable", attrs, content: [b.payload.table ?? blankTable()] };
     if (b.type === "hr" || b.type === "blocked_reference") return { type: b.type, attrs: { ...attrs, target: b.payload.target } };
+    if (b.type === "view") return { type: "view", attrs: { ...attrs, view: readBlockView(b.payload.view) } };
     const body = { type: "blockBody", attrs: bodyAttributes(b.type) ?? undefined, content: b.payload.inline };
     if (isMediaKind(b.type)) return { type: "mediaBlock", attrs: { ...attrs, kind: b.type, media: b.payload.media }, content: [body] };
     return { type: "pageBlock", attrs: { ...attrs, kind: b.type }, content: [body, ...children] };
@@ -231,6 +245,7 @@ export function blockData(node: DocNode): ContentBlock {
     else if (node.type.name === "codeBlock") value.inline = codeInline(node);
     else if (node.type.name === "pageBlock" || node.type.name === "mediaBlock" || type === "title") value.inline = ((type === "title" ? node : node.firstChild!).content.toJSON() ?? []) as InlineNode[];
     if (isMediaKind(type)) value.media = node.attrs.media;
+    if (type === "view") value.view = readBlockView(node.attrs.view);
     return { id: node.attrs.blockId, type, payload: value, children: childIds(node) };
 }
 export type Location = { node: DocNode; pos: number };

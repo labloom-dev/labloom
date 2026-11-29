@@ -108,6 +108,8 @@
     outline-offset: var(--ui-focus-offset);
 }
 .ui-check:disabled .ui-check-mark { background: var(--ui-surface-panel); border-color: var(--ui-border-input); color: var(--ui-text-disabled); }
+.ui-check.native-check { appearance: auto; width: var(--ui-icon-normal); height: var(--ui-icon-normal); margin: 0; accent-color: var(--ui-accent); }
+.ui-check.native-check:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: var(--ui-focus-offset); }
 
 .ui-popup {
     display: block;

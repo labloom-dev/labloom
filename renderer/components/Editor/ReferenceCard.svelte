@@ -4,9 +4,11 @@
     {:else if value}
         <button type="button" class="reference-title" onclick={open}>
             <Icon name="link-external" size="var(--ui-icon-normal)" />
-            {value.status === "deleted" ? t("editor.deleted") : value.title || t(kind === "page" ? "shell.untitled" : "editor.emptyBlock")}{value.status === "recycled" ? t("editor.recycledSuffix") : ""}
+            {value.status === "deleted" ? t("editor.deleted") : value.block?.payload.view
+                ? value.block.payload.view.name || t(`viewBlock.${value.block.payload.view.type}`)
+                : value.title || t(kind === "page" ? "shell.untitled" : "editor.emptyBlock")}{value.status === "recycled" ? t("editor.recycledSuffix") : ""}
         </button>
-        {#if expanded || kind === "page"}<div data-paragraph>{value.text}</div>{/if}
+        {#if !value.block?.payload.view && (expanded || kind === "page")}<div data-paragraph>{value.text}</div>{/if}
     {:else}
         <span>{t("editor.missingReference")}</span>
     {/if}

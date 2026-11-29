@@ -15,7 +15,13 @@
         clearPreview();
     }}>
     <Menu context bind:open={bodyOpen} items={bodyItems(editingCommand, !locked)} onrestore={restoreEditor}>
-        {#snippet trigger({ props })}<div {...props} tabindex="-1" class="editor-column" bind:this={host} {@attach documentLabels}></div>{/snippet}
+        {#snippet trigger({ props })}<div {...props} tabindex="-1" class="editor-column" bind:this={host} {@attach documentLabels}
+            oncontextmenu={event => {
+                if (!(event.target as Element).closest(".view-block")) (props.oncontextmenu as (event: MouseEvent) => void)?.(event);
+            }}
+            onkeydown={event => {
+                if (!(event.target as Element).closest(".view-block")) (props.onkeydown as (event: KeyboardEvent) => void)?.(event);
+            }}></div>{/snippet}
     </Menu>
     {#each bands as rect (rect.y)}
         <div class="block-band" style:left={rect.x + "px"} style:top={rect.y + "px"} style:width={rect.width + "px"} style:height={rect.height + "px"}></div>
@@ -97,7 +103,7 @@
     import { commandLabel, t } from "../../i18n.svelte";
     import { isComposingKey, commands, blockShortcuts, webLinkShortcut } from "../../../shared/content/commands";
     import { registerEditing, type EditingCommand } from "../layout/commands";
-    import { openPage, openTarget } from "../layout/navigation";
+    import { openPage, openTarget, openViewBlock } from "../layout/navigation";
     import Menu from "../base/Menu.svelte";
     import { hasOpenLayer } from "../base/top-layer";
     import IconButton from "../base/IconButton.svelte";
@@ -129,6 +135,8 @@
     import { backlinkRow, documentLabels, documentViews } from "./document-view.svelte";
     import { clipboardRows, copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
     import { mediaViews } from "./media-view.svelte";
+    import { viewNodes } from "./view-node.svelte";
+    import { defaultBlockView } from "../../../shared/workspace/view-block";
     import ImageViewer, { type ViewImage } from "./ImageViewer.svelte";
     import { clipboardMedia, pasteBlocks, readClipboard, remapClipboardMedia, writeClipboard, type BlockClipboard } from "./clipboard";
     import { finishClipboardWebLinks, readClipboardWebLinks, webLinkClipboard } from "./extensions/mark/webLink";
@@ -180,6 +188,7 @@
     let pickerPosition = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let hoveredReference: HTMLElement | null = null, previewTimer: ReturnType<typeof setTimeout> | undefined;
     let slash = $state.raw<Trigger | null>(null), suggestionIndex = $state(0);
+    let insertedView: string | undefined;
     const suggestions = $derived(slash ? insertItems(slash.query) : []);
     function caretBounds(): DOMRect {
         if (!editor || editor.isDestroyed) return new DOMRect();
@@ -206,14 +215,27 @@
             pick(item.kind);
             return;
         }
+        const viewType = item.kind === "table-view" ? "table" : item.kind === "board-view" ? "board" : item.kind === "calendar-view" ? "calendar" : undefined;
         const empty = !loc.node.firstChild!.content.size && (loc.node.childCount === 1 || canNest(item.kind));
         const start = empty ? loc.pos : loc.pos + loc.node.nodeSize;
-        let node = blankBlock(instance.schema, item.kind);
+        let node = viewType ? instance.schema.nodes.view.create({ view: defaultBlockView(viewType, session.state.definitions) })
+            : blankBlock(instance.schema, item.kind as ContentBlockKind);
         if (empty) {
             if (node.type.name === "pageBlock") node = node.copy(loc.node.content);
             node = node.type.create({ ...node.attrs, blockId: loc.node.attrs.blockId, collapsed: loc.node.attrs.collapsed }, node.content);
         }
+        if (viewType) {
+            insertedView = node.attrs.blockId || crypto.randomUUID();
+            node = node.type.create({ ...node.attrs, blockId: insertedView });
+            session.checkpoint();
+        }
         tr.replaceWith(start, empty ? start + loc.node.nodeSize : start, node);
+        if (viewType) {
+            instance.view.dispatch(tr.setSelection(new BlockSelection(tr.doc, start, start)).scrollIntoView());
+            session.checkpoint();
+            insertedView = undefined;
+            return;
+        }
         instance.view.dispatch(selectionIn(tr, start + (node.isAtom ? node.nodeSize : 2)).scrollIntoView());
         instance.view.focus();
     }
@@ -263,7 +285,7 @@
         else document.execCommand(command);
     }
     function context(event: MouseEvent): void {
-        if (!editor || !(event.target instanceof Element) || event.target.closest(".handle")) return;
+        if (!editor || !(event.target instanceof Element) || event.target.closest(".handle,.view-block")) return;
         if (editor.view.composing || event.target.closest(".editor-backlinks")) {
             event.preventDefault(); event.stopPropagation(); return;
         }
@@ -287,7 +309,7 @@
             if (places.length > 1) {
                 const parents = places.filter(p => p.node.type.name === "pageBlock" && p.node.childCount > 1);
                 groupFold = { children: !!parents.length, folded: !!parents.length && parents.every(p => p.node.attrs.collapsed),
-                    media: places.some(place => isMediaKind(kindOf(place.node))) };
+                    media: places.some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view") };
             }
         }
         menu = value;
@@ -425,7 +447,7 @@
     let marquee = $state.raw<DOMRect | null>(null);
     function marginDown(event: PointerEvent): void {
         const instance = editor;
-        if (!instance || event.button !== 0 || gesture || instance.view.composing) return;
+        if (!instance || event.button !== 0 || gesture || instance.view.composing || (event.target as Element).closest(".view-block")) return;
         const selected = wholeSelection(instance.state.selection);
         const block = event.target instanceof Element && event.target.closest<HTMLElement>("[data-block-id]");
         if (event.shiftKey && selected && block && block.dataset.kind !== "title") {
@@ -759,7 +781,7 @@
         const loc = target(), instance = editor;
         const places = loc ? selectedBlocks(loc) : [];
         close();
-        if (!instance || !places.length || places.some(place => isMediaKind(kindOf(place.node)))) return;
+        if (!instance || !places.length || places.some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view")) return;
         void perform(async () => {
             const tr = instance.state.tr;
             for (const { pos, node } of places.slice().reverse()) {
@@ -831,6 +853,13 @@
             writable: () => !locked,
             checkpoint: () => session.checkpoint(),
             open: openImage
+        }), viewNodes({
+            session, pageId: page.id, readonly: () => readOnly || !!session.state.page?.attributes.deleted,
+            inserted: id => id === insertedView,
+            scroller: root.closest(".annotation-content,[data-tabs-content]"),
+            expand: id => void perform(async () => {
+                if (await session.flush()) openViewBlock(page.id, id);
+            })
         }));
         const links = backlinkElement = document.createElement("div");
         const backlinks = pageAnchor ? mount(Backlinks, { target: links, props: {
@@ -891,6 +920,33 @@
                     }
                     if (event.key.startsWith("Arrow") && skipFold(_view, event)) return true;
                     const selected = wholeSelection(instance.state.selection);
+                    if (selected?.first === selected?.last && selected && instance.state.doc.nodeAt(selected.first)?.type.name === "view" &&
+                        !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+                        if (event.key === "Enter") {
+                            _view.nodeDOM(selected.first)?.dispatchEvent(new Event("labloom-focus-view"));
+                            return true;
+                        }
+                        if (event.key.startsWith("Arrow")) {
+                            const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+                            const near = adjacent(instance.state.doc, selected.first, forward ? 1 : -1);
+                            if (near !== null && instance.state.doc.nodeAt(near)?.type.name === "view")
+                                _view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, near, near)).scrollIntoView());
+                            else _view.dispatch(selectionIn(instance.state.tr, near === null ? forward ? instance.state.doc.content.size : 1 : near + 1).scrollIntoView());
+                            return true;
+                        }
+                        if (event.key.length === 1) return true;
+                    }
+                    if (!selected && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && event.key.startsWith("Arrow")) {
+                        const loc = located(instance.state), forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+                        const direction = event.key.slice(5).toLowerCase() as "up" | "down" | "left" | "right";
+                        if (loc && _view.endOfTextblock(direction)) {
+                            const near = loc.node.type.name === "pageTitle" && forward ? loc.node.nodeSize : adjacent(instance.state.doc, loc.pos, forward ? 1 : -1);
+                            if (near !== null && instance.state.doc.nodeAt(near)?.type.name === "view") {
+                                _view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, near, near)).scrollIntoView());
+                                return true;
+                            }
+                        }
+                    }
                     if (selected) {
                         if (event.ctrlKey && event.key.toLowerCase() === "a" && instance.state.doc.childCount > 1) {
                             const doc = instance.state.doc;
@@ -1104,7 +1160,7 @@
         if (!readOnly && !page.blocks[page.titleBlockId].payload.inline.length && !page.attributes.deleted &&
             tabState.groups.find(group => group.id === tabState.focusedGroupId)?.activeTabId === tabId) instance.commands.focus("start", { scrollIntoView: false });
         function hold(event: Event): void {
-            if (readOnly || !readingTabs.has(tabId) || page.attributes.deleted) return;
+            if (readOnly || !readingTabs.has(tabId) || page.attributes.deleted || (event.target as Element)?.closest?.(".view-block")) return;
             if (event instanceof KeyboardEvent && isComposingKey(event)) return;
             if (event instanceof MouseEvent) {
                 const at = instance.view.posAtCoords({ left: event.clientX, top: event.clientY });

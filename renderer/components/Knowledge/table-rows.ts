@@ -15,7 +15,7 @@ export type TableRows = {
     groups: Map<GroupValue, TableGroup>;
 };
 
-export function tableRows(result: ViewResult, grouped: boolean, collapsed: GroupValue[], retained: RetainedRow[]): TableRows {
+export function tableRows(result: ViewResult, grouped: boolean, collapsed: GroupValue[], retained: RetainedRow[], board = false): TableRows {
     const items: TableRow[] = [], ids = new Set(result.ids), positions = new Map<string, number>(), firstOccurrences = new Map<string, number>();
     const groups = new Map<GroupValue, TableGroup>();
     const retainedIds = new Set(retained.map(row => row.id));
@@ -39,7 +39,7 @@ export function tableRows(result: ViewResult, grouped: boolean, collapsed: Group
         if (entries) entries.push(row);
         else retainedByGroup.set(value, [row]);
     }
-    const buckets = result.groups ?? [], bucketValues = new Set(buckets.map(group => group.value));
+    const buckets = result.groups ?? (board ? [{ value: null, start: 0, count: result.ids.length }] : []), bucketValues = new Set(buckets.map(group => group.value));
     const bounds = [...buckets, ...[...retainedByGroup.keys()].filter(value => !bucketValues.has(value)).map(value => ({ value, start: 0, count: 0 }))];
     for (const { value, start, count } of bounds) {
         const local = retainedByGroup.get(value) ?? [];
@@ -47,13 +47,13 @@ export function tableRows(result: ViewResult, grouped: boolean, collapsed: Group
         if (retainedIds.size) {
             for (let i = start; i < start + count; i++) if (retainedIds.has(result.ids[i])) visible--;
         }
-        if (!visible) continue;
+        if (!visible && !board) continue;
         const key = "g:" + JSON.stringify(value), at = items.length;
-        const header: TableGroup = { kind: "group", value, key, count: visible, collapsed: folded.has(value), at, end: at + 1 };
+        const header: TableGroup = { kind: "group", value, key, count: visible, collapsed: folded.has(value) && (!board || !local.length), at, end: at + 1 };
         positions.set(key, at);
         groups.set(value, header);
         items.push(header);
-        if (header.collapsed) continue;
+        if (header.collapsed && !board) continue;
         local.forEach(row => add({ ...row, group: value }));
         for (let i = start; i < start + count; i++) {
             const id = result.ids[i];

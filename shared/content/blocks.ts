@@ -1,6 +1,7 @@
 import { codeLanguages } from "./code-languages";
 import { pastedURL } from "./media";
 import { LabloomError } from "../failure";
+import { validBlockView } from "../workspace/view-block";
 import { jsonValue, record, validUUID } from "../attrs/values";
 import { blockKinds, mediaKinds, type BlockPayload, type ContentBlock, type InlineNode, type LinkTarget, type MediaKind, type Target } from "../types/content";
 
@@ -58,8 +59,9 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
     }
     if (value.type === "title" && value.children.length) throw new LabloomError({ kind: "block-invalid-title" });
     const type = value.type as ContentBlock["type"];
-    if ((isMediaKind(type) || ["title", "heading_1", "heading_2", "heading_3", "code", "table", "hr", "blocked_reference"].includes(type)) && value.children.length) throw new LabloomError({ kind: "block-no-children" });
+    if ((isMediaKind(type) || ["title", "heading_1", "heading_2", "heading_3", "code", "table", "hr", "blocked_reference", "view"].includes(type)) && value.children.length) throw new LabloomError({ kind: "block-no-children" });
     if (isMediaKind(type) ? !validMedia(type, body.media) : body.media !== undefined) throw new LabloomError({ kind: "block-invalid-media" });
+    if (type === "view" ? body.inline.length > 0 || !validBlockView(body.view) : body.view !== undefined) throw new LabloomError({ kind: "block-invalid-view" });
     if (value.type === "blocked_reference" && body.target !== null && !validTarget(body.target)) throw new LabloomError({ kind: "block-reference-required" });
     if (value.type !== "blocked_reference" && body.target !== undefined) throw new LabloomError({ kind: "block-reference-only" });
     if (value.type === "table") {

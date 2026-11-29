@@ -4,10 +4,15 @@ import type { AttributeType } from "../types/attributes";
 
 import type { FeedParams } from "./feed";
 import type { TableParams, TrashParams } from "./table";
+import type { GroupValue } from "./query";
+import type { CalendarLocation, CalendarParams } from "./calendar";
 
 type ReferenceId = string & tags.MinLength<1>;
 type AttributeRef<T extends AttributeType> = { kind: "attribute"; type: T; id: ReferenceId };
 type NoParams = Record<string, never>;
+type ViewPosition = { id?: uuid; index: number & tags.Minimum<0>; offset: number & tags.Minimum<0> };
+export type BoardPosition = { left: number & tags.Minimum<0>; groups: { group: GroupValue; top: ViewPosition }[] };
+export type ViewBlockLocation = { keyword?: string; selected?: uuid[]; top?: ViewPosition & { key?: string }; boardPosition?: BoardPosition; calendar?: CalendarLocation };
 export type ViewParams = {
     page: {
         page: { kind: "page"; id: uuid };
@@ -17,9 +22,10 @@ export type ViewParams = {
         paperSidebar?: "info" | "annotations";
     };
     library: TableParams;
+    "view-block": ViewBlockLocation & { pageId: uuid; blockId: uuid; showProperties?: boolean; infoWidth?: number & tags.Minimum<1> };
     papers: TableParams;
     trash: TrashParams;
-    calendar: { date: AttributeRef<"day">; start?: AttributeRef<"minute">; status?: AttributeRef<"status">; agendaWidth?: number & tags.Minimum<1> };
+    calendar: CalendarParams;
     overview: { status?: AttributeRef<"status">; date?: AttributeRef<"day"> };
     attributes: { listWidth?: number & tags.Minimum<1> };
     feed: FeedParams;

@@ -48,7 +48,8 @@ export const attributeShortcuts = { previous: "ArrowUp", next: "ArrowDown" } as 
 export const settingsShortcuts = { apply: "Enter" } as const;
 export const calendarShortcuts = {
     left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown",
-    previousPage: "PageUp", nextPage: "PageDown", today: "Home", cancel: "Escape"
+    previousPage: "PageUp", nextPage: "PageDown", today: "Home", cancel: "Escape",
+    open: tableShortcuts.open, trash: tableShortcuts.trash, context: "ContextMenu", contextKey: "F10"
 } as const;
 export const datePickerShortcuts = { ...calendarShortcuts, select: "Enter" } as const;
 export const clockInputShortcuts = {

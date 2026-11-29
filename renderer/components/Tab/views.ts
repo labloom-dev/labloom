@@ -4,6 +4,8 @@ import { type ViewParams } from "../../../shared/workspace/views";
 import { workspaceHistory, type HistorySource } from "../../../shared/history/ipc";
 import Standalone from "./Standalone.svelte";
 import PageView from "../Knowledge/PageView.svelte";
+import ViewBlockTab from "../Knowledge/ViewBlockTab.svelte";
+import { viewBlockTitle } from "../Knowledge/view-block-state";
 import Table from "../Knowledge/Table.svelte";
 import Calendar from "../Knowledge/Calendar.svelte";
 import AttributeManagement from "../Knowledge/AttributeManagement.svelte";
@@ -39,6 +41,7 @@ const named = (key: Parameters<typeof t>[0]) => () => toStore(() => t(key));
 const standalone = (screen: Component): Component<{ tabId: string }> => (anchor, { tabId }) => Standalone(anchor, { tabId, screen });
 const views: { [K in keyof ViewParams]: Definition<K> } = {
     page: { component: PageView, header: pageHeader, title: p => pageTitle(p.page.id), history: p => ({ kind: "page", id: p.page.id }), keepMounted: true },
+    "view-block": { component: ViewBlockTab, title: p => viewBlockTitle(p.pageId, p.blockId), history: p => ({ kind: "page", id: p.pageId }), keepMounted: true },
     library: { component: Table, header: tableHeader, title: named("command.library"), history: workspace, keepMounted: true },
     papers: { component: Table, header: tableHeader, title: named("command.papers"), history: workspace, keepMounted: true },
     trash: { component: Table, header: (id, params) => tableHeader(id, params, true), title: named("shell.trashView"), history: workspace, keepMounted: true },

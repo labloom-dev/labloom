@@ -9,7 +9,7 @@
     import Combobox from "../base/Combobox.svelte";
     import { isDateField } from "./query-labels";
 
-    let { group, choices, definitions, label, onchange }: { group?: ViewGroup; choices: string[]; definitions: ReadonlyMap<string, AttributeDefinition>;
+    let { group, choices, definitions, label, required = false, onchange }: { group?: ViewGroup; choices: string[]; definitions: ReadonlyMap<string, AttributeDefinition>; required?: boolean;
         label: (id: string) => string; onchange: (group?: ViewGroup) => void } = $props();
     const grouped = $derived(group ? fieldType(group.field, definitions) : undefined);
     const options = $derived(choices.filter(id => {
@@ -30,9 +30,9 @@
             if (group) onchange({ ...group, granularity: value as GroupGranularity, collapsed: [] });
         }} />
     {/if}
-    <Button variant="text" disabled={!group} onclick={() => onchange()} onkeydown={event => {
+    {#if !required}<Button variant="text" disabled={!group} onclick={() => onchange()} onkeydown={event => {
         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-    }}>{t("table.ungroup")}</Button>
+    }}>{t("table.ungroup")}</Button>{/if}
 </div>
 
 <style>

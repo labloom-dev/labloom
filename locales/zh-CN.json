@@ -157,6 +157,8 @@
         "block-invalid-version": "块内容的格式版本无效。",
         "block-invalid-language": "只有代码块可以指定语言，且必须使用支持的代码语言。",
         "block-invalid-media": "多媒体块的文件或显示数据无效。",
+        "block-invalid-view": "视图块的设置无效。",
+        "board-invalid-move": "这些卡片已无法移动到该列。",
         "block-invalid-collapse": "折叠状态无效。",
         "block-invalid-inline": "富文本节点无效。",
         "block-empty-text": "文本节点不能为空。",
@@ -600,6 +602,19 @@
             "page-fit": "适合页面"
         }
     },
+    "viewBlock": {
+        "table": "表格视图",
+        "board": "看板视图",
+        "calendar": "日历视图",
+        "tableTitle": "表格",
+        "boardTitle": "看板",
+        "name": "视图名",
+        "openTab": "在标签页打开",
+        "cardProperties": "卡片属性",
+        "resize": "视图高度",
+        "ungrouped": "未分组",
+        "currentPage": "当前页面"
+    },
     "table": {
         "sort": "排序",
         "group": "分组",
@@ -809,11 +824,15 @@
     "calendar": {
         "previousMonth": "上个月",
         "nextMonth": "下个月",
+        "previousWeek": "上一周",
+        "nextWeek": "下一周",
+        "month": "月",
+        "week": "周",
         "today": "今天",
         "chooseDate": "选择日期属性",
         "chooseStart": "选择开始时间属性",
+        "chooseEnd": "选择结束时间属性",
         "chooseStatus": "选择状态属性",
-        "missingDate": "找不到日期属性",
         "agendaWidth": "当天列表宽度",
         "remaining": "还有 {{count}} 条",
         "noPages": "没有页面",
@@ -834,6 +853,7 @@
         "table": "表格",
         "hr": "分隔线",
         "blocked_reference": "链接引用",
+        "view": "视图",
         "image": "图片",
         "video": "视频",
         "file": "文件"

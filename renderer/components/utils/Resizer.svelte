@@ -3,7 +3,7 @@
     role="separator" aria-label={label} aria-orientation={direction} aria-valuenow={Math.round(origin)}
     aria-valuemin={min} aria-valuemax={max} tabindex="0"
     {onkeydown} {onpointerdown} {onpointermove} {onpointerup}
-    onlostpointercapture={() => dragging = false} onpointercancel={onpointerup}
+    onlostpointercapture={cancelDrag} onpointercancel={cancelDrag}
 ></div>
 
 <style>
@@ -35,11 +35,13 @@
         /** Ends the drag before notifying the caller. Receives the unclamped size. */
         onMinExceeded?: (value: number) => void;
         onMaxExceeded?: (value: number) => void;
+        oncommit?: (value: number) => void;
+        oncancel?: () => void;
     };
 
     const {
         direction, label, changeCB, origin, min, max,
-        overflowMargin = 0, onMinExceeded, onMaxExceeded
+        overflowMargin = 0, onMinExceeded, onMaxExceeded, oncommit, oncancel
     }: Props = $props();
 
     let dragging = $state(false);
@@ -60,7 +62,7 @@
         event.preventDefault();
         event.stopPropagation();
         const value = origin + (event.key === decreaseKey ? -1 : 1);
-        changeCB(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, value)));
+        (oncommit ?? changeCB)(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, value)));
     }
     function onpointerdown(event: PointerEvent): void {
         if (event.button !== 0) return;
@@ -90,6 +92,12 @@
     function onpointerup(event: PointerEvent): void {
         const handle = event.currentTarget as HTMLDivElement | null;
         if (!handle) return;
+        if (dragging && oncommit && getPos(event) !== dragStart) oncommit(Math.min(dragMax, Math.max(dragMin, dragOrigin + getPos(event) - dragStart)));
+        cancelDrag();
         if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    }
+    function cancelDrag(): void {
+        if (dragging) oncancel?.();
+        dragging = false;
     }
 </script>

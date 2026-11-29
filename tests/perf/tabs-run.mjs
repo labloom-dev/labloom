@@ -16,28 +16,31 @@ const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const editing = process.argv.includes("--editing");
 const library = process.argv.includes("--library");
 const views = process.argv.includes("--views");
+const viewBlocks = process.argv.includes("--view-blocks");
+const calendarViews = process.argv.includes("--calendar-views");
 const reader = process.argv.includes("--reader");
 const media = process.argv.includes("--media");
 const mediaClipboard = process.argv.includes("--media-clipboard");
 const paperState = process.argv.includes("--feed-paper-state");
 const feed = paperState || process.argv.includes("--feed");
-const picker = library || views || editing || process.argv.includes("--picker");
+const picker = library || views || viewBlocks || calendarViews || editing || process.argv.includes("--picker");
 const local = join(root, ".local");
 mkdirSync(local, { recursive: true });
 const mediaFixtures = join(local, "media-bench-data");
 if (media) await generateMedia(mediaFixtures);
 const dir = mkdtempSync(join(local, reader ? "reader-benchmark-" : feed ? "feed-benchmark-" : picker ? "picker-benchmark-" : "tab-benchmark-"));
 const pdfAssets = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json")).replaceAll("\\", "/");
-const server = await createServer({ root: process.env.LABLOOM_RENDERER_ROOT ?? join(root, "renderer"), configFile: false, cacheDir: join(media ? mediaFixtures : dir, "vite"),
-    ...(picker || reader || feed || media || mediaClipboard ? { optimizeDeps: { entries: ["index.html", "components/Editor/code-worker.ts"], exclude: ["svelte/elements"], include: ["typia/lib/internal/_accessExpressionAsString"] } } : {}),
-    plugins: [typia({ include: [/[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(root, "configs/tsconfig.web.json") }), svelte({ configFile: join(root, "configs/svelte.config.js") }),
+const rendererRoot = process.env.LABLOOM_RENDERER_ROOT ?? join(root, "renderer"), rendererConfigs = join(dirname(rendererRoot), "configs");
+const server = await createServer({ root: rendererRoot, configFile: false, cacheDir: join(media ? mediaFixtures : dir, "vite"),
+    ...(picker || reader || feed || media || mediaClipboard ? { optimizeDeps: { entries: ["index.html", "components/Editor/code-worker.ts"], exclude: ["svelte/elements"], include: ["typia/lib/internal/_accessExpressionAsString", "typia/lib/internal/_isTypeUint32"] } } : {}),
+    plugins: [typia({ include: [/[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(rendererConfigs, "tsconfig.web.json") }), svelte({ configFile: join(rendererConfigs, "svelte.config.js") }),
         ...(reader ? [viteStaticCopy({ targets: ["cmaps", "iccs", "standard_fonts", "wasm"].map(folder => ({
             src: pdfAssets + "/" + folder + "/*", dest: "pdfjs/" + folder, rename: { stripBase: true }
         })) })] : [])],
     server: { host: "127.0.0.1", port: reader ? 15176 : 0, hmr: false, watch: null, ...(reader ? { forwardConsole: false } : {}), fs: { allow: [root] } } });
 try {
     const options = { absWorkingDir: root, bundle: true, platform: "node", format: "cjs", packages: "external", outdir: dir, outExtension: { ".js": ".cjs" } };
-    await buildTestMain({ ...options, entryPoints: { main: mediaClipboard ? "tests/perf/media-clipboard-main.ts" : media ? "tests/perf/media-main.ts" : reader ? "tests/perf/reader-main.ts" : feed ? "tests/perf/feed-main.ts" : library || views ? "tests/perf/library-main.ts" : picker ? "tests/perf/picker-main.ts" : "tests/perf/tabs-main.ts" } });
+    await buildTestMain({ ...options, entryPoints: { main: calendarViews ? "tests/perf/calendar-view-main.ts" : viewBlocks ? "tests/perf/view-block-main.ts" : mediaClipboard ? "tests/perf/media-clipboard-main.ts" : media ? "tests/perf/media-main.ts" : reader ? "tests/perf/reader-main.ts" : feed ? "tests/perf/feed-main.ts" : library || views ? "tests/perf/library-main.ts" : picker ? "tests/perf/picker-main.ts" : "tests/perf/tabs-main.ts" } });
     await build({ ...options, entryPoints: { preload: "preload/index.ts" } });
     await server.listen();
     const env = { ...process.env, LABLOOM_TEST_ROOT: dir, LABLOOM_BENCH_URL: server.resolvedUrls.local[0], LABLOOM_MEDIA_FIXTURES: mediaFixtures,

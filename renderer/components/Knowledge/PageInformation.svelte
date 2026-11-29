@@ -2,6 +2,7 @@
     import { onDestroy, onMount, untrack } from "svelte";
     import { blockText, payload } from "../../../shared/content/blocks";
     import { isComposingKey } from "../../../shared/content/commands";
+    import type { HistorySource } from "../../../shared/history/ipc";
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
     import { openPage } from "../layout/navigation";
@@ -10,8 +11,9 @@
     import { inspectPage } from "./page-sessions";
     import { knowledgeState } from "./feedback.svelte";
 
-    let { tabId, pageId, readonly = false }: { tabId: string; pageId: string; readonly?: boolean } = $props();
-    const inspection = untrack(() => inspectPage(tabId, pageId)), current = inspection.current;
+    let { tabId, pageId, source, readonly = false }: { tabId: string; pageId: string; source?: HistorySource; readonly?: boolean } = $props();
+    const inspection = untrack(() => inspectPage(tabId, pageId, source)), current = inspection.current;
+    const historyPage = $derived(source?.kind === "page" ? source.id : pageId);
     onDestroy(inspection.release);
     const page = $derived(current.state.page);
     const title = $derived(page?.blocks[page.titleBlockId]);
@@ -33,7 +35,7 @@
     }
 </script>
 
-<div class:paper-info={page?.kind === "paper"} data-history-page={pageId} tabindex="-1">
+<div class:paper-info={page?.kind === "paper"} data-history-page={historyPage} tabindex="-1">
     {#if page?.kind === "paper" && title}
         <div class="paper-title">
             <Input value={blockText(title)} label={t("quickOpen.title")} placeholder={t("shell.untitled")}
@@ -42,7 +44,7 @@
                 } }} disabled={current.state.loading} oninput={value => draft = value} onchange={rename} />
         </div>
     {/if}
-    <LibraryInfo {tabId} {pageId} {readonly} />
+    <LibraryInfo {tabId} {pageId} {source} {readonly} />
     {#if page?.kind === "paper" && current.state.backlinks.length}
         <div class="backlinks">
             <Backlinks links={current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
