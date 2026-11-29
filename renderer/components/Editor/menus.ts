@@ -10,7 +10,7 @@ type Handle = { kind: ContentBlockKind; shared: boolean; folded: boolean; childr
 type Action = "row" | "column" | "fold" | "unsync" | "delete" | "caption";
 export function block(handle: Handle, convert: (kind: ContentBlockKind) => void, act: (action: Action) => void,
     pick: (mode: "reference" | "sync") => void, move: (direction: -1 | 1) => void, multiple = false): MenuItem[] {
-    const items: MenuItem[] = handle.media || isMediaKind(handle.kind) ? [] : [{ label: i18n.t("editor.convert"), items: labels.convertibleKinds.map(kind => ({
+    const items: MenuItem[] = handle.media || isMediaKind(handle.kind) || handle.kind === "view" ? [] : [{ label: i18n.t("editor.convert"), items: labels.convertibleKinds.map(kind => ({
         icon: icons.blockIcons[kind], label: i18n.t(`block.${kind}`), shortcut: shortcuts.conversionShortcuts[kind], onselect: () => convert(kind)
     })) }];
     if (!multiple && handle.caption) items.push({ label: i18n.t("editor.addCaption"), onselect: () => act("caption") });

@@ -7,10 +7,10 @@
     import Button from "../base/Button.svelte";
     import Popover from "../base/Popover.svelte";
 
-    let { query, sort, keyword = $bindable(""), filterOpen = $bindable(false), pending, busy, empty, filters, sorts, groups, oncreate, onimport, onempty }: {
-        keyword?: string; filterOpen?: boolean; query?: ViewQuery; busy: boolean; pending: boolean; empty: boolean;
-        sort: ViewSort[];
-        filters?: Snippet; sorts: Snippet; groups?: Snippet;
+    let { query, sort = [], keyword = $bindable(""), filterOpen = $bindable(false), pending, busy = false, empty = false, filters, sorts, groups, head, actions, tail, readonly, addConditionFocus, oncreate, onimport, onempty }: {
+        keyword?: string; filterOpen?: boolean; query?: ViewQuery; busy?: boolean; pending: boolean; empty?: boolean;
+        sort?: ViewSort[];
+        filters?: Snippet; sorts?: Snippet; groups?: Snippet; head?: Snippet; actions?: Snippet; tail?: Snippet; readonly?: boolean; addConditionFocus?: string;
         oncreate?: () => void; onimport?: () => void; onempty?: () => void;
     } = $props();
     let draft = $state(untrack(() => keyword)), composingSearch = false;
@@ -21,6 +21,7 @@
 </script>
 
 <header class="library-toolbar">
+    {@render head?.()}
     <div class="search" class:pending><Input search clearLabel={t("shell.clearFilter")} label={t("library.search")} placeholder={t("library.search")}
         bind:value={draft} oninput={value => {
             if (!composingSearch) keyword = value;
@@ -30,27 +31,35 @@
                 composingSearch = false; keyword = draft;
             }
         }} /></div>
-    {#if query && filters}
+    {#if query && filters && !readonly}
         <Popover label={t("library.filter")} bind:open={filterOpen} align="end" contentProps={{ onInteractOutside: event => {
             if ((event.target as Element | null)?.closest("[data-table-filter-chip]")) event.preventDefault();
+        }, onOpenAutoFocus: event => {
+            if (!addConditionFocus) return;
+            const button = document.getElementById(addConditionFocus);
+            if (button) {
+                event.preventDefault(); button.focus();
+            }
         } }}>
             {#snippet trigger({ props })}<Button {...props} data-table-filters aria-pressed={!!query.conditions.length} onkeydown={composing}>{t("library.filter")}</Button>{/snippet}
             {@render filters()}
         </Popover>
     {/if}
-    <Popover label={t("table.sort")} align="end">
+    {#if sorts && !readonly}<Popover label={t("table.sort")} align="end">
         {#snippet trigger({ props })}<Button {...props} data-table-sort aria-pressed={!!sort.length} onkeydown={composing}>{t("table.sort")}</Button>{/snippet}
         {@render sorts()}
-    </Popover>
-    {#if query && groups}
+    </Popover>{/if}
+    {#if query && groups && !readonly}
         <Popover label={t("table.group")} align="end">
             {#snippet trigger({ props })}<Button {...props} data-table-group aria-pressed={!!query.group} onkeydown={composing}>{t("table.group")}</Button>{/snippet}
             {@render groups()}
         </Popover>
     {/if}
-    {#if oncreate}<Button data-table-create aria-keyshortcuts={commands.newPage.shortcut} disabled={busy} onclick={oncreate}>{t("library.create")}</Button>{/if}
+    {@render actions?.()}
+    {#if oncreate}<Button data-table-create aria-keyshortcuts={commands.newPage.shortcut} disabled={busy} onclick={oncreate} onkeydown={composing}>{t("library.create")}</Button>{/if}
     {#if onimport}<Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>{/if}
     {#if onempty}<Button disabled={busy || empty} onclick={onempty}>{t("library.emptyTrash")}</Button>{/if}
+    {@render tail?.()}
 </header>
 
 <style>

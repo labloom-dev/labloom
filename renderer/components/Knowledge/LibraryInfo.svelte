@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, untrack } from "svelte";
+    import type { HistorySource } from "../../../shared/history/ipc";
     import { t, message } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";
@@ -9,15 +10,16 @@
     import Properties from "./Properties.svelte";
     import FileInput from "./FileInput.svelte";
 
-    let { tabId, pageId, readonly = false }: { tabId: string; pageId: string; readonly?: boolean } = $props();
-    const inspection = untrack(() => inspectPage(tabId, pageId)), current = inspection.current;
+    let { tabId, pageId, source, readonly = false }: { tabId: string; pageId: string; source?: HistorySource; readonly?: boolean } = $props();
+    const inspection = untrack(() => inspectPage(tabId, pageId, source)), current = inspection.current;
+    const historyPage = $derived(source?.kind === "page" ? source.id : pageId);
     onDestroy(inspection.release);
     const page = $derived(current.state.page);
     const attachments = $derived(current.state.definitions.find(def => def.id === "paper_files"));
     const locked = $derived(readonly || current.state.loading || !!page?.attributes.deleted);
 </script>
 
-<div class="library-info" data-history-page={pageId} tabindex="-1">
+<div class="library-info" data-history-page={historyPage} tabindex="-1">
     {#if current.state.error}
         <div data-paragraph role="alert">{message(current.state.error)} <Button onclick={() => void visits.settled(tabId)}>{t("dialog.retry")}</Button></div>
     {:else if page}

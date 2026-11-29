@@ -14,7 +14,9 @@ export function mountedSession(tabId: string, pageId: string): PageSession | und
     return sessions.get(sessionKey(tabId, pageId));
 }
 export function session(tabId: string, pageId: string, source: HistorySource): PageSession {
-    const key = sessionKey(tabId, pageId);
+    return sessionFor(sessionKey(tabId, pageId), tabId, pageId, source);
+}
+function sessionFor(key: string, tabId: string, pageId: string, source: HistorySource): PageSession {
     let value = sessions.get(key);
     if (!value) {
         value = makeSession(tabId, pageId, source, write, () => sessions.delete(key));
@@ -25,8 +27,9 @@ export function session(tabId: string, pageId: string, source: HistorySource): P
 
 // An inspector borrows the same page write machinery and releases it after its last edit is saved.
 const inspections = new Map<PageSession, number>();
-export function inspectPage(tabId: string, pageId: string): { current: PageSession; release(): void } {
-    const current = session(tabId, pageId, { kind: "page", id: pageId });
+export function inspectPage(tabId: string, pageId: string, source: HistorySource = { kind: "page", id: pageId }): { current: PageSession; release(): void } {
+    const key = source.kind === "page" && source.id === pageId ? sessionKey(tabId, pageId) : JSON.stringify([tabId, pageId, source]);
+    const current = sessionFor(key, tabId, pageId, source);
     inspections.set(current, (inspections.get(current) ?? 0) + 1);
     void visits.settled(tabId);
     return { current, release() {
@@ -39,7 +42,7 @@ export function inspectPage(tabId: string, pageId: string): { current: PageSessi
         const release = (): void => {
             const tab = tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
             const ownsPage = tab?.view.type === "page" && tab.view.params.page.id === pageId;
-            if (!ownsPage && !inspections.has(current) && mountedSession(tabId, pageId) === current) current.release();
+            if ((!ownsPage || key !== sessionKey(tabId, pageId)) && !inspections.has(current) && sessions.get(key) === current) current.release();
         };
         if (current.state.dirty || current.state.saving) void trackWrite(current.flush()).then(ok => {
             if (ok) release();
@@ -51,9 +54,16 @@ export function inspectPage(tabId: string, pageId: string): { current: PageSessi
 export function syncInspected(ids: string[]): void {
     if (!inspections.size) return;
     for (const current of inspections.keys()) {
-        if (current.source.kind !== "page" || !ids.includes(current.source.id)) continue;
-        for (const other of sessions.values()) if (other.source.kind === "page" && other.source.id === current.source.id) void visits.settled(other.tabId);
+        const id = current.state.page?.id;
+        if (!id || !ids.includes(id)) continue;
+        for (const other of sessions.values()) if (other.state.page?.id === id) void visits.settled(other.tabId);
     }
+}
+
+export async function syncViewOwners(blockId: string, origin: string): Promise<void> {
+    const visible = new Set<string | null>(tabState.groups.map(group => group.activeTabId));
+    const owners = [...sessions.values()].filter(current => current.tabId !== origin && visible.has(current.tabId) && current.state.page?.blocks[blockId]);
+    await Promise.all(owners.map(current => visits.settled(current.tabId)));
 }
 
 async function flushPages(): Promise<void> {

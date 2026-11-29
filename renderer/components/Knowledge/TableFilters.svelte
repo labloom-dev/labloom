@@ -12,9 +12,9 @@
     import TableFilterValue from "./TableFilterValue.svelte";
     import { operatorLabel } from "./query-labels";
 
-    let { conditions, choices, definitions, label, names, zone, focus, onchange }: { conditions: ViewCondition[]; choices: string[];
+    let { conditions, choices, definitions, label, names, zone, focus, currentPage, addConditionId, onchange }: { conditions: ViewCondition[]; choices: string[];
         definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string; names: Record<string, string>;
-        zone: string; focus?: { index: number }; onchange: (values: ViewCondition[]) => void } = $props();
+        zone: string; focus?: { index: number }; currentPage?: boolean; addConditionId?: string; onchange: (values: ViewCondition[]) => void } = $props();
     let form: HTMLElement;
     const selectable = $derived(choices.filter(id => {
         const type = fieldType(columnField(id), definitions);
@@ -54,7 +54,7 @@
                     onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })} />
                 <div>
                     {#key field + ":" + condition.operator}
-                        <TableFilterValue {condition} {type} {zone} {names} definition={definitions.get(field)}
+                        <TableFilterValue {condition} {type} {zone} {names} {currentPage} definition={definitions.get(field)}
                             onchange={values => update(i, { ...condition, values })} />
                     {/key}
                 </div>
@@ -62,7 +62,7 @@
             </div>
         {/if}
     {/each}
-    <Button variant="text" icon="add" onkeydown={guard} onclick={() => {
+    <Button variant="text" icon="add" id={addConditionId} onkeydown={guard} onclick={() => {
         const index = conditions.length;
         onchange([...conditions, newCondition("title")]);
         void tick().then(() => form?.querySelectorAll<HTMLElement>("[data-filter-row]")[index]?.querySelector("button")?.focus());

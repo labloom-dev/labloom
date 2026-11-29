@@ -1,5 +1,6 @@
 import type { CodeLanguage } from "../content/code-languages";
 import type { MediaFile } from "../content/media";
+import type { BlockView } from "../workspace/view-block";
 import { type AttributeValue } from "./attributes";
 
 export const pageKinds = ["editable", "paper", "annotation", "feed"] as const;
@@ -7,7 +8,7 @@ export type PageKind = typeof pageKinds[number];
 export const bodylessPageKinds: readonly PageKind[] = ["feed", "paper"];
 export const mediaKinds = ["image", "video", "file"] as const;
 export type MediaKind = typeof mediaKinds[number];
-export const blockKinds = ["title", "paragraph", "heading_1", "heading_2", "heading_3", "unordered_list", "ordered_list", "blockquote", "callout", "code", "table", "hr", "blocked_reference", ...mediaKinds] as const;
+export const blockKinds = ["title", "paragraph", "heading_1", "heading_2", "heading_3", "unordered_list", "ordered_list", "blockquote", "callout", "code", "table", "hr", "blocked_reference", "view", ...mediaKinds] as const;
 export type ContentBlockKind = typeof blockKinds[number];
 export type BlockMedia = ({ fileId: string } | { fileId: null; name: string }) & {
     width?: number;
@@ -29,6 +30,7 @@ export type BlockPayload = {
     target?: Target | null;
     table?: RichNode;
     media?: BlockMedia;
+    view?: BlockView;
 };
 export type ContentBlock = { id: string; type: ContentBlockKind; payload: BlockPayload; children: string[] };
 export type PageSummary = {

@@ -10,10 +10,12 @@ type TableLayout = { columns?: TableColumn[]; showProperties?: boolean; infoWidt
 export type TableViewType = "library" | "papers";
 export type TableParams = TableLayout & { query: ViewQuery };
 export type TrashParams = TableLayout & { sort: ViewSort[] };
-export type ViewLookup = { type: TableViewType; query: ViewQuery; keyword?: string; language: Language; session?: uuid; known?: uuid[] };
+export type ViewLookup = ({ type: TableViewType } | { type: "user"; pageId: uuid; board?: boolean }) & {
+    query: ViewQuery; keyword?: string; language: Language; session?: uuid; known?: uuid[]
+};
 export type TrashLookup = Pick<ViewLookup, "keyword" | "language" | "session" | "known"> & { sort: ViewSort[] };
 export type QueryGroup = { value: GroupValue; start: number; count: number };
-export type ViewResult = { ids: string[]; titles: string[]; groups?: QueryGroup[]; names?: Record<string, string>; initial?: PageSummary[] };
+export type ViewResult = { ids: string[]; titles: string[]; groups?: QueryGroup[]; names?: Record<string, string>; initial?: PageSummary[]; missingPages?: string[] };
 export const tableBatchSize = 64;
 
 export function columnField(id: string): ViewField {

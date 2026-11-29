@@ -5,19 +5,26 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { releaseHandoffs, stagePaths } from "../main/attachments/service";
 import { create, rename } from "../main/knowledge/edits";
+import { moveViewCards } from "../main/knowledge/board";
 import { purge } from "../main/knowledge/purge";
-import { trashIndex, viewIndex } from "../main/knowledge/query";
+import { calendarIndex, trashIndex, viewIndex } from "../main/knowledge/query";
 import { builtinAttrs } from "../shared/attrs/builtins";
 import { defaultMetadata } from "../shared/attrs/values";
-import { dayToSeconds, secondsPerDay as day } from "../shared/content/time";
+import { dayToSeconds, secondsPerDay as day, startOfWeek, timeToSeconds } from "../shared/content/time";
+import { payload, references, validateBlock } from "../shared/content/blocks";
 import { workspaceHistory } from "../shared/history/ipc";
 import type { AttributeDefinition, AttributeMetadata, AttributeType, AttributeValue } from "../shared/types/attributes";
+import type { ContentBlock } from "../shared/types/content";
 import { type TimePrecision } from "../shared/content/time";
 import type { GroupValue, QueryDate, QueryOperator, QueryValue, ViewCondition, ViewField, ViewQuery } from "../shared/workspace/query";
 import { dateBounds } from "../shared/workspace/query-time";
 import { viewCreation } from "../shared/workspace/query-create";
 import { columnField, repairTableFields, type TableParams, type TrashLookup, type ViewLookup } from "../shared/workspace/table";
-import { historyServices, knowledgeServices, openTest } from "./support/session";
+import { defaultBlockView, readBlockView, switchBlockView, type BlockView } from "../shared/workspace/view-block";
+import { calendarDefinitions, defaultCalendar, type CalendarLookup, type CalendarSettings } from "../shared/workspace/calendar";
+import { calendarCreation, calendarCreationPoint, calendarEdit } from "../shared/workspace/calendar-time";
+import { calendarWeek } from "../renderer/components/Knowledge/calendar-week";
+import { historyServices, knowledgeServices, openTest, watchKnowledge } from "./support/session";
 
 const absolute = (precision: TimePrecision, seconds: number): QueryDate => ({ kind: "absolute", precision, seconds });
 const seconds = (text: string): number => Date.parse(text) / 1000;
@@ -42,6 +49,327 @@ function fixture(t: TestContext, zone: () => string = () => "UTC", clock?: () =>
     const definitions = (): Map<string, AttributeDefinition> => new Map(service.attributes.definitions().map(def => [def.id, def]));
     return { service, define, definitions, options };
 }
+
+function makeView(view: BlockView): ContentBlock {
+    return { id: randomUUID(), type: "view", children: [], payload: { ...payload("view"), view } };
+}
+
+test("a shared view block uses each display page and ignores filter operands for links and retention", t => {
+    const { service, define } = fixture(t);
+    const link = define("page-link"), field = columnField(link);
+    const a = service.create("editable", "A"), b = service.create("editable", "B"), target = service.create("editable", "Target");
+    const q = service.create("editable", "Q", { [link]: a.id });
+    const r = service.create("editable", "R", { [link]: b.id });
+    const view = defaultBlockView();
+    view.query.conditions = [condition(field, "in", { kind: "current-page" }, target.id)];
+    const block = makeView(view);
+    service.commitEdit({ pageId: a.id, batch: 0, blocks: [block], pageChildren: [block.id] }, false);
+    service.commitEdit({ pageId: b.id, batch: 0, blocks: [], pageChildren: [block.id], sync: [block.id] }, false);
+    const bytes = (): unknown => service.sql.prepare("SELECT content FROM blocks WHERE id=?").pluck().get(block.id);
+    const original = bytes();
+    assert.deepEqual(service.viewBlock(a.id, block.id), service.viewBlock(b.id, block.id));
+    assert.equal(service.viewBlock(q.id, block.id), null);
+    const query = (pageId: string): ReturnType<typeof viewIndex> => viewIndex({ type: "user", pageId, language: "en", query: view.query, session: block.id });
+    assert.deepEqual(query(a.id).ids, [q.id]);
+    assert.deepEqual(query(b.id).ids, [r.id]);
+    assert.deepEqual(references(block), []);
+    assert.deepEqual(service.outgoing({ kind: "block", id: block.id }), []);
+    assert.deepEqual(service.backlinks(target.id), []);
+    const edit = { pageId: target.id, batch: 0, blocks: [], attributes: { independent: false } };
+    const preview = service.commitEdit(edit, false);
+    assert.equal(preview.status, "confirmation");
+    service.commitEdit(edit, false, preview.preview.token);
+    assert.ok(service.flags(target.id).deleted);
+    assert.equal(query(a.id).missingPages, undefined);
+    const removal = purge([target.id]);
+    if (removal.status === "confirmation") purge([target.id], removal.token);
+    assert.deepEqual(query(a.id).missingPages, [target.id]);
+    assert.deepEqual(query(a.id).ids, [q.id]);
+    assert.equal(bytes(), original);
+    const recycled = service.trash([a.id], workspaceHistory);
+    if (recycled.status === "confirmation") service.trash([a.id], workspaceHistory, recycled.preview.token);
+    assert.equal(service.viewBlock(a.id, block.id), null);
+    assert.ok(service.viewBlock(b.id, block.id));
+    service.restore([a.id], workspaceHistory);
+    assert.ok(service.viewBlock(a.id, block.id));
+});
+
+test("view blocks validate structure, recover corrupt settings and retain widths during layout changes", t => {
+    const { service, define, definitions } = fixture(t);
+    const page = service.create("editable", "Owner"), view = defaultBlockView(), attr = define("select");
+    view.columns = [{ id: "title", width: 144 }, { id: attr, width: 220 }];
+    const block = makeView(view);
+    validateBlock(block);
+    assert.throws(() => validateBlock({ ...block, children: [randomUUID()] }), /block-no-children/);
+    assert.throws(() => validateBlock({ ...block, type: "paragraph", payload: { ...payload("paragraph"), view } }), /block-invalid-view/);
+    for (const broken of [{ ...view, type: "calendar" }, { ...view, height: 10 },
+        { ...view, columns: [{ id: "title", width: 20 }] }, { ...view, query: { conditions: [{ operator: "unknown" }], sort: [] } }]) {
+        assert.throws(() => validateBlock({ ...block, payload: { ...block.payload, view: broken } }), /block-invalid-view/);
+        assert.deepEqual(readBlockView(broken), defaultBlockView(broken.type === "calendar" ? "calendar" : "table"));
+    }
+    const board = switchBlockView(view, "board", definitions().values()), table = switchBlockView(board, "table", definitions().values());
+    assert.equal(board.query.group?.field.kind === "attribute" && board.query.group.field.id, "task_status");
+    assert.deepEqual(table.columns, view.columns);
+    assert.deepEqual(table.query, board.query);
+    service.commitEdit({ pageId: page.id, batch: 0, blocks: [block], pageChildren: [block.id] }, false);
+    const corrupt = JSON.stringify({ ...block.payload, view: { type: "board", columns: { bad: true } } });
+    service.sql.prepare("UPDATE blocks SET content=? WHERE id=?").run(corrupt, block.id);
+    assert.deepEqual(service.get(page.id).blocks[block.id].payload.view, defaultBlockView("board"));
+    service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { pinned: true } }, false);
+    assert.equal(service.sql.prepare("SELECT content FROM blocks WHERE id=?").pluck().get(block.id), corrupt);
+});
+
+test("board moves replace source membership, clear empty columns and retain wall time", t => {
+    const zone = "Asia/Singapore", { service, define, options } = fixture(t, () => zone);
+    const a = service.create("editable", "A"), b = service.create("editable", "B");
+    const owner = service.create("editable", "Owner"), card = service.create("editable", "Card");
+    const source = { kind: "page", id: owner.id } as const;
+    const status = define("status", { options: options.map(option => ({ ...option, group: "incomplete" })) });
+    service.attributes.applyDefinition("tags", { id: "tags", ...builtinAttrs.tags, metadata: { options } });
+    const board = defaultBlockView("board");
+    const block = makeView(board);
+    function group(id: string): void {
+        board.query.group = { field: columnField(id), collapsed: [] };
+        service.commitEdit({ pageId: owner.id, batch: 0, blocks: [block], pageChildren: [block.id] }, false);
+    }
+    const toDay = dayToSeconds("2026-11-28"), fromDay = dayToSeconds("2026-11-27");
+    const first = (precision: "minute" | "hour"): number => timeToSeconds(precision, precision === "hour" ? "2026-11-27 17:00" : "2026-11-27 17:42", zone);
+    const next = (precision: "minute" | "hour"): number => timeToSeconds(precision, precision === "hour" ? "2026-11-28 17:00" : "2026-11-28 17:42", zone);
+    const cases: { id: string; before: AttributeValue; from: GroupValue; to: GroupValue; after: AttributeValue; cleared: AttributeValue | undefined }[] = [
+        { id: define("select", { options }), before: "a", from: "a", to: "b", after: "b", cleared: null },
+        { id: status, before: "a", from: "a", to: "b", after: "b", cleared: null },
+        { id: define("multiselect", { options }), before: ["a", "c"], from: "a", to: "b", after: ["c", "b"], cleared: ["c"] },
+        { id: "tags", before: ["a", "b"], from: "a", to: "b", after: ["b"], cleared: [] },
+        { id: define("page-link"), before: a.id, from: a.id, to: b.id, after: b.id, cleared: null },
+        { id: define("page-links"), before: [a.id, b.id], from: a.id, to: b.id, after: [b.id], cleared: [] },
+        { id: define("boolean"), before: false, from: false, to: true, after: true, cleared: undefined },
+        { id: define("day"), before: fromDay, from: fromDay, to: toDay, after: toDay, cleared: null },
+        { id: define("minute"), before: first("minute"), from: fromDay, to: toDay, after: next("minute"), cleared: null },
+        { id: define("hour"), before: first("hour"), from: fromDay, to: toDay, after: next("hour"), cleared: null },
+        { id: define("month"), before: dayToSeconds("2026-10-01"), from: dayToSeconds("2026-10-01"),
+            to: dayToSeconds("2026-11-01"), after: dayToSeconds("2026-11-01"), cleared: null },
+        { id: define("year"), before: dayToSeconds("2025-01-01"), from: dayToSeconds("2025-01-01"),
+            to: dayToSeconds("2026-01-01"), after: dayToSeconds("2026-01-01"), cleared: null }
+    ];
+    for (const { id, before, from, to, after, cleared } of cases) {
+        group(id);
+        service.attributes.write(card.id, { [id]: before });
+        assert.equal(moveViewCards({ pageId: owner.id, blockId: block.id, cards: [{ id: card.id, from }], to }).status, "saved");
+        assert.deepEqual(service.get(card.id).attributes[id], after, id);
+        assert.equal(moveViewCards({ pageId: owner.id, blockId: block.id, cards: [{ id: card.id, from: to }], to: null }).status, "saved");
+        assert.deepEqual(service.get(card.id).attributes[id], cleared, id);
+    }
+    group(status);
+    service.attributes.write(a.id, { [status]: "a" }); service.attributes.write(b.id, { [status]: "a" });
+    const changes: string[][] = [], off = watchKnowledge(change => changes.push(change.pages));
+    moveViewCards({ pageId: owner.id, blockId: block.id, cards: [{ id: a.id, from: "a" }, { id: b.id, from: "a" }], to: "b" });
+    off();
+    assert.equal(changes.length, 1);
+    assert.deepEqual(new Set(changes[0]), new Set([a.id, b.id]));
+    historyServices().apply(source, "undo");
+    assert.equal(service.get(a.id).attributes[status], "a");
+    assert.equal(service.get(b.id).attributes[status], "a");
+    group("kind");
+    assert.throws(() => moveViewCards({ pageId: owner.id, blockId: block.id, cards: [{ id: a.id, from: "editable" }], to: "paper" }), /board-invalid-move/);
+});
+
+test("view edits enter affected and owner history once, including a self edit", t => {
+    const { service, define } = fixture(t), field = define("string");
+    const a = service.create("editable", "A"), q = service.create("editable", "Q"), self = service.create("editable", "Self");
+    const source = { kind: "page", id: a.id } as const, target = { kind: "page", id: q.id } as const;
+    const history = historyServices();
+    service.commitEdit({ pageId: q.id, batch: 0, blocks: [], attributes: { [field]: "first" } }, source);
+    assert.ok(history.state(source).canUndo && history.state(target).canUndo);
+    assert.equal(history.state(workspaceHistory).canUndo, false);
+    history.apply(target, "undo");
+    assert.equal(service.get(q.id).attributes[field], undefined);
+    history.apply(target, "redo");
+    history.apply(source, "undo");
+    assert.equal(service.get(q.id).attributes[field], undefined);
+    const own = { kind: "page", id: self.id } as const;
+    service.commitEdit({ pageId: self.id, batch: 0, blocks: [], attributes: { [field]: "self" } }, own);
+    history.apply(own, "undo");
+    assert.deepEqual(history.state(own), { canUndo: false, canRedo: true });
+});
+
+const monday = dayToSeconds("2026-11-23");
+function calendarLookup(settings: CalendarSettings = defaultCalendar, patch: Partial<CalendarLookup> = {}): CalendarLookup {
+    return { conditions: settings.conditions, date: settings.date, start: settings.start, end: settings.end, status: settings.status,
+        from: monday, to: monday + 7 * day, language: "en", ...patch };
+}
+
+test("calendar sessions combine search, workspace conditions, current-page operands and committed changes", t => {
+    const { service, define } = fixture(t), link = define("page-link");
+    const a = service.create("editable", "A"), b = service.create("editable", "B");
+    const q = service.create("editable", "Meeting Q", { schedule_date: monday, [link]: a.id });
+    const r = service.create("paper", "Meeting R", { schedule_date: monday, [link]: b.id });
+    service.create("editable", "Other", { schedule_date: monday, [link]: a.id });
+    service.create("editable", "Meeting later", { schedule_date: monday + 14 * day, [link]: a.id });
+    const settings = { ...defaultCalendar, conditions: [condition(columnField(link), "in", { kind: "current-page" }), condition(columnField("pinned"), "equals", false)] };
+    const view = defaultBlockView("calendar");
+    view.query.conditions = settings.conditions;
+    const block = makeView(view);
+    service.commitEdit({ pageId: a.id, batch: 0, blocks: [block], pageChildren: [block.id] }, false);
+    service.commitEdit({ pageId: b.id, batch: 0, blocks: [], pageChildren: [block.id], sync: [block.id] }, false);
+    assert.deepEqual(service.viewBlock(a.id, block.id), service.viewBlock(b.id, block.id));
+    const left = calendarLookup(settings, { session: randomUUID(), pageId: a.id, keyword: "meeting" });
+    const right = { ...left, session: randomUUID(), pageId: b.id };
+    const ids = (input: CalendarLookup): string[] => calendarIndex(input).rows.map(row => row.id);
+    assert.deepEqual(ids(left), [q.id]);
+    assert.deepEqual(ids(right), [r.id]);
+    assert.deepEqual(ids({ ...left, session: undefined, pageId: undefined }), []);
+    service.commitEdit({ pageId: q.id, batch: 0, blocks: [], attributes: { pinned: true } }, false);
+    assert.deepEqual(ids(left), []);
+    service.commitEdit({ pageId: q.id, batch: 0, blocks: [], attributes: { pinned: false } }, false);
+    assert.deepEqual(ids(left), [q.id]);
+    const move = service.trash([r.id], workspaceHistory);
+    if (move.status === "confirmation") service.trash([r.id], workspaceHistory, move.preview.token);
+    assert.deepEqual(ids(right), []);
+});
+
+test("timed calendars use local half-open weeks, index overlaps and split events at midnight", t => {
+    let zone = "Asia/Singapore";
+    const { service } = fixture(t, () => zone);
+    const before = monday - day;
+    assert.equal(startOfWeek(before), monday - 7 * day);
+    assert.equal(startOfWeek(monday + 5 * day), monday);
+    const at = (text: string): number => timeToSeconds("minute", text, zone);
+    const a = service.create("editable", "A", { schedule_start: at("2026-11-22 23:45"), schedule_end: at("2026-11-23 00:30") });
+    const b = service.create("editable", "B", { schedule_start: at("2026-11-15 08:00"), schedule_end: at("2026-12-01 07:00") });
+    const c = service.create("editable", "C", { schedule_start: at("2026-11-22 23:45") });
+    const d = service.create("editable", "D", { schedule_start: at("2026-11-22 23:00"), schedule_end: at("2026-11-23 00:00") });
+    const e = service.create("editable", "E", { schedule_start: at("2026-11-23 00:15"), schedule_end: at("2026-11-23 01:15") });
+    const lookup = calendarLookup({ ...defaultCalendar, date: defaultCalendar.start!, end: { kind: "attribute", type: "minute", id: "schedule_end" } }, { session: randomUUID() });
+    const previous = calendarIndex({ ...lookup, to: monday, from: monday - 7 * day }).rows;
+    assert.deepEqual(new Set(previous.map(row => row.id)), new Set([a.id, b.id, c.id, d.id]));
+    const mondayRows = calendarIndex(lookup).rows;
+    assert.deepEqual(new Set(mondayRows.map(row => row.id)), new Set([a.id, b.id, c.id, e.id]));
+    const compare = new Intl.Collator("en").compare;
+    const [sun, mon] = calendarWeek([...new Map([...previous, ...mondayRows].map(row => [row.id, row])).values()], [before, monday], "minute", zone, compare);
+    assert.deepEqual(sun.filter(row => row.page.id === a.id).map(({ from, to, last }) => [from, to, last]), [[1425, 1440, false]]);
+    assert.deepEqual(mon.filter(row => row.page.id === a.id).map(({ from, to, last }) => [from, to, last]), [[0, 30, true]]);
+    const overlapping = mon.filter(row => row.from <= 15 && row.to > 15);
+    assert.equal(new Set(overlapping.map(row => row.lane)).size, overlapping.length);
+    zone = "UTC";
+    assert.deepEqual(calendarIndex(lookup).rows.map(item => item.id), [b.id]);
+});
+
+test("calendar relative dates refresh across local midnight with the same session", t => {
+    let now = seconds("2026-11-23T04:59:00Z");
+    const { service } = fixture(t, () => "America/New_York", () => now * 1000);
+    const a = service.create("editable", "A", { schedule_date: monday - day });
+    const b = service.create("editable", "B", { schedule_date: monday });
+    const input = calendarLookup({ ...defaultCalendar, conditions: [condition(columnField("schedule_date"), "equals", { kind: "relative", period: "today" })] },
+        { session: randomUUID(), from: monday - day });
+    assert.deepEqual(calendarIndex(input).rows.map(row => row.id), [a.id]);
+    now += 120;
+    assert.deepEqual(calendarIndex(input).rows.map(row => row.id), [b.id]);
+});
+
+test("dragging calendar entries commits a single edit in both histories and observes precision and readonly fields", t => {
+    const zone = "Asia/Kolkata", { service, definitions, define } = fixture(t, () => zone);
+    const at = (text: string): number => timeToSeconds("minute", text, zone);
+    const start = at("2026-11-23 23:40"), end = at("2026-11-24 00:20");
+    const owner = service.create("editable", "Owner"), page = service.create("editable", "Event", { schedule_date: monday, schedule_start: start, schedule_end: end });
+    const source = { kind: "page", id: owner.id } as const, target = { kind: "page", id: page.id } as const;
+    const fields = calendarDefinitions(defaultCalendar, definitions());
+    const minuteSettings: CalendarSettings = { ...defaultCalendar, date: defaultCalendar.start!, end: { kind: "attribute", type: "minute", id: "schedule_end" } };
+    const timed = calendarDefinitions(minuteSettings, definitions()), read = (): Record<string, AttributeValue> => service.get(page.id).attributes;
+    assert.deepEqual(calendarEdit(timed, read(), { day: monday, minute: 1425 }, zone, "resize"), { schedule_end: at("2026-11-24 00:00") });
+    function edit(next: Record<string, AttributeValue> | undefined): void {
+        assert.ok(next);
+        assert.equal(service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: next }, source).status, "saved");
+    }
+    edit(calendarEdit(fields, read(), { day: monday + day, minute: 0 }, zone, "move"));
+    assert.equal(read().schedule_start, at("2026-11-24 23:40"));
+    assert.ok(historyServices().state(source).canUndo && historyServices().state(target).canUndo);
+    historyServices().apply(source, "undo");
+    assert.equal(read().schedule_date, monday);
+    assert.equal(read().schedule_start, start);
+    assert.equal(historyServices().state(source).canUndo, false);
+    const invalidMove = calendarEdit({ ...fields, start: { ...fields.start!, readonly: true } }, read(), { day: monday + day, minute: 0 }, zone, "move");
+    assert.equal(invalidMove, undefined);
+    edit(calendarEdit(timed, read(), { day: monday + day, minute: 71 }, zone, "move"));
+    const moved = at("2026-11-24 01:15");
+    assert.equal(read().schedule_start, moved);
+    assert.equal(read().schedule_end, moved + end - start);
+    const resized = calendarEdit(timed, read(), { day: monday + day, minute: 60 }, zone, "resize");
+    assert.deepEqual(resized, { schedule_end: moved + 900 });
+    edit(resized);
+    assert.equal(read().schedule_start, moved);
+    historyServices().apply(source, "undo");
+    assert.equal(read().schedule_end, moved + end - start);
+    const locked = { ...timed, end: { ...timed.end!, readonly: true } };
+    assert.deepEqual(calendarEdit(locked, read(), { day: monday + day, minute: 124 }, zone, "move"), { schedule_start: at("2026-11-24 02:00") });
+    assert.equal(calendarEdit(locked, read(), { day: monday + day, minute: 124 }, zone, "resize"), undefined);
+    assert.equal(calendarEdit({ ...timed, date: { ...timed.date!, readonly: true } }, read(), { day: monday + day, minute: 125 }, zone, "move"), undefined);
+    const hour = define("hour"), hourEnd = define("hour");
+    const hourFields = calendarDefinitions({ ...defaultCalendar, date: { kind: "attribute", type: "hour", id: hour }, end: { kind: "attribute", type: "hour", id: hourEnd } }, definitions());
+    assert.deepEqual(calendarEdit(hourFields, { [hour]: at("2026-11-23 08:00"), [hourEnd]: at("2026-11-23 10:00") },
+        { day: monday + day, minute: 515 }, zone, "move"), { [hour]: at("2026-11-24 09:00"), [hourEnd]: at("2026-11-24 11:00") });
+});
+
+test("calendar creation writes location and inferred conditions across layouts", t => {
+    const { service, definitions } = fixture(t), zone = "Asia/Singapore";
+    const host = service.create("editable", "Host");
+    const clock = { day: monday + 2 * day, minute: 550 }, now = monday + 2 * day;
+    const conditions = [condition(columnField("kind"), "in", "paper"), condition(columnField("task_status"), "in", "todo"),
+        condition(columnField("links"), "any", { kind: "current-page" })];
+    const month = { ...defaultCalendar, conditions }, week: CalendarSettings = { ...month, layout: "week" };
+    const timed: CalendarSettings = { ...week, date: defaultCalendar.start!, end: { kind: "attribute", id: "schedule_end", type: "minute" } };
+    const first = monday, to = first + 7 * day;
+    const monthPoint = calendarCreationPoint("day", first, to, clock, { day: first + day, minute: 0 });
+    const weekPoint = calendarCreationPoint("day", first, to, clock);
+    const timedPoint = calendarCreationPoint("minute", first, to, clock);
+    const create = (settings: CalendarSettings, point: typeof clock): ReturnType<typeof service.create> => {
+        const values = calendarCreation(settings, definitions(), point, zone, now, host.id)!;
+        return service.create(values.kind, "", values.initial);
+    };
+    const a = create(month, monthPoint), b = create(week, weekPoint), c = create(timed, timedPoint);
+    assert.equal(a.attributes.schedule_date, monday + day);
+    assert.equal(b.attributes.schedule_date, clock.day);
+    assert.equal(c.attributes.schedule_start, timeToSeconds("minute", "2026-11-25 10:00", zone));
+    assert.equal(c.attributes.schedule_end, Number(c.attributes.schedule_start) + 1800);
+    for (const page of [a, b, c]) {
+        assert.equal(page.kind, "paper");
+        assert.equal(page.attributes.task_status, "todo");
+        assert.deepEqual(page.attributes.links, [host.id]);
+    }
+    assert.deepEqual(calendarCreationPoint("hour", first + 7 * day, to + 7 * day, clock), { day: first + 7 * day, minute: 480 });
+    assert.equal(calendarCreation({ ...month, date: { kind: "attribute", type: "minute", id: "created_at" } }, definitions(), clock, zone, now), undefined);
+});
+
+test("repairing calendar settings only affects the display and switching preserves the saved day layout and columns", t => {
+    const { service, definitions, define } = fixture(t), date = define("day"), wrongEnd = define("hour");
+    const host = service.create("editable", "Host"), event = service.create("editable", "Event", { schedule_date: monday, [date]: monday, schedule_start: monday });
+    const board = defaultBlockView("board");
+    board.query.conditions = [condition(columnField("title"), "contains", "event")];
+    board.columns = [{ id: "title", width: 161 }, { id: date, width: 185 }];
+    const view = switchBlockView(board, "calendar", definitions().values());
+    assert.deepEqual(view.query.conditions, board.query.conditions);
+    assert.deepEqual(switchBlockView(view, "board", definitions().values()), board);
+    assert.deepEqual(switchBlockView(view, "table", definitions().values()).columns, board.columns);
+    view.calendar = { ...view.calendar!, layout: "week", date: { kind: "attribute", type: "day", id: date },
+        end: { kind: "attribute", type: "hour", id: wrongEnd } };
+    const block = makeView(view);
+    service.commitEdit({ pageId: host.id, batch: 0, blocks: [block], pageChildren: [block.id] }, false);
+    const bytes = (): unknown => service.sql.prepare("SELECT content FROM blocks WHERE id=?").pluck().get(block.id);
+    const original = bytes();
+    const settings = { ...view.calendar, conditions: view.query.conditions };
+    const timed = { ...settings, date: defaultCalendar.start! };
+    assert.equal(calendarDefinitions(timed, definitions()).end, undefined);
+    assert.equal(timed.layout, "week");
+    assert.equal({ ...timed, date: settings.date }.layout, "week");
+    const retype = { ...definitions().get(date)!, type: "string" as const };
+    const preview = service.setDefinition(date, retype)!;
+    service.setDefinition(date, retype, preview.token);
+    assert.equal(calendarIndex(calendarLookup(settings)).rows[0]?.id, event.id);
+    assert.equal(calendarDefinitions(settings, definitions()).date?.id, "schedule_date");
+    const remove = service.setDefinition(date, null);
+    if (remove) service.setDefinition(date, null, remove.token);
+    assert.equal(calendarIndex(calendarLookup(settings)).rows[0]?.id, event.id);
+    assert.equal(bytes(), original);
+});
 
 test("query operators use stored values, type-specific empties and incomplete operands", async t => {
     const { service, define, options } = fixture(t);

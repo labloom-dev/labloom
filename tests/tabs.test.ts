@@ -35,6 +35,18 @@ function harness(): { visits: TabVisits; locks: Set<string>; errors: unknown[]; 
     return { visits, locks, errors, page };
 }
 
+test("view block tabs keep their binding when saved transient state is invalid", () => {
+    const groupId = getGroupID(), id = getTabID(), pageId = getTabID(), blockId = getTabID();
+    const layout = { type: "group", groupId }, binding = { pageId, blockId };
+    const restore = (params: unknown): ReturnType<typeof restoreTabState> => restoreTabState({
+        groups: [{ id: groupId, tabs: [{ id, view: { type: "view-block", params } }], activeTabId: id }], focusedGroupId: groupId, layout
+    });
+    const params = { ...binding, keyword: "project", selected: [pageId], showProperties: false, infoWidth: 200, top: { index: 4, offset: 18 } };
+    assert.deepEqual(restore(params)?.groups[0].tabs[0].view, { type: "view-block", params });
+    assert.deepEqual(restore({ ...params, top: { index: -1 } })?.groups[0].tabs[0].view, { type: "view-block", params: binding });
+    assert.equal(restore({ ...params, blockId: "invalid" })?.groups[0].tabs.length, 0);
+});
+
 test("new tab and group IDs are distinct bare UUIDs, and legacy identities stay opaque", async () => {
     const ids = Array.from({ length: 50 }, () => [getTabID(), getGroupID()]).flat();
     assert.equal(new Set(ids).size, 100);
@@ -168,7 +180,8 @@ const savedViews = [
     { type: "page", params: { page: pageRef } },
     ...[true, false].map(showProperties => ({ type: "page", params: { page: pageRef, showProperties } })),
     { type: "page", params: { page: pageRef, fileId: pageRef.id, showProperties: false, infoWidth: 336, paperSidebar: "annotations" } },
-    { type: "calendar", params: { date, start: { kind: "attribute", type: "minute", id: "start" }, status, agendaWidth: 346 } },
+    { type: "calendar", params: { ...defaultCalendar, date, start: { kind: "attribute", type: "minute", id: "start" }, status, agendaWidth: 346,
+        layout: "week", anchor: 0, day: 86400, keyword: "A", selected: [pageRef.id], minute: 180, scroll: 128 } },
     { type: "trash", params: { ...defaultTrash(), infoWidth: 280 } },
     { type: "papers", params: { ...defaultTable("papers"), columns: [{ id: "paper_year", width: 92 }, { id: "title" }], showProperties: false, infoWidth: 332 } },
     { type: "library", params: { query: {

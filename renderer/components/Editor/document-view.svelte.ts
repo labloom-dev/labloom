@@ -6,7 +6,7 @@ import type { Target } from "../../../shared/types/content";
 import { t } from "../../i18n.svelte";
 import { codeView } from "./code-view.svelte";
 import { syntaxPlugin } from "./code-highlight";
-import { codeBlock, documentExtensions, inlineReference, mediaBlock, referenceBlock } from "./document";
+import { codeBlock, documentExtensions, inlineReference, mediaBlock, referenceBlock, viewBlock } from "./document";
 import "./document.css";
 
 // Only the title and the current textblock can show a placeholder.
@@ -36,7 +36,8 @@ export function documentLabels(element: HTMLElement): void {
     });
 }
 
-export function documentViews(glyph: Element, mountCard: (element: HTMLElement, target: Target) => () => void, mediaView?: NodeViewRenderer): Extensions {
+export function documentViews(glyph: Element, mountCard: (element: HTMLElement, target: Target) => () => void, mediaView?: NodeViewRenderer,
+    embeddedView?: NodeViewRenderer): Extensions {
     const label = (): string => t("block.blocked_reference");
     const link = inlineReference.configure({ label,
         nodeView: ({ node }) => {
@@ -68,7 +69,7 @@ export function documentViews(glyph: Element, mountCard: (element: HTMLElement, 
             return DecorationSet.create(state.doc, [Decoration.node(at.before(d), at.after(d), { class: "code-active" })]);
         return null;
     } } })] });
-    const views = [code, card, link, mediaBlock.configure({ nodeView: mediaView ?? null })];
+    const views = [code, card, link, mediaBlock.configure({ nodeView: mediaView ?? null }), viewBlock.configure({ nodeView: embeddedView ?? null })];
     return [...documentExtensions.map(extension => views.find(view => view.name === extension.name) ?? extension), placeholders, highlighting];
 }
 

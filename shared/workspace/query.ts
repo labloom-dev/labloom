@@ -112,3 +112,24 @@ export function repairViewQuery(query: ViewQuery, definitions: ReadonlyMap<strin
     if (conditions.length === query.conditions.length && sort.length === query.sort.length && group === query.group) return query;
     return { conditions, sort, ...(group ? { group } : {}) };
 }
+
+export function repairFilterPages(query: ViewQuery, definitions: ReadonlyMap<string, AttributeDefinition>, missing: ReadonlySet<string>): ViewQuery {
+    if (!missing.size) return query;
+    let changed = false;
+    const conditions = query.conditions.map(condition => {
+        const type = fieldType(condition.field, definitions);
+        if (type !== "page-link" && type !== "page-links") return condition;
+        const values = condition.values.filter(value => typeof value !== "string" || !missing.has(value));
+        if (values.length === condition.values.length) return condition;
+        changed = true;
+        return { ...condition, values };
+    });
+    return changed ? { ...query, conditions } : query;
+}
+
+export function resolveCurrentPage(query: ViewQuery, pageId: string): ViewQuery {
+    return { ...query, conditions: query.conditions.map(condition => {
+        if (!condition.values.some(value => value !== null && typeof value === "object" && value.kind === "current-page")) return condition;
+        return { ...condition, values: condition.values.map(value => value !== null && typeof value === "object" && value.kind === "current-page" ? pageId : value) };
+    }) };
+}

@@ -33,7 +33,7 @@ export type PageSession = {
     review(edit: Fields, rollback: () => void, accept: (saved: boolean) => void, finish: () => void): void;
     action(commit: SessionCommit): Promise<void>;
     watchObject(id: string, read: () => Promise<void>, own?: boolean): () => void;
-    undo(direction: "undo" | "redo"): Promise<void>; composition(active: boolean): void;
+    undo(direction: "undo" | "redo", historySource?: HistorySource): Promise<void>; composition(active: boolean): void;
     attr(id: string, value: AttributeValue): void; detach(id: string): void; listen(fn: Listener): () => void;
 };
 type Listener = (ids: string[], whole: boolean) => void;
@@ -328,12 +328,12 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         await reread([...changed.pages, ...changed.blocks].filter(id => id === pageId || Object.hasOwn(page.blocks, id)));
         if (!readingTabs.has(tabId) && !state.page?.attributes.deleted) input.replay();
     }
-    function undo(direction: "undo" | "redo"): Promise<void> {
+    function undo(direction: "undo" | "redo", historySource: HistorySource = source): Promise<void> {
         if (readingTabs.has(tabId)) return Promise.resolve();
         return perform(() => write(async () => {
-            const history = await api.history.state(source);
+            const history = await api.history.state(historySource);
             if (direction === "undo" ? history.canUndo : history.canRedo) {
-                const result = await receipts.submit(id => api.history.apply(source, direction, id));
+                const result = await receipts.submit(id => api.history.apply(historySource, direction, id));
                 await rereadAction(result.changed);
             }
         }));

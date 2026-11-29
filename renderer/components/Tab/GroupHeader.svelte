@@ -9,7 +9,8 @@
     {#each group.tabs as tab (tab.id)}
         {@const title = fromStore(definitionFor(tab.view.type).title(tab.view.params))}
         {@const kind = tab.view.type === "page" ? fromStore(pageKind(tab.view.params.page.id)) : null}
-        <TabItem id={tab.id} title={title.current} icon={kind ? kindIcons[kind.current] : viewIcon(tab.view)}
+        {@const block = tab.view.type === "view-block" ? fromStore(observeViewBlock(tab.view.params.pageId, tab.view.params.blockId)) : null}
+        <TabItem id={tab.id} title={title.current} icon={kind ? kindIcons[kind.current] : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
             active={tab.id === group.activeTabId} dirty={tabDirty(tab.id)} syncing={slowTabs.has(tab.id)} menu={tabMenu(tab.id)}
             onactivate={() => {
                 activateTab(tab.id); if (tab.view.type === "page") void focusEditor(tab.id);
@@ -28,6 +29,7 @@
     import { commandLabel, t } from "../../i18n.svelte";
     import { runCommand } from "../layout/commands";
     import { pageKind } from "./page-titles";
+    import { observeViewBlock, viewBlockIcons } from "../Knowledge/view-block-state";
     import type { XYDirection } from "../types";
     import { acceptTabDrop, dropTab, focusTabGroup, tabDragType } from "./interactions";
     import { tick } from "svelte";
@@ -47,6 +49,7 @@
     const header = $derived(focused && current ? definitionFor(current.view.type).header?.(current.id, current.view.params) : undefined);
     function viewIcon(view: Tab["view"]): IconName {
         if (view.type === "page") return kindIcons.editable;
+        if (view.type === "view-block") return "table";
         return destinationIcons[view.type];
     }
     async function focusEditor(id: TabID): Promise<void> {

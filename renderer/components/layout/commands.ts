@@ -133,8 +133,12 @@ export function runCommand(id: Command): void {
     else if (id === "newPage") {
         const view = group.tabs.find(tab => tab.id === group.activeTabId)?.view;
         const pane = document.querySelector(`[data-tabs-content][data-value="${CSS.escape(group.activeTabId ?? "")}"]`);
+        const viewBlock = lastFocus?.closest(".library[data-table-view=user]");
+        const calendar = lastFocus?.closest(".calendar");
         const inGrid = lastFocus?.closest(".library-grid") && pane?.contains(lastFocus);
-        if (view?.type === "calendar") pane?.querySelector<HTMLButtonElement>(".calendar-create")?.click();
+        if (view?.type === "calendar" || view?.type === "view-block" && pane?.querySelector(".calendar")) pane?.querySelector<HTMLButtonElement>("[data-calendar-create]")?.click();
+        else if (calendar && pane?.contains(calendar)) calendar.querySelector<HTMLButtonElement>("[data-calendar-create]")?.click();
+        else if (viewBlock && pane?.contains(viewBlock)) viewBlock.querySelector<HTMLButtonElement>("[data-table-create]")?.click();
         else if (inGrid && (isTableView(view?.type) || view?.type === "trash")) pane?.querySelector<HTMLButtonElement>("[data-table-create]")?.click();
         else createPage();
     }
@@ -181,6 +185,7 @@ export function globalShortcut(event: KeyboardEvent): void {
     const id = shortcutCommand(event);
     if (!id || (shell.search && id !== "commandPalette" && id !== "search")) return;
     const target = event.target instanceof Element ? event.target : null;
+    if (id === "blockMenu" && target?.closest(".view-block")) return;
     if (id === "blockMenu" && !target?.closest(".tiptap[contenteditable=true]")) return;
     const historyCommand = id === "undo" || id === "redo";
     const inspectorHistory = historyCommand && target?.closest("[data-history-page]");

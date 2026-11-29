@@ -15,7 +15,7 @@
     import type { TableGroup, TablePage, TablePosition, TableRows } from "./table-rows";
 
     let { layout, rows, columns, choices, sort, selected = $bindable(), pending, label, cell, groupLabel, onsort, oncolumns, onreset, onrange,
-        ongroup, actions, onopen, ondelete, onfiles, onedit, editor, title }: {
+        ongroup, actions, onopen, ondelete, onfiles, onedit, editor, title, readonly = false, commitWidth = false, onposition }: {
         layout: TableRows; rows: ReadonlyMap<string, PageSummary>; columns: TableColumn[]; choices: string[]; sort: ViewSort[];
         selected: ReadonlySet<string>; pending: boolean; label: (id: string) => string; cell: (row: PageSummary, id: string) => string;
         groupLabel: (value: GroupValue) => string; title: string;
@@ -26,6 +26,8 @@
         onfiles?: (paths: string[], pageId?: string, group?: GroupValue) => void;
         onedit?: (row: TablePage, column: string) => void;
         editor?: Snippet<[row: TablePage, column: string, value: PageSummary | undefined, contents: Snippet]>;
+        readonly?: boolean; commitWidth?: boolean;
+        onposition?: () => void;
     } = $props();
     const uid = $props.id();
     let grid: HTMLElement, ime: HTMLInputElement;
@@ -47,8 +49,10 @@
         return row?.kind === "page" && row.group !== undefined ? layout.groups.get(row.group) : undefined;
     });
     const stickyOffset = $derived(sticky ? Math.min(0, sticky.end * rowHeight - scroll - rowHeight) : 0);
-    const tracks = $derived(columns.map(c => c.width ? c.width + "px" : c.id === "title" ? "minmax(150px, 2fr)" : c.id === "paper_year" || c.id === "kind" ? "minmax(60px, .6fr)" : "minmax(98px, 1fr)").join(" "));
-    const minWidth = $derived(columns.reduce((n, c) => n + (c.width ?? (c.id === "title" ? 150 : c.id === "paper_year" || c.id === "kind" ? 60 : 98)), 0));
+    let preview = $state<{ id: string; width: number }>();
+    const tracks = $derived(columns.map(c => c.id === preview?.id ? preview.width + "px" : c.width ? c.width + "px" : c.id === "title"
+        ? "minmax(150px, 2fr)" : c.id === "paper_year" || c.id === "kind" ? "minmax(60px, .6fr)" : "minmax(98px, 1fr)").join(" "));
+    const minWidth = $derived(columns.reduce((n, c) => n + ((c.id === preview?.id ? preview.width : c.width) ?? (c.id === "title" ? 150 : c.id === "paper_year" || c.id === "kind" ? 60 : 98)), 0));
     $effect(() => {
         const from = start, to = end;
         void layout;
@@ -58,6 +62,7 @@
     function scrollWindow(event: Event & { currentTarget: HTMLElement }): void {
         const viewport = event.currentTarget;
         if (viewport !== grid) return;
+        onposition?.();
         hideTip();
         const at = viewport.scrollTop, row = Math.floor(at / rowHeight);
         if (row < start || Math.min(layout.items.length, row + count) > end) scroll = at;
@@ -290,7 +295,7 @@
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
         }} />
     <div class="row-metric" aria-hidden="true" bind:offsetHeight={measured}></div>
-    <TableColumns {columns} {choices} {sort} {label} {onsort} onchange={oncolumns} {onreset} />
+    <TableColumns {columns} {choices} {sort} {label} {onsort} onchange={oncolumns} {onreset} {readonly} onpreview={commitWidth ? value => preview = value : undefined} />
     {#if sticky}<div class="sticky-group" aria-hidden="true" style:--group-offset={stickyOffset + "px"}>{@render groupHeader(sticky, true)}</div>{/if}
     <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
     {#each visible as entry, n (entry.key)}
@@ -315,7 +320,7 @@
                     if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
                 }} oncontextmenu={event => {
                     if ((event.target as Element).closest("[data-cell-editor]")) return;
-                    event.preventDefault(); context(i, event.clientX, event.clientY);
+                    event.preventDefault(); event.stopPropagation(); context(i, event.clientX, event.clientY);
                 }}>
                 {#each columns as column (column.id)}
                     <div class="page-cell" data-column={column.id} role="gridcell">

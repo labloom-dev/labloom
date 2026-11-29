@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
 import { builtinAttrs } from "../shared/attrs/builtins";
+import { calendarIndex } from "../main/knowledge/query";
+import { defaultCalendar } from "../shared/workspace/calendar";
 import { convertValue } from "../shared/attrs/convert";
 import { display, libraryText, search } from "../shared/attrs/format";
 import { createI18n } from "../shared/i18n";
@@ -193,7 +195,7 @@ test("calendar search and grouping stay on the same day after changing zones and
         assert.deepEqual(new Set(service.list({ keyword: "2026-11" }).items.map(p => p.id)), new Set([event.id, task.id]));
         assert.equal(service.list({ keyword: "2026-11-11" }).total, 2);
         assert.equal(service.list({ keyword: String(day) }).total, 0);
-        const rows = service.calendarRows({ date: "schedule_date", from: day, to: day + 86400 });
+        const { rows } = calendarIndex({ date: defaultCalendar.date, conditions: [], language: "en", from: day, to: day + 86400 });
         assert.deepEqual(new Set(rows.map(row => row.id)), new Set([event.id, task.id]));
         assert.ok(rows.every(row => secondsToDay(row.date) === "2026-11-11"));
     }
@@ -203,5 +205,5 @@ test("calendar search and grouping stay on the same day after changing zones and
     const next = knowledgeServices();
     assert.equal(next.get(event.id).attributes.schedule_date, day);
     assert.equal(next.list({ keyword: "2026-11-11" }).total, 2);
-    assert.equal(next.calendarRows({ date: "schedule_date", from: day, to: day + 86400, ids: [event.id] })[0].date, day);
+    assert.equal(calendarIndex({ date: defaultCalendar.date, conditions: [], language: "en", from: day, to: day + 86400 }).rows.find(row => row.id === event.id)?.date, day);
 });

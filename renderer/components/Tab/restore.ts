@@ -14,6 +14,7 @@ type StoredGroup = { id: string; tabs: { id: string & tags.MinLength<1>; view: u
 const isLayout = typia.createIs<{ groups: StoredGroup[]; focusedGroupId: string; layout: Layout }>();
 const isView = typia.createEquals<View>();
 const isPageLocation = typia.createEquals<Pick<Extract<View, { type: "page" }>["params"], "page" | "fileId">>();
+const isBlockLocation = typia.createEquals<Pick<Extract<View, { type: "view-block" }>["params"], "pageId" | "blockId">>();
 
 function validTableLayout(view: Extract<View, { type: TableViewType | "trash" }>): boolean {
     const { columns } = view.params;
@@ -45,6 +46,10 @@ export function restoreTabState(state: unknown): TabState | undefined {
                 const { page, fileId } = view.params;
                 const location = { page, ...(fileId === undefined ? {} : { fileId }) };
                 if (isPageLocation(location)) tabs.push({ id: tab.id, view: { type: "page", params: location } });
+            }
+            else if (record(view) && view.type === "view-block" && record(view.params)) {
+                const { pageId, blockId } = view.params, params = { pageId, blockId };
+                if (isBlockLocation(params)) tabs.push({ id: tab.id, view: { type: "view-block", params } });
             }
             else if (record(view) && view.type === "overview") tabs.push({ id: tab.id, view: {
                 type: "overview", params: { status: defaultOverviewStatus, date: defaultOverviewDate }

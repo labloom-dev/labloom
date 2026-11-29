@@ -37,6 +37,11 @@ export function setViewParams(tabId: TabID, params: Tab["view"]["params"]): void
     if (tab) tab.view.params = params;
 }
 
+export function setTabView(tabId: string, view: Tab["view"]): void {
+    const tab = tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
+    if (tab) tab.view = view;
+}
+
 export function removeTab(id: TabID): boolean {
     const group = findTabGroup(id);
     if (!group) return false;

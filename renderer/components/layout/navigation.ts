@@ -63,6 +63,10 @@ export function openDestination(type: Destination): Tab {
     return openView(destinationViews[type]);
 }
 
+export function openViewBlock(pageId: string, blockId: string): void {
+    addTab(tabState.focusedGroupId, { id: getTabID(), view: { type: "view-block", params: { pageId, blockId } } });
+}
+
 export function splitCurrent(groupId: GroupID, direction: "horizontal" | "vertical"): GroupID | null {
     const group = tabState.groups.find(item => item.id === groupId);
     const tab = group?.tabs.find(item => item.id === group.activeTabId);
