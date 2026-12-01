@@ -57,10 +57,16 @@
     };
     const pageSearch = { search, recent, blockList };
     type Source = typeof pageSearch;
-    let { mode = "reference", position, source = pageSearch, onselect, onclose }: {
-        mode?: "reference" | "sync" | "page"; position?: Location; source?: Source;
-        onselect: (target: Target, label: string) => void; onclose: () => void;
-    } = $props();
+
+    type Props = {
+        mode?: "reference" | "sync" | "page";
+        position?: Location;
+        source?: Source;
+        onselect: (target: Target, label: string) => void;
+        onclose: () => void;
+    };
+
+    let { mode = "reference", position, source = pageSearch, onselect, onclose }: Props = $props();
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     let page = $state.raw<PageBlockList | null>(null);
     let pageQuery = $state("");

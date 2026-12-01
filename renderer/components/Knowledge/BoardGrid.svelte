@@ -184,17 +184,49 @@
     import { kindIcons } from "./labels";
     import { type TableGroup, type TablePage, type TableRows } from "./tableRows";
 
-    let { layout, rows, columns, selected = $bindable(), pending, title, groupLabel, cell, onrange, ongroup, actions, onopen, ondelete, onedit,
-        editor, canDrag, onmove, onposition, collapsible }: {
-        layout: TableRows; rows: ReadonlyMap<string, PageSummary>; columns: TableColumn[];
-        selected: ReadonlySet<string>; pending: boolean; title: string; groupLabel: (value: GroupValue) => string; cell: (row: PageSummary, id: string) => string;
-        onrange: (first: number, last: number) => void; ongroup: (value: GroupValue, collapsed: boolean) => void;
+    type Props = {
+        layout: TableRows;
+        rows: ReadonlyMap<string, PageSummary>;
+        columns: TableColumn[];
+        selected: ReadonlySet<string>;
+        pending: boolean;
+        title: string;
+        groupLabel: (value: GroupValue) => string;
+        cell: (row: PageSummary, id: string) => string;
+        onrange: (first: number, last: number) => void;
+        ongroup: (value: GroupValue, collapsed: boolean) => void;
         actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
-        onopen: (ids: string[], side: boolean) => void; ondelete: () => void; onedit?: (row: TablePage, column: string) => void;
+        onopen: (ids: string[], side: boolean) => void;
+        ondelete: () => void;
+        onedit?: (row: TablePage, column: string) => void;
         editor: Snippet<[row: TablePage, column: string, contents: Snippet]>;
-        canDrag: (page?: PageSummary) => boolean; onmove: (cards: BoardMove["cards"], to: GroupValue) => void;
-        onposition?: () => void; collapsible: boolean;
-    } = $props();
+        canDrag: (page?: PageSummary) => boolean;
+        onmove: (cards: BoardMove["cards"], to: GroupValue) => void;
+        onposition?: () => void;
+        collapsible: boolean;
+    };
+
+    let {
+        layout,
+        rows,
+        columns,
+        selected = $bindable(),
+        pending,
+        title,
+        groupLabel,
+        cell,
+        onrange,
+        ongroup,
+        actions,
+        onopen,
+        ondelete,
+        onedit,
+        editor,
+        canDrag,
+        onmove,
+        onposition,
+        collapsible
+    }: Props = $props();
     let root: HTMLElement, ime: HTMLInputElement;
     const lists = new SvelteMap<string, VirtualList>(), targets = new SvelteMap<string, HTMLElement>();
     const groups = $derived([...layout.groups.values()]);

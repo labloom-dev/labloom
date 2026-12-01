@@ -268,15 +268,55 @@
     import CalendarTimedCards, { type TimedCardOptions } from "./CalendarTimedCards.svelte";
     import { type WeekEntry } from "./calendarWeek";
 
-    let { days, columns, today, nowMinute, timed, timedOptions, selected, dragged, step, selectedDay, selectedMinute, drop, active, editing, labelId,
-        scrollPosition, scrollRevision, card, onkeydown, onclick, oncontextmenu, onposition }: {
-        days: number[]; columns: WeekEntry[][]; today: number; nowMinute: number; timed: boolean; step: number;
-        timedOptions: TimedCardOptions; selected: ReadonlySet<string>; dragged?: string;
-        selectedDay?: number; selectedMinute?: number; drop?: CalendarPoint; active?: string; editing?: { id: string; day: number };
-        labelId: string; scrollPosition?: number; scrollRevision: number; card: Snippet<[WeekEntry]>;
-        onkeydown: (event: KeyboardEvent) => void; onclick: (event: MouseEvent) => void; oncontextmenu: (event: MouseEvent) => void;
+    type Props = {
+        days: number[];
+        columns: WeekEntry[][];
+        today: number;
+        nowMinute: number;
+        timed: boolean;
+        step: number;
+        timedOptions: TimedCardOptions;
+        selected: ReadonlySet<string>;
+        dragged?: string;
+        selectedDay?: number;
+        selectedMinute?: number;
+        drop?: CalendarPoint;
+        active?: string;
+        editing?: { id: string; day: number };
+        labelId: string;
+        scrollPosition?: number;
+        scrollRevision: number;
+        card: Snippet<[WeekEntry]>;
+        onkeydown: (event: KeyboardEvent) => void;
+        onclick: (event: MouseEvent) => void;
+        oncontextmenu: (event: MouseEvent) => void;
         onposition: (scroll: number) => void;
-    } = $props();
+    };
+
+    let {
+        days,
+        columns,
+        today,
+        nowMinute,
+        timed,
+        timedOptions,
+        selected,
+        dragged,
+        step,
+        selectedDay,
+        selectedMinute,
+        drop,
+        active,
+        editing,
+        labelId,
+        scrollPosition,
+        scrollRevision,
+        card,
+        onkeydown,
+        onclick,
+        oncontextmenu,
+        onposition
+    }: Props = $props();
 
     let viewport: HTMLElement, head: HTMLElement, body: HTMLElement;
     let height = $state(0);

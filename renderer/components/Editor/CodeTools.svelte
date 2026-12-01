@@ -61,10 +61,15 @@
     import SearchList from "../globalSearch/SearchList.svelte";
     import { tick } from "svelte";
 
-    let { getLanguage, writable, choose, copy, restore }: {
-        getLanguage: () => CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
-        copy: () => void; restore: () => void;
-    } = $props();
+    type Props = {
+        getLanguage: () => CodeLanguage | null;
+        writable: () => boolean;
+        choose: (value: CodeLanguage | null) => void;
+        copy: () => void;
+        restore: () => void;
+    };
+
+    let { getLanguage, writable, choose, copy, restore }: Props = $props();
     const language = $derived(getLanguage());
     let trigger = $state<HTMLButtonElement>();
     let input = $state<HTMLInputElement>();

@@ -26,13 +26,32 @@
         status: "waiting" | "ready" | "failed" | "cancelled";
         enter?: { otherGroup: boolean };
     };
-    let { query = $bindable(""), input = $bindable(), search, recent, formatTime, disabled = () => false, onchoose, onpage, onbrowse, label = t("quickOpen.input") }: {
-        query?: string; input?: HTMLInputElement;
+
+    type Props = {
+        query?: string;
+        input?: HTMLInputElement;
         search: (keyword: string, offset: number) => Promise<{ items: PageSearchResult[]; total: number }>;
-        recent: () => Promise<PageOption[]>; formatTime: (ms: number) => string;
-        disabled?: (id: Command) => boolean; onchoose?: (choice: SearchChoice) => void; label?: string;
-        onpage?: (page: PageOption) => void; onbrowse?: (page: PageOption) => void;
-    } = $props();
+        recent: () => Promise<PageOption[]>;
+        formatTime: (ms: number) => string;
+        disabled?: (id: Command) => boolean;
+        onchoose?: (choice: SearchChoice) => void;
+        label?: string;
+        onpage?: (page: PageOption) => void;
+        onbrowse?: (page: PageOption) => void;
+    };
+
+    let {
+        query = $bindable(""),
+        input = $bindable(),
+        search,
+        recent,
+        formatTime,
+        disabled = () => false,
+        onchoose,
+        onpage,
+        onbrowse,
+        label = t("quickOpen.input")
+    }: Props = $props();
     const commandIds: Command[] = menus.flatMap<Command>(menu => [...menu.items]);
     let pages = $state.raw<PageOption[]>([]);
     let selected = $state(0);

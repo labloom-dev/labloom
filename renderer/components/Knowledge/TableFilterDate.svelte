@@ -41,8 +41,15 @@
     import Input from "../base/Input.svelte";
     import Select from "../base/Select.svelte";
 
-    let { value, precision, zone, label, onchange }: { value: QueryDate | null; precision: TimePrecision; zone: string;
-        label: string; onchange: (value: QueryDate | null) => void } = $props();
+    type Props = {
+        value: QueryDate | null;
+        precision: TimePrecision;
+        zone: string;
+        label: string;
+        onchange: (value: QueryDate | null) => void;
+    };
+
+    let { value, precision, zone, label, onchange }: Props = $props();
     const relative = $derived(value?.kind === "relative" ? value : undefined);
     const mode = $derived(relative ? "relative" : "absolute");
     const modes = $derived([{ value: "absolute", label: t("table.absolute") }, { value: "relative", label: t("table.relativeMode") }]);

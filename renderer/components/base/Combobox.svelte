@@ -75,14 +75,16 @@
     import Popover from "./Popover.svelte";
     import VirtualRows from "./VirtualRows.svelte";
 
-    let { label, options, value = $bindable(""), placeholder, disabled = false, onchange }: {
+    type Props = {
         label: string;
         options: readonly Option[];
         value?: string;
         placeholder?: string;
         disabled?: boolean;
         onchange?: (value: string) => void;
-    } = $props();
+    };
+
+    let { label, options, value = $bindable(""), placeholder, disabled = false, onchange }: Props = $props();
 
     const listId = $props.id();
     const rowId = (index: number): string => listId + "-" + index;

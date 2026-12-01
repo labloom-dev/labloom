@@ -30,12 +30,23 @@
     import Icon, { type IconName } from "../utils/Icon.svelte";
     import Tooltip from "./Tooltip.svelte";
 
-    let { icon, label, shortcut, pressed, badge, size = "var(--ui-icon-normal)", class: className, ...attributes }: HTMLButtonAttributes & {
+    type Props = HTMLButtonAttributes & {
         icon: IconName;
         label: string;
         shortcut?: string;
         pressed?: boolean;
         badge?: number;
         size?: string;
-    } = $props();
+    };
+
+    let {
+        icon,
+        label,
+        shortcut,
+        pressed,
+        badge,
+        size = "var(--ui-icon-normal)",
+        class: className,
+        ...attributes
+    }: Props = $props();
 </script>

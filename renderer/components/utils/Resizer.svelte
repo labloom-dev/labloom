@@ -76,8 +76,17 @@
     };
 
     const {
-        direction, label, changeCB, origin, min, max,
-        overflowMargin = 0, onMinExceeded, onMaxExceeded, oncommit, oncancel
+        direction,
+        label,
+        changeCB,
+        origin,
+        min,
+        max,
+        overflowMargin = 0,
+        onMinExceeded,
+        onMaxExceeded,
+        oncommit,
+        oncancel
     }: Props = $props();
 
     let dragging = $state(false);

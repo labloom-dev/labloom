@@ -104,8 +104,17 @@
     import { propertyOption } from "./attributeLabels";
     import { isDateField } from "./queryLabels";
 
-    let { condition, type, definition, zone, names, currentPage = false, onchange }: { condition: ViewCondition; type: ViewFieldType; definition?: AttributeDefinition;
-        zone: string; names: Record<string, string>; currentPage?: boolean; onchange: (values: QueryValue[]) => void } = $props();
+    type Props = {
+        condition: ViewCondition;
+        type: ViewFieldType;
+        definition?: AttributeDefinition;
+        zone: string;
+        names: Record<string, string>;
+        currentPage?: boolean;
+        onchange: (values: QueryValue[]) => void;
+    };
+
+    let { condition, type, definition, zone, names, currentPage = false, onchange }: Props = $props();
     let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let composing = false;
     const choices = $derived(type === "page-type" ? pageKinds.map(kind => ({ value: kind, label: t(`library.${kind}`), icon: kindIcons[kind] }))

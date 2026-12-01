@@ -31,5 +31,13 @@
 <script lang="ts">
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
-    let { recycled = false, error = "", busy = false, onrestore }: { recycled?: boolean; error?: string; busy?: boolean; onrestore: () => void } = $props();
+
+    type Props = {
+        recycled?: boolean;
+        error?: string;
+        busy?: boolean;
+        onrestore: () => void;
+    };
+
+    let { recycled = false, error = "", busy = false, onrestore }: Props = $props();
 </script>

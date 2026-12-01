@@ -76,13 +76,43 @@
     import Input from "../base/Input.svelte";
     import Select, { type SelectOption } from "../base/Select.svelte";
 
-    let { scope, choices, cancelled, showScope, compact, pending, refreshing, canRefresh, read, order, keyword = $bindable(""),
-        onscope, onread, onorder, onrefresh, onadd }: {
-        scope: FeedScope; choices: SelectOption[]; cancelled: SelectOption[]; showScope: boolean; compact: boolean;
-        pending: boolean; refreshing: boolean; canRefresh: boolean; read: FeedRead; order: FeedOrder; keyword?: string;
-        onscope: (value: FeedScope) => void; onread: (value: FeedRead) => void;
-        onorder: () => void; onrefresh: () => void; onadd: (event: MouseEvent) => void;
-    } = $props();
+    type Props = {
+        scope: FeedScope;
+        choices: SelectOption[];
+        cancelled: SelectOption[];
+        showScope: boolean;
+        compact: boolean;
+        pending: boolean;
+        refreshing: boolean;
+        canRefresh: boolean;
+        read: FeedRead;
+        order: FeedOrder;
+        keyword?: string;
+        onscope: (value: FeedScope) => void;
+        onread: (value: FeedRead) => void;
+        onorder: () => void;
+        onrefresh: () => void;
+        onadd: (event: MouseEvent) => void;
+    };
+
+    let {
+        scope,
+        choices,
+        cancelled,
+        showScope,
+        compact,
+        pending,
+        refreshing,
+        canRefresh,
+        read,
+        order,
+        keyword = $bindable(""),
+        onscope,
+        onread,
+        onorder,
+        onrefresh,
+        onadd
+    }: Props = $props();
     const filters = $derived([
         { value: "all", label: t("feed.allReadStates") },
         { value: "unread", label: t("feed.unread") },

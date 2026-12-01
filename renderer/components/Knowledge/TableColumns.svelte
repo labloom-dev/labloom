@@ -152,13 +152,35 @@
     import IconButton from "../base/IconButton.svelte";
     import Icon from "../utils/Icon.svelte";
 
-    let { columns, choices, sort = [], label, onsort, onchange, onreset, readonly, onpreview,
-        cardProperties, open = $bindable(false), anchor }: {
-        columns: TableColumn[]; choices: string[]; sort?: ViewSort[]; label: (id: string) => string;
-        onsort?: (id: string, extend: boolean) => void; onchange: (columns: TableColumn[]) => void; onreset?: () => void;
-        readonly?: boolean; onpreview?: (value?: { id: string; width: number }) => void;
-        cardProperties?: boolean; open?: boolean; anchor?: () => HTMLElement | null;
-    } = $props();
+    type Props = {
+        columns: TableColumn[];
+        choices: string[];
+        sort?: ViewSort[];
+        label: (id: string) => string;
+        onsort?: (id: string, extend: boolean) => void;
+        onchange: (columns: TableColumn[]) => void;
+        onreset?: () => void;
+        readonly?: boolean;
+        onpreview?: (value?: { id: string; width: number }) => void;
+        cardProperties?: boolean;
+        open?: boolean;
+        anchor?: () => HTMLElement | null;
+    };
+
+    let {
+        columns,
+        choices,
+        sort = [],
+        label,
+        onsort,
+        onchange,
+        onreset,
+        readonly,
+        onpreview,
+        cardProperties,
+        open = $bindable(false),
+        anchor
+    }: Props = $props();
     let header = $state<HTMLElement>();
     let dragging = "";
     let resize: { id: string; x: number; width: number } | undefined;

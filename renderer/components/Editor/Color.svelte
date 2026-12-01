@@ -91,12 +91,14 @@
     import IconButton from "../base/IconButton.svelte";
     import Popover from "../base/Popover.svelte";
 
-    let { editor, anchor, element = $bindable(null), open = $bindable(false) }: {
+    type Props = {
         editor: Editor | null;
         anchor: HTMLElement | undefined;
         element?: HTMLDivElement | null;
         open?: boolean;
-    } = $props();
+    };
+
+    let { editor, anchor, element = $bindable(null), open = $bindable(false) }: Props = $props();
     const lastColors: Partial<Record<ColorMark, string | null>> = {};
     type ActiveColor = string | null | undefined;
     type ColorFormatState = {

@@ -58,7 +58,7 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { label, options, groups = [], value = $bindable(""), open = $bindable(false), placeholder, disabled = false, onchange }: {
+    type Props = {
         label: string;
         options: SelectOption[];
         groups?: { label: string; options: SelectOption[] }[];
@@ -67,7 +67,18 @@
         placeholder?: string;
         disabled?: boolean;
         onchange?: (value: string) => void;
-    } = $props();
+    };
+
+    let {
+        label,
+        options,
+        groups = [],
+        value = $bindable(""),
+        open = $bindable(false),
+        placeholder,
+        disabled = false,
+        onchange
+    }: Props = $props();
     const items = $derived([...options, ...groups.flatMap(group => group.options)]);
     const selected = $derived(items.find(option => option.value === value));
 </script>

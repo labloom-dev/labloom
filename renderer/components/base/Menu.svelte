@@ -81,14 +81,27 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { items, trigger, context = false, anchor, align, first = false, onrestore, open = $bindable(false) }: {
+    type Props = {
         items: MenuItem[];
         trigger?: NonNullable<DropdownMenu.TriggerProps["child"]>;
-        context?: boolean; first?: boolean; onrestore?: () => void;
+        context?: boolean;
+        first?: boolean;
+        onrestore?: () => void;
         anchor?: DropdownMenu.ContentProps["customAnchor"];
         align?: DropdownMenu.ContentProps["align"];
         open?: boolean;
-    } = $props();
+    };
+
+    let {
+        items,
+        trigger,
+        context = false,
+        anchor,
+        align,
+        first = false,
+        onrestore,
+        open = $bindable(false)
+    }: Props = $props();
 
     let content = $state<HTMLElement | null>(null);
     function opened(event: Event): void {

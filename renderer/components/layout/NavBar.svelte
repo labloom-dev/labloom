@@ -34,8 +34,13 @@
     import Menu from "./Menu.svelte";
     import TitleBar from "./TitleBar.svelte";
 
-    let { collapsed, oncommand, disabled, onremember, children }: {
-        collapsed: boolean; oncommand: (id: Command) => void; disabled: (id: Command) => boolean;
-        onremember?: (origin: Element | null) => void; children: Snippet;
-    } = $props();
+    type Props = {
+        collapsed: boolean;
+        oncommand: (id: Command) => void;
+        disabled: (id: Command) => boolean;
+        onremember?: (origin: Element | null) => void;
+        children: Snippet;
+    };
+
+    let { collapsed, oncommand, disabled, onremember, children }: Props = $props();
 </script>

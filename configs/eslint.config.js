@@ -30,6 +30,9 @@ export default defineConfig(
             }, {
                 selector: "VariableDeclaration[declarations.length>1] > VariableDeclarator > CallExpression.init:matches([callee.name=/^\\$(state|derived)$/], [callee.object.name='$state'][callee.property.name='raw'], [callee.object.name='$derived'][callee.property.name='by'])",
                 message: "Declare each reactive binding separately."
+            }, {
+                selector: "VariableDeclarator[init.callee.name='$props'] > ObjectPattern[properties.length>=4] > TSTypeAnnotation > :matches(TSTypeLiteral, TSIntersectionType, TSUnionType)",
+                message: "Give complex component props a named type."
             }],
             "@stylistic/quotes": ["warn", "double", { avoidEscape: false, allowTemplateLiterals: "always" }],
             "@stylistic/semi": ["warn", "always"],

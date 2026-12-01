@@ -45,7 +45,15 @@
     import Popover from "../base/Popover.svelte";
     import IconButton from "../base/IconButton.svelte";
     import SearchList from "../globalSearch/SearchList.svelte";
-    let { definition, value, disabled = false, onchange }: { definition: AttributeDefinition; value: AttributeValue; disabled?: boolean; onchange: (value: AttributeValue) => void } = $props();
+
+    type Props = {
+        definition: AttributeDefinition;
+        value: AttributeValue;
+        disabled?: boolean;
+        onchange: (value: AttributeValue) => void;
+    };
+
+    let { definition, value, disabled = false, onchange }: Props = $props();
     const services = propertyControls();
     let query = $state("");
     let open = $state(false);

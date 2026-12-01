@@ -41,9 +41,11 @@
     import TopLayer from "../base/TopLayer.svelte";
     import "../base/controls.css";
 
-    let { oncommand, disabled, onremember }: {
+    type Props = {
         oncommand: (id: Command) => void;
         disabled: (id: Command) => boolean;
         onremember?: (origin: Element | null) => void;
-    } = $props();
+    };
+
+    let { oncommand, disabled, onremember }: Props = $props();
 </script>

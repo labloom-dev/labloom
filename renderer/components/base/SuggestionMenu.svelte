@@ -34,10 +34,16 @@
     import { showLayer } from "./topLayer";
     import "./controls.css";
 
-    let { items, selected, onselect, bounds, label, onclose }: {
-        items: { label: string; icon: IconName; shortcut?: string; group: number }[]; selected: number;
-        onselect: (index: number) => void; bounds: () => DOMRect; label: string; onclose: () => void;
-    } = $props();
+    type Props = {
+        items: { label: string; icon: IconName; shortcut?: string; group: number }[];
+        selected: number;
+        onselect: (index: number) => void;
+        bounds: () => DOMRect;
+        label: string;
+        onclose: () => void;
+    };
+
+    let { items, selected, onselect, bounds, label, onclose }: Props = $props();
     let element: HTMLDivElement;
     function position(): void {
         const caret = bounds(), rect = element.getBoundingClientRect();

@@ -33,9 +33,17 @@
     import { nativeCheckbox } from "../base/Checkbox.svelte";
     import { type WeekEntry } from "./calendarWeek";
 
-    let { entries, first, last, options, selected, dragged, editing }: {
-        entries: WeekEntry[]; first: number; last: number; options: TimedCardOptions; selected: ReadonlySet<string>; dragged?: string; editing?: string;
-    } = $props();
+    type Props = {
+        entries: WeekEntry[];
+        first: number;
+        last: number;
+        options: TimedCardOptions;
+        selected: ReadonlySet<string>;
+        dragged?: string;
+        editing?: string;
+    };
+
+    let { entries, first, last, options, selected, dragged, editing }: Props = $props();
     let root: HTMLDivElement;
     type Card = {
         box: HTMLDivElement;

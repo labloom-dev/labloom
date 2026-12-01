@@ -155,12 +155,38 @@
     import Input from "../base/Input.svelte";
     import ListRow from "../base/ListRow.svelte";
     import Highlight from "./Highlight.svelte";
-    let { options, label, query = $bindable(""), input = $bindable(), selected = $bindable(0), needle = query.trim(),
-        pending = false, error = "", empty = "", onchoose, onbranch, onback, onmore }: {
-        options: SearchRow[]; label: string; query?: string; input?: HTMLInputElement; selected?: number; needle?: string;
-        pending?: boolean; error?: string; empty?: string; onchoose: (index: number, otherGroup: boolean, keyboard: boolean) => void;
-        onbranch?: (index: number) => void; onback?: () => void; onmore?: () => void;
-    } = $props();
+
+    type Props = {
+        options: SearchRow[];
+        label: string;
+        query?: string;
+        input?: HTMLInputElement;
+        selected?: number;
+        needle?: string;
+        pending?: boolean;
+        error?: string;
+        empty?: string;
+        onchoose: (index: number, otherGroup: boolean, keyboard: boolean) => void;
+        onbranch?: (index: number) => void;
+        onback?: () => void;
+        onmore?: () => void;
+    };
+
+    let {
+        options,
+        label,
+        query = $bindable(""),
+        input = $bindable(),
+        selected = $bindable(0),
+        needle = query.trim(),
+        pending = false,
+        error = "",
+        empty = "",
+        onchoose,
+        onbranch,
+        onback,
+        onmore
+    }: Props = $props();
     const uid = $props.id(), listId = uid + "-results";
     let list: HTMLDivElement;
     let scroll = $state(0);

@@ -185,12 +185,14 @@
     import { define } from "./confirmation.svelte";
     import { write } from "./pageSessions";
 
-    let { definitions, readDefinitions, listWidth, onresize }: {
+    type Props = {
         definitions: AttributeDefinition[];
         readDefinitions: () => Promise<AttributeDefinition[]>;
         listWidth?: number;
         onresize: (width: number) => void;
-    } = $props();
+    };
+
+    let { definitions, readDefinitions, listWidth, onresize }: Props = $props();
 
     let draft = $state<AttributeDefinition | null>(null);
     let busy = $state(false);

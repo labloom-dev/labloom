@@ -155,7 +155,7 @@
     import Popover from "./Popover.svelte";
     import { clampPickerDay, movePickerDay, pickerDay, pickerHeading, pickerPageStart, pickerRows, pickerValueText, shiftPickerPage, weekdays } from "./datePicker";
 
-    let { label, precision, value, zone, readonly = false, initiallyOpen = false, onchange }: {
+    type Props = {
         label: string;
         precision: TimePrecision;
         value: number | null;
@@ -163,7 +163,9 @@
         readonly?: boolean;
         initiallyOpen?: boolean;
         onchange?: (value: number | null) => void;
-    } = $props();
+    };
+
+    let { label, precision, value, zone, readonly = false, initiallyOpen = false, onchange }: Props = $props();
 
     const formats = {
         minute: { text: "yyyy-MM-dd HH:mm", pattern: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/ },

@@ -55,10 +55,29 @@
     import { t } from "../../i18n.svelte";
     import Resizer from "../utils/Resizer.svelte";
 
-    let { params, fixed, reading, onwidth, heading, toolbar, sources, list, reader }: {
-        params: FeedParams; fixed: boolean; reading: boolean; onwidth: (patch: Pick<FeedParams, "sourcesWidth" | "listWidth">) => void;
-        heading?: Snippet; toolbar: Snippet<[showScope: boolean, compact: boolean]>; sources: Snippet; list: Snippet; reader: Snippet<[single: boolean]>;
-    } = $props();
+    type Props = {
+        params: FeedParams;
+        fixed: boolean;
+        reading: boolean;
+        onwidth: (patch: Pick<FeedParams, "sourcesWidth" | "listWidth">) => void;
+        heading?: Snippet;
+        toolbar: Snippet<[showScope: boolean, compact: boolean]>;
+        sources: Snippet;
+        list: Snippet;
+        reader: Snippet<[single: boolean]>;
+    };
+
+    let {
+        params,
+        fixed,
+        reading,
+        onwidth,
+        heading,
+        toolbar,
+        sources,
+        list,
+        reader
+    }: Props = $props();
     let width = $state(0);
     const minSources = 148, minList = 224, minReader = 320, sash = 4;
     const showSources = $derived(!fixed && (!width || width >= 860));

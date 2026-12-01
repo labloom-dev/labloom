@@ -38,8 +38,16 @@
     import Combobox from "../base/Combobox.svelte";
     import { isDateField } from "./queryLabels";
 
-    let { group, choices, definitions, label, required = false, onchange }: { group?: ViewGroup; choices: string[]; definitions: ReadonlyMap<string, AttributeDefinition>; required?: boolean;
-        label: (id: string) => string; onchange: (group?: ViewGroup) => void } = $props();
+    type Props = {
+        group?: ViewGroup;
+        choices: string[];
+        definitions: ReadonlyMap<string, AttributeDefinition>;
+        required?: boolean;
+        label: (id: string) => string;
+        onchange: (group?: ViewGroup) => void;
+    };
+
+    let { group, choices, definitions, label, required = false, onchange }: Props = $props();
     const grouped = $derived(group ? fieldType(group.field, definitions) : undefined);
     const options = $derived(choices.filter(id => {
         const type = fieldType(columnField(id), definitions);

@@ -277,7 +277,9 @@
     import ViewConditions from "./ViewConditions.svelte";
     import { viewBlockTypeItems } from "./viewBlockState";
 
-    let props: ViewProps<"calendar"> | BlockProps = $props();
+    type Props = ViewProps<"calendar"> | BlockProps;
+
+    let props: Props = $props();
     const user = $derived(props.viewType === "user" ? props : undefined);
     const readonly = $derived(!!user?.readonly);
     const settings: CalendarSettings = $derived(props.viewType === "calendar" ? props.params :

@@ -115,10 +115,16 @@
     import Tooltip from "../base/Tooltip.svelte";
     import { intervalLabel, formatDate } from "./labels";
 
-    let { source, followed, keywords, total, onkeywords, onretry }: {
-        source?: FeedSource; followed: boolean; keywords: string[]; total: number;
-        onkeywords: (words: string[]) => Promise<boolean>; onretry: (id: string) => void;
-    } = $props();
+    type Props = {
+        source?: FeedSource;
+        followed: boolean;
+        keywords: string[];
+        total: number;
+        onkeywords: (words: string[]) => Promise<boolean>;
+        onretry: (id: string) => void;
+    };
+
+    let { source, followed, keywords, total, onkeywords, onretry }: Props = $props();
     const uid = $props.id();
     let word = $state("");
     let editing = $state(false);

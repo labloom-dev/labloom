@@ -179,14 +179,45 @@
     import VirtualList from "../base/VirtualList.svelte";
     import Resizer from "../utils/Resizer.svelte";
 
-    let { month, selected, today, pages, dropDay, agendaWidth, readonly, pending, selectedPages, labelId, row,
-        onday, onkeydown, onopen, onmove, oncontext, onwidth }: {
-        month: number; selected: number; today: number; pages: ReadonlyMap<number, CalendarPage[]>; dropDay?: number;
-        agendaWidth?: number; readonly: boolean; pending: boolean; selectedPages: ReadonlySet<string>; labelId: string;
+    type Props = {
+        month: number;
+        selected: number;
+        today: number;
+        pages: ReadonlyMap<number, CalendarPage[]>;
+        dropDay?: number;
+        agendaWidth?: number;
+        readonly: boolean;
+        pending: boolean;
+        selectedPages: ReadonlySet<string>;
+        labelId: string;
         row: Snippet<[CalendarPage, "month" | "agenda", number]>;
-        onday: (day: number) => void; onkeydown: (event: KeyboardEvent) => void; onopen: (id: string) => void;
-        onmove: (id: string) => void; oncontext: (id: string, x: number, y: number, agenda: boolean) => void; onwidth: (width: number) => void;
-    } = $props();
+        onday: (day: number) => void;
+        onkeydown: (event: KeyboardEvent) => void;
+        onopen: (id: string) => void;
+        onmove: (id: string) => void;
+        oncontext: (id: string, x: number, y: number, agenda: boolean) => void;
+        onwidth: (width: number) => void;
+    };
+
+    let {
+        month,
+        selected,
+        today,
+        pages,
+        dropDay,
+        agendaWidth,
+        readonly,
+        pending,
+        selectedPages,
+        labelId,
+        row,
+        onday,
+        onkeydown,
+        onopen,
+        onmove,
+        oncontext,
+        onwidth
+    }: Props = $props();
     const uid = $props.id();
     const empty: CalendarPage[] = [];
     let width = $state(0);

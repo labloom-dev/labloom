@@ -123,10 +123,27 @@
     import TagInput from "./TagInput.svelte";
     import TimerMenu from "./TimerMenu.svelte";
 
-    let { page, definitions, sourcePaper, session, disabled = false, exclude = [], onattr, ondetach }: {
-        page: PageRecord; definitions: AttributeDefinition[]; sourcePaper?: Backlink; session?: PageSession; disabled?: boolean; exclude?: readonly string[];
-        onattr: (id: string, value: AttributeValue) => void; ondetach: (id: string) => void;
-    } = $props();
+    type Props = {
+        page: PageRecord;
+        definitions: AttributeDefinition[];
+        sourcePaper?: Backlink;
+        session?: PageSession;
+        disabled?: boolean;
+        exclude?: readonly string[];
+        onattr: (id: string, value: AttributeValue) => void;
+        ondetach: (id: string) => void;
+    };
+
+    let {
+        page,
+        definitions,
+        sourcePaper,
+        session,
+        disabled = false,
+        exclude = [],
+        onattr,
+        ondetach
+    }: Props = $props();
     const services = propertyControls();
     const locked = $derived(disabled || !!page.attributes.deleted);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");

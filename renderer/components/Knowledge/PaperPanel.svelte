@@ -291,10 +291,17 @@
     import PageInformation from "./PageInformation.svelte";
 
     type Params = ViewParams["page"];
-    let { page, session, tabId, params, onparams, syncing }: {
-        page: PageRecord; session: PageSession; tabId: string; params: Params;
-        onparams: (params: Params) => void; syncing: boolean;
-    } = $props();
+
+    type Props = {
+        page: PageRecord;
+        session: PageSession;
+        tabId: string;
+        params: Params;
+        onparams: (params: Params) => void;
+        syncing: boolean;
+    };
+
+    let { page, session, tabId, params, onparams, syncing }: Props = $props();
 
     let pdfs = $state.raw<Attachment[]>([]);
     let annotations = $state.raw<PaperAnnotation[]>([]);

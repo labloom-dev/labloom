@@ -100,10 +100,28 @@
     import { type PageSession } from "./pageSession.svelte";
     import { knowledgeState } from "./feedback.svelte";
     import { write } from "./pageSessions";
-    let { definition, value, session, disabled = false, openPaperPDF, inline = false, onstage, onchange }: {
-        definition: AttributeDefinition; value: AttributeValue; session?: PageSession; disabled?: boolean; openPaperPDF?: (id: string) => void;
-        inline?: boolean; onstage?: (ids: string[]) => boolean; onchange: (value: AttributeValue) => void;
-    } = $props();
+
+    type Props = {
+        definition: AttributeDefinition;
+        value: AttributeValue;
+        session?: PageSession;
+        disabled?: boolean;
+        openPaperPDF?: (id: string) => void;
+        inline?: boolean;
+        onstage?: (ids: string[]) => boolean;
+        onchange: (value: AttributeValue) => void;
+    };
+
+    let {
+        definition,
+        value,
+        session,
+        disabled = false,
+        openPaperPDF,
+        inline = false,
+        onstage,
+        onchange
+    }: Props = $props();
     const services = propertyControls();
     const ids = $derived((Array.isArray(value) ? value : typeof value === "string" ? [value] : []) as string[]);
     let files = $state<Attachment[]>([]);

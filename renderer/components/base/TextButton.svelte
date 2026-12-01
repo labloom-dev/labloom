@@ -39,9 +39,13 @@
     import Button from "./Button.svelte";
     import Tooltip from "./Tooltip.svelte";
 
-    let { text, suffix = "", icon, class: className, ...attributes }: Omit<HTMLButtonAttributes, "children"> & {
-        text: string; suffix?: string; icon?: IconName;
-    } = $props();
+    type Props = Omit<HTMLButtonAttributes, "children"> & {
+        text: string;
+        suffix?: string;
+        icon?: IconName;
+    };
+
+    let { text, suffix = "", icon, class: className, ...attributes }: Props = $props();
 
     let label: HTMLSpanElement;
 </script>

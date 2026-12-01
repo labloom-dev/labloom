@@ -27,11 +27,13 @@
     import { type Snippet } from "svelte";
     import { type HTMLAttributes } from "svelte/elements";
 
-    let { items, row, itemKey, ...attributes }: HTMLAttributes<HTMLDivElement> & {
+    type Props = HTMLAttributes<HTMLDivElement> & {
         items: readonly Item[];
         row: Snippet<[item: Item, index: number]>;
         itemKey?: (item: Item) => string;
-    } = $props();
+    };
+
+    let { items, row, itemKey, ...attributes }: Props = $props();
 
     let viewport: HTMLDivElement;
     let height = $state(0);

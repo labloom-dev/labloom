@@ -93,13 +93,15 @@
     import Select from "../base/Select.svelte";
     import { intervalLabel } from "./labels";
 
-    let { source, pending, error = "", onsave, oncancel }: {
+    type Props = {
         source?: FeedSource;
         pending: boolean;
         error?: ErrorValue;
         onsave: (input: FeedSourceInput) => Promise<void>;
         oncancel: () => void;
-    } = $props();
+    };
+
+    let { source, pending, error = "", onsave, oncancel }: Props = $props();
 
     const uid = $props.id();
     const blogs = [

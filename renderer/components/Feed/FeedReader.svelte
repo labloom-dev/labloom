@@ -226,12 +226,41 @@
     import { sanitizeContent } from "./content";
     import { formatDate } from "./labels";
 
-    let { item, single, shown, importing, downloading, previous, next, onback, onnavigate, onoriginal, onread, onimport, onpdf, onpaper, onposition }: {
-        item?: FeedItemDetail; single: boolean; shown: boolean; importing: boolean; downloading: boolean; previous: boolean; next: boolean;
-        onback: () => void; onnavigate: (delta: number) => void; onoriginal: (id: string) => void; onread: (id: string, value: boolean) => void;
-        onimport: (id: string, replace?: boolean) => void; onpdf: (id: string) => void; onpaper?: (id: string) => void;
+    type Props = {
+        item?: FeedItemDetail;
+        single: boolean;
+        shown: boolean;
+        importing: boolean;
+        downloading: boolean;
+        previous: boolean;
+        next: boolean;
+        onback: () => void;
+        onnavigate: (delta: number) => void;
+        onoriginal: (id: string) => void;
+        onread: (id: string, value: boolean) => void;
+        onimport: (id: string, replace?: boolean) => void;
+        onpdf: (id: string) => void;
+        onpaper?: (id: string) => void;
         onposition: (id: string, progress: number) => void;
-    } = $props();
+    };
+
+    let {
+        item,
+        single,
+        shown,
+        importing,
+        downloading,
+        previous,
+        next,
+        onback,
+        onnavigate,
+        onoriginal,
+        onread,
+        onimport,
+        onpdf,
+        onpaper,
+        onposition
+    }: Props = $props();
 
     let viewport: HTMLElement;
     let writing: ReturnType<typeof setTimeout> | undefined, moved = false, restoring = false, restored = "";

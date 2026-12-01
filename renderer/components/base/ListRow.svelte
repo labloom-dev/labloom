@@ -27,7 +27,8 @@
         disabled?: boolean;
         onclick: () => void;
     };
-    let { icon, title, description, selected = false, focused = false, dragOver = false, actions = [], buttonProps, children, onclick, ...attributes }: {
+
+    type Props = {
         icon?: IconName;
         title: string;
         description?: string;
@@ -38,5 +39,19 @@
         buttonProps?: HTMLButtonAttributes;
         children?: Snippet;
         onclick?: (event: MouseEvent) => void;
-    } & Pick<HTMLAttributes<HTMLDivElement>, "ondragover" | "ondragleave" | "ondrop"> = $props();
+    } & Pick<HTMLAttributes<HTMLDivElement>, "ondragover" | "ondragleave" | "ondrop">;
+
+    let {
+        icon,
+        title,
+        description,
+        selected = false,
+        focused = false,
+        dragOver = false,
+        actions = [],
+        buttonProps,
+        children,
+        onclick,
+        ...attributes
+    }: Props = $props();
 </script>

@@ -93,9 +93,31 @@
     import IconButton from "../base/IconButton.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
 
-    let { id, title, icon, active, dirty = false, syncing = false, menu, onactivate, onclose, ondragstart, ondrop }: {
-        id: string; title: string; icon: IconName; active: boolean; dirty?: boolean; syncing?: boolean;
-        menu: MenuItem[]; onactivate: () => void; onclose: () => void;
-        ondragstart?: (event: DragEvent) => void; ondrop?: (event: DragEvent) => void;
-    } = $props();
+    type Props = {
+        id: string;
+        title: string;
+        icon: IconName;
+        active: boolean;
+        dirty?: boolean;
+        syncing?: boolean;
+        menu: MenuItem[];
+        onactivate: () => void;
+        onclose: () => void;
+        ondragstart?: (event: DragEvent) => void;
+        ondrop?: (event: DragEvent) => void;
+    };
+
+    let {
+        id,
+        title,
+        icon,
+        active,
+        dirty = false,
+        syncing = false,
+        menu,
+        onactivate,
+        onclose,
+        ondragstart,
+        ondrop
+    }: Props = $props();
 </script>

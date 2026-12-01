@@ -37,7 +37,7 @@
     import Button from "./Button.svelte";
     import TopLayer from "./TopLayer.svelte";
 
-    let { title, body, confirmLabel, cancelLabel, danger = false, open = $bindable(false), trigger, children, preventScroll = true, dismissOutside = true, onconfirm, oncancel }: {
+    type Props = {
         title: string;
         body: string;
         confirmLabel: string;
@@ -50,7 +50,22 @@
         dismissOutside?: boolean;
         onconfirm: () => void;
         oncancel?: () => void;
-    } = $props();
+    };
+
+    let {
+        title,
+        body,
+        confirmLabel,
+        cancelLabel,
+        danger = false,
+        open = $bindable(false),
+        trigger,
+        children,
+        preventScroll = true,
+        dismissOutside = true,
+        onconfirm,
+        oncancel
+    }: Props = $props();
     let content = $state<HTMLElement | null>(null);
     function focusContent(event: Event): void {
         if (trigger) return;

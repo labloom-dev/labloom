@@ -123,13 +123,38 @@
     import { mountedSession, session } from "./pageSessions";
 
     type Point = { x: number; y: number };
-    let { pageId, tabId, source, geometry, position, visible, readOnly = false, focusOnOpen,
-        actions, retain, onmove, restoreFocus, onclose }: {
-        source: HistorySource; pageId: string; tabId: string; visible: boolean; readOnly?: boolean; focusOnOpen: boolean;
-        geometry: ReaderAnchorGeometry | null; position: Point | null; actions: Snippet<[boolean]>;
-        retain: () => boolean; onmove: (position: Point) => void;
-        restoreFocus: () => void; onclose: () => void;
-    } = $props();
+
+    type Props = {
+        source: HistorySource;
+        pageId: string;
+        tabId: string;
+        visible: boolean;
+        readOnly?: boolean;
+        focusOnOpen: boolean;
+        geometry: ReaderAnchorGeometry | null;
+        position: Point | null;
+        actions: Snippet<[boolean]>;
+        retain: () => boolean;
+        onmove: (position: Point) => void;
+        restoreFocus: () => void;
+        onclose: () => void;
+    };
+
+    let {
+        pageId,
+        tabId,
+        source,
+        geometry,
+        position,
+        visible,
+        readOnly = false,
+        focusOnOpen,
+        actions,
+        retain,
+        onmove,
+        restoreFocus,
+        onclose
+    }: Props = $props();
     const current = untrack(() => session(tabId, pageId, source));
     const origin = document.activeElement;
     const key = untrack(() => tabId + ":" + pageId);

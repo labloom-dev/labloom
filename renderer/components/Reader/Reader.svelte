@@ -186,8 +186,24 @@
         | { kind: "ready" }
         | { kind: "error"; error: FailureInfo };
 
-    const { source, viewState, onViewStateChange, onError, onPasswordAccepted, fileId, annotations = [], highlightId,
-        anchor, onAnchorChange, focusSelectionTools, onSelection, onHighlight, toolbarExtra, error, onretry }: Props = $props();
+    const {
+        source,
+        viewState,
+        onViewStateChange,
+        onError,
+        onPasswordAccepted,
+        fileId,
+        annotations = [],
+        highlightId,
+        anchor,
+        onAnchorChange,
+        focusSelectionTools,
+        onSelection,
+        onHighlight,
+        toolbarExtra,
+        error,
+        onretry
+    }: Props = $props();
 
     const viewStateReportDelay = 250;
     const zoomDrawingDelay = 400;

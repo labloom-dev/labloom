@@ -32,14 +32,26 @@
     import Icon from "../utils/Icon.svelte";
     import "./controls.css";
 
-    let { label, hideLabel = false, native = false, checked = $bindable(false), indeterminate = $bindable(false), disabled = false, onclick, onchange }: {
-        label: string; hideLabel?: boolean;
+    type Props = {
+        label: string;
+        hideLabel?: boolean;
         native?: boolean;
         checked?: boolean;
         indeterminate?: boolean;
         disabled?: boolean;
         onclick?: (event: MouseEvent) => void;
         onchange?: (checked: boolean) => void;
-    } = $props();
+    };
+
+    let {
+        label,
+        hideLabel = false,
+        native = false,
+        checked = $bindable(false),
+        indeterminate = $bindable(false),
+        disabled = false,
+        onclick,
+        onchange
+    }: Props = $props();
     let pointerFocus = $state(false);
 </script>

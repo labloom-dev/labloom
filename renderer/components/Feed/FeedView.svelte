@@ -115,12 +115,27 @@
     import { sourceMenu } from "./sourceMenu";
     import SourceForm from "./SourceForm.svelte";
 
-    let { tabId, params: tabParams, onparams, source: history = workspaceHistory, api = window.api.feed, sourcePageId, sourceTitle, belowTitle,
+    type Props = Partial<ViewProps<"feed">> & {
+        sourcePageId?: string;
+        sourceTitle?: string;
+        belowTitle?: Snippet;
+        api?: FeedAPI;
+        attachPDF?: (pageId: string, fileId: string) => Promise<void>;
+        openPaper?: (id: string) => void;
+    };
+
+    let {
+        tabId,
+        params: tabParams,
+        onparams,
+        source: history = workspaceHistory,
+        api = window.api.feed,
+        sourcePageId,
+        sourceTitle,
+        belowTitle,
         attachPDF = (pageId, fileId) => window.api.papers.attachFile(pageId, "paper_files", fileId, workspaceHistory),
-        openPaper = window.api ? openPage : undefined }: Partial<ViewProps<"feed">> & {
-        sourcePageId?: string; sourceTitle?: string; belowTitle?: Snippet; api?: FeedAPI;
-        attachPDF?: (pageId: string, fileId: string) => Promise<void>; openPaper?: (id: string) => void;
-    } = $props();
+        openPaper = window.api ? openPage : undefined
+    }: Props = $props();
 
     let localParams = $state<FeedParams>({});
     const params = $derived(sourcePageId ? localParams : tabParams ?? localParams);

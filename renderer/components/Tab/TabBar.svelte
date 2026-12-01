@@ -53,11 +53,33 @@
     import { type HeaderActions } from "./views";
     import Menu from "../base/Menu.svelte";
 
-    let { header, focused, canMerge, hasTabs, onsplit, onmerge, oncloseall, oncreate, ondragover, ondrop, children }: {
-        header?: HeaderActions; focused: boolean; canMerge: boolean; hasTabs: boolean; onsplit: (down: boolean) => void;
-        onmerge: () => void; oncloseall: () => void; oncreate: () => void; children: Snippet;
-        ondragover?: (event: DragEvent) => void; ondrop?: (event: DragEvent) => void;
-    } = $props();
+    type Props = {
+        header?: HeaderActions;
+        focused: boolean;
+        canMerge: boolean;
+        hasTabs: boolean;
+        onsplit: (down: boolean) => void;
+        onmerge: () => void;
+        oncloseall: () => void;
+        oncreate: () => void;
+        children: Snippet;
+        ondragover?: (event: DragEvent) => void;
+        ondrop?: (event: DragEvent) => void;
+    };
+
+    let {
+        header,
+        focused,
+        canMerge,
+        hasTabs,
+        onsplit,
+        onmerge,
+        oncloseall,
+        oncreate,
+        ondragover,
+        ondrop,
+        children
+    }: Props = $props();
     let list = $state<HTMLElement | null>(null);
     let alt = $state(false);
     const splitId = $derived(alt ? "splitDown" : "splitRight");

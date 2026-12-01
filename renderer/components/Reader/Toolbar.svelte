@@ -83,10 +83,7 @@
     import { scalePresets, type ReaderFindStatus, type ReaderScale } from "./defs";
     import { isScalePreset } from "./pdfjs";
 
-    let {
-        disabled, pageNumber, pagesCount, scale, scaleValue, findStatus, query, extra,
-        goToPage, previousPage, nextPage, zoomIn, zoomOut, setScale, rotate, find, clearFind
-    }: {
+    type Props = {
         disabled: boolean;
         pageNumber: number;
         pagesCount: number;
@@ -104,7 +101,27 @@
         rotate: () => void;
         find: (query: string, previous?: boolean) => void;
         clearFind: () => void;
-    } = $props();
+    };
+
+    let {
+        disabled,
+        pageNumber,
+        pagesCount,
+        scale,
+        scaleValue,
+        findStatus,
+        query,
+        extra,
+        goToPage,
+        previousPage,
+        nextPage,
+        zoomIn,
+        zoomOut,
+        setScale,
+        rotate,
+        find,
+        clearFind
+    }: Props = $props();
 
     const percentOptions = [50, 75, 100, 125, 150, 200, 300, 400];
     const percent = $derived(Math.round(scale * 100));

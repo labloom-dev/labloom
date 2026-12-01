@@ -46,7 +46,14 @@
     import { inspectPage } from "./pageSessions";
     import { knowledgeState } from "./feedback.svelte";
 
-    let { tabId, pageId, source, readonly = false }: { tabId: string; pageId: string; source?: HistorySource; readonly?: boolean } = $props();
+    type Props = {
+        tabId: string;
+        pageId: string;
+        source?: HistorySource;
+        readonly?: boolean;
+    };
+
+    let { tabId, pageId, source, readonly = false }: Props = $props();
     const inspection = untrack(() => inspectPage(tabId, pageId, source)), current = inspection.current;
     const historyPage = $derived(source?.kind === "page" ? source.id : pageId);
     onDestroy(inspection.release);

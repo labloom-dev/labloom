@@ -116,12 +116,14 @@
     import TitleBar from "../layout/TitleBar.svelte";
     import icon from "../../assets/icon.png";
 
-    let { state: startup, pending, onchoose, onretry }: {
+    type Props = {
         state: StartupState | null;
         pending: boolean;
         onchoose: (action: WorkspaceAction) => void;
         onretry: () => void;
-    } = $props();
+    };
+
+    let { state: startup, pending, onchoose, onretry }: Props = $props();
 
     const detailsId = $props.id();
     let details = $state(false);

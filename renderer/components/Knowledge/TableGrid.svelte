@@ -209,21 +209,61 @@
     import TableColumns from "./TableColumns.svelte";
     import { type TableGroup, type TablePage, type TablePosition, type TableRows } from "./tableRows";
 
-    let { layout, rows, columns, choices, sort, selected = $bindable(), pending, label, cell, groupLabel, onsort, oncolumns, onreset, onrange,
-        ongroup, actions, onopen, ondelete, onfiles, onedit, editor, title, readonly = false, commitWidth = false, onposition }: {
-        layout: TableRows; rows: ReadonlyMap<string, PageSummary>; columns: TableColumn[]; choices: string[]; sort: ViewSort[];
-        selected: ReadonlySet<string>; pending: boolean; label: (id: string) => string; cell: (row: PageSummary, id: string) => string;
-        groupLabel: (value: GroupValue) => string; title: string;
-        onsort: (id: string, extend: boolean) => void; oncolumns: (columns: TableColumn[]) => void; onreset: () => void;
-        onrange: (first: number, last: number) => void; ongroup: (value: GroupValue, collapsed: boolean) => void;
+    type Props = {
+        layout: TableRows;
+        rows: ReadonlyMap<string, PageSummary>;
+        columns: TableColumn[];
+        choices: string[];
+        sort: ViewSort[];
+        selected: ReadonlySet<string>;
+        pending: boolean;
+        label: (id: string) => string;
+        cell: (row: PageSummary, id: string) => string;
+        groupLabel: (value: GroupValue) => string;
+        title: string;
+        onsort: (id: string, extend: boolean) => void;
+        oncolumns: (columns: TableColumn[]) => void;
+        onreset: () => void;
+        onrange: (first: number, last: number) => void;
+        ongroup: (value: GroupValue, collapsed: boolean) => void;
         actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
-        onopen: (ids: string[], side: boolean) => void; ondelete: () => void;
+        onopen: (ids: string[], side: boolean) => void;
+        ondelete: () => void;
         onfiles?: (paths: string[], pageId?: string, group?: GroupValue) => void;
         onedit?: (row: TablePage, column: string) => void;
         editor?: Snippet<[row: TablePage, column: string, contents: Snippet]>;
-        readonly?: boolean; commitWidth?: boolean;
+        readonly?: boolean;
+        commitWidth?: boolean;
         onposition?: () => void;
-    } = $props();
+    };
+
+    let {
+        layout,
+        rows,
+        columns,
+        choices,
+        sort,
+        selected = $bindable(),
+        pending,
+        label,
+        cell,
+        groupLabel,
+        onsort,
+        oncolumns,
+        onreset,
+        onrange,
+        ongroup,
+        actions,
+        onopen,
+        ondelete,
+        onfiles,
+        onedit,
+        editor,
+        title,
+        readonly = false,
+        commitWidth = false,
+        onposition
+    }: Props = $props();
     const uid = $props.id();
     let grid: HTMLElement, ime: HTMLInputElement;
     let height = $state(0);

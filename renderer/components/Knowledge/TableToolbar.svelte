@@ -99,12 +99,47 @@
     import Button from "../base/Button.svelte";
     import Popover from "../base/Popover.svelte";
 
-    let { query, sort = [], keyword = $bindable(""), filterOpen = $bindable(false), pending, busy = false, empty = false, filters, sorts, groups, head, actions, tail, readonly, addConditionFocus, oncreate, onimport, onempty }: {
-        keyword?: string; filterOpen?: boolean; query?: ViewQuery; busy?: boolean; pending: boolean; empty?: boolean;
+    type Props = {
+        keyword?: string;
+        filterOpen?: boolean;
+        query?: ViewQuery;
+        busy?: boolean;
+        pending: boolean;
+        empty?: boolean;
         sort?: ViewSort[];
-        filters?: Snippet; sorts?: Snippet; groups?: Snippet; head?: Snippet; actions?: Snippet; tail?: Snippet; readonly?: boolean; addConditionFocus?: string;
-        oncreate?: () => void; onimport?: () => void; onempty?: () => void;
-    } = $props();
+        filters?: Snippet;
+        sorts?: Snippet;
+        groups?: Snippet;
+        head?: Snippet;
+        actions?: Snippet;
+        tail?: Snippet;
+        readonly?: boolean;
+        addConditionFocus?: string;
+        oncreate?: () => void;
+        onimport?: () => void;
+        onempty?: () => void;
+    };
+
+    let {
+        query,
+        sort = [],
+        keyword = $bindable(""),
+        filterOpen = $bindable(false),
+        pending,
+        busy = false,
+        empty = false,
+        filters,
+        sorts,
+        groups,
+        head,
+        actions,
+        tail,
+        readonly,
+        addConditionFocus,
+        oncreate,
+        onimport,
+        onempty
+    }: Props = $props();
     let draft = $state(untrack(() => keyword));
     let composingSearch = false;
 

@@ -84,12 +84,27 @@
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import Icon from "../utils/Icon.svelte";
 
-    let { scope, active, cancelled, unread, loaded, onscope, actions, pageActions }: {
-        scope: FeedScope; active: FeedSource[]; cancelled: FeedSource[]; unread: number; loaded: boolean;
+    type Props = {
+        scope: FeedScope;
+        active: FeedSource[];
+        cancelled: FeedSource[];
+        unread: number;
+        loaded: boolean;
         onscope: (scope: FeedScope) => void;
         actions: (scope: FeedScope, opener?: HTMLElement) => MenuItem[];
         pageActions: (source: FeedSource) => ReturnType<typeof import("../Knowledge/pageMenu").pageMenu>;
-    } = $props();
+    };
+
+    let {
+        scope,
+        active,
+        cancelled,
+        unread,
+        loaded,
+        onscope,
+        actions,
+        pageActions
+    }: Props = $props();
     let expanded = $state(false);
     $effect(() => {
         if (cancelled.some(source => source.id === scope)) expanded = true;

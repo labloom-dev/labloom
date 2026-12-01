@@ -125,10 +125,18 @@
     import { type PageSession } from "./pageSession.svelte";
 
     import TargetPicker from "./TargetPicker.svelte";
-    let { definition, value, disabled = false, session, initiallyOpen = false, onstage, onchange }: {
-        definition: AttributeDefinition; value: AttributeValue; disabled?: boolean; session?: PageSession; initiallyOpen?: boolean;
-        onstage?: (ids: string[]) => boolean; onchange: (value: AttributeValue) => void;
-    } = $props();
+
+    type Props = {
+        definition: AttributeDefinition;
+        value: AttributeValue;
+        disabled?: boolean;
+        session?: PageSession;
+        initiallyOpen?: boolean;
+        onstage?: (ids: string[]) => boolean;
+        onchange: (value: AttributeValue) => void;
+    };
+
+    let { definition, value, disabled = false, session, initiallyOpen = false, onstage, onchange }: Props = $props();
     const services = propertyControls();
     const label = $derived(propertyName(definition));
     const zone = $derived(currentTimeZone());

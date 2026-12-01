@@ -47,12 +47,39 @@
     import Calendar from "../Knowledge/Calendar.svelte";
     import { type TableParams } from "../../../shared/workspace/table";
 
-    let { tabId, pageId, blockId, getBlock, source, isReadOnly, initialFilter, initialDefinitions, onsettings, onremove, onexpand, onexit, onundo, onpreview }: {
-        tabId: string; pageId: string; blockId: string; getBlock: () => BlockView; source: HistorySource; isReadOnly: () => boolean; initialFilter: boolean;
+    type Props = {
+        tabId: string;
+        pageId: string;
+        blockId: string;
+        getBlock: () => BlockView;
+        source: HistorySource;
+        isReadOnly: () => boolean;
+        initialFilter: boolean;
         initialDefinitions: AttributeDefinition[];
-        onsettings: (value: BlockView) => void; onremove: () => void; onexpand: () => void; onexit: () => void;
-        onundo: (direction: "undo" | "redo") => void; onpreview: (height?: number) => void;
-    } = $props();
+        onsettings: (value: BlockView) => void;
+        onremove: () => void;
+        onexpand: () => void;
+        onexit: () => void;
+        onundo: (direction: "undo" | "redo") => void;
+        onpreview: (height?: number) => void;
+    };
+
+    let {
+        tabId,
+        pageId,
+        blockId,
+        getBlock,
+        source,
+        isReadOnly,
+        initialFilter,
+        initialDefinitions,
+        onsettings,
+        onremove,
+        onexpand,
+        onexit,
+        onundo,
+        onpreview
+    }: Props = $props();
     const block = $derived(getBlock());
     const readonly = $derived(isReadOnly());
     let table = $state<Table>();

@@ -83,7 +83,7 @@
     import Input from "./Input.svelte";
     import Popover from "./Popover.svelte";
 
-    let { hourOnly, value, selected, invalid, describedBy, oninput, onchange, onoutside }: {
+    type Props = {
         hourOnly: boolean;
         value: string;
         selected: string;
@@ -92,7 +92,18 @@
         oninput: (value: string) => void;
         onchange: (value: string) => void;
         onoutside: (event: PointerEvent, field: HTMLInputElement, composing: boolean) => void;
-    } = $props();
+    };
+
+    let {
+        hourOnly,
+        value,
+        selected,
+        invalid,
+        describedBy,
+        oninput,
+        onchange,
+        onoutside
+    }: Props = $props();
 
     const id = $props.id();
     let input = $state<HTMLInputElement>();

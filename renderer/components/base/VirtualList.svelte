@@ -92,13 +92,41 @@
     import { t } from "../../i18n.svelte";
     import Tooltip from "./Tooltip.svelte";
 
-    let { ids, label, empty, pending = false, lines = 2, selected, row, onrange, onopen, onmove, onsettle, oncontext,
-        variable, selectedItems, onposition }: {
-        ids: readonly string[]; label: string; empty: string; pending?: boolean; lines?: 1 | 2; selected?: string;
-        row: Snippet<[id: string]>; onrange: (first: number, end: number) => void; onopen?: (id: string) => void;
-        onmove?: (id: string, holding: boolean) => void; onsettle?: () => void; oncontext?: (id: string, x: number, y: number) => void;
-        variable?: boolean; selectedItems?: ReadonlySet<string>; onposition?: () => void;
-    } = $props();
+    type Props = {
+        ids: readonly string[];
+        label: string;
+        empty: string;
+        pending?: boolean;
+        lines?: 1 | 2;
+        selected?: string;
+        row: Snippet<[id: string]>;
+        onrange: (first: number, end: number) => void;
+        onopen?: (id: string) => void;
+        onmove?: (id: string, holding: boolean) => void;
+        onsettle?: () => void;
+        oncontext?: (id: string, x: number, y: number) => void;
+        variable?: boolean;
+        selectedItems?: ReadonlySet<string>;
+        onposition?: () => void;
+    };
+
+    let {
+        ids,
+        label,
+        empty,
+        pending = false,
+        lines = 2,
+        selected,
+        row,
+        onrange,
+        onopen,
+        onmove,
+        onsettle,
+        oncontext,
+        variable,
+        selectedItems,
+        onposition
+    }: Props = $props();
 
     const uid = $props.id();
     let viewport: HTMLElement;

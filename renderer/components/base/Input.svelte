@@ -57,7 +57,8 @@
     import { fromPointer } from "./modality";
 
     type Mode = { search: true; clearLabel: string } | { search?: false; clearLabel?: never };
-    let { label, value = $bindable(""), placeholder, disabled = false, invalid = false, search, clearLabel, input = $bindable(), inputProps, multiline, type = "text", oninput, onchange }: Mode & {
+
+    type Props = Mode & {
         label: string;
         value?: string;
         placeholder?: string;
@@ -69,7 +70,23 @@
         type?: HTMLInputAttributes["type"];
         onchange?: (value: string) => void;
         oninput?: (value: string) => void;
-    } = $props();
+    };
+
+    let {
+        label,
+        value = $bindable(""),
+        placeholder,
+        disabled = false,
+        invalid = false,
+        search,
+        clearLabel,
+        input = $bindable(),
+        inputProps,
+        multiline,
+        type = "text",
+        oninput,
+        onchange
+    }: Props = $props();
     let pointer = $state(false);
     function clear(): void {
         value = "";

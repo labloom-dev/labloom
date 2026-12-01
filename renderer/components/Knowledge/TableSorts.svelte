@@ -55,8 +55,14 @@
     import Select from "../base/Select.svelte";
     import Combobox from "../base/Combobox.svelte";
 
-    let { sort, choices, label, onchange }: { sort: ViewSort[]; choices: string[]; label: (id: string) => string;
-        onchange: (sort: ViewSort[]) => void } = $props();
+    type Props = {
+        sort: ViewSort[];
+        choices: string[];
+        label: (id: string) => string;
+        onchange: (sort: ViewSort[]) => void;
+    };
+
+    let { sort, choices, label, onchange }: Props = $props();
     let dragging: number | undefined;
     const used = $derived(new Set(sort.map(item => fieldColumn(item.field))));
     const remaining = $derived(choices.filter(id => !used.has(id)));

@@ -103,11 +103,27 @@
     import { t } from "../../i18n.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
 
-    let { items, selectedId, readOnly, visible, onselect, oncolor, onremove, onopen }: {
-        items: PaperAnnotation[]; selectedId: string | null; readOnly: boolean; visible: boolean;
+    type Props = {
+        items: PaperAnnotation[];
+        selectedId: string | null;
+        readOnly: boolean;
+        visible: boolean;
         onselect: (item: PaperAnnotation, at?: { x: number; y: number }) => void;
-        oncolor: (id: string, color: string) => void; onremove: (id: string) => void; onopen: (id: string) => void;
-    } = $props();
+        oncolor: (id: string, color: string) => void;
+        onremove: (id: string) => void;
+        onopen: (id: string) => void;
+    };
+
+    let {
+        items,
+        selectedId,
+        readOnly,
+        visible,
+        onselect,
+        oncolor,
+        onremove,
+        onopen
+    }: Props = $props();
 
     const uid = $props.id();
     const rowHeight = 88;

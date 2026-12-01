@@ -60,11 +60,29 @@
     import IconButton from "../base/IconButton.svelte";
     import { conditionLabel } from "./queryLabels";
 
-    let { conditions, definitions, label, zone, names, readonly, total = 0, onfocus, onchange }: {
-        conditions: ViewCondition[]; definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string;
-        zone: string; names: Record<string, string>; readonly?: boolean; total?: number;
-        onfocus: (index: number) => void; onchange: (conditions: ViewCondition[]) => void;
-    } = $props();
+    type Props = {
+        conditions: ViewCondition[];
+        definitions: ReadonlyMap<string, AttributeDefinition>;
+        label: (id: string) => string;
+        zone: string;
+        names: Record<string, string>;
+        readonly?: boolean;
+        total?: number;
+        onfocus: (index: number) => void;
+        onchange: (conditions: ViewCondition[]) => void;
+    };
+
+    let {
+        conditions,
+        definitions,
+        label,
+        zone,
+        names,
+        readonly,
+        total = 0,
+        onfocus,
+        onchange
+    }: Props = $props();
     function guard(event: KeyboardEvent): void {
         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
     }

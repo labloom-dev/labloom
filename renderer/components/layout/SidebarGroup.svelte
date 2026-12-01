@@ -50,7 +50,16 @@
     import Button from "../base/Button.svelte";
     import PanelGroup from "./PanelGroup.svelte";
     import { navigationState, toggleGroup } from "../Tab/persistence.svelte";
-    let { groupKey, title, query, keyword, currentPage }: { groupKey: string; title: string; query: PageQuery; keyword: string; currentPage?: string } = $props();
+
+    type Props = {
+        groupKey: string;
+        title: string;
+        query: PageQuery;
+        keyword: string;
+        currentPage?: string;
+    };
+
+    let { groupKey, title, query, keyword, currentPage }: Props = $props();
     const expanded = $derived(navigationState.expandedGroups.includes(groupKey));
     let rows = $state<PageSummary[]>([]);
     let pending = $state(false);

@@ -69,11 +69,17 @@
     import Popover from "../base/Popover.svelte";
     import AttributeInput from "./AttributeInput.svelte";
 
-    let { label, definition, value, contents, onchange, onstage, onfinish }: {
-        label: string; definition?: AttributeDefinition; value: AttributeValue; contents: Snippet;
-        onchange: (value: AttributeValue) => void; onstage: (ids: string[]) => boolean;
+    type Props = {
+        label: string;
+        definition?: AttributeDefinition;
+        value: AttributeValue;
+        contents: Snippet;
+        onchange: (value: AttributeValue) => void;
+        onstage: (ids: string[]) => boolean;
         onfinish: (save: boolean, focus: boolean, step?: number) => void;
-    } = $props();
+    };
+
+    let { label, definition, value, contents, onchange, onstage, onfinish }: Props = $props();
     const direct = $derived(!definition || definition.type === "string" || definition.type === "number" || definition.type === "url");
     let anchor = $state<HTMLElement>();
     let input = $state<HTMLInputElement>();

@@ -37,7 +37,15 @@
 <script lang="ts">
     import { type Snippet } from "svelte";
     import Button from "../base/Button.svelte";
-    let { groupKey, title, expanded, busy = false, ontoggle, children }: {
-        groupKey: string; title: string; expanded: boolean; busy?: boolean; ontoggle: () => void; children: Snippet;
-    } = $props();
+
+    type Props = {
+        groupKey: string;
+        title: string;
+        expanded: boolean;
+        busy?: boolean;
+        ontoggle: () => void;
+        children: Snippet;
+    };
+
+    let { groupKey, title, expanded, busy = false, ontoggle, children }: Props = $props();
 </script>

@@ -205,7 +205,15 @@
     import { borders, borderPlugin } from "./syncBorder";
     import { inverse, patchDocument, replay } from "./reconcile";
     import { anchors } from "../Tab/anchors";
-    let { session, tabId, pageAnchor = false, readOnly = false }: { session: PageSession; tabId: string; pageAnchor?: boolean; readOnly?: boolean } = $props();
+
+    type Props = {
+        session: PageSession;
+        tabId: string;
+        pageAnchor?: boolean;
+        readOnly?: boolean;
+    };
+
+    let { session, tabId, pageAnchor = false, readOnly = false }: Props = $props();
     let root: HTMLDivElement;
     let host: HTMLDivElement;
     let editor = $state.raw<Editor | null>(null);

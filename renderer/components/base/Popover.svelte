@@ -14,7 +14,7 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { label, trigger, children, contentProps = {}, open = $bindable(false), align = "start", side = "bottom" }: {
+    type Props = {
         label: string;
         trigger?: NonNullable<Popover.TriggerProps["child"]>;
         children: Snippet;
@@ -22,5 +22,15 @@
         contentProps?: Pick<Popover.ContentProps, "ref" | "class" | "style" | "role" | "customAnchor" | "sideOffset" | "onOpenAutoFocus" | "onCloseAutoFocus" | "trapFocus" | "collisionPadding" | "onInteractOutside">;
         align?: Popover.ContentProps["align"];
         side?: Popover.ContentProps["side"];
-    } = $props();
+    };
+
+    let {
+        label,
+        trigger,
+        children,
+        contentProps = {},
+        open = $bindable(false),
+        align = "start",
+        side = "bottom"
+    }: Props = $props();
 </script>

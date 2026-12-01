@@ -62,9 +62,31 @@
     import TableFilterValue from "./TableFilterValue.svelte";
     import { operatorLabel } from "./queryLabels";
 
-    let { conditions, choices, definitions, label, names, zone, focus, currentPage, addConditionId, onchange }: { conditions: ViewCondition[]; choices: string[];
-        definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string; names: Record<string, string>;
-        zone: string; focus?: { index: number }; currentPage?: boolean; addConditionId?: string; onchange: (values: ViewCondition[]) => void } = $props();
+    type Props = {
+        conditions: ViewCondition[];
+        choices: string[];
+        definitions: ReadonlyMap<string, AttributeDefinition>;
+        label: (id: string) => string;
+        names: Record<string, string>;
+        zone: string;
+        focus?: { index: number };
+        currentPage?: boolean;
+        addConditionId?: string;
+        onchange: (values: ViewCondition[]) => void;
+    };
+
+    let {
+        conditions,
+        choices,
+        definitions,
+        label,
+        names,
+        zone,
+        focus,
+        currentPage,
+        addConditionId,
+        onchange
+    }: Props = $props();
     let form: HTMLElement;
     const selectable = $derived(choices.filter(id => {
         const type = fieldType(columnField(id), definitions);
