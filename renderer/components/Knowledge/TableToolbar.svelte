@@ -105,7 +105,8 @@
         filters?: Snippet; sorts?: Snippet; groups?: Snippet; head?: Snippet; actions?: Snippet; tail?: Snippet; readonly?: boolean; addConditionFocus?: string;
         oncreate?: () => void; onimport?: () => void; onempty?: () => void;
     } = $props();
-    let draft = $state(untrack(() => keyword)), composingSearch = false;
+    let draft = $state(untrack(() => keyword));
+    let composingSearch = false;
 
     function composing(event: KeyboardEvent): void {
         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();

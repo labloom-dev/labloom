@@ -102,7 +102,9 @@
 
     const uid = $props.id();
     let viewport: HTMLElement;
-    let height = $state(0), rowHeight = $state(untrack(() => 24 * lines)), scroll = $state(0);
+    let height = $state(0);
+    let rowHeight = $state(untrack(() => 24 * lines));
+    let scroll = $state(0);
     let cursor = $state("");
     let heldKey = "";
     const focused = $derived(selected ?? cursor);
@@ -127,7 +129,8 @@
     }
     const first = $derived(indexAt(scroll));
     const count = $derived(Math.max(1, offsets ? indexAt(scroll + height) - first + 1 : Math.ceil(height / size)));
-    const buffer = $derived(first ? 12 : 4), step = $derived(first ? 6 : 1);
+    const buffer = $derived(first ? 12 : 4);
+    const step = $derived(first ? 6 : 1);
     const start = $derived(Math.max(0, Math.floor((first - buffer) / step) * step));
     const end = $derived(Math.min(ids.length, Math.ceil((first + count) / step) * step + buffer));
     const visible = $derived(ids.slice(start, end));
@@ -165,7 +168,9 @@
             if (viewport?.isConnected && at.id && viewport.scrollTop === before) restorePosition(at);
         });
     }
-    let tip = $state<HTMLElement>(), hover: HTMLElement | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    let tip = $state<HTMLElement>();
+    let hover: HTMLElement | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     function hideTip(): void {
         clearTimeout(timer);
         hover = undefined;

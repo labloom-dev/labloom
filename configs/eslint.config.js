@@ -27,6 +27,9 @@ export default defineConfig(
             }, {
                 selector: "Property[kind=/^(get|set)$/], MethodDefinition[kind=/^(get|set)$/], AccessorProperty",
                 message: "Use ordinary functions for reads and writes."
+            }, {
+                selector: "VariableDeclaration[declarations.length>1] > VariableDeclarator > CallExpression.init:matches([callee.name=/^\\$(state|derived)$/], [callee.object.name='$state'][callee.property.name='raw'], [callee.object.name='$derived'][callee.property.name='by'])",
+                message: "Declare each reactive binding separately."
             }],
             "@stylistic/quotes": ["warn", "double", { avoidEscape: false, allowTemplateLiterals: "always" }],
             "@stylistic/semi": ["warn", "always"],

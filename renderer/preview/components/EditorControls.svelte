@@ -111,8 +111,15 @@
         file: "recording", files: ["recording"], recurrence: { every: 60, unit: "minute" }, json: { point: "A" }
     };
     let attributes = $state<Record<string, AttributeValue>>(Object.fromEntries(initialDefinitions.map(d => [d.id, initial[d.type]])));
-    let show = $state(true), recycled = $state(false), exampleInTrash = $state(true), status = $state(""), picker = $state<"reference" | "sync" | "inline" | null>(null);
-    let kind = $state<ContentBlockKind>("table"), folded = $state(false), shared = $state(true), language = $state("zh-CN");
+    let show = $state(true);
+    let recycled = $state(false);
+    let exampleInTrash = $state(true);
+    let status = $state("");
+    let picker = $state<"reference" | "sync" | "inline" | null>(null);
+    let kind = $state<ContentBlockKind>("table");
+    let folded = $state(false);
+    let shared = $state(true);
+    let language = $state("zh-CN");
     let position = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let offsets: Record<string, number[]> = {};
     const files = [{ id: "recording", originalName: "点位 A.wav", mediaType: "audio/wav", size: 32000 }];

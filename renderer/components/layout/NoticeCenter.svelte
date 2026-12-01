@@ -141,7 +141,10 @@
     import { currentTimeZone } from "./preferences.svelte";
     import { shell } from "./shell.svelte";
 
-    let rows = $state.raw<Notice[]>([]), unread = $state(0), pending = $state(true), error = $state<ErrorValue>("");
+    let rows = $state.raw<Notice[]>([]);
+    let unread = $state(0);
+    let pending = $state(true);
+    let error = $state<ErrorValue>("");
     let version = 0, alive = true;
     let list: VirtualList, bell: HTMLButtonElement;
     let focused = $state<string>();
@@ -151,7 +154,9 @@
         JSON.stringify([notice.pageId, notice.attrId, notice.leadSeconds, notice.firedAt]), notice
     ])));
     const ids = $derived([...byId.keys()]);
-    let contextOpen = $state(false), target = $state<string>(), point = $state({ x: 0, y: 0 });
+    let contextOpen = $state(false);
+    let target = $state<string>();
+    let point = $state({ x: 0, y: 0 });
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const contextItems = $derived.by((): MenuItem[] => {
         const notice = target && byId.get(target);

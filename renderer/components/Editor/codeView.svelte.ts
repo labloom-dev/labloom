@@ -6,7 +6,8 @@ import * as feedback from "../Knowledge/feedback.svelte";
 import CodeTools from "./CodeTools.svelte";
 
 export const render: NodeViewRenderer = ({ node: initial, view, getPos, editor }) => {
-    let node = initial, language = $state<CodeLanguage | null>(node.attrs.language);
+    let node = initial;
+    let language = $state<CodeLanguage | null>(node.attrs.language);
     const dom = document.createElement("div"), contentDOM = document.createElement("div"), controls = document.createElement("div");
     dom.spellcheck = false;
     dom.dataset.kind = "code";

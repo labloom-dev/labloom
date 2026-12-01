@@ -235,7 +235,9 @@
 
     let viewport: HTMLElement;
     let writing: ReturnType<typeof setTimeout> | undefined, moved = false, restoring = false, restored = "";
-    const id = $derived(item?.id), content = $derived(item?.content ?? ""), base = $derived(item?.url);
+    const id = $derived(item?.id);
+    const content = $derived(item?.content ?? "");
+    const base = $derived(item?.url);
 
     function markup(html: string, url?: string | null): (node: HTMLElement) => void {
         return node => node.replaceChildren(sanitizeContent(html, url));

@@ -129,8 +129,16 @@
     import { showModal } from "../base/topLayer";
 
     let { images, start, onclose }: { images: ViewImage[]; start: number; onclose: () => void } = $props();
-    let dialog: HTMLDialogElement, stage: HTMLDivElement, position = $state<number>(), viewWidth = $state(0), viewHeight = $state(0);
-    let magnification = $state<number>(), x = $state(0), y = $state(0), failed = $state(false), panning = $state(false);
+    let dialog: HTMLDialogElement;
+    let stage: HTMLDivElement;
+    let position = $state<number>();
+    let viewWidth = $state(0);
+    let viewHeight = $state(0);
+    let magnification = $state<number>();
+    let x = $state(0);
+    let y = $state(0);
+    let failed = $state(false);
+    let panning = $state(false);
     let pointer: { id: number; x: number; y: number; offsetX: number; offsetY: number } | undefined;
     const index = $derived(position ?? start);
     const { media, name, caption } = $derived(images[index]);

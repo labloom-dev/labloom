@@ -206,10 +206,13 @@
     import { inverse, patchDocument, replay } from "./reconcile";
     import { anchors } from "../Tab/anchors";
     let { session, tabId, pageAnchor = false, readOnly = false }: { session: PageSession; tabId: string; pageAnchor?: boolean; readOnly?: boolean } = $props();
-    let root: HTMLDivElement, host: HTMLDivElement, editor = $state.raw<Editor | null>(null);
+    let root: HTMLDivElement;
+    let host: HTMLDivElement;
+    let editor = $state.raw<Editor | null>(null);
     let linkGlyph: HTMLSpanElement;
     let backlinkElement: HTMLDivElement | undefined;
-    let workspaceId = "", pasting = $state(false);
+    let workspaceId = "";
+    let pasting = $state(false);
     let gallery = $state.raw<{ images: ViewImage[]; start: number; anchor: HTMLElement } | null>(null);
     const mediaInsertions = new MediaInsertions(() => session, () => readOnly);
     function openImage(pos: number, anchor: HTMLElement): void {
@@ -236,18 +239,25 @@
         });
     }
     type PasteChoice = { clipboard: BlockClipboard; bookmark: SelectionBookmark; x: number; y: number };
-    let pasteChoice = $state.raw<PasteChoice | null>(null), pendingPaste: PasteChoice | null = null;
+    let pasteChoice = $state.raw<PasteChoice | null>(null);
+    let pendingPaste: PasteChoice | null = null;
     let webChoice = $state.raw<{ url: string; bookmark: SelectionBookmark; x: number; y: number } | null>(null);
     const locked = $derived(readOnly || pasting || !!pasteChoice || !!webChoice || mediaInsertions.isCommitting()
         || readingTabs.has(tabId) || session.state.loading || !!session.state.page?.attributes.deleted);
     type Handle = { id: string; pos: number; top: number; left: number; kind: ContentBlockKind; shared: boolean; folded: boolean; children: boolean; caption?: boolean };
-    let handle = $state.raw<Handle | null>(null), menu = $state(false), picker = $state<"inline" | "reference" | "sync" | null>(null);
+    let handle = $state.raw<Handle | null>(null);
+    let menu = $state(false);
+    let picker = $state<"inline" | "reference" | "sync" | null>(null);
     let groupFold = $state.raw<(Pick<Handle, "folded" | "children"> & { media: boolean }) | null>(null);
-    let pickerVersion = 0, menuOrigin: SelectionBookmark | null = null, bodyOpen = $state(false);
-    let caret: SelectionBookmark | null = null, preview = $state.raw<{ target: Target; pos: number; anchor: HTMLElement } | null>(null);
+    let pickerVersion = 0;
+    let menuOrigin: SelectionBookmark | null = null;
+    let bodyOpen = $state(false);
+    let caret: SelectionBookmark | null = null;
+    let preview = $state.raw<{ target: Target; pos: number; anchor: HTMLElement } | null>(null);
     let pickerPosition = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let hoveredReference: HTMLElement | null = null, previewTimer: ReturnType<typeof setTimeout> | undefined;
-    let slash = $state.raw<Trigger | null>(null), suggestionIndex = $state(0);
+    let slash = $state.raw<Trigger | null>(null);
+    let suggestionIndex = $state(0);
     let insertedView: string | undefined;
     const suggestions = $derived(slash ? insertItems(slash.query) : []);
     function caretBounds(): DOMRect {

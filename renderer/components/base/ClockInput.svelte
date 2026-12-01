@@ -95,10 +95,14 @@
     } = $props();
 
     const id = $props.id();
-    let input = $state<HTMLInputElement>(), hours = $state<HTMLDivElement>(), minutes = $state<HTMLDivElement>();
-    let open = $state(false), column = $state<"hour" | "minute">("hour");
+    let input = $state<HTMLInputElement>();
+    let hours = $state<HTMLDivElement>();
+    let minutes = $state<HTMLDivElement>();
+    let open = $state(false);
+    let column = $state<"hour" | "minute">("hour");
     let composing = false;
-    const hour = $derived(Number(selected.slice(0, 2))), minute = $derived(Number(selected.slice(3, 5)));
+    const hour = $derived(Number(selected.slice(0, 2)));
+    const minute = $derived(Number(selected.slice(3, 5)));
     const label = $derived(t("datePicker.clock"));
     const hourLabels = Array.from({ length: 24 }, (_, index) => secondsToMinute(index * 3600, "UTC").slice(-5));
     const minuteLabels = Array.from({ length: 60 }, (_, index) => secondsToMinute(index * 60, "UTC").slice(-2));

@@ -106,7 +106,8 @@
 
     let { condition, type, definition, zone, names, currentPage = false, onchange }: { condition: ViewCondition; type: ViewFieldType; definition?: AttributeDefinition;
         zone: string; names: Record<string, string>; currentPage?: boolean; onchange: (values: QueryValue[]) => void } = $props();
-    let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>(), composing = false;
+    let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
+    let composing = false;
     const choices = $derived(type === "page-type" ? pageKinds.map(kind => ({ value: kind, label: t(`library.${kind}`), icon: kindIcons[kind] }))
         : (definition?.metadata.options ?? []).map(option => ({ value: option.id, label: definition ? propertyOption(definition, option) : option.name })));
     const strings = $derived(condition.values.filter((value): value is string => typeof value === "string"));

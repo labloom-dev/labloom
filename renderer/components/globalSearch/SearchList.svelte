@@ -155,7 +155,10 @@
     } = $props();
     const uid = $props.id(), listId = uid + "-results";
     let list: HTMLDivElement;
-    let scroll = $state(0), viewport = $state(0), rowHeight = $state(0), snippetHeight = $state(0);
+    let scroll = $state(0);
+    let viewport = $state(0);
+    let rowHeight = $state(0);
+    let snippetHeight = $state(0);
     // A snippet adds one line. These offsets cover both search hits and single-line block rows.
     const offsets = $derived.by(() => {
         const result = [0];

@@ -128,8 +128,12 @@
     import OverlayExample, { overlayNames } from "./OverlayExample.svelte";
     import tokens from "../../styles/ui-tokens.css?raw";
 
-    let dark = $state(new URLSearchParams(location.search).get("theme") === "dark"), motion = $state(true), bold = $state(false), selected = $state(false);
-    let search = $state("页面 A"), status = $state("");
+    let dark = $state(new URLSearchParams(location.search).get("theme") === "dark");
+    let motion = $state(true);
+    let bold = $state(false);
+    let selected = $state(false);
+    let search = $state("页面 A");
+    let status = $state("");
     let values = $state<Record<string, string>>({});
     const names = [...new Set(tokens.match(/--ui-[\w-]+(?=:)/g))].filter(name => !name.startsWith("--ui-p-"));
     const colors = names.filter(name => /^--ui-(surface-|text(?:-|$)|border(?:-|$)|divider$|hover$|pressed$|selected(?:-|$)|focus$|accent|danger|shadow-|editor-(?:fg-|bg-|block-selection$|sync-border$))/.test(name));

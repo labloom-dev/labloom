@@ -291,19 +291,29 @@
         onparams: (params: Params) => void; syncing: boolean;
     } = $props();
 
-    let pdfs = $state.raw<Attachment[]>([]), annotations = $state.raw<PaperAnnotation[]>([]);
-    let fileId = $state(""), source = $state.raw<ReaderSource | null>(null), viewState = $state.raw<ReaderViewState>();
-    let reader = $state<Reader>(), selection = $state.raw<AnnotationInput | null>(null), selectedId = $state<string | null>(null);
+    let pdfs = $state.raw<Attachment[]>([]);
+    let annotations = $state.raw<PaperAnnotation[]>([]);
+    let fileId = $state("");
+    let source = $state.raw<ReaderSource | null>(null);
+    let viewState = $state.raw<ReaderViewState>();
+    let reader = $state<Reader>();
+    let selection = $state.raw<AnnotationInput | null>(null);
+    let selectedId = $state<string | null>(null);
     const annotationSlot = untrack(() => slotFor(session));
     let toolsOpen = $state(false);
     let annotationPopup = $state<AnnotationPopover>();
     let highlightTools = $state<HTMLDivElement>();
-    let paletteWidth = $state(0), paletteHeight = $state(0);
+    let paletteWidth = $state(0);
+    let paletteHeight = $state(0);
     let placement = $state.raw(new AnchorLayout());
     let measuredAnchor = $state.raw<ReaderAnchorGeometry | null>(null);
-    let busy = $state(false), dropping = $state(false), loadingFiles = $state(true);
-    let fileError = $state<ErrorValue>(""), annotationError = $state<ErrorValue>("");
-    let width = $state(0), infoPanel = $state<HTMLElement | null>(null);
+    let busy = $state(false);
+    let dropping = $state(false);
+    let loadingFiles = $state(true);
+    let fileError = $state<ErrorValue>("");
+    let annotationError = $state<ErrorValue>("");
+    let width = $state(0);
+    let infoPanel = $state<HTMLElement | null>(null);
     let fileRequest = 0, openRequest = 0, annotationRequest = 0;
     const sourceFiles = new WeakMap<ReaderSource, string>();
     // Position is read only when reopening that file.

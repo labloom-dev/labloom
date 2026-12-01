@@ -47,8 +47,13 @@
     import SearchList from "../globalSearch/SearchList.svelte";
     let { definition, value, disabled = false, onchange }: { definition: AttributeDefinition; value: AttributeValue; disabled?: boolean; onchange: (value: AttributeValue) => void } = $props();
     const services = propertyControls();
-    let query = $state(""), open = $state(false), busy = $state(false), error = $state<ErrorValue>(""), input = $state<HTMLInputElement>();
-    const options = $derived(definition.metadata.options ?? []), selected = $derived(Array.isArray(value) ? value : []);
+    let query = $state("");
+    let open = $state(false);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
+    let input = $state<HTMLInputElement>();
+    const options = $derived(definition.metadata.options ?? []);
+    const selected = $derived(Array.isArray(value) ? value : []);
     const chosen = $derived(options.filter(option => selected.includes(option.id)));
     const rows = $derived.by(() => {
         const name = query.trim(), matches = options.filter(option => !selected.includes(option.id) && option.name.toLocaleLowerCase().includes(name.toLocaleLowerCase()));

@@ -176,10 +176,15 @@
     const clockFormat = $derived(precision === "hour" ? "HH:00" : "HH:mm");
 
     const id = $props.id(), headingId = id + "-heading", errorId = id + "-error", clockErrorId = id + "-clock-error";
-    let open = $state(false), now = $state(0), cursor = $state(0);
-    let draft = $state<string>(), clockDraft = $state<string>();
-    let dateError = $state<ErrorValue | "format">(""), clockError = $state<ErrorValue | "format">("");
-    let dateInput = $state<HTMLInputElement>(), grid = $state<HTMLDivElement>();
+    let open = $state(false);
+    let now = $state(0);
+    let cursor = $state(0);
+    let draft = $state<string>();
+    let clockDraft = $state<string>();
+    let dateError = $state<ErrorValue | "format">("");
+    let clockError = $state<ErrorValue | "format">("");
+    let dateInput = $state<HTMLInputElement>();
+    let grid = $state<HTMLDivElement>();
     let triggerElement: HTMLButtonElement | undefined;
     let composingDate = false, closedOutside = false;
 

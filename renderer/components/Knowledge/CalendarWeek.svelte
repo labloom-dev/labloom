@@ -279,7 +279,11 @@
     } = $props();
 
     let viewport: HTMLElement, head: HTMLElement, body: HTMLElement;
-    let height = $state(0), headerHeight = $state(0), rowHeight = $state(0), hourHeight = $state(0), scroll = $state(0);
+    let height = $state(0);
+    let headerHeight = $state(0);
+    let rowHeight = $state(0);
+    let hourHeight = $state(0);
+    let scroll = $state(0);
     const hours = Array.from({ length: 25 }, (_, i) => i);
     const inlineMinute = (value: number): string => `calc(${value / 60} * var(--ui-calendar-hour-height))`;
     const rows = $derived(Math.max(0, ...columns.map(column => column.length)));

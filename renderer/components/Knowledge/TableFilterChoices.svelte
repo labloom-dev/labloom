@@ -78,7 +78,10 @@
 
     type Option = { value: string; label: string; icon?: typeof kindIcons[keyof typeof kindIcons] };
     let { options, values, onchange }: { options: Option[]; values: string[]; onchange: (values: string[]) => void } = $props();
-    let open = $state(false), search = $state(""), input = $state<HTMLInputElement>(), list = $state<ReturnType<typeof VirtualRows<Option>>>();
+    let open = $state(false);
+    let search = $state("");
+    let input = $state<HTMLInputElement>();
+    let list = $state<ReturnType<typeof VirtualRows<Option>>>();
     let highlighted = $state(0);
     const uid = $props.id(), activeId = (i: number): string => uid + "-" + i;
     const found = $derived(options.filter(option => option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));

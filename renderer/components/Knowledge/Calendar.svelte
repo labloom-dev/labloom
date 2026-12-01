@@ -277,15 +277,24 @@
     function savedDay(value?: number): number | undefined {
         return validTimeSeconds("day", value) ? clampPickerDay(value) : undefined;
     }
-    let anchor = $state(savedDay(initial?.anchor)), day = $state(savedDay(initial?.day)), minute = $state(initial?.minute);
-    let selected = $state.raw<ReadonlySet<string>>(new Set(initial?.selected)), active = $state<string>();
-    let scrollPosition = $state(initial?.scroll), scrollRevision = $state(0);
-    let keyword = $state(initial?.keyword ?? ""), applied = $state(initial?.keyword ?? "");
-    let filterOpen = $state(untrack(() => !!user?.initialFilter)), addFocus = $state(untrack(() => filterOpen));
-    let filterFocus = $state<{ index: number }>(), naming = $state(false);
+    let anchor = $state(savedDay(initial?.anchor));
+    let day = $state(savedDay(initial?.day));
+    let minute = $state(initial?.minute);
+    let selected = $state.raw<ReadonlySet<string>>(new Set(initial?.selected));
+    let active = $state<string>();
+    let scrollPosition = $state(initial?.scroll);
+    let scrollRevision = $state(0);
+    let keyword = $state(initial?.keyword ?? "");
+    let applied = $state(initial?.keyword ?? "");
+    let filterOpen = $state(untrack(() => !!user?.initialFilter));
+    let addFocus = $state(untrack(() => filterOpen));
+    let filterFocus = $state<{ index: number }>();
+    let naming = $state(false);
     let now = $state(nowSeconds());
-    const zone = $derived(currentTimeZone()), language = $derived(currentLanguage());
-    const clock = $derived(calendarPoint(now, zone)), today = $derived(clock.day);
+    const zone = $derived(currentTimeZone());
+    const language = $derived(currentLanguage());
+    const clock = $derived(calendarPoint(now, zone));
+    const today = $derived(clock.day);
     const compare = $derived(new Intl.Collator(language === "zh-CN" ? "zh-CN-u-co-pinyin" : language, { numeric: true }).compare);
     let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const defs = $derived(new Map(definitions.map(definition => [definition.id, definition])));
@@ -295,14 +304,17 @@
     const period = $derived(layout === "month" ? pickerPageStart("day", anchor ?? today) : startOfWeek(anchor ?? today));
     const selectedDay = $derived(day ?? (layout === "month" ? (pickerPageStart("day", today) === period ? today : period) : undefined));
     const lookupQuery = $derived(repairViewQuery({ conditions: settings.conditions, sort: [] }, defs));
-    let missing = $state.raw<ReadonlySet<string>>(new Set()), names = $state.raw<Record<string, string>>({});
+    let missing = $state.raw<ReadonlySet<string>>(new Set());
+    let names = $state.raw<Record<string, string>>({});
     const query = $derived(repairFilterPages(lookupQuery, defs, missing));
     const lookupKey = $derived(JSON.stringify([period, layout, settings.date, settings.start, settings.end, settings.status,
         lookupQuery.conditions, applied, zone, language, lookupQuery.conditions.some(condition => condition.values.some(value =>
             value && typeof value === "object" && value.kind === "relative")) ? today : null]));
     const choices = $derived(["title", "kind", ...definitions.filter(def => !def.hidden).map(def => def.id)]);
     let response = $state.raw<{ key: string; period: number; layout: typeof layout; rows: CalendarPage[] }>();
-    let loading = $state(true), error = $state<ErrorValue>(""), busy = $state(false);
+    let loading = $state(true);
+    let error = $state<ErrorValue>("");
+    let busy = $state(false);
     const pending = $derived(loading || response?.key !== lookupKey || keyword.trim() !== applied.trim());
     const displayed = $derived(response?.layout === layout ? response.period : period);
     const weekDays = $derived(Array.from({ length: 7 }, (_, i) => displayed + i * secondsPerDay));
@@ -336,7 +348,9 @@
     const timedOptions: TimedCardOptions = $derived({ id: entryId, complete, drag: writableDate, resize: writableEnd, check: writableStatus,
         reopen: !!openOption, finish: !!doneOption,
         reopenLabel: t("calendar.reopen"), finishLabel: t("calendar.complete"), untitled: t("shell.untitled"), toggle });
-    let root: HTMLElement, month = $state<CalendarMonth>(), week = $state<CalendarWeek>();
+    let root: HTMLElement;
+    let month = $state<CalendarMonth>();
+    let week = $state<CalendarWeek>();
     const step = $derived(precision === "hour" ? 60 : 30);
     let refresh: (() => void) | undefined;
 
@@ -752,7 +766,10 @@
     function entryId(id: string, date?: number): string {
         return uid + "-" + date + "-" + id;
     }
-    let menu = $state(false), point = $state({ x: 0, y: 0 }), target = $state.raw<CalendarPage>(), fromAgenda = false;
+    let menu = $state(false);
+    let point = $state({ x: 0, y: 0 });
+    let target = $state.raw<CalendarPage>();
+    let fromAgenda = false;
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived.by(() => {
         if (!menu || !target) return [];
@@ -789,7 +806,8 @@
         frame?: number; preview?: ReturnType<typeof dragPreview>;
     };
     let drag: Drag | undefined, suppressClick = false;
-    let draggedId = $state<string>(), drop = $state.raw<CalendarPoint>();
+    let draggedId = $state<string>();
+    let drop = $state.raw<CalendarPoint>();
 
     function canDrag(page: CalendarPage): boolean {
         return !!(!readonly && fields.date && !fields.date.readonly && (precision !== "day" || page.start === null || !fields.start?.readonly));

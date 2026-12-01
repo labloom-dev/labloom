@@ -86,10 +86,13 @@
 
     const listId = $props.id();
     const rowId = (index: number): string => listId + "-" + index;
-    let open = $state(false), query = $state(""), active = $state(-1);
+    let open = $state(false);
+    let query = $state("");
+    let active = $state(-1);
     let triggerButton: HTMLButtonElement;
     let restoreTrigger = true;
-    let input = $state<HTMLInputElement>(), rows = $state<ReturnType<typeof VirtualRows<Option>>>();
+    let input = $state<HTMLInputElement>();
+    let rows = $state<ReturnType<typeof VirtualRows<Option>>>();
     const selected = $derived(options.find(option => option.value === value));
     const matches = $derived.by(() => {
         const text = query.trim().toLowerCase();

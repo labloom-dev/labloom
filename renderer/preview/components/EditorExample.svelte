@@ -37,7 +37,9 @@
     import { exampleLinks, emptyId, protocol, sampleDocument, sharedId } from "./editorPage";
 
     let { focusOnOpen = false }: { focusOnOpen?: boolean } = $props();
-    let host: HTMLDivElement, glyph: HTMLSpanElement, editor = $state.raw<Editor>();
+    let host: HTMLDivElement;
+    let glyph: HTMLSpanElement;
+    let editor = $state.raw<Editor>();
     let history = $state({ canUndo: false, canRedo: false });
     let preview = $state.raw<HTMLElement | null>(null);
     let timer: ReturnType<typeof setTimeout> | undefined, hovered: HTMLElement | null = null;

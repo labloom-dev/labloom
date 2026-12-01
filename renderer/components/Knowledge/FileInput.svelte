@@ -106,8 +106,13 @@
     } = $props();
     const services = propertyControls();
     const ids = $derived((Array.isArray(value) ? value : typeof value === "string" ? [value] : []) as string[]);
-    let files = $state<Attachment[]>([]), choices = $state<Attachment[]>([]), preview = $state<Attachment | null>(null);
-    let expanded = $state(false), busy = $state(false), error = $state<ErrorValue>(""), query = $state("");
+    let files = $state<Attachment[]>([]);
+    let choices = $state<Attachment[]>([]);
+    let preview = $state<Attachment | null>(null);
+    let expanded = $state(false);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
+    let query = $state("");
     const fileName = (id: string): string | undefined => files.find(file => file.id === id)?.originalName;
     $effect(() => {
         const current = [...ids];

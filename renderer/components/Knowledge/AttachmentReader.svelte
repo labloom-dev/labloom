@@ -61,7 +61,9 @@
     import Reader from "../Reader/Reader.svelte";
 
     let { file, onclose }: { file: Attachment; onclose: () => void } = $props();
-    let dialog = $state<HTMLDialogElement>(), source = $state.raw<ReaderSource | null>(null), error = $state<ErrorValue>("");
+    let dialog = $state<HTMLDialogElement>();
+    let source = $state.raw<ReaderSource | null>(null);
+    let error = $state<ErrorValue>("");
     let active = true;
     async function load(): Promise<void> {
         try {

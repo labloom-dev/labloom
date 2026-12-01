@@ -75,7 +75,9 @@
         onfinish: (save: boolean, focus: boolean, step?: number) => void;
     } = $props();
     const direct = $derived(!definition || definition.type === "string" || definition.type === "number" || definition.type === "url");
-    let anchor = $state<HTMLElement>(), input = $state<HTMLInputElement>(), popup = $state<HTMLElement>();
+    let anchor = $state<HTMLElement>();
+    let input = $state<HTMLInputElement>();
+    let popup = $state<HTMLElement>();
     let composing = false, active = true, revision = 0;
     const virtual = { getBoundingClientRect: () => anchor?.getBoundingClientRect() ?? new DOMRect() };
     onMount(() => {

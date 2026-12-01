@@ -150,7 +150,9 @@
     const visible = $derived(isVisible());
 
     let frame: HTMLDivElement;
-    let preview = $state<number>(), failed = $state(false), resizing = $state(false);
+    let preview = $state<number>();
+    let failed = $state(false);
+    let resizing = $state(false);
     let drag: { pointer: number; x: number; width: number; available: number; direction: -1 | 1; minimum: number } | undefined;
     const name = $derived(file?.originalName ?? (media.fileId === null ? media.name : ""));
     const ratio = $derived(media.aspectRatio);

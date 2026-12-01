@@ -135,8 +135,10 @@
     const key = untrack(() => tabId + ":" + pageId);
     const locked = $derived(readOnly || !!current.state.page?.attributes.deleted);
     let popup = $state<HTMLElement>();
-    let height = $state(0), titleHeight = $state(0);
-    let contentHeight = $state(0), viewportHeight = $state(0);
+    let height = $state(0);
+    let titleHeight = $state(0);
+    let contentHeight = $state(0);
+    let viewportHeight = $state(0);
     const placement = new AnchorLayout();
     let drag: { pointer: number; x: number; y: number } | null = null;
     let closing = $state(false);

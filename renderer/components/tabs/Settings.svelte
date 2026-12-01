@@ -172,7 +172,8 @@
     ]);
 
     const limitErrorId = $props.id();
-    let limitText = $state<string | null>(null), invalidLimit = $state(false);
+    let limitText = $state<string | null>(null);
+    let invalidLimit = $state(false);
     let workspace = $state<Workspace | null>(null);
     let workspaceError = $state<ErrorValue>("");
 

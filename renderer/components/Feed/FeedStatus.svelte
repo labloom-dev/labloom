@@ -120,7 +120,9 @@
         onkeywords: (words: string[]) => Promise<boolean>; onretry: (id: string) => void;
     } = $props();
     const uid = $props.id();
-    let word = $state(""), editing = $state(false), diagnostic = $state("");
+    let word = $state("");
+    let editing = $state(false);
+    let diagnostic = $state("");
     const failed = $derived(source?.status === "enabled" ? source.error : null);
     const open = $derived(!!failed?.diagnostic && diagnostic === source?.id + failed.diagnostic);
     async function save(words: string[], added?: string): Promise<void> {

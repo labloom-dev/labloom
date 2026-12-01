@@ -95,7 +95,9 @@
         if (cancelled.some(source => source.id === scope)) expanded = true;
     });
 
-    let menu = $state(false), target = $state<FeedScope>("all"), point = $state({ x: 0, y: 0 });
+    let menu = $state(false);
+    let target = $state<FeedScope>("all");
+    let point = $state({ x: 0, y: 0 });
     let returnFocus: HTMLElement | undefined;
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived.by((): MenuItem[] => {

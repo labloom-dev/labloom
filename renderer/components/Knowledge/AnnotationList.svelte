@@ -112,8 +112,11 @@
     const uid = $props.id();
     const rowHeight = 88;
     let list: HTMLDivElement;
-    let scroll = $state(0), height = $state(0);
-    let menu = $state(false), menuId = $state<string | null>(null), menuAt = $state({ x: 0, y: 0 });
+    let scroll = $state(0);
+    let height = $state(0);
+    let menu = $state(false);
+    let menuId = $state<string | null>(null);
+    let menuAt = $state({ x: 0, y: 0 });
 
     const rows = $derived(items.map(item => ({
         item,

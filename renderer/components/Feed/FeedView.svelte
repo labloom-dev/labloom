@@ -125,8 +125,11 @@
     let localParams = $state<FeedParams>({});
     const params = $derived(sourcePageId ? localParams : tabParams ?? localParams);
     const scope: FeedScope = $derived(sourcePageId ?? params.scope ?? "all");
-    const read = $derived(params.read ?? "all"), order = $derived(params.order ?? "newest"), followed = $derived(scope === "followed");
-    let keyword = $state(""), applied = $state("");
+    const read = $derived(params.read ?? "all");
+    const order = $derived(params.order ?? "newest");
+    const followed = $derived(scope === "followed");
+    let keyword = $state("");
+    let applied = $state("");
     const query = $derived<FeedQuery>({ sourceId: scope === "all" || followed ? undefined : scope, followed, keyword: applied.trim(), read, order });
     const queryKey = $derived(JSON.stringify(query));
     function change(patch: FeedParams): void {
@@ -139,12 +142,19 @@
         return () => clearTimeout(wait);
     });
 
-    let loaded = $state(false), pending = $state(true), refreshRequests = $state(0);
+    let loaded = $state(false);
+    let pending = $state(true);
+    let refreshRequests = $state(0);
     let error = $state<ErrorValue>("");
     let retry = $state.raw<(() => void) | undefined>();
-    let ids = $state.raw<string[]>([]), sources = $state.raw<FeedSource[]>([]), keywords = $state.raw<string[]>([]), unread = $state(0);
+    let ids = $state.raw<string[]>([]);
+    let sources = $state.raw<FeedSource[]>([]);
+    let keywords = $state.raw<string[]>([]);
+    let unread = $state(0);
     let itemList: VirtualList, articleReader: FeedReader;
-    let detail = $state.raw<FeedItemDetail>(), selected = $state(""), reading = $state(false);
+    let detail = $state.raw<FeedItemDetail>();
+    let selected = $state("");
+    let reading = $state(false);
     let want = "";
     const paperStates = new SvelteMap<string, FeedPaperState>();
     const rowCache = new WindowRows<FeedItem>(async ids => (await api.getRows(ids)).map(withPaperState), cause => fail(cause, () => void reload()));
@@ -163,7 +173,10 @@
 
     let alive = true, loads = 0, opening = 0, previousQuery = "", kept = "", pinnedQuery = "";
     let reloadTimer: ReturnType<typeof setTimeout> | undefined, openTimer: ReturnType<typeof setTimeout> | undefined;
-    let formOpen = $state(false), editing = $state.raw<FeedSource>(), saving = $state(false), formError = $state<ErrorValue>("");
+    let formOpen = $state(false);
+    let editing = $state.raw<FeedSource>();
+    let saving = $state(false);
+    let formError = $state<ErrorValue>("");
     let formOpener: HTMLElement | undefined;
     let importing = $state(false);
     const downloads = new SvelteSet<string>();
@@ -445,7 +458,9 @@
         void operate(() => api.openItem(id));
     }
 
-    let menu = $state(false), menuId = $state(""), point = $state({ x: 0, y: 0 });
+    let menu = $state(false);
+    let menuId = $state("");
+    let point = $state({ x: 0, y: 0 });
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived(menu ? itemActions(rowCache.rows.get(menuId)) : []);
     function context(id: string, x: number, y: number): void {

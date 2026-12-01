@@ -126,8 +126,15 @@
         { id: 1, active: "A", tabs: [{ id: "A", title: pages[0].title, icon: "edit", dirty: true }, { id: "B", title: pages[1].title, icon: "book", syncing: true }] },
         { id: 2, active: "calendar", tabs: [{ id: "calendar", title: "日历", icon: "calendar" }] }
     ]);
-    let focused = $state(1), sideBySide = $state(true), nextId = 3, width = $state(200);
-    let collapsed = $state(false), filter = $state(""), expanded = $state(true), overlay = $state(false), query = $state("材料");
+    let focused = $state(1);
+    let sideBySide = $state(true);
+    let nextId = 3;
+    let width = $state(200);
+    let collapsed = $state(false);
+    let filter = $state("");
+    let expanded = $state(true);
+    let overlay = $state(false);
+    let query = $state("材料");
     let activeDestination = $state<Destination>("library");
     const group = $derived(groups.find(item => item.id === focused)!);
     function add(tab: ExampleTab): void {

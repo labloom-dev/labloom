@@ -189,11 +189,14 @@
     } = $props();
     const uid = $props.id();
     const empty: CalendarPage[] = [];
-    let width = $state(0), grid: HTMLElement, list: VirtualList;
+    let width = $state(0);
+    let grid: HTMLElement;
+    let list: VirtualList;
     const dayList = $derived(pages.get(selected) ?? empty);
     const ids = $derived(dayList.map(page => page.id));
     const pageIndex = $derived(new Map(dayList.map(page => [page.id, page])));
-    const heading = $derived(secondsToMonth(month)), rows = $derived(pickerRows("day", month));
+    const heading = $derived(secondsToMonth(month));
+    const rows = $derived(pickerRows("day", month));
     let asidePreview = $state<number>();
     const aside = $derived(Math.min(width * .65, Math.max(width * .2, asidePreview ?? agendaWidth ?? width / 3)));
     const capacity = $state([1, 1, 1, 1, 1, 1]);

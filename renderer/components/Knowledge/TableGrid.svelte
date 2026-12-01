@@ -226,16 +226,22 @@
     } = $props();
     const uid = $props.id();
     let grid: HTMLElement, ime: HTMLInputElement;
-    let height = $state(0), measured = $state(0), scroll = $state(0);
+    let height = $state(0);
+    let measured = $state(0);
+    let scroll = $state(0);
     const rowHeight = $derived(measured || 24);
-    let cursor = $state(""), anchor = "", prefix = "", typedAt = 0;
+    let cursor = $state("");
+    let anchor = "";
+    let prefix = "";
+    let typedAt = 0;
 
     function focusedIndex(): number {
         return layout.positions.get(cursor) ?? layout.firstOccurrences.get(selected.values().next().value ?? "") ?? -1;
     }
     const first = $derived(Math.max(0, Math.floor(scroll / rowHeight)));
     const count = $derived(Math.max(1, Math.ceil(height / rowHeight)));
-    const buffer = $derived(first ? 12 : 2), step = $derived(first ? 6 : 1);
+    const buffer = $derived(first ? 12 : 2);
+    const step = $derived(first ? 6 : 1);
     const start = $derived(Math.max(0, Math.floor((first - buffer) / step) * step));
     const end = $derived(Math.min(layout.items.length, Math.ceil((first + count) / step) * step + buffer));
     const visible = $derived(layout.items.slice(start, end));
@@ -356,7 +362,10 @@
             }
         }
     }
-    let menu = $state(false), point = $state({ x: 0, y: 0 }), contextRow = $state.raw<PageSummary>(), contextEntry = $state.raw<TablePage>();
+    let menu = $state(false);
+    let point = $state({ x: 0, y: 0 });
+    let contextRow = $state.raw<PageSummary>();
+    let contextEntry = $state.raw<TablePage>();
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived<MenuItem[]>(menu && contextRow ? [
         ...actions(contextRow).map(a => ({ label: a.label, shortcut: tableShortcuts[a.id as keyof typeof tableShortcuts], onselect: a.run })),
@@ -415,7 +424,9 @@
         event.preventDefault();
         event.stopPropagation();
     }
-    let tip = $state<HTMLElement>(), hover: HTMLElement | undefined, timer: ReturnType<typeof setTimeout>;
+    let tip = $state<HTMLElement>();
+    let hover: HTMLElement | undefined;
+    let timer: ReturnType<typeof setTimeout>;
     function hideTip(): void {
         clearTimeout(timer);
         hover = undefined;

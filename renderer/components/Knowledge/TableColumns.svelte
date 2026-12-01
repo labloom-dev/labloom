@@ -159,7 +159,9 @@
         readonly?: boolean; onpreview?: (value?: { id: string; width: number }) => void;
         cardProperties?: boolean; open?: boolean; anchor?: () => HTMLElement | null;
     } = $props();
-    let header = $state<HTMLElement>(), dragging = "", resize: { id: string; x: number; width: number } | undefined;
+    let header = $state<HTMLElement>();
+    let dragging = "";
+    let resize: { id: string; x: number; width: number } | undefined;
     const customAnchor = { getBoundingClientRect: () => anchor?.()?.getBoundingClientRect() ?? new DOMRect() };
     function toggle(id: string): void {
         onchange(columns.some(c => c.id === id) ? columns.filter(c => c.id !== id) : [...columns, { id }]);

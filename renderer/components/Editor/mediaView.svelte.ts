@@ -23,7 +23,9 @@ export function mediaViews(options: {
         waiting.clear();
     }
     return ({ node: initial, view, getPos }) => {
-        let node = initial, media = $state.raw<BlockMedia>(node.attrs.media), visible = $state(false);
+        let node = initial;
+        let media = $state.raw<BlockMedia>(node.attrs.media);
+        let visible = $state(false);
         const dom = document.createElement("div"), contentDOM = document.createElement("div"), shell = document.createElement("div");
         const kind = node.attrs.kind;
         dom.dataset.kind = kind;

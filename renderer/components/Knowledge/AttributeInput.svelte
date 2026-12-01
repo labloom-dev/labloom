@@ -129,10 +129,12 @@
         definition: AttributeDefinition; value: AttributeValue; disabled?: boolean; session?: PageSession; initiallyOpen?: boolean;
         onstage?: (ids: string[]) => boolean; onchange: (value: AttributeValue) => void;
     } = $props();
-    const services = propertyControls(), label = $derived(propertyName(definition));
+    const services = propertyControls();
+    const label = $derived(propertyName(definition));
     const zone = $derived(currentTimeZone());
     const empty = $derived(isEmpty(definition.type, value));
-    let picker = $state(false), error = $state<ErrorValue>("");
+    let picker = $state(false);
+    let error = $state<ErrorValue>("");
     let root: HTMLElement;
     let pickerPosition = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     function openPicker(): void {

@@ -199,7 +199,10 @@
     const lists = new SvelteMap<string, VirtualList>(), targets = new SvelteMap<string, HTMLElement>();
     const groups = $derived([...layout.groups.values()]);
     const origins = new SvelteMap<string, GroupValue>();
-    let cursor = $state(""), anchor = "", prefix = "", typedAt = 0;
+    let cursor = $state("");
+    let anchor = "";
+    let prefix = "";
+    let typedAt = 0;
     const focused = (): number => layout.positions.get(cursor) ?? layout.firstOccurrences.get(selected.values().next().value ?? "") ?? -1;
     const groupOf = (entry: TablePage): TableGroup | undefined => layout.groups.get(entry.group ?? null);
     const entries = $derived(groups.map(group => layout.items.slice(group.at + 1, group.end).map(row => (row as TablePage).id)));
@@ -351,7 +354,9 @@
             }
         }
     }
-    let menu = $state(false), contextEntry = $state.raw<TablePage>(), point = $state({ x: 0, y: 0 });
+    let menu = $state(false);
+    let contextEntry = $state.raw<TablePage>();
+    let point = $state({ x: 0, y: 0 });
     const anchorRect = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
@@ -404,7 +409,8 @@
     type Drag = { entry: TablePage; card: HTMLElement; id: number; x: number; y: number; point: { x: number; y: number }; events: AbortController;
         preview?: ReturnType<typeof dragPreview>; cards?: BoardMove["cards"]; frame?: number };
     let drag: Drag | undefined, suppressClick = false;
-    let drop = $state<string>(), dragged = $state.raw<ReadonlySet<string>>(new Set());
+    let drop = $state<string>();
+    let dragged = $state.raw<ReadonlySet<string>>(new Set());
     function beginDrag(event: PointerEvent): void {
         suppressClick = false;
         if (event.button !== 0 || !event.isPrimary || drag || (event.target as Element).closest("[data-cell-editor]")) return;

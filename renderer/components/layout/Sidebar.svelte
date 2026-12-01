@@ -28,7 +28,9 @@
     import { isTableView } from "../../../shared/workspace/table";
     import { minPanelWidth, maxPanelWidth } from "../../../shared/settings/defaults";
     import { shell, persistPanel } from "./shell.svelte";
-    let tags = $state<{ id: string; name: string }[]>([]), filter = $state(""), applied = $state("");
+    let tags = $state<{ id: string; name: string }[]>([]);
+    let filter = $state("");
+    let applied = $state("");
     const group = $derived(tabState.groups.find(group => group.id === tabState.focusedGroupId));
     const activeView = $derived(group?.tabs.find(tab => tab.id === group.activeTabId)?.view);
     const currentPage = $derived(activeView?.type === "page" ? activeView.params.page.id : undefined);

@@ -30,8 +30,12 @@
         onpage?: (page: PageOption) => void; onbrowse?: (page: PageOption) => void;
     } = $props();
     const commandIds: Command[] = menus.flatMap<Command>(menu => [...menu.items]);
-    let pages = $state.raw<PageOption[]>([]), selected = $state(0), shown = $state("");
-    let pending = $state(false), more = $state(false), error = $state<ErrorValue>("");
+    let pages = $state.raw<PageOption[]>([]);
+    let selected = $state(0);
+    let shown = $state("");
+    let pending = $state(false);
+    let more = $state(false);
+    let error = $state<ErrorValue>("");
     let offset = 0;
     let recycleRevision = $state(0);
     const lookup = $derived.by((): Lookup => {

@@ -127,7 +127,8 @@
         page: PageRecord; definitions: AttributeDefinition[]; sourcePaper?: Backlink; session?: PageSession; disabled?: boolean; exclude?: readonly string[];
         onattr: (id: string, value: AttributeValue) => void; ondetach: (id: string) => void;
     } = $props();
-    const services = propertyControls(), locked = $derived(disabled || !!page.attributes.deleted);
+    const services = propertyControls();
+    const locked = $derived(disabled || !!page.attributes.deleted);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");
     let original = $state.raw<AnnotationPaper | null>();
     const paper = $derived(original === undefined && sourcePaper
@@ -163,7 +164,11 @@
     });
     const visible = $derived(definitions.filter(item => Object.hasOwn(page.attributes, item.id) && !item.hidden && item.id !== "deleted" && !exclude.includes(item.id))
         .sort((a, b) => Number(["created_at", "modified_at"].includes(a.id)) - Number(["created_at", "modified_at"].includes(b.id))));
-    let adding = $state(false), query = $state(""), name = $state(""), selected = $state(0), error = $state<ErrorValue>("");
+    let adding = $state(false);
+    let query = $state("");
+    let name = $state("");
+    let selected = $state(0);
+    let error = $state<ErrorValue>("");
     let input = $state<HTMLInputElement>();
     type Option = { id: string; title: string; run: () => void };
     const options = $derived.by(() => {

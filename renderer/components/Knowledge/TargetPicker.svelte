@@ -56,8 +56,13 @@
         onselect: (target: Target, label: string) => void; onclose: () => void;
     } = $props();
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    let page = $state.raw<PageBlockList | null>(null), pageQuery = $state(""), filter = $state(""), selected = $state(0);
-    let input = $state<HTMLInputElement>(), loading = $state(false), error = $state<ErrorValue>("");
+    let page = $state.raw<PageBlockList | null>(null);
+    let pageQuery = $state("");
+    let filter = $state("");
+    let selected = $state(0);
+    let input = $state<HTMLInputElement>();
+    let loading = $state(false);
+    let error = $state<ErrorValue>("");
     let generation = 0;
     let browsing: string | undefined;
     const anchor = {

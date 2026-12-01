@@ -47,7 +47,8 @@
     import Calendar from "./Calendar.svelte";
     import TargetPicker from "./TargetPicker.svelte";
     let { tabId, params, source, onparams }: ViewProps<"view-block"> = $props();
-    const pageId = $derived(params.pageId), blockId = $derived(params.blockId);
+    const pageId = $derived(params.pageId);
+    const blockId = $derived(params.blockId);
     const block = $derived(fromStore(observeViewBlock(pageId, blockId)).current);
     let picking = $state(false);
     function saveLocation(value: ViewBlockLocation): void {

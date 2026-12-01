@@ -115,7 +115,8 @@
     let name = $state(untrack(() => source?.name ?? ""));
     let url = $state(untrack(() => source?.url ?? ""));
     let kind = $state(untrack(() => blogs.find(blog => blog.url === source?.url)?.url ?? "url"));
-    let categories = $state(""), keyword = $state("");
+    let categories = $state("");
+    let keyword = $state("");
     let autoRefresh = $state(untrack(() => source?.autoRefresh ?? true));
     let intervalMinutes = $state(untrack(() => source?.intervalMinutes ?? feedIntervals.default));
     const intervals = $derived([...new Set([15, 30, 60, 120, 180, 360, 720, 1440, intervalMinutes])].sort((a, b) => a - b)

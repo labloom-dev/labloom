@@ -209,11 +209,18 @@
 
     let { tabId, params, onparams, source }: ViewProps<"overview"> = $props();
     const location = untrack(() => locationFor(tabId));
-    const status = $derived(params.status ?? defaultOverviewStatus), date = $derived(params.date ?? defaultOverviewDate);
+    const status = $derived(params.status ?? defaultOverviewStatus);
+    const date = $derived(params.date ?? defaultOverviewDate);
     let definitions = $state.raw<AttributeDefinition[]>([]);
-    let tasks = $state.raw<string[]>([]), recent = $state.raw<OverviewPage[]>([]), unread = $state.raw<string[]>([]);
-    let missingStatus = $state(false), pagesPending = $state(true), feedPending = $state(true);
-    let pageError = $state<ErrorValue>(""), feedError = $state<ErrorValue>(""), definitionsError = $state<ErrorValue>("");
+    let tasks = $state.raw<string[]>([]);
+    let recent = $state.raw<OverviewPage[]>([]);
+    let unread = $state.raw<string[]>([]);
+    let missingStatus = $state(false);
+    let pagesPending = $state(true);
+    let feedPending = $state(true);
+    let pageError = $state<ErrorValue>("");
+    let feedError = $state<ErrorValue>("");
+    let definitionsError = $state<ErrorValue>("");
     const error = $derived(pageError || feedError || definitionsError);
     let taskList: VirtualList, recentList: VirtualList, feedList: VirtualList;
     const taskRows = new WindowRows<OverviewPage>(ids => window.api.pages.overviewRows(ids, date.id), cause => pageError = failure(cause));
@@ -221,7 +228,11 @@
     const history = $derived(new Map(navigationState.recentPages.toSorted((a, b) => b.openedAt - a.openedAt).map(row => [row.id, row.openedAt])));
     const recentIds = $derived(recent.map(page => page.id));
     const byId = $derived(new Map(recent.map(page => [page.id, page])));
-    let alive = true, pagesVersion = 0, feedVersion = 0, definitionVersion = 0, now = $state(Date.now());
+    let alive = true;
+    let pagesVersion = 0;
+    let feedVersion = 0;
+    let definitionVersion = 0;
+    let now = $state(Date.now());
     let pagesLoaded = false, feedLoaded = false;
     const today = $derived(secondsToDay(now / 1000, currentTimeZone()));
     let pagesTimer: ReturnType<typeof setTimeout> | undefined, feedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -341,7 +352,9 @@
         };
     });
 
-    let menu = $state(false), point = $state({ x: 0, y: 0 }), target = $state.raw<OverviewPage>();
+    let menu = $state(false);
+    let point = $state({ x: 0, y: 0 });
+    let target = $state.raw<OverviewPage>();
     let contextList: VirtualList;
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived(menu && target ? pageMenu({ id: target.id, attributes: { pinned: target.pinned } }, source, [target.id], true)

@@ -192,7 +192,9 @@
         onresize: (width: number) => void;
     } = $props();
 
-    let draft = $state<AttributeDefinition | null>(null), busy = $state(false), error = $state<ErrorValue>("");
+    let draft = $state<AttributeDefinition | null>(null);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
     let list: HTMLDivElement;
     let optionsRoot = $state<HTMLDivElement>();
     let width = $state(0);

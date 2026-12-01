@@ -75,7 +75,9 @@
     import Button from "../base/Button.svelte";
     import icon from "../../assets/icon.png";
 
-    let info = $state<AppInfo>(), error = $state<ErrorValue>(""), copied = $state(false);
+    let info = $state<AppInfo>();
+    let error = $state<ErrorValue>("");
+    let copied = $state(false);
     let copyTimer: ReturnType<typeof setTimeout> | undefined;
     const rows = $derived(info ? [
         { label: t("about.version"), value: info.version },

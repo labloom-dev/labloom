@@ -23,7 +23,9 @@
     import { knowledgeState } from "./feedback.svelte";
     let { pageId, definition, disabled = false }: { pageId: string; definition: AttributeDefinition; disabled?: boolean } = $props();
     const services = propertyControls();
-    let selected = $state<number[]>([]), busy = $state(false), error = $state<ErrorValue>("");
+    let selected = $state<number[]>([]);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
     const options = $derived(definition.type === "minute" || definition.type === "hour"
         ? [{ seconds: 0, label: t("property.onTime") }, { seconds: 300, label: t("property.minutesBefore", { count: 5 }) }, { seconds: 900, label: t("property.minutesBefore", { count: 15 }) }, { seconds: 1800, label: t("property.minutesBefore", { count: 30 }) }, { seconds: 3600, label: t("property.hourBefore") }, { seconds: 86400, label: t("property.dayBefore") }]
         : [{ seconds: 0, label: t("property.morning") }, { seconds: 86400, label: t("property.dayBefore") }, { seconds: 604800, label: t("property.weekBefore") }]);

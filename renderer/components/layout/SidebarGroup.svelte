@@ -52,7 +52,10 @@
     import { navigationState, toggleGroup } from "../Tab/persistence.svelte";
     let { groupKey, title, query, keyword, currentPage }: { groupKey: string; title: string; query: PageQuery; keyword: string; currentPage?: string } = $props();
     const expanded = $derived(navigationState.expandedGroups.includes(groupKey));
-    let rows = $state<PageSummary[]>([]), pending = $state(false), more = $state(false), error = $state<ErrorValue>("");
+    let rows = $state<PageSummary[]>([]);
+    let pending = $state(false);
+    let more = $state(false);
+    let error = $state<ErrorValue>("");
     let offset = 0, generation = 0;
     $effect(() => {
         void query;

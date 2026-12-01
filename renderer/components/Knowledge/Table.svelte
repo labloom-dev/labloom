@@ -215,10 +215,13 @@
     };
     type Props = ViewProps<"library" | "papers"> | ViewProps<"trash"> | UserProps;
     let props: Props = $props();
-    const tabId = $derived(props.tabId), preset = $derived(props.viewType);
-    const trash = $derived(preset === "trash"), paper = $derived(preset === "papers");
+    const tabId = $derived(props.tabId);
+    const preset = $derived(props.viewType);
+    const trash = $derived(preset === "trash");
+    const paper = $derived(preset === "papers");
     const user = $derived(props.viewType === "user" ? props : undefined);
-    const readonly = $derived(!!user?.readonly), board = $derived(user?.block.type === "board");
+    const readonly = $derived(!!user?.readonly);
+    const board = $derived(user?.block.type === "board");
     const tablePreset = $derived(preset === "user" ? "library" : preset);
     const session = crypto.randomUUID();
     const addConditionId = $props.id();
@@ -226,12 +229,19 @@
         ? { selected: new Set(props.initialLocation?.selected), keyword: props.initialLocation?.keyword ?? "",
             top: props.initialLocation?.top, boardPosition: props.initialLocation?.boardPosition }
         : tabLocation(props.tabId));
-    let root: HTMLElement, grid = $state<TableGrid>(), boardGrid = $state<BoardGrid>();
+    let root: HTMLElement;
+    let grid = $state<TableGrid>();
+    let boardGrid = $state<BoardGrid>();
     let index = $state.raw<ViewResult>({ ids: [], titles: [] });
     let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const rows = new SvelteMap<string, PageSummary>();
-    let names = $state.raw<Record<string, string>>({}), selected = $state.raw<ReadonlySet<string>>(location.selected);
-    let pending = $state(true), busy = $state(false), error = $state<ErrorValue>(""), keyword = $state(location.keyword), applied = $state(location.keyword);
+    let names = $state.raw<Record<string, string>>({});
+    let selected = $state.raw<ReadonlySet<string>>(location.selected);
+    let pending = $state(true);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
+    let keyword = $state(location.keyword);
+    let applied = $state(location.keyword);
     let locationTimer: ReturnType<typeof setTimeout> | undefined;
     function saveLocation(): void {
         user?.onlocation?.({ keyword: location.keyword, selected: [...location.selected], top: location.top, boardPosition: location.boardPosition });
@@ -260,15 +270,20 @@
         : props.viewType === "trash" ? noQuery : props.params.query);
     const query = $derived(user ? repairFilterPages(lookupQuery, defs, missingPages) : lookupQuery);
     const sort = $derived(props.viewType === "trash" ? props.params.sort : query.sort);
-    const zone = $derived(currentTimeZone()), language = $derived(currentLanguage());
+    const zone = $derived(currentTimeZone());
+    const language = $derived(currentLanguage());
     const title = $derived(user ? user.block.name || t(board ? "viewBlock.board" : "viewBlock.table")
         : t(trash ? "shell.trashView" : paper ? "command.papers" : "command.library"));
     const storedColumns = $derived(((props.viewType === "user" ? props.block.columns : props.params.columns) ?? defaultColumns(tablePreset))
         .filter(c => !definitions.length || choices.includes(c.id)));
     const columns = $derived(board ? storedColumns.filter(c => c.id !== "title") : storedColumns);
-    const group = $derived(query.group), canImport = $derived(!user && !trash && (paper || allowedPageKinds(query).includes("paper")));
-    let filterOpen = $state(untrack(() => !!user?.initialFilter)), focusFilter = $state<{ index: number }>();
-    let focusAdd = $state(untrack(() => filterOpen)), naming = $state(false), propertiesOpen = $state(false);
+    const group = $derived(query.group);
+    const canImport = $derived(!user && !trash && (paper || allowedPageKinds(query).includes("paper")));
+    let filterOpen = $state(untrack(() => !!user?.initialFilter));
+    let focusFilter = $state<{ index: number }>();
+    let focusAdd = $state(untrack(() => filterOpen));
+    let naming = $state(false);
+    let propertiesOpen = $state(false);
     const criteriaKey = $derived(JSON.stringify([applied, query.conditions, sort, group?.field, group?.granularity]));
     const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, language]));
     const columnKey = $derived(columns.map(c => c.id).join("\n"));
@@ -301,7 +316,8 @@
     const creationWrites = new SvelteSet<string>();
     let pendingCreation = $state.raw<{ id: string; request: Promise<PageSummary> }>();
 
-    let bodyWidth = $state(0), detail = $state("");
+    let bodyWidth = $state(0);
+    let detail = $state("");
     const paneWidth = $derived(Math.min(bodyWidth * .8, props.params.infoWidth ?? bodyWidth / 3));
     const inspected = $derived(props.params.showProperties !== false && selected.size === 1 ? selected.values().next().value ?? "" : "");
     const single = $derived(inspected === pendingCreation?.id ? "" : inspected);
@@ -312,7 +328,9 @@
         const timer = setTimeout(() => detail = id, 80);
         return () => clearTimeout(timer);
     });
-    let lastLookup = $state(""), lastCriteria = "", lastColumns = "";
+    let lastLookup = $state("");
+    let lastCriteria = "";
+    let lastColumns = "";
     $effect(() => {
         const target = keyword;
         const timer = setTimeout(() => applied = target, 200);

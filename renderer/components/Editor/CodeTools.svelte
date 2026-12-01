@@ -66,7 +66,11 @@
         copy: () => void; restore: () => void;
     } = $props();
     const language = $derived(getLanguage());
-    let trigger = $state<HTMLButtonElement>(), input = $state<HTMLInputElement>(), query = $state(""), selected = $state(0), open = $state(false);
+    let trigger = $state<HTMLButtonElement>();
+    let input = $state<HTMLInputElement>();
+    let query = $state("");
+    let selected = $state(0);
+    let open = $state(false);
     const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
         .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));
     function toggle(event: MouseEvent): void {

@@ -50,7 +50,8 @@
     import GSPopover, { type SearchChoice } from "./GSPopover.svelte";
     import SearchTrigger from "./SearchTrigger.svelte";
 
-    let input = $state<HTMLInputElement>(), trigger = $state<HTMLButtonElement | null>(null);
+    let input = $state<HTMLInputElement>();
+    let trigger = $state<HTMLButtonElement | null>(null);
     let choice: SearchChoice | undefined;
 
     function setOpen(value: boolean): void {

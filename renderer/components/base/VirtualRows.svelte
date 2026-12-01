@@ -34,7 +34,9 @@
     } = $props();
 
     let viewport: HTMLDivElement;
-    let height = $state(0), measured = $state(0), scroll = $state(0);
+    let height = $state(0);
+    let measured = $state(0);
+    let scroll = $state(0);
     const size = $derived(measured || 24);
     const start = $derived(Math.max(0, Math.min(items.length - 1, Math.floor(scroll / size)) - 4));
     const end = $derived(Math.min(items.length, Math.ceil((scroll + height) / size) + 4));
