@@ -30,7 +30,7 @@
     import { runCommand } from "../layout/commands";
     import { pageKind } from "./pageTitles";
     import { observeViewBlock, viewBlockIcons } from "../Knowledge/viewBlockState";
-    import type { XYDirection } from "../XYDirection";
+    import { type XYDirection } from "../XYDirection";
     import { acceptTabDrop, dropTab, focusTabGroup, tabDragType } from "./interactions";
     import { tick } from "svelte";
     import { type Tab, type TabGroup, type TabID } from "./defs";

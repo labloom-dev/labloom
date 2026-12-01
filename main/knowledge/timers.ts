@@ -1,7 +1,7 @@
 import { display } from "../../shared/attrs/format";
 import { isTimeType, resolveTimeZone } from "../../shared/content/time";
 import { reminderDue } from "../../shared/content/timers";
-import type { NoticeKey } from "../../shared/types/knowledge";
+import { type NoticeKey } from "../../shared/types/knowledge";
 import * as workspace from "../workspaceState";
 import { t } from "../ui/i18n";
 import * as attributes from "./attributes";

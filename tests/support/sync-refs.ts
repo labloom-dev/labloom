@@ -1,8 +1,8 @@
-import type Database from "better-sqlite3";
+import { type Database } from "better-sqlite3";
 
 const syncRefColumns = "container_kind, container_id, slot, position, block_id";
 
-export function rebuildSyncRefs(database: Database.Database): void {
+export function rebuildSyncRefs(database: Database): void {
     database.transaction(() => {
         database.exec(`
             DELETE FROM sync_refs;

@@ -1,5 +1,5 @@
 import { LabloomError } from "../shared/failure";
-import type { OpenWorkspace } from "./storage/workspace";
+import { type OpenWorkspace } from "./storage/workspace";
 import { fetchFeed, type FeedRequest, type FeedResult } from "./feed/parser";
 
 export type SessionOptions = {

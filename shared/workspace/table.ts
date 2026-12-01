@@ -1,8 +1,8 @@
-import type { tags } from "typia";
-import type { AttributeDefinition } from "../types/attributes";
+import { type tags } from "typia";
+import { type AttributeDefinition } from "../types/attributes";
 import { pageKinds, type PageKind, type PageSummary } from "../types/content";
-import type { Language } from "../locale";
-import type { UUIDString } from "../types/UUIDString";
+import { type Language } from "../locale";
+import { type UUIDString } from "../types/UUIDString";
 import { conditionReady, fieldType, repairViewQuery, type GroupValue, type ViewField, type ViewQuery, type ViewSort } from "./query";
 
 export type TableColumn = { id: string & tags.MinLength<1>; width?: number & tags.Minimum<44> };

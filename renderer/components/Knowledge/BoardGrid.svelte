@@ -87,11 +87,11 @@
     import { onDestroy, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
-    import type { PageSummary } from "../../../shared/types/content";
-    import type { GroupValue } from "../../../shared/workspace/query";
-    import type { TableColumn } from "../../../shared/workspace/table";
-    import type { BoardPosition } from "../../../shared/workspace/View";
-    import type { BoardMove } from "../../../shared/workspace/viewBlock";
+    import { type PageSummary } from "../../../shared/types/content";
+    import { type GroupValue } from "../../../shared/workspace/query";
+    import { type TableColumn } from "../../../shared/workspace/table";
+    import { type BoardPosition } from "../../../shared/workspace/View";
+    import { type BoardMove } from "../../../shared/workspace/viewBlock";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
@@ -99,7 +99,7 @@
     import Icon from "../utils/Icon.svelte";
     import { dragPreview } from "../Editor/dragPreview";
     import { kindIcons } from "./labels";
-    import type { TableGroup, TablePage, TableRows } from "./tableRows";
+    import { type TableGroup, type TablePage, type TableRows } from "./tableRows";
 
     let { layout, rows, columns, selected = $bindable(), pending, title, groupLabel, cell, onrange, ongroup, actions, onopen, ondelete, onedit,
         editor, canDrag, onmove, onposition, collapsible }: {

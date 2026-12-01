@@ -25,7 +25,7 @@
 <script lang="ts">
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import { untrack } from "svelte";
-    import type { PageSummary, PageQuery } from "../../../shared/types/content";
+    import { type PageSummary, type PageQuery } from "../../../shared/types/content";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
     import { pageMenu } from "../Knowledge/pageMenu";
     import { kindIcons } from "../Knowledge/labels";

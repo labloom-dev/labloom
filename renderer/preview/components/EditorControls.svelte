@@ -54,12 +54,12 @@
 
 <script lang="ts">
     import { blockListRows } from "../../../shared/content/blockList";
-    import type { Editor } from "@tiptap/core";
+    import { type Editor } from "@tiptap/core";
     import { Tabs } from "bits-ui";
     import { tick } from "svelte";
     import { t, setLocale } from "../../i18n.svelte";
     import { attributeTypes, type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
-    import type { ContentBlockKind, PageSearchResult, Target } from "../../../shared/types/content";
+    import { type ContentBlockKind, type PageSearchResult, type Target } from "../../../shared/types/content";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "../../components/Editor/menus";
     import { pageActions } from "../../components/Knowledge/pageHeader";
     import { providePropertyControls } from "../../components/Knowledge/propertyControls";

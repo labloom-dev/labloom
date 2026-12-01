@@ -166,9 +166,9 @@
     import { record } from "../../../shared/attrs/values";
     import { annotationColors } from "../../../shared/content/annotations";
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { PageRecord } from "../../../shared/types/content";
-    import type { AnnotationInput, Attachment, PaperAnnotation } from "../../../shared/types/papers";
-    import type { ViewParams } from "../../../shared/workspace/View";
+    import { type PageRecord } from "../../../shared/types/content";
+    import { type AnnotationInput, type Attachment, type PaperAnnotation } from "../../../shared/types/papers";
+    import { type ViewParams } from "../../../shared/workspace/View";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";

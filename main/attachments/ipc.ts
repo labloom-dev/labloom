@@ -3,7 +3,7 @@ import { TransformStream, type WritableStreamDefaultWriter } from "node:stream/w
 import typia from "typia";
 import { attachmentProgress, attachmentsChannels, type AttachmentsAPI } from "../../shared/attachments/ipc";
 import { validUUID } from "../../shared/attrs/values";
-import type { MediaFile } from "../../shared/content/media";
+import { type MediaFile } from "../../shared/content/media";
 import { LabloomError } from "../../shared/failure";
 import { invalid, register, route, type Routes } from "../ipc";
 import { t } from "../ui/i18n";

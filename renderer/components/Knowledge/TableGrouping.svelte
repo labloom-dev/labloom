@@ -21,7 +21,7 @@
 
 
 <script lang="ts">
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { isComposingKey } from "../../../shared/content/commands";
     import { canGroup, fieldType, groupGranularities, groupGranularity, type GroupGranularity, type ViewGroup } from "../../../shared/workspace/query";
     import { columnField, fieldColumn } from "../../../shared/workspace/table";

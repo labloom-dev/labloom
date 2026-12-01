@@ -1,5 +1,5 @@
 import { dialog, type BrowserWindow } from "electron";
-import type { StartupState, WorkspaceAction } from "../../shared/types/startup";
+import { type StartupState, type WorkspaceAction } from "../../shared/types/startup";
 import * as startup from "../startup/startup";
 import { t } from "./i18n";
 

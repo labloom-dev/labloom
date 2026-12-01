@@ -1,5 +1,5 @@
 import { LabloomError } from "../../shared/failure";
-import type { FeedEntry } from "../../shared/types/feed";
+import { type FeedEntry } from "../../shared/types/feed";
 import { feedURL } from "../../shared/utils/feed";
 
 const site = "https://www.anthropic.com";

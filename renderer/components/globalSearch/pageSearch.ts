@@ -1,5 +1,5 @@
-import type { PagesAPI } from "../../../shared/pages/ipc";
-import type { PageSummary } from "../../../shared/types/content";
+import { type PagesAPI } from "../../../shared/pages/ipc";
+import { type PageSummary } from "../../../shared/types/content";
 
 export async function recent(): Promise<(PageSummary & { openedAt: number })[]> {
     const { navigationState } = await import("../Tab/persistence.svelte");

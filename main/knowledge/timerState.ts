@@ -1,7 +1,7 @@
 import { isTimeType, resolveTimeZone, type TimePrecision } from "../../shared/content/time";
 import { reminderDue } from "../../shared/content/timers";
 import { LabloomError } from "../../shared/failure";
-import type { AttributeDefinition } from "../../shared/types/attributes";
+import { type AttributeDefinition } from "../../shared/types/attributes";
 import { type Notice, type NoticeKey } from "../../shared/types/knowledge";
 import { reconcileFeedTimer } from "../feed/schedule";
 import * as workspace from "../workspaceState";

@@ -1,4 +1,4 @@
-import type { SavedTabs } from "../../shared/workspace/SavedTabs";
+import { type SavedTabs } from "../../shared/workspace/SavedTabs";
 
 /** Runs with the actual preload, page sessions and application controls. */
 export async function readerWorkflow(paperId: string, fileId: string, dropNames: string[]): Promise<void> {

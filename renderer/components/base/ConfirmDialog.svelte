@@ -29,7 +29,7 @@
 
 <script lang="ts">
     import { AlertDialog } from "bits-ui";
-    import type { Snippet } from "svelte";
+    import { type Snippet } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";
     import Button from "./Button.svelte";
     import TopLayer from "./TopLayer.svelte";

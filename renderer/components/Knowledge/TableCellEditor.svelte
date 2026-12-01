@@ -44,7 +44,7 @@
 
 <script lang="ts">
     import { onMount, tick, type Snippet } from "svelte";
-    import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
+    import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
     import Input from "../base/Input.svelte";
     import Popover from "../base/Popover.svelte";

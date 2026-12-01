@@ -1,7 +1,7 @@
 import { mount, unmount } from "svelte";
 import { type NodeViewRenderer } from "@tiptap/core";
-import type { MediaFile } from "../../../shared/content/media";
-import type { BlockMedia } from "../../../shared/types/content";
+import { type MediaFile } from "../../../shared/content/media";
+import { type BlockMedia } from "../../../shared/types/content";
 import { perform } from "../Knowledge/feedback.svelte";
 import MediaBlock from "./MediaBlock.svelte";
 

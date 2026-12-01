@@ -2,7 +2,7 @@ import { app, BrowserWindow, shell } from "electron";
 import { join } from "node:path";
 import icon from "../../resources/labloom-2x-trs.png?asset";
 import { minWindowWidth, minWindowHeight } from "../../shared/settings/defaults";
-import type { LogFile } from "../logging";
+import { type LogFile } from "../logging";
 import * as settings from "../settings/store";
 import * as lifecycle from "../lifecycle";
 import { registerIPCs } from "../register";

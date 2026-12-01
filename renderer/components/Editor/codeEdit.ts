@@ -1,6 +1,6 @@
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
-import type { EditorView } from "@tiptap/pm/view";
+import { type EditorView } from "@tiptap/pm/view";
 import { blankBlock, kindOf } from "./document";
 import { located, selectionIn } from "./transactions";
 

@@ -24,7 +24,7 @@
 
 
 <script lang="ts">
-    import type { TimePrecision } from "../../../shared/content/time";
+    import { type TimePrecision } from "../../../shared/content/time";
     import { relativeDates, type QueryDate, type RelativeDate } from "../../../shared/workspace/query";
     import { t } from "../../i18n.svelte";
     import DatePicker from "../base/DatePicker.svelte";

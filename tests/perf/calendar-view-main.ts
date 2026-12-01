@@ -9,7 +9,7 @@ import { attach } from "../../main/ui/windowFrame";
 import { session, startupServices } from "../support/session";
 import { fixture } from "./fixture";
 import { seedCalendarViews, seedViews } from "./view-fixture";
-import type { Tab } from "../../renderer/components/Tab/defs";
+import { type Tab } from "../../renderer/components/Tab/defs";
 
 type Data = ReturnType<typeof seedCalendarViews>;
 type Mode = "month" | "week" | "timeline";

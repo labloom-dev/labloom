@@ -1,5 +1,5 @@
-import type { FeedQuery, FeedSourceInput, FeedSourceAction, FeedState, FeedItem, FeedItemDetail, FeedImport, FeedDownload } from "../types/feed";
-import type { Channels } from "../ipc/contract";
+import { type FeedQuery, type FeedSourceInput, type FeedSourceAction, type FeedState, type FeedItem, type FeedItemDetail, type FeedImport, type FeedDownload } from "../types/feed";
+import { type Channels } from "../ipc/contract";
 
 export type FeedAPI = {
     getState(query: FeedQuery, around?: string): Promise<FeedState>;

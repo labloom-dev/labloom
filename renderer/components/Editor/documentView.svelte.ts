@@ -2,7 +2,7 @@ import { Extension, type Extensions, type NodeViewRenderer } from "@tiptap/core"
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer } from "@tiptap/pm/model";
-import type { Target } from "../../../shared/types/content";
+import { type Target } from "../../../shared/types/content";
 import { t } from "../../i18n.svelte";
 import { codeView } from "./codeView.svelte";
 import { syntaxPlugin } from "./codeHighlight";

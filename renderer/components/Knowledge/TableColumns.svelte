@@ -84,7 +84,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { ViewSort } from "../../../shared/workspace/query";
+    import { type ViewSort } from "../../../shared/workspace/query";
     import { fieldColumn, type TableColumn } from "../../../shared/workspace/table";
     import { t } from "../../i18n.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";

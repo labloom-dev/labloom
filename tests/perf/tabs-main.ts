@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { app, BrowserWindow } from "electron";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 import { fixture, seedLargePage } from "./fixture";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";

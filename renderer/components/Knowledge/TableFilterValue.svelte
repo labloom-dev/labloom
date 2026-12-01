@@ -65,7 +65,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { pageKinds } from "../../../shared/types/content";
     import { needsValue, type QueryDate, type QueryValue, type ViewCondition, type ViewFieldType } from "../../../shared/workspace/query";
     import { t } from "../../i18n.svelte";

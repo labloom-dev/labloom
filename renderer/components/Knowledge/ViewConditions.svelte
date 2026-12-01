@@ -25,7 +25,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { conditionReady, type ViewCondition } from "../../../shared/workspace/query";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

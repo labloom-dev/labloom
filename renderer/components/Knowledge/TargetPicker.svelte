@@ -24,7 +24,7 @@
 
 <script lang="ts">
     import { onDestroy, onMount, tick } from "svelte";
-    import type { PageBlockList, PageSummary, Target } from "../../../shared/types/content";
+    import { type PageBlockList, type PageSummary, type Target } from "../../../shared/types/content";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Popover from "../base/Popover.svelte";
     import GSPopover from "../globalSearch/GSPopover.svelte";

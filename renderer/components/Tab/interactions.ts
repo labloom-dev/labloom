@@ -1,5 +1,5 @@
 import { tick } from "svelte";
-import type { GroupID, TabID } from "./defs";
+import { type GroupID, type TabID } from "./defs";
 import { activateTab, moveTab } from "./api";
 import { tabState } from "./state.svelte";
 

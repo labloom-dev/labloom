@@ -2,7 +2,7 @@ import { builtinAttrsByPageKind, isBuiltin } from "../attrs/builtins";
 import { emptyValue, nullable, validateValue } from "../attrs/values";
 import { isTimeType } from "../content/time";
 import { pageKinds, type PageKind } from "../types/content";
-import type { AttributeDefinition, AttributeValue } from "../types/attributes";
+import { type AttributeDefinition, type AttributeValue } from "../types/attributes";
 import { conditionReady, groupGranularity, type GroupValue, type QueryDate, type ViewCondition, type ViewQuery } from "./query";
 import { dateBounds, dateGroup, groupDateValue } from "./queryTime";
 

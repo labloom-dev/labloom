@@ -1,5 +1,5 @@
 import { blockText } from "./blocks";
-import type { BlockListItem, ContentBlock } from "../types/content";
+import { type BlockListItem, type ContentBlock } from "../types/content";
 
 // Track only the current ancestry so each occurrence of a shared block keeps its own depth.
 export function blockListRows(roots: string[], get: (id: string) => ContentBlock | undefined, reference: (block: ContentBlock) => string): BlockListItem[] {

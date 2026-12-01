@@ -1,5 +1,5 @@
-import type { SettingsPatch, SettingsResult, SettingsSnapshot } from "../settings/Settings";
-import type { Channels } from "../ipc/contract";
+import { type SettingsPatch, type SettingsResult, type SettingsSnapshot } from "../settings/Settings";
+import { type Channels } from "../ipc/contract";
 
 export type SettingsAPI = {
     get(): Promise<SettingsSnapshot>;

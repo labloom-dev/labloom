@@ -35,14 +35,14 @@
     import { commandLabel, t } from "../../i18n.svelte";
     import { isComposingKey, commands } from "../../../shared/content/commands";
     import IconButton from "../base/IconButton.svelte";
-    import type { Editor } from "@tiptap/core";
+    import { type Editor } from "@tiptap/core";
     import { located } from "./transactions";
     import { TextSelection } from "@tiptap/pm/state";
     import { Toolbar } from "bits-ui";
     import { showLayer } from "../base/topLayer";
     import Color from "./Color.svelte";
 
-    import type { HistoryState } from "../../../shared/types/knowledge";
+    import { type HistoryState } from "../../../shared/types/knowledge";
     let { editor, history, dirty }: { editor: Editor; history: HistoryState; dirty: boolean } = $props();
     let element = $state<HTMLDivElement>();
     let colorElement = $state<HTMLDivElement | null>(null);

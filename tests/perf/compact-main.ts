@@ -1,5 +1,5 @@
 import { historyServices, purgeServices, startupServices, session } from "../support/session";
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 import { app, BrowserWindow } from "electron";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";

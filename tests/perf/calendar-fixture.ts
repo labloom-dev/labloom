@@ -1,4 +1,4 @@
-import type Database from "better-sqlite3";
+import { type Database } from "better-sqlite3";
 import { dayToSeconds } from "../../shared/content/time";
 import { seedLibrary } from "./library-fixture";
 
@@ -11,7 +11,7 @@ const lastDay = dayToSeconds("2031-11-24");
 const monthDays = (monthEnd - monthStart) / day;
 
 // Seed an isolated workspace so the library and overview benchmarks keep their own data.
-export function seedCalendar(sql: Database.Database): void {
+export function seedCalendar(sql: Database): void {
     seedLibrary(sql);
     // Put the dense month on independent pages, even when the view hides dependent annotations.
     const pages = sql.prepare("SELECT id FROM pages ORDER BY kind='annotation', id").pluck().all() as string[];

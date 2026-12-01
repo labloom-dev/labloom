@@ -1,4 +1,4 @@
-import type { Channels } from "../ipc/contract";
+import { type Channels } from "../ipc/contract";
 
 export type AppInfo = {
     version: string;

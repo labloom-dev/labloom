@@ -1,6 +1,6 @@
-import type { JSONContent } from "@tiptap/core";
+import { type JSONContent } from "@tiptap/core";
 import { payload } from "../../../shared/content/blocks";
-import type { Backlink, BlockPayload, ContentBlockKind, InlineNode, PageRecord } from "../../../shared/types/content";
+import { type Backlink, type BlockPayload, type ContentBlockKind, type InlineNode, type PageRecord } from "../../../shared/types/content";
 import { blockJSON } from "../../components/Editor/document";
 
 const protocolId = "012a3731-258c-4982-8658-8736e8287689";

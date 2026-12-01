@@ -69,7 +69,7 @@
     import { onMount, tick, untrack } from "svelte";
     import { isBuiltin } from "../../../shared/attrs/builtins";
     import { secondsToSecond } from "../../../shared/content/time";
-    import type { Notice } from "../../../shared/types/knowledge";
+    import { type Notice } from "../../../shared/types/knowledge";
     import { commandLabel, failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";

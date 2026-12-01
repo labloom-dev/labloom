@@ -27,7 +27,7 @@
     import { openPage } from "./navigation";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
     import { onMount, untrack } from "svelte";
-    import type { StartupState, WorkspaceAction } from "../../../shared/types/startup";
+    import { type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
 
     import NavBar from "./NavBar.svelte";
     import Sidebar from "./Sidebar.svelte";

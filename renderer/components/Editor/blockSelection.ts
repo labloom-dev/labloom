@@ -1,6 +1,6 @@
 import { Fragment, Slice, type Node as DocNode } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, SelectionRange, type SelectionBookmark } from "@tiptap/pm/state";
-import type { Mappable } from "@tiptap/pm/transform";
+import { type Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { isBlock, type Location } from "./document";
 

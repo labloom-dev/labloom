@@ -1,6 +1,6 @@
 import { Fragment, type Node as DocNode } from "@tiptap/pm/model";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
-import type { EditorView } from "@tiptap/pm/view";
+import { type EditorState, type Transaction } from "@tiptap/pm/state";
+import { type EditorView } from "@tiptap/pm/view";
 import { canNest, isBlock, kindOf, type Location } from "./document";
 import { adjacent } from "./blockSelection";
 import { blockPosition, rowAtHeight } from "./pagePointer";

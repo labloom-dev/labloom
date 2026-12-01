@@ -1,6 +1,6 @@
-import type { Editor } from "@tiptap/core";
-import type { PageRecord } from "../../shared/types/content";
-import type { MediaFile } from "../../shared/content/media";
+import { type Editor } from "@tiptap/core";
+import { type PageRecord } from "../../shared/types/content";
+import { type MediaFile } from "../../shared/content/media";
 
 type ImageMetrics = { open: number; viewer: number; shift: number; offscreen: number; opening: number[]; viewing: number[] };
 export async function browserChecks(ids: { photos: string; note: string; short: string; editing: string; ordinary: string; correction: string },

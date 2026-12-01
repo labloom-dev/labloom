@@ -1,4 +1,4 @@
-import type { HistorySource } from "../../shared/history/ipc";
+import { type HistorySource } from "../../shared/history/ipc";
 import { type Changed, type ChangePreview, type CommitResult, type KnowledgeChange } from "../../shared/types/content";
 import * as attachments from "../attachments/service";
 import * as workspace from "../workspaceState";

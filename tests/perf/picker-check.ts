@@ -1,4 +1,4 @@
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 
 type Percentiles = { samples: number; p50: number; p95: number; max: number };
 type Measurements = { fixedPage: string; open: Percentiles; filter: Percentiles; down: Percentiles; pageDown: Percentiles; mounted: number;

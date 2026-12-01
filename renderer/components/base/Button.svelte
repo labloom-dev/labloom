@@ -5,7 +5,7 @@
 
 
 <script lang="ts">
-    import type { HTMLButtonAttributes } from "svelte/elements";
+    import { type HTMLButtonAttributes } from "svelte/elements";
     import Icon, { type IconName } from "../utils/Icon.svelte";
     import "./controls.css";
 

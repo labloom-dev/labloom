@@ -1,8 +1,8 @@
-import type Database from "better-sqlite3";
+import { type Database } from "better-sqlite3";
 import { builtinAttrs, builtinAttrsByPageKind } from "../../shared/attrs/builtins";
 import { defaultValue, encodeValue } from "../../shared/attrs/values";
 import { payload } from "../../shared/content/blocks";
-import type { AttributeValue } from "../../shared/types/attributes";
+import { type AttributeValue } from "../../shared/types/attributes";
 import { setKeywords } from "../../main/feed/service";
 
 const refreshedAt = Date.UTC(2026, 10, 24, 6, 20) / 1000;
@@ -23,7 +23,7 @@ const longArticle = Array.from({ length: 40 }, (_, i) => `<h2>Observation ${i + 
     + `<figure><img src="https://feeds.example.test/coast.png" alt="Coast" width="800" height="400"><figcaption>Coastal survey</figcaption></figure>`;
 
 // Run after seedLibrary in the same workspace so imported entries reference real papers.
-export function seedFeed(sql: Database.Database): void {
+export function seedFeed(sql: Database): void {
     const block = sql.prepare("INSERT INTO blocks(id,type,content,children) VALUES(?,'title',?,'[]')");
     const page = sql.prepare("INSERT INTO pages(id,kind,title_block_id,children) VALUES(?,'feed',?,'[]')");
     const attr = sql.prepare("INSERT INTO page_attrs(page_id,attr_id,value) VALUES(?,?,?)");
@@ -67,7 +67,7 @@ export function seedFeed(sql: Database.Database): void {
 }
 
 // Preserve library benchmark rows and add the overview's task data only to its fixture.
-export function seedOverviewTasks(sql: Database.Database): void {
+export function seedOverviewTasks(sql: Database): void {
     const pages = sql.prepare("SELECT id FROM pages WHERE kind IN ('editable','paper') ORDER BY id").pluck().all() as string[];
     const set = sql.prepare("INSERT INTO page_attrs(page_id,attr_id,value) VALUES(?,?,?)");
     const date = Math.floor(refreshedAt / day) * day;

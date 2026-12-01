@@ -1,5 +1,5 @@
-import type { TableParams } from "../../shared/workspace/table";
-import type { ViewQuery } from "../../shared/workspace/query";
+import { type TableParams } from "../../shared/workspace/table";
+import { type ViewQuery } from "../../shared/workspace/query";
 
 // Executed in the isolated development renderer through the same tab and IPC APIs as the controls.
 export async function checkView(params: TableParams, groupFields: [string, string]): Promise<Record<string, number>> {

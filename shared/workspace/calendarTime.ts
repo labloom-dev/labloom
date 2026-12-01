@@ -1,5 +1,5 @@
 import { secondsPerDay, secondsToDay, secondsToMinute, timeToSeconds } from "../content/time";
-import type { AttributeDefinition, AttributeValue } from "../types/attributes";
+import { type AttributeDefinition, type AttributeValue } from "../types/attributes";
 import { type CalendarDateType, calendarDefinitions, type CalendarSettings } from "./calendar";
 import { resolveCurrentPage } from "./query";
 import { viewCreation } from "./queryCreate";

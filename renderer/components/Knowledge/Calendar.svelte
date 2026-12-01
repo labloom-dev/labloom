@@ -137,10 +137,10 @@
 
 
 <script module lang="ts">
-    import type { HistorySource } from "../../../shared/history/ipc";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
-    import type { CalendarLocation } from "../../../shared/workspace/calendar";
-    import type { BlockView } from "../../../shared/workspace/viewBlock";
+    import { type HistorySource } from "../../../shared/history/ipc";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
+    import { type CalendarLocation } from "../../../shared/workspace/calendar";
+    import { type BlockView } from "../../../shared/workspace/viewBlock";
 
     type BlockProps = {
         viewType: "user"; tabId: string; pageId: string; block: BlockView; source: HistorySource; readonly?: boolean;
@@ -155,8 +155,8 @@
     import { onMount, tick, untrack } from "svelte";
     import { calendarShortcuts as keys, commands, isComposingKey } from "../../../shared/content/commands";
     import { nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, startOfWeek, validTimeSeconds } from "../../../shared/content/time";
-    import type { AttributeValue, AttributeType } from "../../../shared/types/attributes";
-    import type { PageRecord } from "../../../shared/types/content";
+    import { type AttributeValue, type AttributeType } from "../../../shared/types/attributes";
+    import { type PageRecord } from "../../../shared/types/content";
     import { calendarDateTypes, calendarDefinitions, calendarField, defaultCalendar, type CalendarSettings, type CalendarPage } from "../../../shared/workspace/calendar";
     import { calendarClock, calendarCreation, calendarCreationPoint, calendarDuration, calendarEdit, calendarPoint, calendarSnap, type CalendarPoint } from "../../../shared/workspace/calendarTime";
     import { repairFilterPages, repairViewQuery, type ViewCondition } from "../../../shared/workspace/query";
@@ -175,10 +175,10 @@
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
     import { registerViewMenu } from "../Tab/viewMenu";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import { propertyName } from "./attributeLabels";
     import CalendarMonth from "./CalendarMonth.svelte";
-    import type { TimedCardOptions } from "./CalendarTimedCards.svelte";
+    import { type TimedCardOptions } from "./CalendarTimedCards.svelte";
     import CalendarWeek from "./CalendarWeek.svelte";
     import { calendarWeek, type WeekEntry } from "./calendarWeek";
     import { confirmed } from "./confirmation.svelte";

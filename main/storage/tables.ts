@@ -1,6 +1,6 @@
 import { desc, sql } from "drizzle-orm";
 import { check, customType, foreignKey, index, integer, primaryKey, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
-import type { FeedPosition } from "../../shared/types/feed";
+import { type FeedPosition } from "../../shared/types/feed";
 import { bodylessPageKinds, pageKinds, type ContentBlockKind } from "../../shared/types/content";
 
 // Runtime mappings of the persisted rows. The generated SQL baseline also installs

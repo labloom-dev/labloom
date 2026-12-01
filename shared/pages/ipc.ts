@@ -1,15 +1,15 @@
-import type { HistorySource } from "../history/ipc";
-import type { AttributeValue } from "../types/attributes";
+import { type HistorySource } from "../history/ipc";
+import { type AttributeValue } from "../types/attributes";
 import { type Backlink, type CommitResult, type BlockDeletion, type ContentBlock, type EditCommit, type KnowledgeChange, type Placement, type ResolvedTarget, type PageList, type PageQuery, type PageBlockList, type PageKind, type PageRecord, type PageObjects, type PageSearchResult, type Target } from "../types/content";
-import type { PurgeResult } from "../types/knowledge";
+import { type PurgeResult } from "../types/knowledge";
 import { type Channels } from "../ipc/contract";
-import type { tags } from "typia";
+import { type tags } from "typia";
 
-import type { OverviewIndex, OverviewPage, OverviewQuery } from "../workspace/overview";
-import type { CalendarLookup, CalendarResult } from "../workspace/calendar";
-import type { UUIDString } from "../types/UUIDString";
-import type { TrashLookup, ViewLookup, ViewResult } from "../workspace/table";
-import type { BoardMove } from "../workspace/viewBlock";
+import { type OverviewIndex, type OverviewPage, type OverviewQuery } from "../workspace/overview";
+import { type CalendarLookup, type CalendarResult } from "../workspace/calendar";
+import { type UUIDString } from "../types/UUIDString";
+import { type TrashLookup, type ViewLookup, type ViewResult } from "../workspace/table";
+import { type BoardMove } from "../workspace/viewBlock";
 
 export type PagesAPI = {
     list(query?: PageQuery): Promise<PageList>;

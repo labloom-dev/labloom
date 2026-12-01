@@ -1,4 +1,4 @@
-import type { Rectangle } from "../types/papers";
+import { type Rectangle } from "../types/papers";
 
 /** Bump whenever pdf.js or the worker character-cell patch changes. */
 export const PDF_EXTRACTOR_VERSION = "pdfjs-6.3.289-labloom-2";

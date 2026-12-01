@@ -1,14 +1,14 @@
 import * as shortcuts from "../../../shared/content/commands";
-import type { ViewParams } from "../../../shared/workspace/View";
+import { type ViewParams } from "../../../shared/workspace/View";
 import * as i18n from "../../i18n.svelte";
 import * as tabs from "../Tab/api";
 import * as activity from "../Tab/activity.svelte";
-import type { TabID } from "../Tab/defs";
-import type { HeaderActions } from "../Tab/views";
+import { type TabID } from "../Tab/defs";
+import { type HeaderActions } from "../Tab/views";
 import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
 import * as sessions from "./pageSessions";
-import type { PageSession } from "./pageSession.svelte";
+import { type PageSession } from "./pageSession.svelte";
 import { openDestination } from "../layout/navigation";
 
 export function toggleProperties(id: TabID, params: ViewParams["page"]): void {

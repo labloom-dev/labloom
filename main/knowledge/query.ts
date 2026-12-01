@@ -2,8 +2,8 @@ import { libraryText } from "../../shared/attrs/format";
 import { attributeTargetKind, decodeValue, emptyValue, encodeValue } from "../../shared/attrs/values";
 import { isTimeType, resolveTimeZone, secondsToDay, validTimeSeconds, type TimePrecision } from "../../shared/content/time";
 import { createI18n, type Translate } from "../../shared/i18n";
-import type { Language } from "../../shared/locale";
-import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
+import { type Language } from "../../shared/locale";
+import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
 import { pageKinds, type PageKind } from "../../shared/types/content";
 import { conditionReady, groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type QueryDate, type QueryOperator,
     type QueryValue, type ViewCondition, type ViewGroup, type ViewSort } from "../../shared/workspace/query";

@@ -51,7 +51,7 @@
     import { tick, untrack } from "svelte";
     import { annotationColors } from "../../../shared/content/annotations";
     import { annotationShortcuts, isComposingKey } from "../../../shared/content/commands";
-    import type { PaperAnnotation } from "../../../shared/types/papers";
+    import { type PaperAnnotation } from "../../../shared/types/papers";
     import { t } from "../../i18n.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
 

@@ -22,7 +22,7 @@
 <script lang="ts">
     import { tick } from "svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
-    import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
+    import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { copyData } from "../copyData";
     import { propertyControls } from "./propertyControls";
     import Popover from "../base/Popover.svelte";

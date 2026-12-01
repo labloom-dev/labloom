@@ -13,7 +13,7 @@ import { attach } from "../../main/ui/windowFrame";
 import * as workspaceSettings from "../../main/workspaceSettings";
 import { attachmentScheme } from "../../shared/content/media";
 import { payload } from "../../shared/content/blocks";
-import type { ContentBlock } from "../../shared/types/content";
+import { type ContentBlock } from "../../shared/types/content";
 import { knownCoordinatePdf } from "../fixtures/pdf-text";
 import { session, startupServices } from "../support/session";
 import { fixture, type SeedPage } from "./fixture";

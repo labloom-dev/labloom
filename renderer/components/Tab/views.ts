@@ -1,4 +1,4 @@
-import type { Component } from "svelte";
+import { type Component } from "svelte";
 import { toStore, type Readable } from "svelte/store";
 import { type ViewParams } from "../../../shared/workspace/View";
 import { workspaceHistory, type HistorySource } from "../../../shared/history/ipc";

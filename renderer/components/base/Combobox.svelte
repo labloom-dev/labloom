@@ -45,7 +45,7 @@
 
 
 <script module lang="ts">
-    import type { SelectOption } from "./Select.svelte";
+    import { type SelectOption } from "./Select.svelte";
     type Option = Pick<SelectOption, "value" | "label"> & { detail?: string };
 </script>
 

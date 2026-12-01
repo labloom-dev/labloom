@@ -1,5 +1,5 @@
 import { getGroupID } from "./ids";
-import type { TabState } from "./defs";
+import { type TabState } from "./defs";
 import { SvelteSet } from "svelte/reactivity";
 
 const initialGroupId = getGroupID();

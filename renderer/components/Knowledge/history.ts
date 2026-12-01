@@ -1,5 +1,5 @@
-import type { HistorySource } from "../../../shared/history/ipc";
-import type { HistoryState } from "../../../shared/types/knowledge";
+import { type HistorySource } from "../../../shared/history/ipc";
+import { type HistoryState } from "../../../shared/types/knowledge";
 import { knowledgeState } from "./feedback.svelte";
 import { failure } from "../../i18n.svelte";
 

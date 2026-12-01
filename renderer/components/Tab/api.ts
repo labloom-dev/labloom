@@ -1,7 +1,7 @@
 import { anchors } from "./anchors";
 import { getGroupID } from "./ids";
-import type { GroupID, LayoutNode, Tab, TabGroup, TabID } from "./defs";
-import type { XYDirection } from "../XYDirection";
+import { type GroupID, type LayoutNode, type Tab, type TabGroup, type TabID } from "./defs";
+import { type XYDirection } from "../XYDirection";
 import { tabState, visitedTabs } from "./state.svelte";
 import { tabLifecycle } from "./lifecycle";
 

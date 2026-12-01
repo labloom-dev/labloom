@@ -1,4 +1,4 @@
-import type { PurgeResult } from "../../../shared/types/knowledge";
+import { type PurgeResult } from "../../../shared/types/knowledge";
 import { ask } from "./confirmation.svelte";
 import { t } from "../../i18n.svelte";
 

@@ -1,6 +1,6 @@
 import { StringStream, type StreamParser } from "@codemirror/streamparser";
-import type { CodeLanguage } from "../../../shared/content/codeLanguages";
-import type { HighlightRequest, HighlightResult, Token } from "./codeHighlight";
+import { type CodeLanguage } from "../../../shared/content/codeLanguages";
+import { type HighlightRequest, type HighlightResult, type Token } from "./codeHighlight";
 
 const grammars: Record<Exclude<CodeLanguage, "markdown">, () => Promise<StreamParser<unknown>>> = {
     javascript: async () => (await import("@codemirror/legacy-modes/mode/javascript")).javascript,

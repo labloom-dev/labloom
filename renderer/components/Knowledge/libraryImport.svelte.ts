@@ -1,6 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
-import type { HistorySource } from "../../../shared/history/ipc";
-import type { AttributeValue } from "../../../shared/types/attributes";
+import { type HistorySource } from "../../../shared/history/ipc";
+import { type AttributeValue } from "../../../shared/types/attributes";
 import { failure, message, t } from "../../i18n.svelte";
 import { openDestination, openPage } from "../layout/navigation";
 import { knowledgeState } from "./feedback.svelte";

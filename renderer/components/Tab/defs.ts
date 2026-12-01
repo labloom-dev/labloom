@@ -1,5 +1,5 @@
-import type { View } from "../../../shared/workspace/View";
-import type { XYDirection } from "../XYDirection";
+import { type View } from "../../../shared/workspace/View";
+import { type XYDirection } from "../XYDirection";
 
 export type Tab = { id: TabID; view: View };
 

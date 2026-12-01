@@ -1,9 +1,9 @@
 import { type HistorySource } from "../history/ipc";
-import type { CommitResult } from "../types/content";
-import type { AttributeValue } from "../types/attributes";
+import { type CommitResult } from "../types/content";
+import { type AttributeValue } from "../types/attributes";
 import { type AnnotationInput, type AnnotationPaper, type Attachment, type PaperResources, type ReadingPosition } from "../types/papers";
 import { type Channels } from "../ipc/contract";
-import type { tags } from "typia";
+import { type tags } from "typia";
 
 type SelectedAnnotation = Omit<AnnotationInput, "rectangles"> & { rectangles: AnnotationInput["rectangles"] & tags.MinItems<1> };
 

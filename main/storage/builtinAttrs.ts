@@ -1,4 +1,4 @@
-import type { AttributeDefinition } from "../../shared/types/attributes";
+import { type AttributeDefinition } from "../../shared/types/attributes";
 import { LabloomError } from "../../shared/failure";
 import { eq, placeholder } from "drizzle-orm";
 import { builtinAttrs, editableBuiltinMetadata, type BuiltinAttrId } from "../../shared/attrs/builtins";

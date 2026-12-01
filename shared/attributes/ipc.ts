@@ -1,4 +1,4 @@
-import type { AttributeDefinition, AttributeImpact } from "../types/attributes";
+import { type AttributeDefinition, type AttributeImpact } from "../types/attributes";
 import { type Channels } from "../ipc/contract";
 
 export type AttributesAPI = {

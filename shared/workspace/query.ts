@@ -1,7 +1,7 @@
-import type { tags } from "typia";
+import { type tags } from "typia";
 import { validUUID } from "../attrs/values";
 import { isTimeType, validTimeSeconds, type TimePrecision } from "../content/time";
-import type { AttributeDefinition, AttributeType } from "../types/attributes";
+import { type AttributeDefinition, type AttributeType } from "../types/attributes";
 import { pageKinds } from "../types/content";
 
 type FieldId = string & tags.MinLength<1>;

@@ -1,6 +1,6 @@
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { CodeLanguage } from "../../../shared/content/codeLanguages";
+import { type CodeLanguage } from "../../../shared/content/codeLanguages";
 
 export type Token = [from: number, to: number, style: string];
 export type HighlightRequest = { id: number; version: number; language: CodeLanguage; text: string; first: number; last: number };

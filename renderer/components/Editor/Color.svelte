@@ -40,7 +40,7 @@
 </style>
 
 <script module lang="ts">
-    import type { Editor } from "@tiptap/core";
+    import { type Editor } from "@tiptap/core";
 
     type ColorMark = "fgColor" | "bgColor";
 

@@ -53,7 +53,7 @@
 
 
 <script module lang="ts">
-    import type { BlockMedia } from "../../../shared/types/content";
+    import { type BlockMedia } from "../../../shared/types/content";
     export type ViewImage = { media: BlockMedia; name: string; caption: string };
 </script>
 

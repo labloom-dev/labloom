@@ -33,7 +33,7 @@
 
 <script lang="ts">
     import { onDestroy, untrack } from "svelte";
-    import type { HistorySource } from "../../../shared/history/ipc";
+    import { type HistorySource } from "../../../shared/history/ipc";
     import { t, message } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";

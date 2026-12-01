@@ -1,5 +1,5 @@
-import type { CommitResult } from "../types/content";
-import type { HistoryState } from "../types/knowledge";
+import { type CommitResult } from "../types/content";
+import { type HistoryState } from "../types/knowledge";
 import { type Channels } from "../ipc/contract";
 
 export type HistorySource = { kind: "page"; id: string } | { kind: "workspace" };

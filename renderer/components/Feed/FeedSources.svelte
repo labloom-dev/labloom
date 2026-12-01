@@ -47,8 +47,8 @@
 <script lang="ts">
     import { tick } from "svelte";
     import { feedShortcuts, isComposingKey } from "../../../shared/content/commands";
-    import type { FeedSource } from "../../../shared/types/feed";
-    import type { FeedScope } from "../../../shared/workspace/FeedParams";
+    import { type FeedSource } from "../../../shared/types/feed";
+    import { type FeedScope } from "../../../shared/workspace/FeedParams";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import ListRow from "../base/ListRow.svelte";

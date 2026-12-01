@@ -48,7 +48,7 @@
     import Layout from "./Layout.svelte";
     import Group from "./Group.svelte";
     import Resizer from "../utils/Resizer.svelte";
-    import type { LayoutNode } from "./defs";
+    import { type LayoutNode } from "./defs";
     import { closeSplitSide, resizeSplit } from "./api";
 
     let { node, path = [] }: { node: LayoutNode; path?: number[] } = $props();

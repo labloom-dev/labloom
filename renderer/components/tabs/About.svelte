@@ -31,7 +31,7 @@
 
 <script lang="ts">
     import { onMount } from "svelte";
-    import type { AppInfo } from "../../../shared/app/ipc";
+    import { type AppInfo } from "../../../shared/app/ipc";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import icon from "../../assets/icon.png";

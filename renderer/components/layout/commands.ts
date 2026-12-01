@@ -10,7 +10,7 @@ import { workspaceHistory, type HistorySource } from "../../../shared/history/ip
 import { perform } from "../Knowledge/feedback.svelte";
 import { write } from "../Knowledge/pageSessions";
 import { activateTab, closeGroup, focusGroup, removeTab } from "../Tab/api";
-import type { LayoutNode } from "../Tab/defs";
+import { type LayoutNode } from "../Tab/defs";
 import { tabState } from "../Tab/state.svelte";
 import { createPage, openDestination, splitCurrent } from "./navigation";
 import { importPapers } from "../Knowledge/libraryImport.svelte";

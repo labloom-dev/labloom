@@ -50,7 +50,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { FeedSource } from "../../../shared/types/feed";
+    import { type FeedSource } from "../../../shared/types/feed";
     import { message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";

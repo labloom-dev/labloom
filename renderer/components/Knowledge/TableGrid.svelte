@@ -108,9 +108,9 @@
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
-    import type { PageSummary } from "../../../shared/types/content";
-    import type { GroupValue, ViewSort } from "../../../shared/workspace/query";
-    import type { TableColumn } from "../../../shared/workspace/table";
+    import { type PageSummary } from "../../../shared/types/content";
+    import { type GroupValue, type ViewSort } from "../../../shared/workspace/query";
+    import { type TableColumn } from "../../../shared/workspace/table";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import Button from "../base/Button.svelte";
     import Tooltip from "../base/Tooltip.svelte";
@@ -118,7 +118,7 @@
     import { t } from "../../i18n.svelte";
     import { kindIcons } from "./labels";
     import TableColumns from "./TableColumns.svelte";
-    import type { TableGroup, TablePage, TablePosition, TableRows } from "./tableRows";
+    import { type TableGroup, type TablePage, type TablePosition, type TableRows } from "./tableRows";
 
     let { layout, rows, columns, choices, sort, selected = $bindable(), pending, label, cell, groupLabel, onsort, oncolumns, onreset, onrange,
         ongroup, actions, onopen, ondelete, onfiles, onedit, editor, title, readonly = false, commitWidth = false, onposition }: {

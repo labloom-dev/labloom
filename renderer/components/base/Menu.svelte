@@ -54,7 +54,7 @@
 
 
 <script module lang="ts">
-    import type { IconName } from "../utils/Icon.svelte";
+    import { type IconName } from "../utils/Icon.svelte";
     type MenuCommand = {
         label: string;
         icon?: IconName;

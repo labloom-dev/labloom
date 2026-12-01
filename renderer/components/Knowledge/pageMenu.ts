@@ -1,6 +1,6 @@
 import { t } from "../../i18n.svelte";
-import type { HistorySource } from "../../../shared/history/ipc";
-import type { PageSummary } from "../../../shared/types/content";
+import { type HistorySource } from "../../../shared/history/ipc";
+import { type PageSummary } from "../../../shared/types/content";
 import { openPage } from "../layout/navigation";
 import { confirmed } from "./confirmation.svelte";
 import { perform } from "./feedback.svelte";

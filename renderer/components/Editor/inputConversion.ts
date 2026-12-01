@@ -1,7 +1,6 @@
 import { Fragment } from "@tiptap/pm/model";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import type { ContentBlockKind } from "../../../shared/types/content";
-import type { InlineNode } from "../../../shared/types/content";
+import { type ContentBlockKind, type InlineNode } from "../../../shared/types/content";
 import { blankBlock, canNest, codeLines } from "./document";
 import { located, selectionIn } from "./transactions";
 

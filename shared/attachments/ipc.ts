@@ -1,8 +1,8 @@
-import type { Channels } from "../ipc/contract";
-import type { MediaFile } from "../content/media";
-import type { MediaKind } from "../types/content";
-import type { FailureInfo } from "../failure";
-import type { Attachment } from "../types/papers";
+import { type Channels } from "../ipc/contract";
+import { type MediaFile } from "../content/media";
+import { type MediaKind } from "../types/content";
+import { type FailureInfo } from "../failure";
+import { type Attachment } from "../types/papers";
 
 type TransferProgress = { id: string; bytes: number; total?: number };
 export type AttachmentBatch = { files: Attachment[]; failures: { name: string; error: FailureInfo }[] };

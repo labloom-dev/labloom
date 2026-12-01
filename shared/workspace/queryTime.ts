@@ -1,5 +1,5 @@
 import { secondsPerDay as day, secondsToDay, secondsToSecond, startOfWeek, type TimePrecision } from "../content/time";
-import type { GroupGranularity, QueryDate, RelativeDate } from "./query";
+import { type GroupGranularity, type QueryDate, type RelativeDate } from "./query";
 
 type Bounds = readonly [number, number];
 const dateLimit = 8640000000000;

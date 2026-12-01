@@ -33,7 +33,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { ViewSort } from "../../../shared/workspace/query";
+    import { type ViewSort } from "../../../shared/workspace/query";
     import { columnField, fieldColumn } from "../../../shared/workspace/table";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

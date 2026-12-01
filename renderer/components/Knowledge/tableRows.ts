@@ -1,5 +1,5 @@
-import type { GroupValue } from "../../../shared/workspace/query";
-import type { ViewResult } from "../../../shared/workspace/table";
+import { type GroupValue } from "../../../shared/workspace/query";
+import { type ViewResult } from "../../../shared/workspace/table";
 
 export type RetainedRow = { id: string; title: string; group?: GroupValue };
 export type TablePage = RetainedRow & { kind: "page"; key: string };

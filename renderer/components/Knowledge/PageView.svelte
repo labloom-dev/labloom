@@ -47,7 +47,7 @@
     import { toggleTrash } from "./pageHeader";
     import { dirtyPages } from "../Tab/dirty.svelte";
     import { untrack } from "svelte";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import TargetPicker from "./TargetPicker.svelte";
     import { session } from "./pageSessions";
     import { knowledgeState } from "./feedback.svelte";

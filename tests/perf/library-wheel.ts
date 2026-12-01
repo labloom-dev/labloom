@@ -1,4 +1,4 @@
-import type { WebContents } from "electron";
+import { type WebContents } from "electron";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 

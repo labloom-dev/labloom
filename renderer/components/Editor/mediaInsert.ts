@@ -1,14 +1,14 @@
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 import { Fragment, type Node as DocNode, type Schema } from "@tiptap/pm/model";
 import { type EditorState, type SelectionBookmark, type Transaction } from "@tiptap/pm/state";
 import { SvelteMap } from "svelte/reactivity";
 import { attachmentURL, type MediaFile } from "../../../shared/content/media";
 import { LabloomError, type FailureInfo } from "../../../shared/failure";
 import { payload } from "../../../shared/content/blocks";
-import type { BlockMedia, EditCommit, MediaKind } from "../../../shared/types/content";
+import { type BlockMedia, type EditCommit, type MediaKind } from "../../../shared/types/content";
 import { failure, message, t } from "../../i18n.svelte";
 import { knowledgeState } from "../Knowledge/feedback.svelte";
-import type { PageSession } from "../Knowledge/pageSession.svelte";
+import { type PageSession } from "../Knowledge/pageSession.svelte";
 import { blankBlock, blockJSON, documentEdit } from "./document";
 import { located } from "./transactions";
 

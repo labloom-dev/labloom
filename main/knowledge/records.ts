@@ -1,11 +1,11 @@
-import type Database from "better-sqlite3";
+import { type Statement } from "better-sqlite3";
 import { resolveAttributeDefinition } from "../../shared/attrs/definitions";
 import { unsearchableBuiltinValues } from "../../shared/attrs/builtins";
 import { search } from "../../shared/attrs/format";
 import { attributeTargetKind, decodeValue, emptyValue, encodeValue, nullable, record, validUUID } from "../../shared/attrs/values";
 import { blockText, payload, validateBlock, validTarget } from "../../shared/content/blocks";
 import { matchRanges } from "../../shared/content/matches";
-import type { MediaFile } from "../../shared/content/media";
+import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
@@ -36,7 +36,7 @@ export function decodeBlock(row: BlockRow): ContentBlock {
     return block;
 }
 
-const prepared = new Map<string, Database.Statement>();
+const prepared = new Map<string, Statement>();
 export function initialize(): void {
     const sql = workspace.native();
 
@@ -71,7 +71,7 @@ function definition(id: string): AttributeDefinition | undefined {
     const row = statement("SELECT id,type,name,metadata FROM attrs_meta WHERE id=?").get(id) as { id: string; type: AttributeDefinition["type"]; name: string | null; metadata: string } | undefined;
     return row && resolveAttributeDefinition({ ...row, metadata: JSON.parse(row.metadata) });
 }
-export function statement(sql: string): Database.Statement {
+export function statement(sql: string): Statement {
     workspace.requireWorkspace();
     let localStatement = prepared.get(sql);
     if (!localStatement) {

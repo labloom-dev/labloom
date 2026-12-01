@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import type { TestContext } from "node:test";
+import { type TestContext } from "node:test";
 import { EventEmitter } from "node:events";
-import type { BrowserWindow } from "electron";
+import { type BrowserWindow } from "electron";
 import { registerIPCs } from "../../main/register";
 import * as session from "../../main/session";
-import type { IPCReply } from "../../shared/ipc";
+import { type IPCReply } from "../../shared/ipc";
 
 type Fixture = {
     call<Value>(channel: string, ...args: unknown[]): Promise<Value>;

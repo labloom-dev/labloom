@@ -1,11 +1,11 @@
-import type Database from "better-sqlite3";
+import { type Database } from "better-sqlite3";
 import { builtinAttrs, builtinAttrsByPageKind } from "../../shared/attrs/builtins";
 import { defaultValue, encodeValue } from "../../shared/attrs/values";
 import { payload } from "../../shared/content/blocks";
-import type { AttributeValue } from "../../shared/types/attributes";
+import { type AttributeValue } from "../../shared/types/attributes";
 
 // The same row, block, tag and timestamp sequence is used by every library benchmark.
-export function seedLibrary(sql: Database.Database): void {
+export function seedLibrary(sql: Database): void {
     const block = sql.prepare("INSERT INTO blocks(id,type,content,children) VALUES(?,?,?,'[]')");
     const page = sql.prepare("INSERT INTO pages(id,kind,title_block_id,children) VALUES(?,?,?,?)");
     const attr = sql.prepare("INSERT INTO page_attrs(page_id,attr_id,value) VALUES(?,?,?)");

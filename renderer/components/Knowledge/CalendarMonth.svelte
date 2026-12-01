@@ -79,9 +79,9 @@
 
 
 <script lang="ts">
-    import type { Snippet } from "svelte";
+    import { type Snippet } from "svelte";
     import { secondsToDay, secondsToMonth } from "../../../shared/content/time";
-    import type { CalendarPage } from "../../../shared/workspace/calendar";
+    import { type CalendarPage } from "../../../shared/workspace/calendar";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import { pickerRows, weekdays } from "../base/datePicker";

@@ -1,6 +1,6 @@
-import type { InvokeKeys } from "../shared/ipc/contract";
+import { type InvokeKeys } from "../shared/ipc/contract";
 import { LabloomError } from "../shared/failure";
-import type { IpcMainEvent, IpcMainInvokeEvent, WebContents } from "electron";
+import { type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from "electron";
 import { toFailureInfo } from "../shared/failure";
 
 // Handlers live on one window's webContents and only answer its top-level page.

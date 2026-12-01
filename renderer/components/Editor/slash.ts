@@ -1,11 +1,11 @@
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { type EditorState, type Transaction } from "@tiptap/pm/state";
 import { mediaKinds, type ContentBlockKind } from "../../../shared/types/content";
 import { convertibleKinds } from "../../../shared/content/blockLabels";
 import { conversionShortcuts } from "../../../shared/content/commands";
 import en from "../../../locales/en.json";
 import { t } from "../../i18n.svelte";
 import { blockIcons } from "../Knowledge/labels";
-import type { IconName } from "../utils/Icon.svelte";
+import { type IconName } from "../utils/Icon.svelte";
 
 type Reference = "inline" | "reference" | "sync";
 export type InsertItem = { kind: Exclude<ContentBlockKind, "view"> | Reference | "table-view" | "board-view" | "calendar-view"; label: string; icon: IconName; shortcut?: string; group: number; terms: string };

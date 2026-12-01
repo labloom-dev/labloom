@@ -1,5 +1,5 @@
 import { getContext, setContext } from "svelte";
-import type { AttributeDefinition } from "../../../shared/types/attributes";
+import { type AttributeDefinition } from "../../../shared/types/attributes";
 import * as confirmation from "./confirmation.svelte";
 import * as sessions from "./pageSessions";
 import * as navigation from "../layout/navigation";

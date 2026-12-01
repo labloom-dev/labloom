@@ -96,7 +96,7 @@
     import GroupHeader from "./GroupHeader.svelte";
     import { definitionFor } from "./views";
     import Content from "./Content.svelte";
-    import type { GroupID } from "./defs";
+    import { type GroupID } from "./defs";
     import { activateTab, focusGroup } from "./api";
     import { tabState, visitedTabs } from "./state.svelte";
 

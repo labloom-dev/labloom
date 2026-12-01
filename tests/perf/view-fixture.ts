@@ -1,14 +1,14 @@
-import type Database from "better-sqlite3";
+import { type Database } from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { emptyValue, encodeValue } from "../../shared/attrs/values";
 import { secondsPerDay, startOfWeek } from "../../shared/content/time";
 import { defaultCalendar, type CalendarParams } from "../../shared/workspace/calendar";
-import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
+import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
 import { columnField, type TableParams } from "../../shared/workspace/table";
 import { payload } from "../../shared/content/blocks";
 import { defaultBlockView, type BlockView } from "../../shared/workspace/viewBlock";
-import type { ContentBlock } from "../../shared/types/content";
-import type { fixture } from "./fixture";
+import { type ContentBlock } from "../../shared/types/content";
+import { type fixture } from "./fixture";
 import { seedLibrary } from "./library-fixture";
 
 export const viewFields = {
@@ -34,7 +34,7 @@ const defs: AttributeDefinition[] = [
     { id: viewFields.text, name: "Study notes", type: "string", metadata: {} }
 ];
 
-export function seedViews(sql: Database.Database, referenceDay: number): void {
+export function seedViews(sql: Database, referenceDay: number): void {
     seedLibrary(sql);
     const ids = sql.prepare("SELECT id FROM pages ORDER BY id").pluck().all() as string[];
     const projects = sql.prepare("SELECT id FROM pages WHERE kind='editable' ORDER BY id LIMIT 50").pluck().all() as string[];

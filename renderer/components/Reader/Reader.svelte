@@ -74,7 +74,7 @@
 </style>
 
 <script lang="ts">
-    import type { FailureInfo } from "../../../shared/failure";
+    import { type FailureInfo } from "../../../shared/failure";
     import { message, t } from "../../i18n.svelte";
     import { onMount, untrack, type Snippet } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";

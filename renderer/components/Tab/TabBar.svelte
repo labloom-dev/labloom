@@ -32,7 +32,7 @@
     import { commands } from "../../../shared/content/commands";
     import { commandLabel, t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
-    import type { HeaderActions } from "./views";
+    import { type HeaderActions } from "./views";
     import Menu from "../base/Menu.svelte";
 
     let { header, focused, canMerge, hasTabs, onsplit, onmerge, oncloseall, oncreate, ondragover, ondrop, children }: {

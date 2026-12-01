@@ -2,7 +2,7 @@ import { extname } from "node:path";
 import { MIMEType } from "node:util";
 import { type Attachment } from "../../shared/types/papers";
 import { imageTypes } from "../../shared/content/media";
-import type { MediaKind } from "../../shared/types/content";
+import { type MediaKind } from "../../shared/types/content";
 
 export type Metadata = Pick<Attachment, "originalName" | "mediaType">;
 export const binary = "application/octet-stream";

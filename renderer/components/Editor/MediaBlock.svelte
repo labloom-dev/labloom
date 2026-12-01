@@ -56,7 +56,7 @@
 <script lang="ts">
     import { untrack } from "svelte";
     import { attachmentURL, type MediaFile } from "../../../shared/content/media";
-    import type { BlockMedia, MediaKind } from "../../../shared/types/content";
+    import { type BlockMedia, type MediaKind } from "../../../shared/types/content";
     import { currentLanguage, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";

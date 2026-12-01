@@ -15,7 +15,7 @@
 </div>
 
 <script lang="ts">
-    import type { ResolvedTarget, Target } from "../../../shared/types/content";
+    import { type ResolvedTarget, type Target } from "../../../shared/types/content";
     import { t } from "../../i18n.svelte";
     import Icon from "../utils/Icon.svelte";
     let { kind, value, pending = false, onopen }: {

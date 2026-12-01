@@ -16,14 +16,14 @@ import { restoreTabState } from "../renderer/components/Tab/restore";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { fixture as scaleFixture } from "./perf/fixture";
 import { hasFailure } from "./failures";
-import type { SavedTabs } from "../shared/workspace/SavedTabs";
+import { type SavedTabs } from "../shared/workspace/SavedTabs";
 import { defaultCalendar, type CalendarResult } from "../shared/workspace/calendar";
-import type { AttributeDefinition, AttributeImpact, AttributeValue } from "../shared/types/attributes";
-import type { FeedState } from "../shared/types/feed";
-import type { PaperResources } from "../shared/types/papers";
+import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../shared/types/attributes";
+import { type FeedState } from "../shared/types/feed";
+import { type PaperResources } from "../shared/types/papers";
 import { route } from "../main/ipc";
 import { routes as pages } from "../main/pages/ipc";
-import type { CommitResult, ContentBlock, PageBlockList, PageList, PageRecord, RichNode } from "../shared/types/content";
+import { type CommitResult, type ContentBlock, type PageBlockList, type PageList, type PageRecord, type RichNode } from "../shared/types/content";
 import { appChannels, attachmentsChannels, attributesChannels, feedChanged, feedChannels, historyChannels, pagesChanged, pagesChannels, papersChannels, settingsChanged, settingsChannels, startupChannels, timersChannels, workspaceChannels } from "../shared/ipc";
 
 test("every group rejects malformed IPC arguments before side effects and accepts its declared shape", async t => {

@@ -1,5 +1,5 @@
-import type { BlockView } from "../../shared/workspace/viewBlock";
-import type { Editor } from "@tiptap/core";
+import { type BlockView } from "../../shared/workspace/viewBlock";
+import { type Editor } from "@tiptap/core";
 
 type Fixture = { plain: string; large: string; panel: string; blocks: string[] };
 

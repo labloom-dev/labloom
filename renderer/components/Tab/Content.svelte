@@ -4,7 +4,7 @@
 
 <script lang="ts">
     import { setViewParams } from "./api";
-    import type { Tab } from "./defs";
+    import { type Tab } from "./defs";
     import { definitionFor } from "./views";
 
     let { tab }: { tab: Tab } = $props();

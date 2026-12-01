@@ -19,7 +19,7 @@
 
 
 <script lang="ts">
-    import type { Snippet } from "svelte";
+    import { type Snippet } from "svelte";
     import { type Destination, destinationIcons } from "./destinations";
     import { commands } from "../../../shared/content/commands";
     import { commandLabel, t } from "../../i18n.svelte";

@@ -28,7 +28,7 @@
     import { onDestroy, onMount, untrack } from "svelte";
     import { blockText, payload } from "../../../shared/content/blocks";
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { HistorySource } from "../../../shared/history/ipc";
+    import { type HistorySource } from "../../../shared/history/ipc";
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
     import { openPage } from "../layout/navigation";

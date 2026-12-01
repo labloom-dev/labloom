@@ -1,4 +1,4 @@
-import type { EditorView } from "@tiptap/pm/view";
+import { type EditorView } from "@tiptap/pm/view";
 import { Selection } from "@tiptap/pm/state";
 import { adjacent } from "./blockSelection";
 import { blankBlock, kindOf } from "./document";

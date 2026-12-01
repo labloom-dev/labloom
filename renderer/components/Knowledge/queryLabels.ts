@@ -1,7 +1,7 @@
 import { isTimeType, type TimePrecision } from "../../../shared/content/time";
 import { fieldType, needsValue, type QueryOperator, type QueryValue, type RelativeDate, type ViewCondition, type ViewFieldType } from "../../../shared/workspace/query";
 import { fieldColumn } from "../../../shared/workspace/table";
-import type { AttributeDefinition } from "../../../shared/types/attributes";
+import { type AttributeDefinition } from "../../../shared/types/attributes";
 import { pageKinds } from "../../../shared/types/content";
 import { t } from "../../i18n.svelte";
 import { pickerValueText } from "../base/datePicker";

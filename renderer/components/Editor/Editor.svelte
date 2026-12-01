@@ -98,7 +98,7 @@
     import History from "@tiptap/extension-history";
     import { type Node as DocNode } from "@tiptap/pm/model";
     import { TextSelection, type EditorState, type SelectionBookmark } from "@tiptap/pm/state";
-    import type { EditorView } from "@tiptap/pm/view";
+    import { type EditorView } from "@tiptap/pm/view";
     import { Mapping, type Step } from "@tiptap/pm/transform";
     import { commandLabel, t } from "../../i18n.svelte";
     import { isComposingKey, commands, blockShortcuts, webLinkShortcut } from "../../../shared/content/commands";

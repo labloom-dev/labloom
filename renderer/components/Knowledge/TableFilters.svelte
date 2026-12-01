@@ -37,7 +37,7 @@
 <script lang="ts">
     import { tick } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { fieldType, operatorsFor, type QueryOperator, type ViewCondition } from "../../../shared/workspace/query";
     import { columnField, fieldColumn } from "../../../shared/workspace/table";
     import { t } from "../../i18n.svelte";

@@ -1,4 +1,4 @@
-import type { BrowserWindow } from "electron";
+import { type BrowserWindow } from "electron";
 import { registerAppIPCs } from "./app/ipc";
 import { registerPagesIPCs } from "./pages/ipc";
 import { registerAttributesIPCs } from "./attributes/ipc";

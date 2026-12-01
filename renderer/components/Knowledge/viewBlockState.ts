@@ -1,12 +1,12 @@
 import { derived, readable, toStore, type Readable } from "svelte/store";
 import { SvelteMap } from "svelte/reactivity";
-import type { ContentBlock } from "../../../shared/types/content";
+import { type ContentBlock } from "../../../shared/types/content";
 import { blockViewTypes, type BlockView } from "../../../shared/workspace/viewBlock";
 import { pageTitle } from "../Tab/pageTitles";
 import { t, failure } from "../../i18n.svelte";
 import { knowledgeState } from "./feedback.svelte";
-import type { IconName } from "../utils/Icon.svelte";
-import type { MenuItem } from "../base/Menu.svelte";
+import { type IconName } from "../utils/Icon.svelte";
+import { type MenuItem } from "../base/Menu.svelte";
 
 export const viewBlockIcons = { table: "layout", board: "project", calendar: "calendar" } as const satisfies Record<BlockView["type"], IconName>;
 

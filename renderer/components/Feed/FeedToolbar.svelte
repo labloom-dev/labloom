@@ -30,8 +30,8 @@
 
 
 <script lang="ts">
-    import type { FeedRead, FeedOrder } from "../../../shared/types/feed";
-    import type { FeedScope } from "../../../shared/workspace/FeedParams";
+    import { type FeedRead, type FeedOrder } from "../../../shared/types/feed";
+    import { type FeedScope } from "../../../shared/workspace/FeedParams";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";

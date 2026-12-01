@@ -54,7 +54,7 @@
 
 <script lang="ts">
     import { untrack, type Snippet } from "svelte";
-    import type { ViewQuery, ViewSort } from "../../../shared/workspace/query";
+    import { type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
     import { commands, isComposingKey } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";

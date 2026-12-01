@@ -100,8 +100,8 @@
 
 <script module lang="ts">
     import { tabState } from "../Tab/state.svelte";
-    import type { Tab } from "../Tab/defs";
-    import type { TablePosition } from "./tableRows";
+    import { type Tab } from "../Tab/defs";
+    import { type TablePosition } from "./tableRows";
 
     type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition; boardPosition?: BoardPosition };
     // Splitting/moving a group remounts its components, but keeps its tab objects.
@@ -125,16 +125,15 @@
     import { defaultValue } from "../../../shared/attrs/values";
     import { isComposingKey } from "../../../shared/content/commands";
     import { isTimeType, nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, secondsToYear } from "../../../shared/content/time";
-    import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
-    import { pageKinds, type PageSummary } from "../../../shared/types/content";
+    import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
+    import { pageKinds, type PageSummary, type KnowledgeChange } from "../../../shared/types/content";
     import { groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type ViewCondition, type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
     import { allowedPageKinds, columnField, defaultColumns, fieldColumn, repairTableFields, repairTrashFields,
         tableBatchSize, type TableParams, type ViewResult } from "../../../shared/workspace/table";
     import { viewCreation } from "../../../shared/workspace/queryCreate";
     import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/viewBlock";
-    import type { BoardPosition, ViewBlockLocation } from "../../../shared/workspace/View";
-    import type { HistorySource } from "../../../shared/history/ipc";
-    import type { KnowledgeChange } from "../../../shared/types/content";
+    import { type BoardPosition, type ViewBlockLocation } from "../../../shared/workspace/View";
+    import { type HistorySource } from "../../../shared/history/ipc";
     import { currentLanguage, failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
@@ -145,7 +144,7 @@
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
     import { visits } from "../Tab/activity.svelte";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import { copyData } from "../copyData";
     import { propertyName } from "./attributeLabels";
     import { pageMenu } from "./pageMenu";

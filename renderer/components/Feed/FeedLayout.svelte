@@ -28,8 +28,8 @@
 
 
 <script lang="ts">
-    import type { Snippet } from "svelte";
-    import type { FeedParams } from "../../../shared/workspace/FeedParams";
+    import { type Snippet } from "svelte";
+    import { type FeedParams } from "../../../shared/workspace/FeedParams";
     import { t } from "../../i18n.svelte";
     import Resizer from "../utils/Resizer.svelte";
 

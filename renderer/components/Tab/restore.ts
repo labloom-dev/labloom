@@ -1,7 +1,7 @@
 import typia, { type tags } from "typia";
-import type { SavedTabs } from "../../../shared/workspace/SavedTabs";
-import type { View } from "../../../shared/workspace/View";
-import type { TabState } from "./defs";
+import { type SavedTabs } from "../../../shared/workspace/SavedTabs";
+import { type View } from "../../../shared/workspace/View";
+import { type TabState } from "./defs";
 
 import { defaultOverviewDate, defaultOverviewStatus } from "../../../shared/workspace/overview";
 import { defaultCalendar } from "../../../shared/workspace/calendar";

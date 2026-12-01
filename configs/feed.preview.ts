@@ -8,7 +8,7 @@ import { workspaceHistory } from "../shared/history/ipc";
 import * as events from "../main/knowledge/events";
 import * as session from "../main/session";
 import { LabloomError, toFailureInfo } from "../shared/failure";
-import type { FeedQuery, FeedSourceAction, FeedSourceInput } from "../shared/types/feed";
+import { type FeedQuery, type FeedSourceAction, type FeedSourceInput } from "../shared/types/feed";
 
 const root = resolve(import.meta.dirname, "..");
 

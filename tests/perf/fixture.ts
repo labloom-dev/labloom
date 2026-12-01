@@ -2,17 +2,17 @@ import { knowledgeServices, historyServices, session, type Knowledge } from "../
 import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
-import type Database from "better-sqlite3";
+import { type Database, type Statement } from "better-sqlite3";
 import { createWorkspace } from "../support/session";
 import { payload } from "../../shared/content/blocks";
 import { nowSeconds } from "../../shared/content/time";
 
 export type SeedPage = { id: string; children: string[] };
 type Fixture = {
-    sql: Database.Database;
+    sql: Database;
     service: Knowledge;
     makePage(count: number, title: string, match?: boolean, independent?: boolean): SeedPage;
-    attr: Database.Statement;
+    attr: Statement;
 };
 
 export function fixture(): Fixture {

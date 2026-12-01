@@ -1,7 +1,7 @@
-import type { FeedScope } from "../../../shared/workspace/FeedParams";
-import type { FeedSource, FeedSourceAction } from "../../../shared/types/feed";
+import { type FeedScope } from "../../../shared/workspace/FeedParams";
+import { type FeedSource, type FeedSourceAction } from "../../../shared/types/feed";
 import { t } from "../../i18n.svelte";
-import type { MenuItem } from "../base/Menu.svelte";
+import { type MenuItem } from "../base/Menu.svelte";
 
 export function sourceMenu(scope: FeedScope, source: FeedSource | undefined, anyRefreshing: boolean, canRefresh: boolean, unread: number, actions: {
     refresh: (id?: string) => void;

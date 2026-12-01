@@ -1,7 +1,7 @@
 import { mount, unmount } from "svelte";
-import type { NodeViewRenderer } from "@tiptap/core";
+import { type NodeViewRenderer } from "@tiptap/core";
 import { readBlockView, viewBlockHeight, type BlockView } from "../../../shared/workspace/viewBlock";
-import type { PageSession } from "../Knowledge/pageSession.svelte";
+import { type PageSession } from "../Knowledge/pageSession.svelte";
 import { perform } from "../Knowledge/feedback.svelte";
 import { syncViewOwners } from "../Knowledge/pageSessions";
 import { pendingViewSettings, stageViewSettings } from "../Knowledge/viewBlockState";

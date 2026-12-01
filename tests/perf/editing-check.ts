@@ -1,4 +1,4 @@
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 
 export async function checkEditing(ids: { large: string; origin: string; geometry: string }): Promise<Record<string, number>> {
     const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));

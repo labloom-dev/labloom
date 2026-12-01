@@ -1,5 +1,5 @@
-import type { WorkspaceAction, StartupState } from "../types/startup";
-import type { Channels } from "../ipc/contract";
+import { type WorkspaceAction, type StartupState } from "../types/startup";
+import { type Channels } from "../ipc/contract";
 
 export type StartupAPI = {
     getState(): Promise<StartupState>;

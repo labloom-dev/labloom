@@ -1,12 +1,12 @@
 import { attributeTargets, decodeValue } from "../../shared/attrs/values";
 import { references } from "../../shared/content/blocks";
-import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
+import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
 import * as attachments from "../../main/attachments/service";
 import { toFailureInfo } from "../../shared/failure";
 import { type FeedSourceInput } from "../../shared/types/feed";
 import { type HistorySource } from "../../shared/history/ipc";
-import type { AnnotationInput, Attachment } from "../../shared/types/papers";
-import type { AttachmentBatch } from "../../shared/attachments/ipc";
+import { type AnnotationInput, type Attachment } from "../../shared/types/papers";
+import { type AttachmentBatch } from "../../shared/attachments/ipc";
 import { pageHistory } from "./history";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";

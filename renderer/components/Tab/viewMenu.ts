@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import type { MenuItem } from "../base/Menu.svelte";
+import { type MenuItem } from "../base/Menu.svelte";
 
 const menus = new SvelteMap<string, () => MenuItem[]>();
 

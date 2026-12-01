@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 import Database from "better-sqlite3";
-import type { Workspace } from "../../shared/types/startup";
+import { type Workspace } from "../../shared/types/startup";
 import { createBaseline, validateBaseline } from "./migrations/runner";
 import { initializeWorkspaceAttrs, validateBuiltinAttrs } from "./builtinAttrs";
 import { createWorkspaceDatabase, type WorkspaceDatabase } from "./database";

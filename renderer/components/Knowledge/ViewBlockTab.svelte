@@ -25,11 +25,11 @@
 
 <script lang="ts">
     import { fromStore } from "svelte/store";
-    import type { BlockView } from "../../../shared/workspace/viewBlock";
-    import type { ViewBlockLocation } from "../../../shared/workspace/View";
+    import { type BlockView } from "../../../shared/workspace/viewBlock";
+    import { type ViewBlockLocation } from "../../../shared/workspace/View";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import { setTabView } from "../Tab/api";
     import { visits } from "../Tab/activity.svelte";
     import { tabState } from "../Tab/state.svelte";

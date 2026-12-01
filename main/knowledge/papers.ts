@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
+import { type PDFDocumentLoadingTask, type PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
 import { record, validUUID } from "../../shared/attrs/values";
 import { rectangleWithinPage } from "../../shared/content/anchors";
 import { annotationColors, type AnnotationColor } from "../../shared/content/annotations";

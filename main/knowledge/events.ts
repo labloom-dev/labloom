@@ -1,4 +1,4 @@
-import type { HistorySource } from "../../shared/history/ipc";
+import { type HistorySource } from "../../shared/history/ipc";
 import { type KnowledgeChange, type PageKind } from "../../shared/types/content";
 import { type Notice } from "../../shared/types/knowledge";
 import * as workspace from "../workspaceState";

@@ -9,7 +9,7 @@ import * as workspaceSettings from "../../main/workspaceSettings";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";
 import { payload } from "../../shared/content/blocks";
-import type { ContentBlock } from "../../shared/types/content";
+import { type ContentBlock } from "../../shared/types/content";
 import { fixture, seedLargePage } from "./fixture";
 import { session, startupServices } from "../support/session";
 import { checkEditing } from "./editing-check";

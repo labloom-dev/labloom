@@ -1,5 +1,5 @@
 import { secondsPerDay } from "../../../shared/content/time";
-import type { CalendarDateType, CalendarPage } from "../../../shared/workspace/calendar";
+import { type CalendarDateType, type CalendarPage } from "../../../shared/workspace/calendar";
 import { calendarDuration, calendarPoint } from "../../../shared/workspace/calendarTime";
 
 export type WeekEntry = {

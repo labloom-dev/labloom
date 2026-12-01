@@ -1,6 +1,6 @@
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 import { deleteSelection, joinBackward, joinForward, selectNodeBackward, selectNodeForward, splitBlock } from "@tiptap/pm/commands";
-import type { Command } from "@tiptap/pm/state";
+import { type Command } from "@tiptap/pm/state";
 import { backspace, indent, split } from "./transactions";
 
 type Input = { text: string } | { key: "Enter" | "Backspace" | "Delete" | "Tab"; shift: boolean };

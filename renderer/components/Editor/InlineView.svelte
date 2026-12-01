@@ -26,14 +26,14 @@
 
 <script lang="ts">
     import { viewBlockHeight, viewBlockMinHeight, type BlockView } from "../../../shared/workspace/viewBlock";
-    import type { HistorySource } from "../../../shared/history/ipc";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type HistorySource } from "../../../shared/history/ipc";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { tick } from "svelte";
     import { t } from "../../i18n.svelte";
     import Resizer from "../utils/Resizer.svelte";
     import Table from "../Knowledge/Table.svelte";
     import Calendar from "../Knowledge/Calendar.svelte";
-    import type { TableParams } from "../../../shared/workspace/table";
+    import { type TableParams } from "../../../shared/workspace/table";
 
     let { tabId, pageId, blockId, block, source, readonly, initialFilter, initialDefinitions, onsettings, onremove, onexpand, onexit, onundo, onpreview }: {
         tabId: string; pageId: string; blockId: string; block: BlockView; source: HistorySource; readonly: boolean; initialFilter: boolean;

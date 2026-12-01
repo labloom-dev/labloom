@@ -1,4 +1,4 @@
-import type { Notice, NoticeKey } from "../types/knowledge";
+import { type Notice, type NoticeKey } from "../types/knowledge";
 import { type Channels } from "../ipc/contract";
 
 export type TimersAPI = {

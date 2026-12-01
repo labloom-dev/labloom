@@ -60,7 +60,7 @@
 
 
 <script lang="ts">
-    import type { StartupState, WorkspaceAction } from "../../../shared/types/startup";
+    import { type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
     import { message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";

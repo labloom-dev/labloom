@@ -21,7 +21,7 @@
 
 
 <script lang="ts">
-    import type { FeedItem } from "../../../shared/types/feed";
+    import { type FeedItem } from "../../../shared/types/feed";
     import { t } from "../../i18n.svelte";
     import Icon from "../utils/Icon.svelte";
     import { formatDate } from "./labels";

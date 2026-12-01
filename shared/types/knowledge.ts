@@ -1,4 +1,4 @@
-import type { TimePrecision } from "../content/time";
+import { type TimePrecision } from "../content/time";
 
 export type PurgeResult = { status: "confirmation"; token: string; pages: { id: string; title: string }[]; links: number } | { status: "deleted"; pages: string[]; blocks: string[] };
 

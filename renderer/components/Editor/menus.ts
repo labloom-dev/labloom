@@ -1,9 +1,9 @@
-import type { ContentBlockKind } from "../../../shared/types/content";
+import { type ContentBlockKind } from "../../../shared/types/content";
 import { isMediaKind } from "../../../shared/content/blocks";
 import * as labels from "../../../shared/content/blockLabels";
 import * as shortcuts from "../../../shared/content/commands";
 import * as i18n from "../../i18n.svelte";
-import type { MenuItem } from "../base/Menu.svelte";
+import { type MenuItem } from "../base/Menu.svelte";
 import * as icons from "../Knowledge/labels";
 
 type Handle = { kind: ContentBlockKind; shared: boolean; folded: boolean; children: boolean; caption?: boolean; media?: boolean };

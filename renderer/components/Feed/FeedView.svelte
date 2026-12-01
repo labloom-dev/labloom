@@ -71,22 +71,22 @@
 <script lang="ts">
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
-    import type { FeedAPI } from "../../../shared/feed/ipc";
+    import { type FeedAPI } from "../../../shared/feed/ipc";
     import { workspaceHistory } from "../../../shared/history/ipc";
-    import type { KnowledgeChange } from "../../../shared/types/content";
+    import { type KnowledgeChange } from "../../../shared/types/content";
     import { feedBatchSize, type FeedItem, type FeedItemDetail, type FeedPaperState, type FeedQuery, type FeedSource, type FeedSourceAction, type FeedSourceInput } from "../../../shared/types/feed";
-    import type { FeedParams, FeedScope } from "../../../shared/workspace/FeedParams";
+    import { type FeedParams, type FeedScope } from "../../../shared/workspace/FeedParams";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import Dialog from "../base/Dialog.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
-    import type { SelectOption } from "../base/Select.svelte";
+    import { type SelectOption } from "../base/Select.svelte";
     import VirtualList from "../base/VirtualList.svelte";
     import { WindowRows } from "../base/windowRows";
     import { pageMenu } from "../Knowledge/pageMenu";
     import { write } from "../Knowledge/pageSessions";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import { openPage } from "../layout/navigation";
     import FeedLayout from "./FeedLayout.svelte";
     import FeedReader from "./FeedReader.svelte";

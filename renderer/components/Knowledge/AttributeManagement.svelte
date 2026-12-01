@@ -2,8 +2,8 @@
 
 <script lang="ts">
     import { onMount } from "svelte";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
-    import type { ViewProps } from "../Tab/views";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
+    import { type ViewProps } from "../Tab/views";
     import AttributeManager from "./AttributeManager.svelte";
     import { registerList } from "./pageVisits";
 

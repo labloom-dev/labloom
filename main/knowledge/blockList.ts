@@ -1,7 +1,7 @@
 import * as records from "./records";
 import { blockText } from "../../shared/content/blocks";
 import { blockListRows } from "../../shared/content/blockList";
-import type { ContentBlock, PageBlockList, Target } from "../../shared/types/content";
+import { type ContentBlock, type PageBlockList, type Target } from "../../shared/types/content";
 
 function referenceTitles(targets: Target[]): Map<string, string> {
     const titles = new Map<string, string>();

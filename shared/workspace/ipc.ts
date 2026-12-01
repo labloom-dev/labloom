@@ -1,6 +1,6 @@
-import type { SavedTabs } from "../workspace/SavedTabs";
+import { type SavedTabs } from "../workspace/SavedTabs";
 import { type WorkspaceNavigation } from "../settings/workspace";
-import type { Channels } from "../ipc/contract";
+import { type Channels } from "../ipc/contract";
 
 export type WorkspaceAPI = {
     loadTabs(): Promise<unknown>;

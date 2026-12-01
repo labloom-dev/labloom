@@ -38,7 +38,7 @@
 
 
 <script module lang="ts">
-    import type { IconName } from "../utils/Icon.svelte";
+    import { type IconName } from "../utils/Icon.svelte";
     export type SelectOption = { value: string; label: string; icon?: IconName; disabled?: boolean };
 </script>
 

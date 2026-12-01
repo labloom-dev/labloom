@@ -33,8 +33,7 @@
 
 
 <script lang="ts">
-    import type { CodeLanguage } from "../../../shared/content/codeLanguages";
-    import { codeLanguages } from "../../../shared/content/codeLanguages";
+    import { codeLanguages, type CodeLanguage } from "../../../shared/content/codeLanguages";
     import { blockShortcuts } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

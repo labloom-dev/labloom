@@ -1,6 +1,6 @@
 import { record } from "../attrs/values";
-import type { AttributeDefinition } from "../types/attributes";
-import type { UUIDString } from "../types/UUIDString";
+import { type AttributeDefinition } from "../types/attributes";
+import { type UUIDString } from "../types/UUIDString";
 import { fieldKey, groupGranularities, operatorsFor, relativeDates, type GroupValue, type QueryOperator, type ViewField, type ViewGroup, type ViewQuery } from "./query";
 import { columnField, defaultTable, type TableColumn } from "./table";
 import { calendarDateTypes, defaultCalendar, type CalendarFields } from "./calendar";

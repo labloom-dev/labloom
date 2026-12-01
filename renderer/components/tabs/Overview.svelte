@@ -83,8 +83,8 @@
 
 <script module lang="ts">
     import { tabState } from "../Tab/state.svelte";
-    import type { Tab } from "../Tab/defs";
-    import type { ListPosition } from "../base/VirtualList.svelte";
+    import { type Tab } from "../Tab/defs";
+    import { type ListPosition } from "../base/VirtualList.svelte";
 
     type Position = { recent?: ListPosition; tasks?: ListPosition; feed?: ListPosition };
     const locations = new WeakMap<Tab, Position>();
@@ -103,7 +103,7 @@
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { commands } from "../../../shared/content/commands";
     import { secondsToDay } from "../../../shared/content/time";
-    import type { AttributeDefinition } from "../../../shared/types/attributes";
+    import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { feedBatchSize, type FeedItem } from "../../../shared/types/feed";
     import { defaultOverviewDate, defaultOverviewStatus, overviewBatchSize, type OverviewPage } from "../../../shared/workspace/overview";
     import { commandLabel, failure, message, t, type ErrorValue } from "../../i18n.svelte";
@@ -124,7 +124,7 @@
     import { currentTimeZone } from "../layout/preferences.svelte";
     import { navigationState } from "../Tab/persistence.svelte";
     import { registerViewMenu } from "../Tab/viewMenu";
-    import type { ViewProps } from "../Tab/views";
+    import { type ViewProps } from "../Tab/views";
     import Icon from "../utils/Icon.svelte";
 
     let { tabId, params, onparams, source }: ViewProps<"overview"> = $props();

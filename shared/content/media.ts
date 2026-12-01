@@ -1,4 +1,4 @@
-import type { Attachment } from "../types/papers";
+import { type Attachment } from "../types/papers";
 
 export type MediaFile = Attachment & { path: string };
 

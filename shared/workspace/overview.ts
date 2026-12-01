@@ -1,5 +1,5 @@
-import type { PageKind } from "../types/content";
-import type { UUIDString } from "../types/UUIDString";
+import { type PageKind } from "../types/content";
+import { type UUIDString } from "../types/UUIDString";
 
 export const defaultOverviewStatus = { kind: "attribute", type: "status", id: "task_status" } as const;
 export const defaultOverviewDate = { kind: "attribute", type: "day", id: "schedule_date" } as const;

@@ -1,4 +1,4 @@
-import type { WebContents } from "electron";
+import { type WebContents } from "electron";
 import { setTimeout as pause } from "node:timers/promises";
 
 async function prepareBoard(pageId: string, blockId: string): Promise<void> {

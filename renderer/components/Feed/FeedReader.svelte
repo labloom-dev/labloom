@@ -85,7 +85,7 @@
 
 <script lang="ts">
     import { onMount, untrack } from "svelte";
-    import type { FeedItemDetail } from "../../../shared/types/feed";
+    import { type FeedItemDetail } from "../../../shared/types/feed";
     import { message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";

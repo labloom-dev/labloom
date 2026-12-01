@@ -2,7 +2,7 @@ import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
 import { type EditorState } from "@tiptap/pm/state";
 import { record, validUUID } from "../../../shared/attrs/values";
 import { LabloomError } from "../../../shared/failure";
-import type { MediaFile } from "../../../shared/content/media";
+import { type MediaFile } from "../../../shared/content/media";
 import { type BlockMedia, type ContentBlock, type InlineNode } from "../../../shared/types/content";
 import { codeLines, documentEdit, subtree, type DocumentEdit } from "./document";
 import { copyBlocks, syncInsert, wholeBlocks } from "./transactions";

@@ -108,7 +108,7 @@
     import { t } from "../../i18n.svelte";
     import { weekdays } from "../base/datePicker";
     import CalendarTimedCards, { type TimedCardOptions } from "./CalendarTimedCards.svelte";
-    import type { WeekEntry } from "./calendarWeek";
+    import { type WeekEntry } from "./calendarWeek";
 
     let { days, columns, today, nowMinute, timed, timedOptions, selected, dragged, step, selectedDay, selectedMinute, drop, active, editing, labelId,
         scrollPosition, scrollRevision, card, onkeydown, onclick, oncontextmenu, onposition }: {

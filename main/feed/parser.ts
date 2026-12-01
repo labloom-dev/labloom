@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import Parser from "rss-parser";
-import type { FeedEntry } from "../../shared/types/feed";
+import { type FeedEntry } from "../../shared/types/feed";
 import { feedURL } from "../../shared/utils/feed";
 import { anthropicSection, parseAnthropic } from "./anthropic";
 import { LabloomError, diagnostic, type FailureInfo } from "../../shared/failure";

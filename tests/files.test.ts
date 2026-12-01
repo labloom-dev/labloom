@@ -17,7 +17,7 @@ import { payload } from "../shared/content/blocks";
 import { attachmentURL } from "../shared/content/media";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { type AttributeDefinition, type AttributeType, type AttributeValue } from "../shared/types/attributes";
-import type { ContentBlock } from "../shared/types/content";
+import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 
 function fixture(t: TestContext): ReturnType<typeof createWorkspace> & { service: Knowledge; history: History; papers: Papers; purge: Purge } {
