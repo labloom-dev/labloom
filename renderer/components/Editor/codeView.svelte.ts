@@ -16,9 +16,7 @@ export const render: NodeViewRenderer = ({ node: initial, view, getPos, editor }
     const text = (atoms: boolean): string => node.content.content.map(line => line.textBetween(0, line.content.size, "", leaf =>
         atoms ? "\ufffc" : leaf.attrs.label ?? "")).join("\n");
     const component = mount(CodeTools, { target: controls, props: {
-        get language() {
-            return language;
-        },
+        getLanguage: () => language,
         writable: () => view.editable,
         restore: () => {
             if (!editor.isDestroyed) view.focus();

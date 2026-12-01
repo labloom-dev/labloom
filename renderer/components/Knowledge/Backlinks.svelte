@@ -24,7 +24,8 @@
     import TextButton from "../base/TextButton.svelte";
     import { kindIcons } from "./labels";
 
-    let { links, onopen }: { links: Backlink[]; onopen: (id: string, otherGroup: boolean, anchorId?: string) => void } = $props();
+    let { getLinks, onopen }: { getLinks: () => Backlink[]; onopen: (id: string, otherGroup: boolean, anchorId?: string) => void } = $props();
+    const links = $derived(getLinks());
     let details = $state<HTMLDetailsElement>();
     function keys(event: KeyboardEvent): void {
         if (!details || isComposingKey(event) || !["ArrowDown", "ArrowUp"].includes(event.key)) return;

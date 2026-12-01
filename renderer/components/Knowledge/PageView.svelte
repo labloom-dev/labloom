@@ -13,7 +13,7 @@
         <div class="page-body">
             <div class="main-content">
                 {#if page.kind === "feed"}<FeedView {tabId} {source} sourcePageId={page.id} sourceTitle={page.title}>
-                    {#snippet belowTitle()}<Backlinks links={current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />{/snippet}
+                    {#snippet belowTitle()}<Backlinks getLinks={() => current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />{/snippet}
                 </FeedView>{:else}<Editor session={current} {tabId} pageAnchor />{/if}
 
             </div>

@@ -60,7 +60,7 @@
 
     onMount(() => {
         const links = document.createElement("div");
-        const backlinks = mount(Backlinks, { target: links, props: { links: exampleLinks, onopen: openExcerpt } });
+        const backlinks = mount(Backlinks, { target: links, props: { getLinks: () => exampleLinks, onopen: openExcerpt } });
         const views = documentViews(glyph.firstElementChild!, (element, target) => {
             const card = mount(ReferenceCard, { target: element, props: { kind: target.kind, value, onopen: openExcerpt } });
             return () => {

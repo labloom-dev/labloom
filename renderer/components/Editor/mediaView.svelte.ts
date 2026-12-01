@@ -34,15 +34,10 @@ export function mediaViews(options: {
         contentDOM.toggleAttribute("data-empty", !node.firstChild!.content.size);
         dom.append(shell, contentDOM);
         const component = mount(MediaBlock, { target: shell, props: {
-            kind, get media() {
-                return media;
-            },
-            get visible() {
-                return visible;
-            },
-            get file() {
-                return media.fileId ? options.file(media.fileId) : undefined;
-            },
+            kind,
+            getMedia: () => media,
+            isVisible: () => visible,
+            getFile: () => media.fileId ? options.file(media.fileId) : undefined,
             writable: options.writable,
             resize(width) {
                 const pos = getPos();

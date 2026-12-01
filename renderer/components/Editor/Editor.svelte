@@ -863,9 +863,8 @@
         }));
         const links = backlinkElement = document.createElement("div");
         const backlinks = pageAnchor ? mount(Backlinks, { target: links, props: {
-            get links() {
-                return session.state.backlinks;
-            }, onopen: (id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })
+            getLinks: () => session.state.backlinks,
+            onopen: (id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })
         } }) : null;
         const history = History.extend({
             addProseMirrorPlugins: () => [], addCommands: () => ({

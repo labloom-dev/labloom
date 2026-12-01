@@ -43,10 +43,11 @@
     import SearchList from "../globalSearch/SearchList.svelte";
     import { tick } from "svelte";
 
-    let { language, writable, choose, copy, restore }: {
-        language: CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
+    let { getLanguage, writable, choose, copy, restore }: {
+        getLanguage: () => CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
         copy: () => void; restore: () => void;
     } = $props();
+    const language = $derived(getLanguage());
     let trigger = $state<HTMLButtonElement>(), input = $state<HTMLInputElement>(), query = $state(""), selected = $state(0), open = $state(false);
     const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
         .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));

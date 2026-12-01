@@ -86,12 +86,8 @@ export function viewNodes(options: {
             forget(dom);
             component = mount(InlineView, { target: dom, props: {
                 tabId: options.session.tabId, pageId: options.pageId, blockId: id, source,
-                get block() {
-                    return pendingViewSettings(id) ?? block;
-},
-                get readonly() {
- return options.readonly();
-},
+                getBlock: () => pendingViewSettings(id) ?? block,
+                isReadOnly: () => options.readonly(),
                 initialFilter: first, initialDefinitions: options.session.state.definitions,
                 onsettings: change, onexpand: () => options.expand(id), onexit: select,
                 onundo: direction => void options.session.undo(direction, source), onpreview: height,

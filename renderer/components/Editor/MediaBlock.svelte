@@ -61,10 +61,13 @@
     import Button from "../base/Button.svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";
 
-    let { kind, media, file, visible, writable, resize, open, save }: {
-        kind: MediaKind; media: BlockMedia; file?: MediaFile; visible: boolean; writable: () => boolean;
+    let { kind, getMedia, getFile, isVisible, writable, resize, open, save }: {
+        kind: MediaKind; getMedia: () => BlockMedia; getFile: () => MediaFile | undefined; isVisible: () => boolean; writable: () => boolean;
         resize: (width?: number) => void; open: (anchor: HTMLElement) => void; save: () => void;
     } = $props();
+    const media = $derived(getMedia());
+    const file = $derived(getFile());
+    const visible = $derived(isVisible());
 
     let frame: HTMLDivElement;
     let preview = $state<number>(), failed = $state(false), resizing = $state(false);

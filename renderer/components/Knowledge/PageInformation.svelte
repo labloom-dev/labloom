@@ -10,7 +10,7 @@
     <LibraryInfo {tabId} {pageId} {source} {readonly} />
     {#if page?.kind === "paper" && current.state.backlinks.length}
         <div class="backlinks">
-            <Backlinks links={current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
+            <Backlinks getLinks={() => current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
         </div>
     {/if}
 </div>
