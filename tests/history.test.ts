@@ -11,7 +11,7 @@ import { historyChanged, historyChannels, pagesChannels, settingsChannels, works
 import type { HistorySource } from "../shared/history/ipc";
 import type { CommitResult, PageRecord } from "../shared/types/content";
 import type { SettingsResult } from "../shared/settings/Settings";
-import type { SavedTabs } from "../shared/workspace/tabs";
+import type { SavedTabs } from "../shared/workspace/SavedTabs";
 import type { HistoryState } from "../shared/types/knowledge";
 import { knowledgeServices, session } from "./support/session";
 import { pageHistory, workspaceHistory } from "./support/history";

@@ -1,4 +1,4 @@
-import { type ViewParams } from "../../../shared/workspace/views";
+import { type ViewParams } from "../../../shared/workspace/View";
 import { type IconName } from "../utils/Icon.svelte";
 
 export type Destination = Exclude<keyof ViewParams, "page" | "view-block">;

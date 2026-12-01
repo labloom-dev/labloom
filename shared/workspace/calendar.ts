@@ -1,6 +1,6 @@
 import type { tags } from "typia";
 import type { AttributeDefinition, AttributeType } from "../types/attributes";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 import type { Language } from "../locale";
 import type { ViewCondition } from "./query";
 import { defaultOverviewDate, defaultOverviewStatus } from "./overview";
@@ -23,7 +23,7 @@ export type CalendarLocation = {
     day?: number;
     minute?: number & tags.Type<"uint32"> & tags.Maximum<1439>;
     keyword?: string;
-    selected?: uuid[];
+    selected?: UUIDString[];
     scroll?: number & tags.Minimum<0>;
 };
 export type CalendarSettings = CalendarFields & { conditions: ViewCondition[] };
@@ -38,8 +38,8 @@ const defaultCalendarFields: CalendarFields = {
 export const defaultCalendar: CalendarSettings = { ...defaultCalendarFields, conditions: [] };
 
 export type CalendarLookup = {
-    session?: uuid;
-    pageId?: uuid;
+    session?: UUIDString;
+    pageId?: UUIDString;
     language: Language;
     conditions: ViewCondition[];
     date: CalendarFields["date"];

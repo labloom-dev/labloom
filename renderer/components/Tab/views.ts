@@ -1,6 +1,6 @@
 import type { Component } from "svelte";
 import { toStore, type Readable } from "svelte/store";
-import { type ViewParams } from "../../../shared/workspace/views";
+import { type ViewParams } from "../../../shared/workspace/View";
 import { workspaceHistory, type HistorySource } from "../../../shared/history/ipc";
 import Standalone from "./Standalone.svelte";
 import PageView from "../Knowledge/PageView.svelte";

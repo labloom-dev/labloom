@@ -16,7 +16,7 @@ import { restoreTabState } from "../renderer/components/Tab/restore";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { fixture as scaleFixture } from "./perf/fixture";
 import { hasFailure } from "./failures";
-import type { SavedTabs } from "../shared/workspace/tabs";
+import type { SavedTabs } from "../shared/workspace/SavedTabs";
 import { defaultCalendar, type CalendarResult } from "../shared/workspace/calendar";
 import type { AttributeDefinition, AttributeImpact, AttributeValue } from "../shared/types/attributes";
 import type { FeedState } from "../shared/types/feed";

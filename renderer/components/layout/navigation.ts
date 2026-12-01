@@ -5,7 +5,7 @@ import { type Destination } from "./destinations";
 import type { GroupID, Tab } from "../Tab/defs";
 import { activateTab, addTab, getTabID, splitGroup } from "../Tab/api";
 import { tabState } from "../Tab/state.svelte";
-import type { View } from "../../../shared/workspace/views";
+import type { View } from "../../../shared/workspace/View";
 import { requestAnchor } from "../Tab/anchors";
 import { workspaceHistory } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";

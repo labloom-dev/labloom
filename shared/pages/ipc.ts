@@ -7,7 +7,7 @@ import type { tags } from "typia";
 
 import type { OverviewIndex, OverviewPage, OverviewQuery } from "../workspace/overview";
 import type { CalendarLookup, CalendarResult } from "../workspace/calendar";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 import type { TrashLookup, ViewLookup, ViewResult } from "../workspace/table";
 import type { BoardMove } from "../workspace/viewBlock";
 
@@ -15,20 +15,20 @@ export type PagesAPI = {
     list(query?: PageQuery): Promise<PageList>;
     search(keyword: string, offset?: number, limit?: number): Promise<{ items: PageSearchResult[]; total: number }>;
     viewIndex(lookup: ViewLookup, initialColumns?: string[], visibleGroups?: number & tags.Type<"uint32">): Promise<ViewResult>;
-    releaseView(session: uuid): Promise<void>;
-    viewBlock(pageId: uuid, blockId: uuid): Promise<ContentBlock | null>;
+    releaseView(session: UUIDString): Promise<void>;
+    viewBlock(pageId: UUIDString, blockId: UUIDString): Promise<ContentBlock | null>;
     moveViewCards(input: BoardMove, confirmation?: string, writeId?: string): Promise<CommitResult>;
     trashIndex(lookup: TrashLookup, initialColumns?: string[]): Promise<ViewResult>;
     listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[]): Promise<PageList & { order: string[]; names?: Record<string, string> }>;
     overviewIndex(query: OverviewQuery): Promise<OverviewIndex>;
-    overviewRows(ids: uuid[], date?: string): Promise<OverviewPage[]>;
+    overviewRows(ids: UUIDString[], date?: string): Promise<OverviewPage[]>;
     calendarIndex(lookup: CalendarLookup): Promise<CalendarResult>;
     get(id: string): Promise<PageRecord>;
     blockList(id: string): Promise<PageBlockList>;
     readObjects(pageId: string, ids: string[]): Promise<PageObjects>;
     syncBlocks(workspaceId: string, ids: string[] & tags.MinItems<1>): Promise<ContentBlock[] | null>;
     create(source: HistorySource, title?: string, initial?: Record<string, AttributeValue>, parentId?: string, kind?: PageKind,
-        identity?: { id: uuid; writeId: uuid }): Promise<PageRecord>;
+        identity?: { id: UUIDString; writeId: UUIDString }): Promise<PageRecord>;
     rename(id: string, title: string, source: HistorySource, confirmation?: string): Promise<CommitResult>;
     commitEdit(input: EditCommit, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
     deleteBlock(input: BlockDeletion, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;

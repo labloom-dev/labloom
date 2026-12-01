@@ -1,4 +1,4 @@
-import type { SavedTabs } from "../workspace/tabs";
+import type { SavedTabs } from "../workspace/SavedTabs";
 import { type WorkspaceNavigation } from "../settings/workspace";
 import type { Channels } from "../ipc/contract";
 

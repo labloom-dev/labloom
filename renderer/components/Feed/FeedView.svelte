@@ -5,7 +5,7 @@
     import { workspaceHistory } from "../../../shared/history/ipc";
     import type { KnowledgeChange } from "../../../shared/types/content";
     import { feedBatchSize, type FeedItem, type FeedItemDetail, type FeedPaperState, type FeedQuery, type FeedSource, type FeedSourceAction, type FeedSourceInput } from "../../../shared/types/feed";
-    import type { FeedParams, FeedScope } from "../../../shared/workspace/feed";
+    import type { FeedParams, FeedScope } from "../../../shared/workspace/FeedParams";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import ConfirmDialog from "../base/ConfirmDialog.svelte";

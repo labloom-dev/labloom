@@ -20,7 +20,7 @@
 <script lang="ts">
     import { fromStore } from "svelte/store";
     import type { BlockView } from "../../../shared/workspace/viewBlock";
-    import type { ViewBlockLocation } from "../../../shared/workspace/views";
+    import type { ViewBlockLocation } from "../../../shared/workspace/View";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import type { ViewProps } from "../Tab/views";

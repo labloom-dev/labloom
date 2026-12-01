@@ -31,7 +31,7 @@
         tableBatchSize, type TableParams, type ViewResult } from "../../../shared/workspace/table";
     import { viewCreation } from "../../../shared/workspace/queryCreate";
     import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/viewBlock";
-    import type { BoardPosition, ViewBlockLocation } from "../../../shared/workspace/views";
+    import type { BoardPosition, ViewBlockLocation } from "../../../shared/workspace/View";
     import type { HistorySource } from "../../../shared/history/ipc";
     import type { KnowledgeChange } from "../../../shared/types/content";
     import { currentLanguage, failure, message, t, type ErrorValue } from "../../i18n.svelte";

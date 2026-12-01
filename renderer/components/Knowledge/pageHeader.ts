@@ -1,5 +1,5 @@
 import * as shortcuts from "../../../shared/content/commands";
-import type { ViewParams } from "../../../shared/workspace/views";
+import type { ViewParams } from "../../../shared/workspace/View";
 import * as i18n from "../../i18n.svelte";
 import * as tabs from "../Tab/api";
 import * as activity from "../Tab/activity.svelte";

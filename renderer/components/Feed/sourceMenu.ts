@@ -1,4 +1,4 @@
-import type { FeedScope } from "../../../shared/workspace/feed";
+import type { FeedScope } from "../../../shared/workspace/FeedParams";
 import type { FeedSource, FeedSourceAction } from "../../../shared/types/feed";
 import { t } from "../../i18n.svelte";
 import type { MenuItem } from "../base/Menu.svelte";

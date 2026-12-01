@@ -1,6 +1,6 @@
 import { record } from "../attrs/values";
 import type { AttributeDefinition } from "../types/attributes";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 import { fieldKey, groupGranularities, operatorsFor, relativeDates, type GroupValue, type QueryOperator, type ViewField, type ViewGroup, type ViewQuery } from "./query";
 import { columnField, defaultTable, type TableColumn } from "./table";
 import { calendarDateTypes, defaultCalendar, type CalendarFields } from "./calendar";
@@ -9,7 +9,7 @@ export const viewBlockMinHeight = 112;
 export const viewBlockHeight = 360;
 export const blockViewTypes = ["table", "board", "calendar"] as const;
 export type BlockView = { type: typeof blockViewTypes[number]; name?: string; height?: number; query: ViewQuery; columns: TableColumn[]; calendar?: CalendarFields };
-export type BoardMove = { pageId: uuid; blockId: uuid; cards: { id: uuid; from: GroupValue }[]; to: GroupValue };
+export type BoardMove = { pageId: UUIDString; blockId: UUIDString; cards: { id: UUIDString; from: GroupValue }[]; to: GroupValue };
 
 const operators = new Set<QueryOperator>();
 for (const type of ["title", "number", "boolean", "day", "status", "multiselect", "file"] as const)

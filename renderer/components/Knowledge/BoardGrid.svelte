@@ -5,7 +5,7 @@
     import type { PageSummary } from "../../../shared/types/content";
     import type { GroupValue } from "../../../shared/workspace/query";
     import type { TableColumn } from "../../../shared/workspace/table";
-    import type { BoardPosition } from "../../../shared/workspace/views";
+    import type { BoardPosition } from "../../../shared/workspace/View";
     import type { BoardMove } from "../../../shared/workspace/viewBlock";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

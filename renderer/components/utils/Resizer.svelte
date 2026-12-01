@@ -21,7 +21,7 @@
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
-    import type { XYDirection } from "../types";
+    import type { XYDirection } from "../XYDirection";
 
     type Props = {
         direction: XYDirection;

@@ -1,8 +1,8 @@
 import type { tags } from "typia";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 import type { AttributeType } from "../types/attributes";
 
-import type { FeedParams } from "./feed";
+import type { FeedParams } from "./FeedParams";
 import type { TableParams, TrashParams } from "./table";
 import type { GroupValue } from "./query";
 import type { CalendarLocation, CalendarParams } from "./calendar";
@@ -10,19 +10,19 @@ import type { CalendarLocation, CalendarParams } from "./calendar";
 type ReferenceId = string & tags.MinLength<1>;
 type AttributeRef<T extends AttributeType> = { kind: "attribute"; type: T; id: ReferenceId };
 type NoParams = Record<string, never>;
-type ViewPosition = { id?: uuid; index: number & tags.Minimum<0>; offset: number & tags.Minimum<0> };
+type ViewPosition = { id?: UUIDString; index: number & tags.Minimum<0>; offset: number & tags.Minimum<0> };
 export type BoardPosition = { left: number & tags.Minimum<0>; groups: { group: GroupValue; top: ViewPosition }[] };
-export type ViewBlockLocation = { keyword?: string; selected?: uuid[]; top?: ViewPosition & { key?: string }; boardPosition?: BoardPosition; calendar?: CalendarLocation };
+export type ViewBlockLocation = { keyword?: string; selected?: UUIDString[]; top?: ViewPosition & { key?: string }; boardPosition?: BoardPosition; calendar?: CalendarLocation };
 export type ViewParams = {
     page: {
-        page: { kind: "page"; id: uuid };
-        fileId?: uuid;
+        page: { kind: "page"; id: UUIDString };
+        fileId?: UUIDString;
         showProperties?: boolean;
         infoWidth?: number & tags.Minimum<1>;
         paperSidebar?: "info" | "annotations";
     };
     library: TableParams;
-    "view-block": ViewBlockLocation & { pageId: uuid; blockId: uuid; showProperties?: boolean; infoWidth?: number & tags.Minimum<1> };
+    "view-block": ViewBlockLocation & { pageId: UUIDString; blockId: UUIDString; showProperties?: boolean; infoWidth?: number & tags.Minimum<1> };
     papers: TableParams;
     trash: TrashParams;
     calendar: CalendarParams;

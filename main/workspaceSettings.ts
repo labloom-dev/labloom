@@ -4,7 +4,7 @@ import * as workspace from "./workspaceState";
 import * as data from "./knowledge/records";
 import * as commit from "./knowledge/commit";
 import { record, validUUID } from "../shared/attrs/values";
-import type { SavedTabs } from "../shared/workspace/tabs";
+import type { SavedTabs } from "../shared/workspace/SavedTabs";
 
 function checkStoredLayout(value: unknown): void {
     if (!record(value) || !Array.isArray(value.groups) || !record(value.layout) || typeof value.focusedGroupId !== "string") throw new LabloomError({ kind: "tabs-invalid-layout" });

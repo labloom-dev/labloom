@@ -2,7 +2,7 @@ import type { tags } from "typia";
 import type { AttributeDefinition } from "../types/attributes";
 import { pageKinds, type PageKind, type PageSummary } from "../types/content";
 import type { Language } from "../locale";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 import { conditionReady, fieldType, repairViewQuery, type GroupValue, type ViewField, type ViewQuery, type ViewSort } from "./query";
 
 export type TableColumn = { id: string & tags.MinLength<1>; width?: number & tags.Minimum<44> };
@@ -10,8 +10,8 @@ type TableLayout = { columns?: TableColumn[]; showProperties?: boolean; infoWidt
 export type TableViewType = "library" | "papers";
 export type TableParams = TableLayout & { query: ViewQuery };
 export type TrashParams = TableLayout & { sort: ViewSort[] };
-export type ViewLookup = ({ type: TableViewType } | { type: "user"; pageId: uuid; board?: boolean }) & {
-    query: ViewQuery; keyword?: string; language: Language; session?: uuid; known?: uuid[]
+export type ViewLookup = ({ type: TableViewType } | { type: "user"; pageId: UUIDString; board?: boolean }) & {
+    query: ViewQuery; keyword?: string; language: Language; session?: UUIDString; known?: UUIDString[]
 };
 export type TrashLookup = Pick<ViewLookup, "keyword" | "language" | "session" | "known"> & { sort: ViewSort[] };
 export type QueryGroup = { value: GroupValue; start: number; count: number };

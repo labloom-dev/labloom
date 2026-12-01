@@ -1,8 +1,8 @@
 import type { tags } from "typia";
 import type { FeedOrder, FeedRead } from "../types/feed";
-import type { uuid } from "../types/uuid";
+import type { UUIDString } from "../types/UUIDString";
 
-export type FeedScope = "all" | "followed" | uuid;
+export type FeedScope = "all" | "followed" | UUIDString;
 export type FeedParams = {
     scope?: FeedScope;
     read?: FeedRead;

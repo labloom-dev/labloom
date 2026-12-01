@@ -1,5 +1,5 @@
 import type { tags } from "typia";
-import type { View } from "./views";
+import type { View } from "./View";
 
 type SavedTab = { id: string & tags.MinLength<1>; view: View };
 type Group = { id: string; tabs: SavedTab[]; activeTabId: SavedTab["id"] | null };
