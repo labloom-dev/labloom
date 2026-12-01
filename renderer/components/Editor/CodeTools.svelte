@@ -1,29 +1,51 @@
 <div class="code-tools" contenteditable="false">
     <Tooltip text={t("editor.language")} shortcut={blockShortcuts.language}>
         {#snippet trigger({ props })}
-            <Button {...props} variant="text" class="code-language" aria-label={t("editor.language")}
-                aria-haspopup="listbox" aria-expanded={open} onpointerdown={e => e.preventDefault()} onclick={toggle}>{t(`codeLanguage.${language ?? "plain"}`)}</Button>
+            <Button
+                {...props}
+                variant="text"
+                class="code-language"
+                aria-label={t("editor.language")}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                onpointerdown={e => e.preventDefault()}
+                onclick={toggle}
+            >
+                {t(`codeLanguage.${language ?? "plain"}`)}
+            </Button>
         {/snippet}
     </Tooltip>
     <IconButton label={t("editor.copyCode")} icon="copy" onpointerdown={e => e.preventDefault()} onclick={copy} />
 </div>
 {#if open}
-    <Popover label={t("editor.language")} bind:open align="end" contentProps={{ class: "code-language-picker", customAnchor: trigger, trapFocus: true,
-        onOpenAutoFocus: e => {
-            e.preventDefault();
-            void tick().then(() => input?.focus());
-        },
-        onCloseAutoFocus: e => {
-            e.preventDefault();
-            restore();
-        } }}>
-        <SearchList bind:query bind:input bind:selected {options} label={t("editor.language")} onchoose={index => {
-            const row = options[index];
-            if (row) {
-                choose(row.id === "plain" ? null : row.id);
-                open = false;
-            }
-        }} />
+    <Popover
+        label={t("editor.language")}
+        bind:open
+        align="end"
+        contentProps={{ class: "code-language-picker", customAnchor: trigger, trapFocus: true,
+            onOpenAutoFocus: e => {
+                e.preventDefault();
+                void tick().then(() => input?.focus());
+            },
+            onCloseAutoFocus: e => {
+                e.preventDefault();
+                restore();
+            } }}
+    >
+        <SearchList
+            bind:query
+            bind:input
+            bind:selected
+            {options}
+            label={t("editor.language")}
+            onchoose={index => {
+                const row = options[index];
+                if (row) {
+                    choose(row.id === "plain" ? null : row.id);
+                    open = false;
+                }
+            }}
+        />
     </Popover>
 {/if}
 

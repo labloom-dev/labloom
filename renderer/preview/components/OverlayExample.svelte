@@ -1,5 +1,11 @@
 {#if sample === "选择"}
-    <Select label="页面类型" options={[...options]} bind:value bind:open onchange={next => report(next === "paper" ? "已选择文献" : "已选择笔记")} />
+    <Select
+        label="页面类型"
+        options={[...options]}
+        bind:value
+        bind:open
+        onchange={next => report(next === "paper" ? "已选择文献" : "已选择笔记")}
+    />
 {:else if sample === "下拉菜单" || sample === "右键菜单" || sample === "子菜单"}
     <Menu {items} context={sample === "右键菜单"} bind:open>
         {#snippet trigger({ props })}
@@ -23,17 +29,28 @@
         {#snippet trigger({ props })}<Button {...props} icon="comment">添加批注</Button>{/snippet}
         <div class="popover-example">
             <Input label="批注内容" placeholder="批注内容" />
-            <Button onclick={() => {
-                open = false;
-                report("已关闭批注");
-            }}>完成</Button>
+            <Button
+                onclick={() => {
+                    open = false;
+                    report("已关闭批注");
+                }}
+            >
+                完成
+            </Button>
         </div>
     </Popover>
 {:else}
     {@const danger = sample === "危险确认"}
-    <ConfirmDialog title={danger ? "永久删除页面 A？" : "保存更改？"} body={danger ? "删除后无法恢复页面内容。" : "更改将保存到当前工作区。"}
-        confirmLabel={danger ? "永久删除" : "保存"} cancelLabel="取消" {danger} bind:open
-        onconfirm={() => report(danger ? "已确认删除" : "已确认保存")} oncancel={() => report("已取消")}>
+    <ConfirmDialog
+        title={danger ? "永久删除页面 A？" : "保存更改？"}
+        body={danger ? "删除后无法恢复页面内容。" : "更改将保存到当前工作区。"}
+        confirmLabel={danger ? "永久删除" : "保存"}
+        cancelLabel="取消"
+        {danger}
+        bind:open
+        onconfirm={() => report(danger ? "已确认删除" : "已确认保存")}
+        oncancel={() => report("已取消")}
+    >
         {#snippet trigger({ props })}<Button {...props}>{danger ? "删除页面" : "保存更改"}</Button>{/snippet}
     </ConfirmDialog>
 {/if}

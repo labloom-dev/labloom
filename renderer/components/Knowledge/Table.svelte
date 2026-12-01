@@ -1,25 +1,48 @@
 {#snippet editCell(entry: TablePage, id: string, contents: import("svelte").Snippet)}
     {#if editing?.entry.key === entry.key && editing.column === id}
         {@const sequence = editing.sequence}
-        <TableCellEditor label={label(id)} definition={id === "title" ? undefined : defs.get(id)} value={editing.value} {contents}
-            onchange={editValue} onstage={ids => stageFiles(sequence, ids)} onfinish={(save, focus, step) => void finishEdit(save, focus, step)} />
-    {:else}{@render contents()}{/if}
+        <TableCellEditor
+            label={label(id)}
+            definition={id === "title" ? undefined : defs.get(id)}
+            value={editing.value}
+            {contents}
+            onchange={editValue}
+            onstage={ids => stageFiles(sequence, ids)}
+            onfinish={(save, focus, step) => void finishEdit(save, focus, step)}
+        />
+    {:else}
+        {@render contents()}
+    {/if}
 {/snippet}
 
 <section class="library" data-table-view={preset} data-history-page={user?.pageId} bind:this={root}>
-    <TableToolbar query={trash ? undefined : query} {sort} bind:keyword bind:filterOpen={() => filterOpen, open => {
-        filterOpen = open;
-        if (!open) {
-            focusFilter = undefined;
-            focusAdd = false;
-        }
-    }} busy={busy || !!user && resultsPending} {readonly} addConditionFocus={focusAdd ? addConditionId : undefined} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
+    <TableToolbar
+        query={trash ? undefined : query}
+        {sort}
+        bind:keyword
+        bind:filterOpen={() => filterOpen, open => {
+            filterOpen = open;
+            if (!open) {
+                focusFilter = undefined;
+                focusAdd = false;
+            }
+        }}
+        busy={busy || !!user && resultsPending}
+        {readonly}
+        addConditionFocus={focusAdd ? addConditionId : undefined}
+        pending={resultsPending}
+        empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
-        onimport={canImport ? () => importPDF() : undefined} onempty={trash ? () => remove(true) : undefined}>
+        onimport={canImport ? () => importPDF() : undefined}
+        onempty={trash ? () => remove(true) : undefined}
+    >
         {#snippet head()}
             {#if user}
                 {#if naming}
-                    <Input label={t("viewBlock.name")} placeholder={t(board ? "viewBlock.board" : "viewBlock.table")} value={user.block.name ?? ""}
+                    <Input
+                        label={t("viewBlock.name")}
+                        placeholder={t(board ? "viewBlock.board" : "viewBlock.table")}
+                        value={user.block.name ?? ""}
                         inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
                             if (isComposingKey(event)) return;
                             if (event.key === "Enter") event.currentTarget.blur();
@@ -29,65 +52,168 @@
                                 naming = false;
                                 focusView();
                             }
-                        } }} onchange={name => updateBlock({ name: name.trim() || undefined })} />
+                        } }}
+                        onchange={name => updateBlock({ name: name.trim() || undefined })}
+                    />
                 {:else}
-                    <Button class="view-name" variant="text" disabled={readonly} onclick={() => {
-                        naming = true;
-                        void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
-                    }} onkeydown={guardButton}><span class:unnamed={!user.block.name}>{title}</span></Button>
+                    <Button
+                        class="view-name"
+                        variant="text"
+                        disabled={readonly}
+                        onclick={() => {
+                            naming = true;
+                            void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                        }}
+                        onkeydown={guardButton}
+                    >
+                        <span class:unnamed={!user.block.name}>{title}</span>
+                    </Button>
                 {/if}
             {/if}
         {/snippet}
         {#snippet tail()}
             {#if user}
-                {#if user.onexpand}<IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />{/if}
-                <Menu items={[
-                    ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
-                    ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
-                    { label: t("editor.properties"), checked: props.params.showProperties !== false,
-                        onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
-                    ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
-                ]}>
-                    {#snippet trigger({ props })}<IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} onkeydown={guardButton} />{/snippet}
+                {#if user.onexpand}
+                    <IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />
+                {/if}
+                <Menu
+                    items={[
+                        ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
+                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
+                        { label: t("editor.properties"), checked: props.params.showProperties !== false,
+                            onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
+                        ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                    ]}
+                >
+                    {#snippet trigger({ props })}
+                        <IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} onkeydown={guardButton} />
+                    {/snippet}
                 </Menu>
             {/if}
         {/snippet}
         {#snippet filters()}
-            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} {addConditionId} focus={focusFilter} currentPage={!!user} onchange={changeConditions} />
+            <TableFilters
+                conditions={query.conditions}
+                {choices}
+                definitions={defs}
+                {label}
+                {names}
+                {zone}
+                {addConditionId}
+                focus={focusFilter}
+                currentPage={!!user}
+                onchange={changeConditions}
+            />
         {/snippet}
         {#snippet sorts()}<TableSorts {sort} {choices} {label} onchange={changeSort} />{/snippet}
         {#snippet groups()}
-            <TableGrouping {group} {choices} definitions={defs} {label} required={board} onchange={group => changeQuery({ ...query, group })} />
+            <TableGrouping
+                {group}
+                {choices}
+                definitions={defs}
+                {label}
+                required={board}
+                onchange={group => changeQuery({ ...query, group })}
+            />
         {/snippet}
     </TableToolbar>
     {#if board && !readonly}
-        <TableColumns cardProperties bind:open={propertiesOpen} anchor={() => root.querySelector("[data-view-options]")}
-            {columns} choices={choices.filter(id => id !== "title")} {label} onchange={changeCardProperties} />
+        <TableColumns
+            cardProperties
+            bind:open={propertiesOpen}
+            anchor={() => root.querySelector("[data-view-options]")}
+            {columns}
+            choices={choices.filter(id => id !== "title")}
+            {label}
+            onchange={changeCardProperties}
+        />
     {/if}
-    <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} total={layout.ids.size} onchange={changeConditions}
+    <ViewConditions
+        conditions={query.conditions}
+        definitions={defs}
+        {label}
+        {zone}
+        {names}
+        {readonly}
+        total={layout.ids.size}
+        onchange={changeConditions}
         onfocus={index => {
             focusFilter = { index };
             filterOpen = true;
-        }} />
-    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>{/if}
+        }}
+    />
+    {#if error}
+        <div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>
+    {/if}
     <div class="library-body" bind:clientWidth={bodyWidth}>
         {#if board}
-            <BoardGrid bind:this={boardGrid} {layout} {rows} {columns} bind:selected pending={resultsPending} {title} {groupLabel} {cell}
-                onrange={range} ongroup={toggleGroup} {actions} onopen={open} ondelete={() => remove()} onedit={readonly ? undefined : beginEdit}
-                editor={editCell} {canDrag} onmove={moveCards} onposition={user?.onlocation ? queuePosition : undefined} collapsible={!!group && !readonly} />
+            <BoardGrid
+                bind:this={boardGrid}
+                {layout}
+                {rows}
+                {columns}
+                bind:selected
+                pending={resultsPending}
+                {title}
+                {groupLabel}
+                {cell}
+                onrange={range}
+                ongroup={toggleGroup}
+                {actions}
+                onopen={open}
+                ondelete={() => remove()}
+                onedit={readonly ? undefined : beginEdit}
+                editor={editCell}
+                {canDrag}
+                onmove={moveCards}
+                onposition={user?.onlocation ? queuePosition : undefined}
+                collapsible={!!group && !readonly}
+            />
         {:else}
-            <TableGrid bind:this={grid} {layout} {rows} {columns} {choices} {sort} bind:selected pending={resultsPending} {label} {cell} {title} {groupLabel} {readonly} commitWidth={!!user}
-                onsort={sortBy} oncolumns={columns => changeLayout({ columns })} onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
-                onrange={range} onposition={user?.onlocation ? queuePosition : undefined} ongroup={toggleGroup}
-                onfiles={canImport && !busy ? importPDF : undefined} {actions} onopen={open} ondelete={() => remove()}
-                onedit={trash || readonly ? undefined : beginEdit} editor={editCell} />
+            <TableGrid
+                bind:this={grid}
+                {layout}
+                {rows}
+                {columns}
+                {choices}
+                {sort}
+                bind:selected
+                pending={resultsPending}
+                {label}
+                {cell}
+                {title}
+                {groupLabel}
+                {readonly}
+                commitWidth={!!user}
+                onsort={sortBy}
+                oncolumns={columns => changeLayout({ columns })}
+                onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
+                onrange={range}
+                onposition={user?.onlocation ? queuePosition : undefined}
+                ongroup={toggleGroup}
+                onfiles={canImport && !busy ? importPDF : undefined}
+                {actions}
+                onopen={open}
+                ondelete={() => remove()}
+                onedit={trash || readonly ? undefined : beginEdit}
+                editor={editCell}
+            />
         {/if}
         {#if props.params.showProperties !== false}
-            <Resizer direction="vertical" label={t("library.panelWidth")} origin={bodyWidth - paneWidth} min={bodyWidth * .2} max={bodyWidth * .85}
-                changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })} />
+            <Resizer
+                direction="vertical"
+                label={t("library.panelWidth")}
+                origin={bodyWidth - paneWidth}
+                min={bodyWidth * .2}
+                max={bodyWidth * .85}
+                changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })}
+            />
             <aside style:width={paneWidth + "px"} aria-label={t("editor.properties")}>
-                {#if selected.size > 1}<div data-paragraph>{t("library.selected", { count: selected.size })}</div>
-                {:else if detail && detail === single}{#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}{/if}
+                {#if selected.size > 1}
+                    <div data-paragraph>{t("library.selected", { count: selected.size })}</div>
+                {:else if detail && detail === single}
+                    {#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}
+                {/if}
             </aside>
         {/if}
     </div>

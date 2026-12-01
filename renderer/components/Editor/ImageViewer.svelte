@@ -1,23 +1,67 @@
 <!-- svelte-ignore a11y_click_events_have_key_events (Escape and the close button also close the viewer.) -->
-<dialog bind:this={dialog} class="image-viewer" aria-label={t("editor.imageViewer")} {onclose} {@attach showModal}
-    onkeydown={key} onclick={event => {
+<dialog
+    bind:this={dialog}
+    class="image-viewer"
+    aria-label={t("editor.imageViewer")}
+    {onclose}
+    {@attach showModal}
+    onkeydown={key}
+    onclick={event => {
         if (event.target === stage || event.target === dialog) dialog.close();
-    }}>
+    }}
+>
     <header>
-        <IconButton icon="chevron-left" label={t("editor.previousImage")} shortcut={imageViewerShortcuts.previous}
-            disabled={index === 0} onclick={() => navigate(-1)} />
+        <IconButton
+            icon="chevron-left"
+            label={t("editor.previousImage")}
+            shortcut={imageViewerShortcuts.previous}
+            disabled={index === 0}
+            onclick={() => navigate(-1)}
+        />
         <span aria-live="polite">{t("editor.imageCount", { current: index + 1, total: images.length })}</span>
-        <IconButton icon="chevron-right" label={t("editor.nextImage")} shortcut={imageViewerShortcuts.next}
-            disabled={index + 1 === images.length} onclick={() => navigate(1)} />
-        <IconButton class="image-viewer-close" icon="close" label={t("dialog.close")} shortcut={imageViewerShortcuts.close} onclick={() => dialog.close()} />
+        <IconButton
+            icon="chevron-right"
+            label={t("editor.nextImage")}
+            shortcut={imageViewerShortcuts.next}
+            disabled={index + 1 === images.length}
+            onclick={() => navigate(1)}
+        />
+        <IconButton
+            class="image-viewer-close"
+            icon="close"
+            label={t("dialog.close")}
+            shortcut={imageViewerShortcuts.close}
+            onclick={() => dialog.close()}
+        />
     </header>
-    <div class="viewer-stage" tabindex="-1" bind:this={stage} bind:clientWidth={viewWidth} bind:clientHeight={viewHeight} class:panning class:zoomed={scale > fit}
-        role="presentation" onpointerdown={dragStart} onpointermove={dragMove} onpointerup={dragEnd} onpointercancel={dragEnd} onlostpointercapture={dragEnd}>
+    <div
+        class="viewer-stage"
+        tabindex="-1"
+        bind:this={stage}
+        bind:clientWidth={viewWidth}
+        bind:clientHeight={viewHeight}
+        class:panning
+        class:zoomed={scale > fit}
+        role="presentation"
+        onpointerdown={dragStart}
+        onpointermove={dragMove}
+        onpointerup={dragEnd}
+        onpointercancel={dragEnd}
+        onlostpointercapture={dragEnd}
+    >
         {#if media.fileId && !failed}
             {#key index}
                 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Double-click toggles between fitted and actual size.) -->
-                <img src={attachmentURL(media.fileId)} alt={name} draggable="false" style:width={width * scale + "px"} style:height={height * scale + "px"}
-                    style:translate={`calc(-50% + ${x}px) calc(-50% + ${y}px)`} ondblclick={toggleSize} onerror={() => failed = true} />
+                <img
+                    src={attachmentURL(media.fileId)}
+                    alt={name}
+                    draggable="false"
+                    style:width={width * scale + "px"}
+                    style:height={height * scale + "px"}
+                    style:translate={`calc(-50% + ${x}px) calc(-50% + ${y}px)`}
+                    ondblclick={toggleSize}
+                    onerror={() => failed = true}
+                />
             {/key}
         {:else}
             <div class="viewer-missing"><span>{name}</span><span>{t("editor.missingFile")}</span></div>

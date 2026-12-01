@@ -1,12 +1,25 @@
-<Popover label={t("editor.colors")} bind:open={() => open, setOpen} align={attached ? "end" : "start"}
+<Popover
+    label={t("editor.colors")}
+    bind:open={() => open, setOpen}
+    align={attached ? "end" : "start"}
     contentProps={{ class: "editor-colors", customAnchor: attached ? anchor : caretAnchor, onOpenAutoFocus: openColors,
         onCloseAutoFocus: event => {
             event.preventDefault();
             if (!editor?.isDestroyed) restoreFocus();
-        } }}>
+        } }}
+>
     {#snippet trigger({ props })}
         <Toolbar.Button disabled={colorState.every(format => format.disabled)}>
-            {#snippet child({ props: button })}<IconButton {...mergeProps(button, props)} icon="symbol-color" label={t("editor.colors")} shortcut="Ctrl+R" pressed={open} style={buttonStyle} />{/snippet}
+            {#snippet child({ props: button })}
+                <IconButton
+                    {...mergeProps(button, props)}
+                    icon="symbol-color"
+                    label={t("editor.colors")}
+                    shortcut="Ctrl+R"
+                    pressed={open}
+                    style={buttonStyle}
+                />
+            {/snippet}
         </Toolbar.Button>
     {/snippet}
     <div class="color-menu" bind:this={element}>
@@ -15,13 +28,20 @@
                 <div class="color-heading"><span>{t(`editor.${format.name}`)}</span><span>{colorLabel(format.active)}</span></div>
                 <div class="color-palette">
                     {#each colors as value (value)}
-                        <button class="ui-control color-choice" type="button" aria-pressed={format.active === value}
-                            aria-label={t(`editor.${format.name}`) + " · " + t(`color.${value ?? "default"}`)} disabled={format.disabled}
+                        <button
+                            class="ui-control color-choice"
+                            type="button"
+                            aria-pressed={format.active === value}
+                            aria-label={t(`editor.${format.name}`) + " · " + t(`color.${value ?? "default"}`)}
+                            disabled={format.disabled}
                             style:background-color={format.name === "bgColor" && value ? `var(--ui-editor-bg-${value})` : undefined}
                             style:color={format.name === "fgColor" && value ? `var(--ui-editor-fg-${value})` : undefined}
-                            onclick={() => applyColor(format.name, value)}>
+                            onclick={() => applyColor(format.name, value)}
+                        >
                             <Icon name={format.icon} size="var(--ui-icon-normal)" />
-                            {#if format.active === value}<span class="chosen"><Icon name="check" size="var(--ui-icon-small)" /></span>{/if}
+                            {#if format.active === value}
+                                <span class="chosen"><Icon name="check" size="var(--ui-icon-small)" /></span>
+                            {/if}
                         </button>
                     {/each}
                 </div>

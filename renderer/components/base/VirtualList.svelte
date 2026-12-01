@@ -1,13 +1,37 @@
-<div class="virtual-list" class:variable role="listbox" aria-label={label} tabindex={onopen ? 0 : -1} aria-busy={pending} aria-multiselectable={!!selectedItems}
-    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined} bind:this={viewport} bind:clientHeight={height}
-    onscroll={scrolled} onclick={click} onkeydown={keys} onkeyup={release} onblur={() => release()} oncontextmenu={context} onpointerover={inspect} onpointerleave={hideTip}
-    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}>
+<div
+    class="virtual-list"
+    class:variable
+    role="listbox"
+    aria-label={label}
+    tabindex={onopen ? 0 : -1}
+    aria-busy={pending}
+    aria-multiselectable={!!selectedItems}
+    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined}
+    bind:this={viewport}
+    bind:clientHeight={height}
+    onscroll={scrolled}
+    onclick={click}
+    onkeydown={keys}
+    onkeyup={release}
+    onblur={() => release()}
+    oncontextmenu={context}
+    onpointerover={inspect}
+    onpointerleave={hideTip}
+    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}
+>
     <div class="metric" aria-hidden="true" bind:offsetHeight={rowHeight}></div>
     <div aria-hidden="true" style:height={offset(Math.min(start, ids.length)) + "px"}></div>
     {#each visible as id, i (id)}
-        <div class="virtual-row" id={uid + id} data-list-row={id} role="option" aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
+        <div
+            class="virtual-row"
+            id={uid + id}
+            data-list-row={id}
+            role="option"
+            aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
             {@attach measureRow}
-            aria-setsize={ids.length} aria-posinset={start + i + 1}>
+            aria-setsize={ids.length}
+            aria-posinset={start + i + 1}
+        >
             {@render row(id)}
         </div>
     {/each}

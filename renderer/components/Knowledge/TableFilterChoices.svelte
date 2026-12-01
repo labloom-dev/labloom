@@ -1,28 +1,62 @@
-<Popover label={t("table.value")} bind:open contentProps={{ class: "table-filter-choices", onOpenAutoFocus: event => {
-    event.preventDefault();
-    search = "";
-    highlighted = 0;
-    void tick().then(() => input?.focus());
-} }}>
+<Popover
+    label={t("table.value")}
+    bind:open
+    contentProps={{ class: "table-filter-choices", onOpenAutoFocus: event => {
+        event.preventDefault();
+        search = "";
+        highlighted = 0;
+        void tick().then(() => input?.focus());
+    } }}
+>
     {#snippet trigger({ props })}
-        <Button {...props} class="choices" aria-label={t("table.value")} onkeydown={event => {
-            if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-        }}>
+        <Button
+            {...props}
+            class="choices"
+            aria-label={t("table.value")}
+            onkeydown={event => {
+                if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+            }}
+        >
             <span>{selected.join(t("table.valueSeparator")) || t("table.value")}</span>
             <Icon name="chevron-down" size="var(--ui-icon-small)" />
         </Button>
     {/snippet}
-    <Input search label={t("table.searchOptions")} clearLabel={t("shell.clearFilter")} bind:value={search} bind:input
+    <Input
+        search
+        label={t("table.searchOptions")}
+        clearLabel={t("shell.clearFilter")}
+        bind:value={search}
+        bind:input
         oninput={() => {
             highlighted = 0;
             list?.reset();
         }}
-        inputProps={{ role: "combobox", "aria-expanded": open, "aria-controls": uid, "aria-activedescendant": list?.shows(highlighted) ? activeId(highlighted) : undefined, onkeydown: keys }} />
-    <VirtualRows items={found} id={uid} role="listbox" aria-label={t("table.value")} aria-multiselectable="true" itemKey={option => option.value} bind:this={list}>
+        inputProps={{ role: "combobox", "aria-expanded": open, "aria-controls": uid, "aria-activedescendant": list?.shows(highlighted) ? activeId(highlighted) : undefined, onkeydown: keys }}
+    />
+    <VirtualRows
+        items={found}
+        id={uid}
+        role="listbox"
+        aria-label={t("table.value")}
+        aria-multiselectable="true"
+        itemKey={option => option.value}
+        bind:this={list}
+    >
         {#snippet row(option, i)}
-            <button id={activeId(i)} type="button" role="option" tabindex="-1" class="ui-menu-item" aria-selected={values.includes(option.value)}
-                aria-setsize={found.length} aria-posinset={i + 1} data-highlighted={i === highlighted || undefined}
-                onpointermove={() => highlighted = i} onpointerdown={event => event.preventDefault()} onclick={() => choose(option.value)}>
+            <button
+                id={activeId(i)}
+                type="button"
+                role="option"
+                tabindex="-1"
+                class="ui-menu-item"
+                aria-selected={values.includes(option.value)}
+                aria-setsize={found.length}
+                aria-posinset={i + 1}
+                data-highlighted={i === highlighted || undefined}
+                onpointermove={() => highlighted = i}
+                onpointerdown={event => event.preventDefault()}
+                onclick={() => choose(option.value)}
+            >
                 {#if option.icon}<Icon name={option.icon} size="var(--ui-icon-normal)" />{/if}
                 <span class="ui-menu-label">{option.label}</span>
                 {#if values.includes(option.value)}<Icon name="check" size="var(--ui-icon-normal)" />{/if}

@@ -1,4 +1,10 @@
-<Input {label} bind:input {value} {invalid} placeholder={hourOnly ? "HH:00" : "HH:mm"} {oninput}
+<Input
+    {label}
+    bind:input
+    {value}
+    {invalid}
+    placeholder={hourOnly ? "HH:00" : "HH:mm"}
+    {oninput}
     onchange={text => {
         if (!composing) onchange(text);
     }}
@@ -7,20 +13,37 @@
         "aria-activedescendant": active, "aria-describedby": describedBy, autocomplete: "off",
         onfocus: () => open = true, onclick: () => open = true, onkeydown: keydown,
         oncompositionstart: () => composing = true, oncompositionend: () => composing = false
-    }} />
-<Popover {label} bind:open contentProps={{
-    class: "clock-popup", role: "dialog", customAnchor: input?.parentElement,
-    trapFocus: false, onOpenAutoFocus: event => event.preventDefault(), onCloseAutoFocus: event => event.preventDefault(),
-    onInteractOutside: event => {
-        if (input) onoutside(event, input, composing);
-    }
-}}>
+    }}
+/>
+<Popover
+    {label}
+    bind:open
+    contentProps={{
+        class: "clock-popup", role: "dialog", customAnchor: input?.parentElement,
+        trapFocus: false, onOpenAutoFocus: event => event.preventDefault(), onCloseAutoFocus: event => event.preventDefault(),
+        onInteractOutside: event => {
+            if (input) onoutside(event, input, composing);
+        }
+    }}
+>
     <div {id} class="columns">
-        <div class="column" role="listbox" aria-label={t("attributeType.hour")} data-active={column === "hour"} bind:this={hours}>
+        <div
+            class="column"
+            role="listbox"
+            aria-label={t("attributeType.hour")}
+            data-active={column === "hour"}
+            bind:this={hours}
+        >
             {@render options("hour", hourLabels, hour)}
         </div>
         {#if !hourOnly}
-            <div class="column" role="listbox" aria-label={t("attributeType.minute")} data-active={column === "minute"} bind:this={minutes}>
+            <div
+                class="column"
+                role="listbox"
+                aria-label={t("attributeType.minute")}
+                data-active={column === "minute"}
+                bind:this={minutes}
+            >
                 {@render options("minute", minuteLabels, minute)}
             </div>
         {/if}
@@ -31,11 +54,17 @@
     <div class="options">
         {#each labels as text, index (index)}
             <div role="option" id={id + "-" + part + "-" + index} aria-selected={index === current}>
-                <Button class="clock-option" variant={index === current ? "primary" : "text"} tabindex={-1}
+                <Button
+                    class="clock-option"
+                    variant={index === current ? "primary" : "text"}
+                    tabindex={-1}
                     onpointerdown={event => {
                         if (event.pointerType === "mouse") event.preventDefault();
                     }}
-                    onclick={() => choose(part, index)}>{part === "hour" && !hourOnly ? text.slice(0, 2) : text}</Button>
+                    onclick={() => choose(part, index)}
+                >
+                    {part === "hour" && !hourOnly ? text.slice(0, 2) : text}
+                </Button>
             </div>
         {/each}
     </div>

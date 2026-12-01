@@ -1,22 +1,49 @@
 <Toolbar.Root>
     {#snippet child({ props })}
-        <div {...props} class="toolbar ui-popup" aria-label={t("editor.toolbar")} aria-keyshortcuts="Alt+F10" popover="manual" bind:this={element} onmousedown={keepSelection}>
+        <div
+            {...props}
+            class="toolbar ui-popup"
+            aria-label={t("editor.toolbar")}
+            aria-keyshortcuts="Alt+F10"
+            popover="manual"
+            bind:this={element}
+            onmousedown={keepSelection}
+        >
             {#each toolbarState.formats as format (format.name)}
                 <Toolbar.Button disabled={format.disabled}>
-                    {#snippet child({ props: button })}<IconButton {...button} label={t(`editor.${format.name}`)} shortcut={format.shortcut} icon={format.icon}
-                        pressed={format.active} onclick={() => editor.chain().focus().toggleMark(format.name).run()} />{/snippet}
+                    {#snippet child({ props: button })}
+                        <IconButton
+                            {...button}
+                            label={t(`editor.${format.name}`)}
+                            shortcut={format.shortcut}
+                            icon={format.icon}
+                            pressed={format.active}
+                            onclick={() => editor.chain().focus().toggleMark(format.name).run()}
+                        />
+                    {/snippet}
                 </Toolbar.Button>
             {/each}
             <span class="separator"></span>
             <Color {editor} anchor={element} bind:element={colorElement} bind:open={colorOpen} />
             <Toolbar.Button disabled={!toolbarState.canClear}>
-                {#snippet child({ props: button })}<IconButton {...button} icon="clear-formatting" label={t("editor.clearFormat")} onclick={clearFormat} />{/snippet}
+                {#snippet child({ props: button })}
+                    <IconButton {...button} icon="clear-formatting" label={t("editor.clearFormat")} onclick={clearFormat} />
+                {/snippet}
             </Toolbar.Button>
             <span class="separator"></span>
             {#each ["undo", "redo"] as const as id (id)}
-                <Toolbar.Button disabled={!toolbarState.ready || (id === "undo" ? !(dirty || history.canUndo) : !history.canRedo || dirty)}>
-                    {#snippet child({ props: button })}<IconButton {...button} icon={id} label={commandLabel(id)} shortcut={commands[id].shortcut}
-                        onclick={() => editor.chain().focus()[id]().run()} />{/snippet}
+                <Toolbar.Button
+                    disabled={!toolbarState.ready || (id === "undo" ? !(dirty || history.canUndo) : !history.canRedo || dirty)}
+                >
+                    {#snippet child({ props: button })}
+                        <IconButton
+                            {...button}
+                            icon={id}
+                            label={commandLabel(id)}
+                            shortcut={commands[id].shortcut}
+                            onclick={() => editor.chain().focus()[id]().run()}
+                        />
+                    {/snippet}
                 </Toolbar.Button>
             {/each}
         </div>

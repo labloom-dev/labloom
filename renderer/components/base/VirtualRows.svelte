@@ -1,4 +1,10 @@
-<div {...attributes} class="virtual-rows" bind:this={viewport} bind:clientHeight={height} onscroll={event => scroll = event.currentTarget.scrollTop}>
+<div
+    {...attributes}
+    class="virtual-rows"
+    bind:this={viewport}
+    bind:clientHeight={height}
+    onscroll={event => scroll = event.currentTarget.scrollTop}
+>
     <div class="metric" aria-hidden="true" bind:offsetHeight={measured}></div>
     <div aria-hidden="true" style:height={start * size + "px"}></div>
     {#each items.slice(start, end) as item, offset (itemKey ? itemKey(item) : start + offset)}

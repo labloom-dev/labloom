@@ -32,11 +32,19 @@
                 <OverlayExample sample="右键菜单" {report} />
             </div></div>
             <div><h3>提示、对话框与浮层</h3><div class="examples">
-                {#each ["悬浮提示", "确认对话框", "危险确认", "浮层"] as const as sample (sample)}<OverlayExample {sample} {report} />{/each}
+                {#each ["悬浮提示", "确认对话框", "危险确认", "浮层"] as const as sample (sample)}
+                    <OverlayExample {sample} {report} />
+                {/each}
             </div></div>
             <div><h3>列表行</h3>
-                <ListRow icon="book" title="页面 A" description="研究笔记" {selected} onclick={() => selected = !selected}
-                    actions={[{ icon: "edit", label: "编辑页面 A", onclick: () => report("已选择编辑页面 A") }]} />
+                <ListRow
+                    icon="book"
+                    title="页面 A"
+                    description="研究笔记"
+                    {selected}
+                    onclick={() => selected = !selected}
+                    actions={[{ icon: "edit", label: "编辑页面 A", onclick: () => report("已选择编辑页面 A") }]}
+                />
             </div>
         </div>
         <output class="feedback" aria-live="polite">{status}</output>
@@ -53,7 +61,12 @@
         <h2>弹出状态</h2>
         <div class="overlay-grid">
             {#each overlayNames as sample (sample)}
-                <figure><figcaption>{sample}</figcaption><iframe inert tabindex="-1" title={sample + "展开样例"} src={"?sample=" + sample + "&theme=" + (dark ? "dark" : "light") + "&motion=" + (motion ? "on" : "off")}></iframe></figure>
+                <figure><figcaption>{sample}</figcaption><iframe
+                    inert
+                    tabindex="-1"
+                    title={sample + "展开样例"}
+                    src={"?sample=" + sample + "&theme=" + (dark ? "dark" : "light") + "&motion=" + (motion ? "on" : "off")}
+                ></iframe></figure>
             {/each}
         </div>
     </section>
@@ -61,7 +74,10 @@
         <h2>颜色与阴影</h2>
         <div class="swatches">
             {#each colors as name (name)}
-                <div><i style:background={name.includes("shadow") ? "var(--ui-surface-popup)" : "var(" + name + ")"} style:box-shadow={name.includes("shadow") ? "var(" + name + ")" : undefined}></i>
+                <div><i
+                    style:background={name.includes("shadow") ? "var(--ui-surface-popup)" : "var(" + name + ")"}
+                    style:box-shadow={name.includes("shadow") ? "var(" + name + ")" : undefined}
+                ></i>
                     <span>{name}<small>{values[name]}</small></span>
                 </div>
             {/each}
@@ -74,9 +90,13 @@
                 <div><h3>{group.title}</h3><dl>
                     {#each group.names as name (name)}
                         <div><dt>{name}</dt><dd>
-                            {#if group.title === "字号"}<span style:font-size={"var(" + name + ")"}>字 Aa</span>
-                            {:else if group.title === "圆角与描边"}<i class="metric-shape" style:border-radius={"var(" + name + ")"}></i>
-                            {:else if group.title === "图标与间距" || group.title === "控件与外壳"}<i class="metric-bar" style:width={"var(" + name + ")"}></i>{/if}
+                            {#if group.title === "字号"}
+                                <span style:font-size={"var(" + name + ")"}>字 Aa</span>
+                            {:else if group.title === "圆角与描边"}
+                                <i class="metric-shape" style:border-radius={"var(" + name + ")"}></i>
+                            {:else if group.title === "图标与间距" || group.title === "控件与外壳"}
+                                <i class="metric-bar" style:width={"var(" + name + ")"}></i>
+                            {/if}
                             {values[name]}
                         </dd></div>
                     {/each}

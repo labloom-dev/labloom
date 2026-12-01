@@ -1,31 +1,65 @@
-<div class="annotation-list" role="listbox" tabindex={rows.length ? 0 : -1} aria-label={t("reader.annotations")}
+<div
+    class="annotation-list"
+    role="listbox"
+    tabindex={rows.length ? 0 : -1}
+    aria-label={t("reader.annotations")}
     aria-activedescendant={selectedIndex >= start && selectedIndex < end ? uid + selectedId : undefined}
-    bind:this={list} bind:clientHeight={height} onscroll={event => {
+    bind:this={list}
+    bind:clientHeight={height}
+    onscroll={event => {
         if (visible) scroll = event.currentTarget.scrollTop;
-    }} onkeydown={keys}>
+    }}
+    onkeydown={keys}
+>
     {#if rows.length}
         <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
         {#each rows.slice(start, end) as item, index (item.id)}
-            <div role="option" tabindex="-1" id={uid + item.id} data-annotation-id={item.id} data-page-number={item.pageNumber}
-                aria-posinset={start + index + 1} aria-setsize={rows.length} aria-selected={item.id === selectedId}
-                class="annotation-row" style:height={rowHeight + "px"} onclick={() => {
+            <div
+                role="option"
+                tabindex="-1"
+                id={uid + item.id}
+                data-annotation-id={item.id}
+                data-page-number={item.pageNumber}
+                aria-posinset={start + index + 1}
+                aria-setsize={rows.length}
+                aria-selected={item.id === selectedId}
+                class="annotation-row"
+                style:height={rowHeight + "px"}
+                onclick={() => {
                     list.focus({ preventScroll: true });
                     onselect(item);
-                }} ondblclick={() => edit(item)} oncontextmenu={event => {
+                }}
+                ondblclick={() => edit(item)}
+                oncontextmenu={event => {
                     event.preventDefault();
                     context(item, event.clientX, event.clientY);
-                }}>
-                <span class="annotation-page"><span class="swatch" style:background={annotationColors[item.color].value}
-                    aria-label={t(`color.${item.color}`)} role="img"></span>
+                }}
+            >
+                <span class="annotation-page"><span
+                    class="swatch"
+                    style:background={annotationColors[item.color].value}
+                    aria-label={t(`color.${item.color}`)}
+                    role="img"
+                ></span>
                     {t("reader.annotationPage", { page: item.pageNumber })}</span>
                 <span class="annotation-quote">{item.quote}</span>
                 {#if item.hasText}<span class="annotation-excerpt">{item.excerpt}</span>{/if}
             </div>
         {/each}
         <div aria-hidden="true" style:height={(rows.length - end) * rowHeight + "px"}></div>
-    {:else}<div data-paragraph>{t("reader.noAnnotations")}</div>{/if}
+    {:else}
+        <div data-paragraph>{t("reader.noAnnotations")}</div>
+    {/if}
 </div>
-{#if visible}<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => list?.focus({ preventScroll: true })} />{/if}
+{#if visible}
+    <Menu
+        bind:open={menu}
+        items={menuItems}
+        anchor={menuAnchor}
+        first
+        onrestore={() => list?.focus({ preventScroll: true })}
+    />
+{/if}
 
 
 <style>

@@ -1,37 +1,67 @@
 {#if readonly}
     <span class="readonly">{triggerText}</span>
 {:else}
-    <Popover {label} bind:open={() => open, setOpen}
-        contentProps={{ role: "dialog", class: "date-picker-popup", onInteractOutside: applyInputBeforeDismiss, onCloseAutoFocus: restoreFocus }}>
+    <Popover
+        {label}
+        bind:open={() => open, setOpen}
+        contentProps={{ role: "dialog", class: "date-picker-popup", onInteractOutside: applyInputBeforeDismiss, onCloseAutoFocus: restoreFocus }}
+    >
         {#snippet trigger({ props })}
-            <Button {...props} class={["date-picker-trigger", !formatted && "date-picker-empty"]} aria-label={label + " · " + triggerText}
+            <Button
+                {...props}
+                class={["date-picker-trigger", !formatted && "date-picker-empty"]}
+                aria-label={label + " · " + triggerText}
                 {@attach (element: HTMLButtonElement) => {
                     triggerElement = element;
-                }}>{triggerText}</Button>
+                }}
+            >
+                {triggerText}
+            </Button>
         {/snippet}
-        <Input {label} bind:input={dateInput} value={draft ?? formatted} placeholder={formats[precision].text} invalid={!!dateError}
+        <Input
+            {label}
+            bind:input={dateInput}
+            value={draft ?? formatted}
+            placeholder={formats[precision].text}
+            invalid={!!dateError}
             inputProps={{ "aria-describedby": dateError ? errorId : undefined,
                 onkeydown: event => withEnter(event, commitDate),
                 oncompositionstart: () => composingDate = true, oncompositionend: () => composingDate = false }}
             oninput={raw => {
                 draft = raw;
                 dateError = "";
-            }} onchange={commitDate} />
+            }}
+            onchange={commitDate}
+        />
         {#if dateError}
             <div id={errorId} class="error" role="alert">{dateError === "format" ? t("datePicker.format", { format: formats[precision].text }) : message(dateError)}</div>
         {/if}
 
         <div class="navigation">
-            <IconButton icon="chevron-left" label={t("datePicker.previous")} shortcut={keys.previousPage} disabled={pickerPageStart(precision, previous) === page} onclick={() => cursor = previous} />
+            <IconButton
+                icon="chevron-left"
+                label={t("datePicker.previous")}
+                shortcut={keys.previousPage}
+                disabled={pickerPageStart(precision, previous) === page}
+                onclick={() => cursor = previous}
+            />
             <div class="heading" id={headingId} aria-live="polite">{heading}</div>
-            <IconButton icon="chevron-right" label={t("datePicker.next")} shortcut={keys.nextPage} disabled={pickerPageStart(precision, next) === page} onclick={() => cursor = next} />
+            <IconButton
+                icon="chevron-right"
+                label={t("datePicker.next")}
+                shortcut={keys.nextPage}
+                disabled={pickerPageStart(precision, next) === page}
+                onclick={() => cursor = next}
+            />
             <Button variant="text" class="date-picker-now" onclick={setNow}>{t("datePicker.now")}</Button>
             <Button variant="text" onclick={() => save(null)}>{t("datePicker.clear")}</Button>
         </div>
         <div role="grid" aria-labelledby={headingId} class="grid" class:days bind:this={grid} onkeydown={gridKeydown}>
             {#if days}
                 <div class="grid-row weekdays" role="row">
-                    {#each weekdays as weekday (weekday)}<div role="columnheader">{t(`datePicker.weekdays.${weekday}`)}</div>{/each}
+                    {#each weekdays as weekday (weekday)}
+                        <div role="columnheader">{t(`datePicker.weekdays.${weekday}`)}</div>
+                    {/each}
                 </div>
             {/if}
             {#each rows as row, index (index)}
@@ -43,9 +73,15 @@
                             {@const text = pickerValueText(days ? "day" : precision, date, zone)}
                             {@const isSelected = date === selected}
                             <div role="gridcell" aria-selected={isSelected}>
-                                <Button variant={isSelected ? "primary" : "text"} class="date-picker-cell" aria-label={text}
-                                    aria-current={date === today ? "date" : undefined} tabindex={date === cursor ? 0 : -1}
-                                    data-outside={days && pickerPageStart(precision, date) !== page || undefined} onclick={() => pick(date)}>
+                                <Button
+                                    variant={isSelected ? "primary" : "text"}
+                                    class="date-picker-cell"
+                                    aria-label={text}
+                                    aria-current={date === today ? "date" : undefined}
+                                    tabindex={date === cursor ? 0 : -1}
+                                    data-outside={days && pickerPageStart(precision, date) !== page || undefined}
+                                    onclick={() => pick(date)}
+                                >
                                     {days ? Number(text.slice(-2)) : text}
                                 </Button>
                             </div>
@@ -56,11 +92,19 @@
         </div>
         {#if timed}
             <div class="clock">
-                <ClockInput hourOnly={precision === "hour"} value={clockDraft ?? clock} selected={clock} invalid={!!clockError}
-                    describedBy={clockError ? clockErrorId : undefined} oninput={raw => {
+                <ClockInput
+                    hourOnly={precision === "hour"}
+                    value={clockDraft ?? clock}
+                    selected={clock}
+                    invalid={!!clockError}
+                    describedBy={clockError ? clockErrorId : undefined}
+                    oninput={raw => {
                         clockDraft = raw;
                         clockError = "";
-                    }} onchange={commitClock} onoutside={dismissClockOutside} />
+                    }}
+                    onchange={commitClock}
+                    onoutside={dismissClockOutside}
+                />
                 {#if clockError}
                     <div id={clockErrorId} class="error" role="alert">{clockError === "format" ? t("datePicker.format", { format: clockFormat }) : message(clockError)}</div>
                 {/if}

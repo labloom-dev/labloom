@@ -1,15 +1,22 @@
 {#if source || followed || total}
     <div class="feed-status">
         {#if source}
-            {#if source.status === "cancelled"}<span>{t("feed.cancelled")}</span>
-            {:else if source.status === "paused"}<span>{t("feed.paused")}</span>
+            {#if source.status === "cancelled"}
+                <span>{t("feed.cancelled")}</span>
+            {:else if source.status === "paused"}
+                <span>{t("feed.paused")}</span>
             {:else if failed}
                 <Tooltip text={message(failed)} canOpen={element => element.scrollWidth > element.clientWidth}>
                     {#snippet trigger({ props })}<span {...props} class="failed">{message(failed)}</span>{/snippet}
                 </Tooltip>
                 <Button disabled={source.refreshing} onclick={() => onretry(source.id)}>{t("dialog.retry")}</Button>
                 {#if failed.diagnostic}
-                    <Button variant="text" aria-expanded={open} aria-controls={uid} onclick={() => diagnostic = open ? "" : source.id + failed.diagnostic}>
+                    <Button
+                        variant="text"
+                        aria-expanded={open}
+                        aria-controls={uid}
+                        onclick={() => diagnostic = open ? "" : source.id + failed.diagnostic}
+                    >
                         {t("dialog.details")}
                     </Button>
                 {/if}
@@ -21,11 +28,21 @@
             <div class="keywords">
                 {#each keywords as keyword (keyword)}
                     <span class="keyword"><span>{keyword}</span>
-                        <IconButton label={t("feed.removeKeyword", { word: keyword })} icon="close" size="var(--ui-icon-small)" disabled={editing}
-                            onclick={() => void save(keywords.filter(entry => entry !== keyword))} />
+                        <IconButton
+                            label={t("feed.removeKeyword", { word: keyword })}
+                            icon="close"
+                            size="var(--ui-icon-small)"
+                            disabled={editing}
+                            onclick={() => void save(keywords.filter(entry => entry !== keyword))}
+                        />
                     </span>
                 {/each}
-                <Input label={t("feed.addKeyword")} placeholder={t("feed.addKeyword")} bind:value={word} inputProps={{ onkeydown: keydown }} />
+                <Input
+                    label={t("feed.addKeyword")}
+                    placeholder={t("feed.addKeyword")}
+                    bind:value={word}
+                    inputProps={{ onkeydown: keydown }}
+                />
             </div>
         {/if}
         <span class="total">{t("feed.count", { count: total })}</span>

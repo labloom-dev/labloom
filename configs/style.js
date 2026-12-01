@@ -75,6 +75,40 @@ export default {
                 };
             }
         },
+        "attribute-lines": {
+            meta: {
+                type: "layout",
+                fixable: "whitespace",
+                schema: [],
+                messages: { layout: "Put the attributes of a long or multiline tag on separate lines." }
+            },
+            create(context) {
+                const source = context.sourceCode;
+                const newline = source.text.includes("\r\n") ? "\r\n" : "\n";
+                return {
+                    SvelteStartTag(node) {
+                        if (node.parent.type !== "SvelteElement" || !node.attributes.length) return;
+                        if (node.loc.start.line === node.loc.end.line && node.range[1] - node.range[0] <= 120) return;
+                        const indent = source.lines[node.loc.start.line - 1].match(/^[ \t]*/u)[0];
+                        const gaps = [];
+                        let end = node.parent.name.range[1];
+                        for (const attribute of node.attributes) {
+                            gaps.push([end, attribute.range[0], indent + "    "]);
+                            end = attribute.range[1];
+                        }
+                        gaps.push([end, node.range[1] - (node.selfClosing ? 2 : 1), indent]);
+                        const packed = gaps.filter(([start, stop]) => /^[ \t]*$/u.test(source.text.slice(start, stop)));
+                        if (packed.length) {
+                            context.report({
+                                node,
+                                messageId: "layout",
+                                fix: fixer => packed.map(([start, stop, spaces]) => fixer.replaceTextRange([start, stop], newline + spaces))
+                            });
+                        }
+                    }
+                };
+            }
+        },
         "binding-indent": {
             meta: {
                 type: "layout",

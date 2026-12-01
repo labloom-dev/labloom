@@ -1,16 +1,54 @@
 <div class="inline-view">
     <div class="inline-view-content">
         {#if block.type === "calendar"}
-            <Calendar bind:this={calendar} viewType="user" {tabId} {pageId} {block} {source} {readonly} {initialDefinitions}
-                {initialFilter} {onsettings} {onremove} {onexpand} {onexit} {onundo} />
+            <Calendar
+                bind:this={calendar}
+                viewType="user"
+                {tabId}
+                {pageId}
+                {block}
+                {source}
+                {readonly}
+                {initialDefinitions}
+                {initialFilter}
+                {onsettings}
+                {onremove}
+                {onexpand}
+                {onexit}
+                {onundo}
+            />
         {:else}
-            <Table bind:this={table} viewType="user" {tabId} {pageId} {blockId} {block} {source} {readonly} {params} {initialDefinitions} onparams={value => params = value}
-                {initialFilter} {onsettings} {onremove} {onexpand} {onexit} {onundo} />
+            <Table
+                bind:this={table}
+                viewType="user"
+                {tabId}
+                {pageId}
+                {blockId}
+                {block}
+                {source}
+                {readonly}
+                {params}
+                {initialDefinitions}
+                onparams={value => params = value}
+                {initialFilter}
+                {onsettings}
+                {onremove}
+                {onexpand}
+                {onexit}
+                {onundo}
+            />
         {/if}
     </div>
     {#if !readonly}
-        <Resizer direction="horizontal" label={t("viewBlock.resize")} origin={block.height ?? viewBlockHeight} min={viewBlockMinHeight}
-            changeCB={onpreview} oncancel={() => onpreview()} oncommit={value => (block.type === "calendar" ? calendar : table)?.resizeView(Math.round(value))} />
+        <Resizer
+            direction="horizontal"
+            label={t("viewBlock.resize")}
+            origin={block.height ?? viewBlockHeight}
+            min={viewBlockMinHeight}
+            changeCB={onpreview}
+            oncancel={() => onpreview()}
+            oncommit={value => (block.type === "calendar" ? calendar : table)?.resizeView(Math.round(value))}
+        />
     {/if}
 </div>
 

@@ -1,12 +1,18 @@
 {#snippet caption(item: MenuCommand | Submenu)}
     <span class="ui-menu-leading">
-        {#if item.icon}<Icon name={item.icon} size="var(--ui-icon-normal)" />
-        {:else if "checked" in item && item.checked}<Icon name="check" size="var(--ui-icon-normal)" />{/if}
+        {#if item.icon}
+            <Icon name={item.icon} size="var(--ui-icon-normal)" />
+        {:else if "checked" in item && item.checked}<Icon name="check" size="var(--ui-icon-normal)" />
+        {/if}
     </span>
     <span class="ui-menu-label">{item.label}</span>
-    {#if item.icon && "checked" in item && item.checked}<Icon name="check" size="var(--ui-icon-normal)" />{/if}
-    {#if "items" in item}<Icon name="chevron-right" size="var(--ui-icon-small)" />
-    {:else if item.shortcut}<kbd class="ui-shortcut">{item.shortcut}</kbd>{/if}
+    {#if item.icon && "checked" in item && item.checked}
+        <Icon name="check" size="var(--ui-icon-normal)" />
+    {/if}
+    {#if "items" in item}
+        <Icon name="chevron-right" size="var(--ui-icon-small)" />
+    {:else if item.shortcut}<kbd class="ui-shortcut">{item.shortcut}</kbd>
+    {/if}
 {/snippet}
 
 {#snippet entries(list: MenuItem[])}
@@ -16,16 +22,38 @@
         {:else if "items" in item}
             {@const sub = { trigger: null as HTMLElement | null }}
             <DropdownMenu.Sub>
-                <DropdownMenu.SubTrigger class="ui-menu-item" disabled={item.disabled} textValue={item.label} bind:ref={() => sub.trigger, value => sub.trigger = value}>{@render caption(item)}</DropdownMenu.SubTrigger>
-                <DropdownMenu.SubContent class="ui-popup ui-menu" strategy="fixed" sideOffset={2} collisionPadding={8} loop escapeKeydownBehavior="close"
-                    onEscapeKeydown={() => void tick().then(() => sub.trigger?.focus({ preventScroll: true }))}>
+                <DropdownMenu.SubTrigger
+                    class="ui-menu-item"
+                    disabled={item.disabled}
+                    textValue={item.label}
+                    bind:ref={() => sub.trigger, value => sub.trigger = value}
+                >
+                    {@render caption(item)}
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.SubContent
+                    class="ui-popup ui-menu"
+                    strategy="fixed"
+                    sideOffset={2}
+                    collisionPadding={8}
+                    loop
+                    escapeKeydownBehavior="close"
+                    onEscapeKeydown={() => void tick().then(() => sub.trigger?.focus({ preventScroll: true }))}
+                >
                     {#snippet child({ props, wrapperProps })}
                         <TopLayer props={wrapperProps}><div {...props}>{@render entries(item.items)}</div></TopLayer>
                     {/snippet}
                 </DropdownMenu.SubContent>
             </DropdownMenu.Sub>
         {:else if item.checked !== undefined}
-            <DropdownMenu.CheckboxItem class="ui-menu-item" checked={item.checked} disabled={item.disabled} textValue={item.label} onSelect={item.onselect}>{@render caption(item)}</DropdownMenu.CheckboxItem>
+            <DropdownMenu.CheckboxItem
+                class="ui-menu-item"
+                checked={item.checked}
+                disabled={item.disabled}
+                textValue={item.label}
+                onSelect={item.onselect}
+            >
+                {@render caption(item)}
+            </DropdownMenu.CheckboxItem>
         {:else}
             <DropdownMenu.Item class="ui-menu-item" disabled={item.disabled} textValue={item.label} onSelect={item.onselect}>{@render caption(item)}</DropdownMenu.Item>
         {/if}
@@ -44,7 +72,18 @@
 {:else}
     <DropdownMenu.Root bind:open>
         {#if trigger}<DropdownMenu.Trigger child={trigger} />{/if}
-        <DropdownMenu.Content class="ui-popup ui-menu" strategy="fixed" bind:ref={content} customAnchor={anchor} {align} onOpenAutoFocus={opened} onCloseAutoFocus={closed} sideOffset={4} collisionPadding={8} loop>
+        <DropdownMenu.Content
+            class="ui-popup ui-menu"
+            strategy="fixed"
+            bind:ref={content}
+            customAnchor={anchor}
+            {align}
+            onOpenAutoFocus={opened}
+            onCloseAutoFocus={closed}
+            sideOffset={4}
+            collisionPadding={8}
+            loop
+        >
             {#snippet child({ props, wrapperProps })}
                 <TopLayer props={wrapperProps}><div {...props}>{@render entries(items)}</div></TopLayer>
             {/snippet}

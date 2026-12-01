@@ -1,24 +1,47 @@
 <div class="paper-panel" bind:clientWidth={width}>
-    <div class="pdf-area" class:dropping role="region" aria-label={t("reader.pdf")}
-        ondragover={dragOver} ondrop={dropFiles} ondragleave={event => {
+    <div
+        class="pdf-area"
+        class:dropping
+        role="region"
+        aria-label={t("reader.pdf")}
+        ondragover={dragOver}
+        ondrop={dropFiles}
+        ondragleave={event => {
             if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) dropping = false;
-        }}>
+        }}
+    >
         {#if pdfs.length}
-            <Reader bind:this={reader} {source} {fileId} {viewState} {annotations} highlightId={selectedId}
-                {anchor} onAnchorChange={value => measuredAnchor = value} {focusSelectionTools} onSelection={selectText} onHighlight={selectHighlight}
-                onViewStateChange={savePosition} onPasswordAccepted={unlock}
-                error={fileError || undefined} onretry={() => void openFile(fileId)}>
+            <Reader
+                bind:this={reader}
+                {source}
+                {fileId}
+                {viewState}
+                {annotations}
+                highlightId={selectedId}
+                {anchor}
+                onAnchorChange={value => measuredAnchor = value}
+                {focusSelectionTools}
+                onSelection={selectText}
+                onHighlight={selectHighlight}
+                onViewStateChange={savePosition}
+                onPasswordAccepted={unlock}
+                error={fileError || undefined}
+                onretry={() => void openFile(fileId)}
+            >
                 {#snippet toolbarExtra()}
                     {#if pdfs.length > 1}
                         <div class="pdf-select">
-                            <Select label={t("reader.pdfFile")} value={fileId}
+                            <Select
+                                label={t("reader.pdfFile")}
+                                value={fileId}
                                 options={pdfs.map(file => ({ value: file.id, label: file.originalName }))}
                                 onchange={id => {
                                     if (id && id !== fileId) {
                                         onparams({ ...params, fileId: id });
                                         void openFile(id);
                                     }
-                                }} />
+                                }}
+                            />
                         </div>
                     {/if}
                 {/snippet}
@@ -28,21 +51,37 @@
         {:else}
             <div class="empty-pdf">
                 <div data-paragraph>{t(loadingFiles ? "reader.loading" : "reader.noPdf")}</div>
-                {#if !loadingFiles && !locked}<Button icon="add" disabled={busy} onclick={() => void attach()}>{t("reader.addPdf")}</Button>{/if}
+                {#if !loadingFiles && !locked}
+                    <Button icon="add" disabled={busy} onclick={() => void attach()}>{t("reader.addPdf")}</Button>
+                {/if}
             </div>
         {/if}
     </div>
     {#if sidebar}
         <div class="paper-sash">
-            <Resizer direction="vertical" label={t("library.panelWidth")} origin={width - paneWidth} min={364} max={Math.max(364, width - 240)}
-                changeCB={position => onparams({ ...params, infoWidth: Math.round(width - position) })} overflowMargin={20}
-                onMaxExceeded={() => onparams({ ...params, showProperties: false })} />
+            <Resizer
+                direction="vertical"
+                label={t("library.panelWidth")}
+                origin={width - paneWidth}
+                min={364}
+                max={Math.max(364, width - 240)}
+                changeCB={position => onparams({ ...params, infoWidth: Math.round(width - position) })}
+                overflowMargin={20}
+                onMaxExceeded={() => onparams({ ...params, showProperties: false })}
+            />
         </div>
-        <aside class="paper-sidebar" style:--paper-sidebar-width={params.infoWidth === undefined ? "calc(100% / 3)" : params.infoWidth + "px"}
-            aria-label={t("editor.properties")}>
-            <Tabs.Root class="paper-sidebar-tabs" value={sidebarTab} onValueChange={value => {
-                if (value === "info" || value === "annotations") onparams({ ...params, paperSidebar: value });
-            }}>
+        <aside
+            class="paper-sidebar"
+            style:--paper-sidebar-width={params.infoWidth === undefined ? "calc(100% / 3)" : params.infoWidth + "px"}
+            aria-label={t("editor.properties")}
+        >
+            <Tabs.Root
+                class="paper-sidebar-tabs"
+                value={sidebarTab}
+                onValueChange={value => {
+                    if (value === "info" || value === "annotations") onparams({ ...params, paperSidebar: value });
+                }}
+            >
                 <Tabs.List class="paper-sidebar-tabs-list" aria-label={t("editor.properties")}>
                     <Tabs.Trigger class="ui-control" value="info">{t("reader.info")}</Tabs.Trigger>
                     <Tabs.Trigger class="ui-control" value="annotations">{t("reader.annotations")}</Tabs.Trigger>
@@ -51,10 +90,20 @@
                     <PageInformation {tabId} pageId={page.id} />
                 </Tabs.Content>
                 <Tabs.Content class="paper-sidebar-content annotations" value="annotations">
-                    {#if annotationError}<div data-paragraph class="annotation-error" role="alert">{message(annotationError)}
-                        <Button onclick={() => void loadAnnotations(fileId)}>{t("dialog.retry")}</Button></div>{/if}
-                    <AnnotationList items={annotations} {selectedId} readOnly={locked} visible={visible && sidebarTab === "annotations"}
-                        onselect={selectFromList} oncolor={recolor} onremove={remove} onopen={id => openPage(id, { currentGroup: true })} />
+                    {#if annotationError}
+                        <div data-paragraph class="annotation-error" role="alert">{message(annotationError)}
+                            <Button onclick={() => void loadAnnotations(fileId)}>{t("dialog.retry")}</Button></div>
+                    {/if}
+                    <AnnotationList
+                        items={annotations}
+                        {selectedId}
+                        readOnly={locked}
+                        visible={visible && sidebarTab === "annotations"}
+                        onselect={selectFromList}
+                        oncolor={recolor}
+                        onremove={remove}
+                        onopen={id => openPage(id, { currentGroup: true })}
+                    />
                 </Tabs.Content>
             </Tabs.Root>
         </aside>
@@ -66,8 +115,15 @@
         {#each colors as [id, color] (id)}
             <Tooltip text={t(`color.${id}`)}>
                 {#snippet trigger({ props })}
-                    <Button {...props} class="swatch-button" variant="text" aria-label={t("reader.highlightColor", { color: t(`color.${id}`) })}
-                        {disabled} onkeydown={navigateHighlightTools} onclick={() => choose(id)}>
+                    <Button
+                        {...props}
+                        class="swatch-button"
+                        variant="text"
+                        aria-label={t("reader.highlightColor", { color: t(`color.${id}`) })}
+                        {disabled}
+                        onkeydown={navigateHighlightTools}
+                        onclick={() => choose(id)}
+                    >
                         <span class="color-swatch" class:active={active === id} style:background={color.value}></span>
                     </Button>
                 {/snippet}
@@ -77,26 +133,52 @@
 {/snippet}
 
 {#if visible && !locked && toolsOpen && selection && !editorId}
-    <div class="highlight-tools ui-popup ui-popover" role="dialog" aria-label={t("reader.highlightActions")}
-        bind:this={highlightTools} bind:offsetWidth={paletteWidth} bind:offsetHeight={paletteHeight}
-        style:left={palette && palette.x + "px"} style:top={palette && palette.y + "px"}
-        style:clip-path={palette?.clip} style:visibility={palette?.visible ? "visible" : "hidden"}
-        inert={!palette?.visible} popover="manual" {@attach mountPalette}>
+    <div
+        class="highlight-tools ui-popup ui-popover"
+        role="dialog"
+        aria-label={t("reader.highlightActions")}
+        bind:this={highlightTools}
+        bind:offsetWidth={paletteWidth}
+        bind:offsetHeight={paletteHeight}
+        style:left={palette && palette.x + "px"}
+        style:top={palette && palette.y + "px"}
+        style:clip-path={palette?.clip}
+        style:visibility={palette?.visible ? "visible" : "hidden"}
+        inert={!palette?.visible}
+        popover="manual"
+        {@attach mountPalette}
+    >
         {@render swatches(undefined, color => void annotate(color), busy)}
     </div>
 {/if}
 {#if opened}
     {#key opened}
         {@const note = opened}
-        <AnnotationPopover bind:this={annotationPopup} source={session.source} pageId={note.id} {tabId} {geometry} position={note.position}
-            {visible} readOnly={locked} retain={() => retainAnnotation(note)} onmove={position => note.position = position}
+        <AnnotationPopover
+            bind:this={annotationPopup}
+            source={session.source}
+            pageId={note.id}
+            {tabId}
+            {geometry}
+            position={note.position}
+            {visible}
+            readOnly={locked}
+            retain={() => retainAnnotation(note)}
+            onmove={position => note.position = position}
             focusOnOpen={tabState.groups.some(group => group.id === tabState.focusedGroupId && group.activeTabId === tabId)}
-            restoreFocus={() => reader?.focusViewer()} onclose={() => {
+            restoreFocus={() => reader?.focusViewer()}
+            onclose={() => {
                 if (opened === note) forgetAnnotation();
-            }}>
+            }}
+        >
             {#snippet actions(readOnly)}
                 {@render swatches(annotations.find(item => item.id === note.id)?.color, color => recolor(note.id, color), readOnly || busy)}
-                <IconButton icon="trash" label={t("reader.deleteAnnotation")} disabled={readOnly || busy} onclick={() => remove(note.id)} />
+                <IconButton
+                    icon="trash"
+                    label={t("reader.deleteAnnotation")}
+                    disabled={readOnly || busy}
+                    onclick={() => remove(note.id)}
+                />
             {/snippet}
         </AnnotationPopover>
     {/key}

@@ -1,29 +1,52 @@
 <span class="ui-field" class:multiline={!!multiline}>
     {#if search}<Icon name="search" size="var(--ui-icon-normal)" />{/if}
     {#if multiline}
-        <textarea class="ui-field-input" rows={multiline} aria-label={label} aria-invalid={invalid} {placeholder} {disabled} {value}
-            data-pointer={pointer || undefined} onfocus={() => pointer = fromPointer()} onblur={() => pointer = false}
+        <textarea
+            class="ui-field-input"
+            rows={multiline}
+            aria-label={label}
+            aria-invalid={invalid}
+            {placeholder}
+            {disabled}
+            {value}
+            data-pointer={pointer || undefined}
+            onfocus={() => pointer = fromPointer()}
+            onblur={() => pointer = false}
             oninput={event => {
                 value = event.currentTarget.value;
                 oninput?.(value);
-            }} onchange={event => onchange?.(event.currentTarget.value)}></textarea>
+            }}
+            onchange={event => onchange?.(event.currentTarget.value)}
+        ></textarea>
     {:else}
-        <input {...inputProps} class="ui-field-input" type={search ? "search" : type} aria-label={label} aria-invalid={invalid}
-            {placeholder} {disabled} {value} bind:this={input} data-pointer={pointer || undefined}
+        <input
+            {...inputProps}
+            class="ui-field-input"
+            type={search ? "search" : type}
+            aria-label={label}
+            aria-invalid={invalid}
+            {placeholder}
+            {disabled}
+            {value}
+            bind:this={input}
+            data-pointer={pointer || undefined}
             onfocus={event => {
                 pointer = fromPointer();
                 inputProps?.onfocus?.(event);
-            }} onblur={event => {
+            }}
+            onblur={event => {
                 pointer = false;
                 inputProps?.onblur?.(event);
-            }} onchange={event => {
+            }}
+            onchange={event => {
                 inputProps?.onchange?.(event);
                 onchange?.(event.currentTarget.value);
             }}
             oninput={event => {
                 value = event.currentTarget.value;
                 oninput?.(value);
-            }} />
+            }}
+        />
     {/if}
     {#if search && value}
         <button class="ui-control ui-icon-button" type="button" aria-label={clearLabel} {disabled} onclick={clear}>

@@ -1,11 +1,24 @@
 <nav class="activity" aria-label={t("shell.mainNavigation")}>
     {#each order as id (id)}
-        <IconButton icon={destinationIcons[id]} size="var(--ui-icon-large)"
-            label={commandLabel(id)} shortcut={commands[id].shortcut} pressed={active === id} onclick={() => onopen(id)} />
+        <IconButton
+            icon={destinationIcons[id]}
+            size="var(--ui-icon-large)"
+            label={commandLabel(id)}
+            shortcut={commands[id].shortcut}
+            pressed={active === id}
+            onclick={() => onopen(id)}
+        />
     {/each}
     {@render notifications?.()}
-    <IconButton class={notifications ? undefined : "settings"} icon={destinationIcons.settings} size="var(--ui-icon-large)" label={commandLabel("settings")}
-        shortcut={commands.settings.shortcut} pressed={active === "settings"} onclick={() => onopen("settings")} />
+    <IconButton
+        class={notifications ? undefined : "settings"}
+        icon={destinationIcons.settings}
+        size="var(--ui-icon-large)"
+        label={commandLabel("settings")}
+        shortcut={commands.settings.shortcut}
+        pressed={active === "settings"}
+        onclick={() => onopen("settings")}
+    />
 </nav>
 
 

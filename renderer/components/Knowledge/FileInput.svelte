@@ -1,39 +1,86 @@
 {#snippet contents()}
     {#each files as file (file.id)}
         <div class="file-row">
-            {#if openPaperPDF}<Menu context items={[{ label: t("library.openFile"), onselect: () => external(file) }]}>
-                {#snippet trigger({ props })}<TextButton {...props} class="file-name" text={file.originalName} onclick={() => file.mediaType === "application/pdf" ? openPaperPDF?.(file.id) : external(file)} />{/snippet}
-            </Menu>{:else}<TextButton class="file-name" text={file.originalName} onclick={() => openFile(file)} />{/if}
-            {#if !disabled}<IconButton icon="close" label={t("property.removeItem", { name: file.originalName })} onclick={() => remove(file.id)} />{/if}
+            {#if openPaperPDF}
+                <Menu context items={[{ label: t("library.openFile"), onselect: () => external(file) }]}>
+                    {#snippet trigger({ props })}
+                        <TextButton
+                            {...props}
+                            class="file-name"
+                            text={file.originalName}
+                            onclick={() => file.mediaType === "application/pdf" ? openPaperPDF?.(file.id) : external(file)}
+                        />
+                    {/snippet}
+                </Menu>
+            {:else}
+                <TextButton class="file-name" text={file.originalName} onclick={() => openFile(file)} />
+            {/if}
+            {#if !disabled}
+                <IconButton
+                    icon="close"
+                    label={t("property.removeItem", { name: file.originalName })}
+                    onclick={() => remove(file.id)}
+                />
+            {/if}
         </div>
-    {:else}<span class="muted">{t("property.noFiles")}</span>{/each}
+    {:else}
+        <span class="muted">{t("property.noFiles")}</span>
+    {/each}
     {#if !disabled}
-        {#if session || onstage}<Button icon="add" disabled={busy} onclick={add}>{t(busy ? "property.addingFile" : "property.addFile")}</Button>
+        {#if session || onstage}
+            <Button icon="add" disabled={busy} onclick={add}>{t(busy ? "property.addingFile" : "property.addFile")}</Button>
         {:else}
-            <Input search label={t("property.findFile")} clearLabel={t("shell.clearFilter")} placeholder={t("property.findFile")} bind:value={query} />
+            <Input
+                search
+                label={t("property.findFile")}
+                clearLabel={t("shell.clearFilter")}
+                placeholder={t("property.findFile")}
+                bind:value={query}
+            />
             {#each choices.filter(file => !ids.includes(file.id) && file.originalName.toLocaleLowerCase().includes(query.toLocaleLowerCase())) as file (file.id)}
                 <TextButton text={file.originalName} onclick={() => choose(file.id)} />
-            {:else}<span class="muted">{t("property.noFileChoices")}</span>{/each}
+            {:else}
+                <span class="muted">{t("property.noFileChoices")}</span>
+            {/each}
         {/if}
-        {#if definition.type === "files" && ids.length}<Button variant="text" onclick={() => onchange([])}>{t("property.clear", { name: propertyName(definition) })}</Button>{/if}
+        {#if definition.type === "files" && ids.length}
+            <Button variant="text" onclick={() => onchange([])}>{t("property.clear", { name: propertyName(definition) })}</Button>
+        {/if}
     {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 {/snippet}
 {#if openPaperPDF || inline}
     <div class="inline-files">{@render contents()}</div>
-{:else}<div class="file-input">
-    {#if definition.type === "file" && files[0]}
-        <TextButton class="file-name" text={files[0].originalName} onclick={() => openFile(files[0])} />
-        {#if !disabled}<IconButton class="file-clear" icon="close" label={t("property.clear", { name: files[0].originalName })} onclick={() => onchange(null)} />{/if}
-    {/if}
-    <Popover label={t("property.files", { name: propertyName(definition) })} bind:open={expanded} contentProps={{ class: "file-menu" }}>
-        {#snippet trigger({ props })}
-            <TextButton {...props} class="file-trigger" aria-label={t("property.files", { name: propertyName(definition) })}
-                text={definition.type === "files" ? display(definition, value, { fileName }) || t(disabled ? "property.empty" : "property.addFile") : t(disabled ? "attributeType.file" : "property.addFile")} />
-        {/snippet}
-        {@render contents()}
-    </Popover>
-</div>{/if}
+{:else}
+    <div class="file-input">
+        {#if definition.type === "file" && files[0]}
+            <TextButton class="file-name" text={files[0].originalName} onclick={() => openFile(files[0])} />
+            {#if !disabled}
+                <IconButton
+                    class="file-clear"
+                    icon="close"
+                    label={t("property.clear", { name: files[0].originalName })}
+                    onclick={() => onchange(null)}
+                />
+            {/if}
+        {/if}
+        <Popover
+            label={t("property.files", { name: propertyName(definition) })}
+            bind:open={expanded}
+            contentProps={{ class: "file-menu" }}
+        >
+            {#snippet trigger({ props })}
+                <TextButton
+                    {...props}
+                    class="file-trigger"
+                    aria-label={t("property.files", { name: propertyName(definition) })}
+                    text={definition.type === "files" ? display(definition, value, { fileName }) || t(disabled ? "property.empty" : "property.addFile") : t(disabled ? "attributeType.file" : "property.addFile")}
+                />
+            {/snippet}
+            {@render contents()}
+        </Popover>
+    </div>
+{/if}
 {#if preview}
     {#await import("./AttachmentReader.svelte") then { default: AttachmentReader }}<AttachmentReader file={preview} onclose={() => preview = null} />{/await}
 {/if}

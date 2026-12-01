@@ -1,7 +1,21 @@
-<div class="ui-row" data-selected={selected || undefined} data-focused={focused || undefined} data-drag-over={dragOver || undefined} {...attributes}>
-    <button type="button" class="ui-row-main" aria-pressed={buttonProps?.role === "option" ? undefined : selected} {...buttonProps} {onclick}>
+<div
+    class="ui-row"
+    data-selected={selected || undefined}
+    data-focused={focused || undefined}
+    data-drag-over={dragOver || undefined}
+    {...attributes}
+>
+    <button
+        type="button"
+        class="ui-row-main"
+        aria-pressed={buttonProps?.role === "option" ? undefined : selected}
+        {...buttonProps}
+        {onclick}
+    >
         {#if icon}<Icon name={icon} size="var(--ui-icon-normal)" />{/if}
-        {#if children}{@render children()}{:else}
+        {#if children}
+            {@render children()}
+        {:else}
             <span class="ui-row-title">{title}</span>
             {#if description}<span class="ui-row-description">{description}</span>{/if}
         {/if}

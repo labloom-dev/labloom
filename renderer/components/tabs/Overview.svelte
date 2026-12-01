@@ -11,7 +11,9 @@
         <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
         <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
     </header>
-    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>{/if}
+    {#if error}
+        <div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>
+    {/if}
     <div class="overview-lists">
         {@render panel(t("overview.recent"), recentIds.length, recentRows)}
         {@render panel(t("overview.todo"), tasks.length, taskItems)}
@@ -20,8 +22,16 @@
 </section>
 
 {#snippet recentRows()}
-    <VirtualList bind:this={recentList} ids={recentIds} label={t("overview.recent")} empty={t("overview.noRecent")} pending={pagesPending}
-        onrange={() => {}} onopen={open} oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}>
+    <VirtualList
+        bind:this={recentList}
+        ids={recentIds}
+        label={t("overview.recent")}
+        empty={t("overview.noRecent")}
+        pending={pagesPending}
+        onrange={() => {}}
+        onopen={open}
+        oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}
+    >
         {#snippet row(id)}
             {@const page = byId.get(id)}
             {#if page}
@@ -32,9 +42,16 @@
     </VirtualList>
 {/snippet}
 {#snippet taskItems()}
-    <VirtualList bind:this={taskList} ids={tasks} label={t("overview.todo")} empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")} pending={pagesPending}
-        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)} onopen={open}
-        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}>
+    <VirtualList
+        bind:this={taskList}
+        ids={tasks}
+        label={t("overview.todo")}
+        empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")}
+        pending={pagesPending}
+        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)}
+        onopen={open}
+        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}
+    >
         {#snippet row(id)}
             {@const page = taskRows.rows.get(id)}
             {#if page}
@@ -48,8 +65,15 @@
     </VirtualList>
 {/snippet}
 {#snippet feedItems()}
-    <VirtualList bind:this={feedList} ids={unread} label={t("overview.unread")} empty={t("overview.noUnread")} pending={feedPending}
-        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)} onopen={id => openFeed({ kind: "item", id })}>
+    <VirtualList
+        bind:this={feedList}
+        ids={unread}
+        label={t("overview.unread")}
+        empty={t("overview.noUnread")}
+        pending={feedPending}
+        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)}
+        onopen={id => openFeed({ kind: "item", id })}
+    >
         {#snippet row(id)}
             {@const item = feedRows.rows.get(id)}
             {#if item}<FeedRow {item} overview />{/if}

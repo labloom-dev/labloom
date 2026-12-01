@@ -1,6 +1,12 @@
 <aside class="left-panel" style:width={width + "px"}>
     <header>{commandLabel("library")}</header>
-    <div class="filter"><Input search label={t("shell.filter")} placeholder={t("shell.filterHint")} clearLabel={t("shell.clearFilter")} bind:value={filter} /></div>
+    <div class="filter"><Input
+        search
+        label={t("shell.filter")}
+        placeholder={t("shell.filterHint")}
+        clearLabel={t("shell.clearFilter")}
+        bind:value={filter}
+    /></div>
     <div class="groups" {@attach panelNavigation}>{@render children()}</div>
 </aside>
 

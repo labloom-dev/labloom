@@ -4,7 +4,12 @@
             <span class:incomplete={!conditionReady(condition)} data-table-filter-chip>
                 <Button variant="text" disabled={readonly} onkeydown={guard} onclick={() => onfocus(i)}>{conditionLabel(condition, definitions, label, zone, names)}</Button>
                 {#if !readonly}
-                    <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guard} onclick={() => onchange(conditions.filter((_, j) => i !== j))} />
+                    <IconButton
+                        icon="close"
+                        label={t("table.removeCondition")}
+                        onkeydown={guard}
+                        onclick={() => onchange(conditions.filter((_, j) => i !== j))}
+                    />
                 {/if}
             </span>
         {/each}

@@ -1,20 +1,48 @@
 {#if block}
     {#if block.payload.view?.type === "calendar"}
-        <Calendar viewType="user" {tabId} {pageId} {source} block={block.payload.view} initialLocation={params.calendar}
+        <Calendar
+            viewType="user"
+            {tabId}
+            {pageId}
+            {source}
+            block={block.payload.view}
+            initialLocation={params.calendar}
             onlocation={calendar => {
                 if (JSON.stringify(calendar) !== JSON.stringify(params.calendar)) onparams({ ...params, calendar });
-            }} onsettings={settings} onremove={remove} onundo={undo} />
+            }}
+            onsettings={settings}
+            onremove={remove}
+            onundo={undo}
+        />
     {:else}
-        <Table viewType="user" {tabId} {pageId} {blockId} {source} block={block.payload.view!} {params}
-            onparams={value => onparams({ ...params, ...value })} initialLocation={params} onlocation={saveLocation}
-            onsettings={settings} onremove={remove} onundo={undo} />
+        <Table
+            viewType="user"
+            {tabId}
+            {pageId}
+            {blockId}
+            {source}
+            block={block.payload.view!}
+            {params}
+            onparams={value => onparams({ ...params, ...value })}
+            initialLocation={params}
+            onlocation={saveLocation}
+            onsettings={settings}
+            onremove={remove}
+            onundo={undo}
+        />
     {/if}
 {:else if block === null}
     <div class="missing-page">{t("editor.missingPage")}<Button onclick={() => picking = true}>{t("editor.choosePage")}</Button></div>
-    {#if picking}<TargetPicker mode="page" onclose={() => picking = false} onselect={target => {
-        picking = false;
-        setTabView(tabId, { type: "page", params: { page: { kind: "page", id: target.id } } });
-    }} />{/if}
+    {#if picking}
+        <TargetPicker
+            mode="page"
+            onclose={() => picking = false}
+            onselect={target => {
+                picking = false;
+                setTabView(tabId, { type: "page", params: { page: { kind: "page", id: target.id } } });
+            }}
+        />
+    {/if}
 {/if}
 
 

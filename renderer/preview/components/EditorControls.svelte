@@ -1,15 +1,19 @@
 <div class="editor-controls">
     <h3>{t("editor.controls")}</h3>
     <div class="controls-row">
-        <Menu items={blockItems({ kind, shared, folded, children: true }, value => {
-            kind = value;
-            status = t(`block.${value}`);
-        }, action => {
-            if (action === "fold") folded = !folded;
-            else if (action === "unsync") shared = false;
-            status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
-        }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}>
-            {#snippet trigger({ props })}<Button {...props} icon="gripper">{t("command.blockMenu")}</Button>{/snippet}
+        <Menu
+            items={blockItems({ kind, shared, folded, children: true }, value => {
+                kind = value;
+                status = t(`block.${value}`);
+            }, action => {
+                if (action === "fold") folded = !folded;
+                else if (action === "unsync") shared = false;
+                status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
+            }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}
+        >
+            {#snippet trigger({ props })}
+                <Button {...props} icon="gripper">{t("command.blockMenu")}</Button>
+            {/snippet}
         </Menu>
         <Menu context items={bodyItems(id => id === "inlineReference" ? pick("inline") : status = t(`command.${id}`), true)}>
             {#snippet trigger({ props })}<Button {...props}>{t("editor.bodyMenu")}</Button>{/snippet}
@@ -20,33 +24,68 @@
         <Button onclick={format}>{t("editor.toolbar")}</Button>
         <Button onclick={() => pick("reference")}>{t("editor.choosePage")}</Button>
         <Button onclick={() => pick("inline")}>{t("editor.inline")}</Button>
-        <Select label={t("language.label")} bind:value={language} options={[{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }]} onchange={value => setLocale(value === "en" ? "en" : "zh-CN")} />
+        <Select
+            label={t("language.label")}
+            bind:value={language}
+            options={[{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }]}
+            onchange={value => setLocale(value === "en" ? "en" : "zh-CN")}
+        />
     </div>
     <Tabs.Root value="page">
-        <TabBar focused canMerge={false} hasTabs {header} onsplit={() => status = t("command.splitRight")} onmerge={() => status = t("command.mergeGroup")}
-            oncloseall={() => status = t("shell.closeAll")} oncreate={() => status = t("command.newPage")}>
-            <TabItem id="page" title="港口声景观察" icon="edit" active menu={[]} onactivate={() => {}} onclose={() => status = t("shell.close")} />
+        <TabBar
+            focused
+            canMerge={false}
+            hasTabs
+            {header}
+            onsplit={() => status = t("command.splitRight")}
+            onmerge={() => status = t("command.mergeGroup")}
+            oncloseall={() => status = t("shell.closeAll")}
+            oncreate={() => status = t("command.newPage")}
+        >
+            <TabItem
+                id="page"
+                title="港口声景观察"
+                icon="edit"
+                active
+                menu={[]}
+                onactivate={() => {}}
+                onclose={() => status = t("shell.close")}
+            />
         </TabBar>
     </Tabs.Root>
-    <PageStatus recycled={exampleInTrash || recycled} onrestore={() => {
-        exampleInTrash = false;
-        recycled = false;
-        status = t("pageAction.restore");
-    }} />
+    <PageStatus
+        recycled={exampleInTrash || recycled}
+        onrestore={() => {
+            exampleInTrash = false;
+            recycled = false;
+            status = t("pageAction.restore");
+        }}
+    />
     <PageStatus error={t("failure.database-readonly")} onrestore={() => {}} />
     {#if show}
-        <div class="property-sample"><Properties page={{ ...pages[0], attributes: { ...attributes, deleted: recycled } }} {definitions}
-            onattr={(id, value) => attributes[id] = value} ondetach={id => {
+        <div class="property-sample"><Properties
+            page={{ ...pages[0], attributes: { ...attributes, deleted: recycled } }}
+            {definitions}
+            onattr={(id, value) => attributes[id] = value}
+            ondetach={id => {
                 delete attributes[id];
-            }} /></div>
+            }}
+        /></div>
     {/if}
     {#if status}<output>{status}</output>{/if}
 </div>
-{#if picker}<TargetPicker {source} mode={picker === "sync" ? "sync" : "reference"} position={picker === "inline" ? position : undefined}
-    onselect={choose} onclose={() => {
-        if (picker === "inline") void tick().then(() => editor.view.focus());
-        picker = null;
-    }} />{/if}
+{#if picker}
+    <TargetPicker
+        {source}
+        mode={picker === "sync" ? "sync" : "reference"}
+        position={picker === "inline" ? position : undefined}
+        onselect={choose}
+        onclose={() => {
+            if (picker === "inline") void tick().then(() => editor.view.focus());
+            picker = null;
+        }}
+    />
+{/if}
 
 
 <style>

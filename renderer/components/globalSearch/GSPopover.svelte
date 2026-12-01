@@ -1,8 +1,19 @@
-<SearchList {options} {label} bind:query bind:input bind:selected {needle} {pending} error={message(error)}
-    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")} onchoose={choose} onmore={nextPage}
+<SearchList
+    {options}
+    {label}
+    bind:query
+    bind:input
+    bind:selected
+    {needle}
+    {pending}
+    error={message(error)}
+    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")}
+    onchoose={choose}
+    onmore={nextPage}
     onbranch={onbrowse ? index => {
         if (lookup.status === "ready" && pages[index]) onbrowse?.(pages[index]);
-    } : undefined} />
+    } : undefined}
+/>
 
 
 <script module lang="ts">

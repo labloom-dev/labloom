@@ -8,7 +8,9 @@
                 ? value.block.payload.view.name || t(`viewBlock.${value.block.payload.view.type}`)
                 : value.title || t(kind === "page" ? "shell.untitled" : "editor.emptyBlock")}{value.status === "recycled" ? t("editor.recycledSuffix") : ""}
         </button>
-        {#if !value.block?.payload.view && (expanded || kind === "page")}<div data-paragraph>{value.text}</div>{/if}
+        {#if !value.block?.payload.view && (expanded || kind === "page")}
+            <div data-paragraph>{value.text}</div>
+        {/if}
     {:else}
         <span>{t("editor.missingReference")}</span>
     {/if}

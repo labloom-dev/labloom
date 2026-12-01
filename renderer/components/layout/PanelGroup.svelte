@@ -1,6 +1,16 @@
 <section aria-busy={busy}>
-    <Button class="group-name" variant="text" icon={expanded ? "chevron-down" : "chevron-right"} data-panel-node="group" data-panel-key={groupKey}
-        aria-expanded={expanded} tabindex={-1} onclick={ontoggle}>{title}</Button>
+    <Button
+        class="group-name"
+        variant="text"
+        icon={expanded ? "chevron-down" : "chevron-right"}
+        data-panel-node="group"
+        data-panel-key={groupKey}
+        aria-expanded={expanded}
+        tabindex={-1}
+        onclick={ontoggle}
+    >
+        {title}
+    </Button>
     {#if expanded}<div class="panel-rows">{@render children()}</div>{/if}
 </section>
 

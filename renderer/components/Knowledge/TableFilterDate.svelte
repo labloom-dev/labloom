@@ -1,17 +1,32 @@
 <div class="date-operand">
-    <Select label={t("table.dateMode")} options={modes} value={mode} onchange={mode => onchange(mode === "absolute" ? null : { kind: "relative", period: "today" })} />
+    <Select
+        label={t("table.dateMode")}
+        options={modes}
+        value={mode}
+        onchange={mode => onchange(mode === "absolute" ? null : { kind: "relative", period: "today" })}
+    />
     {#if relative}
         <Select {label} options={periods} value={relative.period} onchange={choose} />
         {#if "days" in relative}
-            <Input type="number" label={t("table.days")} value={String(relative.days)} inputProps={{ min: 1, step: 1 }}
+            <Input
+                type="number"
+                label={t("table.days")}
+                value={String(relative.days)}
+                inputProps={{ min: 1, step: 1 }}
                 oninput={value => {
                     const days = Number(value);
                     if (relative && "days" in relative && Number.isSafeInteger(days) && days > 0) onchange({ ...relative, days });
-                }} />
+                }}
+            />
         {/if}
     {:else}
-        <DatePicker {label} {precision} {zone} value={value?.kind === "absolute" ? value.seconds : null}
-            onchange={seconds => onchange(seconds === null ? null : { kind: "absolute", seconds, precision })} />
+        <DatePicker
+            {label}
+            {precision}
+            {zone}
+            value={value?.kind === "absolute" ? value.seconds : null}
+            onchange={seconds => onchange(seconds === null ? null : { kind: "absolute", seconds, precision })}
+        />
     {/if}
 </div>
 

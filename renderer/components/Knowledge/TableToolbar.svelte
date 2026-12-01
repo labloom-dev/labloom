@@ -1,44 +1,78 @@
 <header class="library-toolbar">
     {@render head?.()}
-    <div class="search" class:pending><Input search clearLabel={t("shell.clearFilter")} label={t("library.search")} placeholder={t("library.search")}
-        bind:value={draft} oninput={value => {
+    <div class="search" class:pending><Input
+        search
+        clearLabel={t("shell.clearFilter")}
+        label={t("library.search")}
+        placeholder={t("library.search")}
+        bind:value={draft}
+        oninput={value => {
             if (!composingSearch) keyword = value;
-        }} inputProps={{
+        }}
+        inputProps={{
             oncompositionstart: () => composingSearch = true,
             oncompositionend: () => {
                 composingSearch = false;
                 keyword = draft;
             }
-        }} /></div>
+        }}
+    /></div>
     {#if query && filters && !readonly}
-        <Popover label={t("library.filter")} bind:open={filterOpen} align="end" contentProps={{ onInteractOutside: event => {
-            if ((event.target as Element | null)?.closest("[data-table-filter-chip]")) event.preventDefault();
-        }, onOpenAutoFocus: event => {
-            if (!addConditionFocus) return;
-            const button = document.getElementById(addConditionFocus);
-            if (button) {
-                event.preventDefault();
-                button.focus();
-            }
-        } }}>
-            {#snippet trigger({ props })}<Button {...props} data-table-filters aria-pressed={!!query.conditions.length} onkeydown={composing}>{t("library.filter")}</Button>{/snippet}
+        <Popover
+            label={t("library.filter")}
+            bind:open={filterOpen}
+            align="end"
+            contentProps={{ onInteractOutside: event => {
+                if ((event.target as Element | null)?.closest("[data-table-filter-chip]")) event.preventDefault();
+            }, onOpenAutoFocus: event => {
+                if (!addConditionFocus) return;
+                const button = document.getElementById(addConditionFocus);
+                if (button) {
+                    event.preventDefault();
+                    button.focus();
+                }
+            } }}
+        >
+            {#snippet trigger({ props })}
+                <Button {...props} data-table-filters aria-pressed={!!query.conditions.length} onkeydown={composing}>{t("library.filter")}</Button>
+            {/snippet}
             {@render filters()}
         </Popover>
     {/if}
-    {#if sorts && !readonly}<Popover label={t("table.sort")} align="end">
-        {#snippet trigger({ props })}<Button {...props} data-table-sort aria-pressed={!!sort.length} onkeydown={composing}>{t("table.sort")}</Button>{/snippet}
-        {@render sorts()}
-    </Popover>{/if}
+    {#if sorts && !readonly}
+        <Popover label={t("table.sort")} align="end">
+            {#snippet trigger({ props })}
+                <Button {...props} data-table-sort aria-pressed={!!sort.length} onkeydown={composing}>{t("table.sort")}</Button>
+            {/snippet}
+            {@render sorts()}
+        </Popover>
+    {/if}
     {#if query && groups && !readonly}
         <Popover label={t("table.group")} align="end">
-            {#snippet trigger({ props })}<Button {...props} data-table-group aria-pressed={!!query.group} onkeydown={composing}>{t("table.group")}</Button>{/snippet}
+            {#snippet trigger({ props })}
+                <Button {...props} data-table-group aria-pressed={!!query.group} onkeydown={composing}>{t("table.group")}</Button>
+            {/snippet}
             {@render groups()}
         </Popover>
     {/if}
     {@render actions?.()}
-    {#if oncreate}<Button data-table-create aria-keyshortcuts={commands.newPage.shortcut} disabled={busy} onclick={oncreate} onkeydown={composing}>{t("library.create")}</Button>{/if}
-    {#if onimport}<Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>{/if}
-    {#if onempty}<Button disabled={busy || empty} onclick={onempty}>{t("library.emptyTrash")}</Button>{/if}
+    {#if oncreate}
+        <Button
+            data-table-create
+            aria-keyshortcuts={commands.newPage.shortcut}
+            disabled={busy}
+            onclick={oncreate}
+            onkeydown={composing}
+        >
+            {t("library.create")}
+        </Button>
+    {/if}
+    {#if onimport}
+        <Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>
+    {/if}
+    {#if onempty}
+        <Button disabled={busy || empty} onclick={onempty}>{t("library.emptyTrash")}</Button>
+    {/if}
     {@render tail?.()}
 </header>
 

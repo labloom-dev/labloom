@@ -1,27 +1,45 @@
 {#if needsValue(condition.operator)}
     <div class="values">
         {#if type === "boolean"}
-            <Select label={t("table.value")} options={boolean} value={condition.values[0] == null ? "" : String(condition.values[0])}
-                placeholder={t("table.value")} onchange={value => onchange([value === "true"])} />
+            <Select
+                label={t("table.value")}
+                options={boolean}
+                value={condition.values[0] == null ? "" : String(condition.values[0])}
+                placeholder={t("table.value")}
+                onchange={value => onchange([value === "true"])}
+            />
         {:else if type === "page-type" || definition?.metadata.options}
             <TableFilterChoices options={choices} values={strings} {onchange} />
         {:else if type === "page-link" || type === "page-links"}
             <div class="links">
                 {#each strings as id (id)}
                     {@const name = names[id] || t("shell.untitled")}
-                    <span title={name}>{name}<IconButton icon="close" label={t("property.removeItem", { name })} onkeydown={guard}
-                        onclick={() => onchange(condition.values.filter(value => value !== id))} /></span>
+                    <span title={name}>{name}<IconButton
+                        icon="close"
+                        label={t("property.removeItem", { name })}
+                        onkeydown={guard}
+                        onclick={() => onchange(condition.values.filter(value => value !== id))}
+                    /></span>
                 {/each}
                 {#if hasCurrent}
-                    <span>{t("viewBlock.currentPage")}<IconButton icon="close" label={t("table.removeValue")} onkeydown={guard}
-                        onclick={() => onchange(strings)} /></span>
+                    <span>{t("viewBlock.currentPage")}<IconButton
+                        icon="close"
+                        label={t("table.removeValue")}
+                        onkeydown={guard}
+                        onclick={() => onchange(strings)}
+                    /></span>
                 {:else if currentPage}
                     <Button variant="text" onkeydown={guard} onclick={() => onchange([...strings, { kind: "current-page" }])}>{t("viewBlock.currentPage")}</Button>
                 {/if}
                 <Button variant="text" onclick={choosePage} onkeydown={guard}>{t("editor.choosePage")}</Button>
             </div>
             {#if picker}
-                <TargetPicker mode="page" position={picker} onclose={() => picker = undefined} onselect={target => addPage(target.id)} />
+                <TargetPicker
+                    mode="page"
+                    position={picker}
+                    onclose={() => picker = undefined}
+                    onselect={target => addPage(target.id)}
+                />
             {/if}
         {:else}
             {#each inputs as value, i (i)}
@@ -30,19 +48,29 @@
                     {#if isDateField(type)}
                         <TableFilterDate {label} precision={type} {zone} value={value as QueryDate | null} onchange={next => set(i, next)} />
                     {:else}
-                        <Input {label} placeholder={label} type={type === "number" ? "number" : "text"} value={value === null ? "" : String(value)}
-                            oninput={value => text(i, value)} inputProps={{
+                        <Input
+                            {label}
+                            placeholder={label}
+                            type={type === "number" ? "number" : "text"}
+                            value={value === null ? "" : String(value)}
+                            oninput={value => text(i, value)}
+                            inputProps={{
                                 step: type === "number" ? "any" : undefined,
                                 oncompositionstart: () => composing = true,
                                 oncompositionend: event => {
                                     composing = false;
                                     text(i, (event.currentTarget as HTMLInputElement).value);
                                 }
-                            }} />
+                            }}
+                        />
                     {/if}
                     {#if !between && inputs.length > 1}
-                        <IconButton icon="close" label={t("table.removeValue")} onkeydown={guard}
-                            onclick={() => onchange(inputs.filter((_, n) => n !== i))} />
+                        <IconButton
+                            icon="close"
+                            label={t("table.removeValue")}
+                            onkeydown={guard}
+                            onclick={() => onchange(inputs.filter((_, n) => n !== i))}
+                        />
                     {/if}
                 </div>
             {/each}

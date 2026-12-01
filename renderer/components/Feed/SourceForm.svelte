@@ -10,21 +10,35 @@
     {#if kind === "url"}
         <div class="field">
             <label for={uid + "-url"}>{t("feed.address")}</label>
-            <Input label={t("feed.address")} type="url" bind:value={url} disabled={pending} invalid={!!address.error}
-                inputProps={{ id: uid + "-url", required: true, "aria-describedby": uid + "-discover" }} />
+            <Input
+                label={t("feed.address")}
+                type="url"
+                bind:value={url}
+                disabled={pending}
+                invalid={!!address.error}
+                inputProps={{ id: uid + "-url", required: true, "aria-describedby": uid + "-discover" }}
+            />
             <div class="hint" id={uid + "-discover"}>{t("feed.discoverAddress")}</div>
         </div>
     {:else if kind === "arxiv"}
         <div class="field">
             <label for={uid + "-categories"}>{t("feed.arxivCategories")}</label>
-            <Input label={t("feed.arxivCategories")} bind:value={categories} disabled={pending}
-                inputProps={{ id: uid + "-categories", "aria-describedby": uid + "-categories-rule" }} />
+            <Input
+                label={t("feed.arxivCategories")}
+                bind:value={categories}
+                disabled={pending}
+                inputProps={{ id: uid + "-categories", "aria-describedby": uid + "-categories-rule" }}
+            />
             <div class="hint" id={uid + "-categories-rule"}>{t("feed.arxivCategoriesRule")}</div>
         </div>
         <div class="field">
             <label for={uid + "-phrase"}>{t("feed.arxivKeyword")}</label>
-            <Input label={t("feed.arxivKeyword")} bind:value={keyword} disabled={pending}
-                inputProps={{ id: uid + "-phrase", "aria-describedby": uid + "-keyword-rule" }} />
+            <Input
+                label={t("feed.arxivKeyword")}
+                bind:value={keyword}
+                disabled={pending}
+                inputProps={{ id: uid + "-phrase", "aria-describedby": uid + "-keyword-rule" }}
+            />
             <div class="hint" id={uid + "-keyword-rule"}>{t("feed.arxivKeywordRule")}</div>
         </div>
     {/if}
@@ -34,8 +48,13 @@
     {#if autoRefresh}
         <div class="field">
             <span>{t("feed.interval")}</span>
-            <Select label={t("feed.interval")} options={intervals} value={String(intervalMinutes)} disabled={pending}
-                onchange={value => intervalMinutes = Number(value)} />
+            <Select
+                label={t("feed.interval")}
+                options={intervals}
+                value={String(intervalMinutes)}
+                disabled={pending}
+                onchange={value => intervalMinutes = Number(value)}
+            />
         </div>
     {/if}
     {#if error}<div class="error" role="alert">{message(error)}</div>{/if}

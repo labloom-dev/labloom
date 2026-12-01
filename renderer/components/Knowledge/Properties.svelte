@@ -3,7 +3,11 @@
         <div class="property"><span class="property-label">{t("property.sourcePaper")}</span>
             <div class="value">
                 {#if paper}
-                    <TextButton text={paper.title || t("shell.untitled")} suffix={paper.recycled ? t("editor.recycledSuffix") : ""} onclick={() => services.open(paper!.id)} />
+                    <TextButton
+                        text={paper.title || t("shell.untitled")}
+                        suffix={paper.recycled ? t("editor.recycledSuffix") : ""}
+                        onclick={() => services.open(paper!.id)}
+                    />
                 {:else if paper === null}
                     {t("property.sourcePaperDeleted")}
                 {/if}
@@ -18,28 +22,61 @@
             </Tooltip>
             <div class="value">
                 <div class="value-input">{#if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
-                {:else}<AttributeInput {definition} {session} value={page.attributes[definition.id]} disabled={locked} onchange={value => onattr(definition.id, value)} />{/if}</div>
+                {:else}<AttributeInput
+                    {definition}
+                    {session}
+                    value={page.attributes[definition.id]}
+                    disabled={locked}
+                    onchange={value => onattr(definition.id, value)}
+                />{/if}</div>
                 {#if isTimeType(definition.type)}<TimerMenu pageId={page.id} {definition} disabled={locked} />{/if}
                 {#if !definition.readonly}
                     <div class="property-actions">
-                        {#if nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}<IconButton icon="close" label={t("property.clear", { name: label })} disabled={locked} onclick={() => onattr(definition.id, emptyValue(definition.type))} />{/if}
-                        {#if !isBuiltin(definition.id)}<IconButton icon="dash" label={t("property.remove", { name: label })} disabled={locked} onclick={() => ondetach(definition.id)} />{/if}
+                        {#if nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}
+                            <IconButton
+                                icon="close"
+                                label={t("property.clear", { name: label })}
+                                disabled={locked}
+                                onclick={() => onattr(definition.id, emptyValue(definition.type))}
+                            />
+                        {/if}
+                        {#if !isBuiltin(definition.id)}
+                            <IconButton
+                                icon="dash"
+                                label={t("property.remove", { name: label })}
+                                disabled={locked}
+                                onclick={() => ondetach(definition.id)}
+                            />
+                        {/if}
                     </div>
                 {/if}
             </div>
         </div>
     {/each}
-    <Popover label={t("property.add")} bind:open={() => adding, toggle} contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
-        event.preventDefault();
-        void tick().then(() => input?.focus());
-    } }}>
-        {#snippet trigger({ props })}<Button {...props} variant="text" icon="add" disabled={locked}>{t("property.add")}</Button>{/snippet}
-        <SearchList bind:query bind:input bind:selected {options} label={name || t("property.search")} onchoose={index => options[index]?.run()}
+    <Popover
+        label={t("property.add")}
+        bind:open={() => adding, toggle}
+        contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
+            event.preventDefault();
+            void tick().then(() => input?.focus());
+        } }}
+    >
+        {#snippet trigger({ props })}
+            <Button {...props} variant="text" icon="add" disabled={locked}>{t("property.add")}</Button>
+        {/snippet}
+        <SearchList
+            bind:query
+            bind:input
+            bind:selected
+            {options}
+            label={name || t("property.search")}
+            onchoose={index => options[index]?.run()}
             onback={name ? () => {
                 query = name;
                 name = "";
                 selected = 0;
-            } : undefined} />
+            } : undefined}
+        />
     </Popover>
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </section>

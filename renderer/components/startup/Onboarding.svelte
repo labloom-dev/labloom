@@ -10,10 +10,20 @@
             <section>
                 <h2>{t("startup.start")}</h2>
                 <div class="actions" aria-busy={pending}>
-                    <TextButton class="workspace-link" icon="add" text={t("startup.newWorkspace")}
-                        disabled={pending || !startup.canChoose} onclick={() => choose("create")} />
-                    <TextButton class="workspace-link" icon="folder-opened" text={t("startup.openWorkspace")}
-                        disabled={pending || !startup.canChoose} onclick={() => choose("open")} />
+                    <TextButton
+                        class="workspace-link"
+                        icon="add"
+                        text={t("startup.newWorkspace")}
+                        disabled={pending || !startup.canChoose}
+                        onclick={() => choose("create")}
+                    />
+                    <TextButton
+                        class="workspace-link"
+                        icon="folder-opened"
+                        text={t("startup.openWorkspace")}
+                        disabled={pending || !startup.canChoose}
+                        onclick={() => choose("open")}
+                    />
                 </div>
             </section>
             {#if startup.notice}
@@ -26,8 +36,13 @@
                     <div>{message(startup.error)}</div>
                     {#if path}<div class="path">{path}</div>{/if}
                     {#if startup.error.diagnostic}
-                        <TextButton text={t("dialog.details")} icon={details ? "chevron-down" : "chevron-right"}
-                            aria-expanded={details} aria-controls={detailsId} onclick={() => details = !details} />
+                        <TextButton
+                            text={t("dialog.details")}
+                            icon={details ? "chevron-down" : "chevron-right"}
+                            aria-expanded={details}
+                            aria-controls={detailsId}
+                            onclick={() => details = !details}
+                        />
                         <div class="diagnostic" id={detailsId} hidden={!details}>{startup.error.diagnostic}</div>
                     {/if}
                     <div><Button disabled={pending} onclick={retry}>{t("dialog.retry")}</Button></div>

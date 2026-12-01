@@ -4,13 +4,25 @@
     <div class="feed-body">
         {#if showSources}
             <div class="sources" style:width={sourceWidth + "px"}>{@render sources()}</div>
-            <Resizer direction="vertical" label={t("feed.sourceWidth")} origin={sourceWidth} min={minSources} max={maxSources}
-                changeCB={value => onwidth({ sourcesWidth: Math.round(value) })} />
+            <Resizer
+                direction="vertical"
+                label={t("feed.sourceWidth")}
+                origin={sourceWidth}
+                min={minSources}
+                max={maxSources}
+                changeCB={value => onwidth({ sourcesWidth: Math.round(value) })}
+            />
         {/if}
         <div class="list-pane" class:single hidden={single && reading} style:width={single ? undefined : listWidth + "px"}>{@render list()}</div>
         {#if !single}
-            <Resizer direction="vertical" label={t("feed.listWidth")} origin={listWidth} min={minList} max={maxList}
-                changeCB={value => onwidth({ listWidth: Math.round(value) })} />
+            <Resizer
+                direction="vertical"
+                label={t("feed.listWidth")}
+                origin={listWidth}
+                min={minList}
+                max={maxList}
+                changeCB={value => onwidth({ listWidth: Math.round(value) })}
+            />
         {/if}
         <div class="reader-pane" hidden={single && !reading}>{@render reader(single)}</div>
     </div>

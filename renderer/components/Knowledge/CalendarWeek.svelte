@@ -1,5 +1,18 @@
-<div class="calendar-week" class:timed data-calendar-week={days[0]} bind:this={viewport} bind:clientHeight={height}
-    role="grid" tabindex="0" aria-labelledby={labelId} aria-activedescendant={active} {onkeydown} {onclick} {oncontextmenu} onscroll={scrolled}>
+<div
+    class="calendar-week"
+    class:timed
+    data-calendar-week={days[0]}
+    bind:this={viewport}
+    bind:clientHeight={height}
+    role="grid"
+    tabindex="0"
+    aria-labelledby={labelId}
+    aria-activedescendant={active}
+    {onkeydown}
+    {onclick}
+    {oncontextmenu}
+    onscroll={scrolled}
+>
     <div class="week-head" role="row" bind:this={head} bind:offsetHeight={headerHeight}>
         {#if timed}<div class="ruler-head" role="presentation"></div>{/if}
         {#each days as day, i (day)}
@@ -9,15 +22,28 @@
             </div>
         {/each}
     </div>
-    <div class="week-body" role="row" bind:this={body} style:height={timed ? inlineMinute(1440) : `calc(${rows} * var(--ui-row-height))`}>
+    <div
+        class="week-body"
+        role="row"
+        bind:this={body}
+        style:height={timed ? inlineMinute(1440) : `calc(${rows} * var(--ui-row-height))`}
+    >
         {#if timed}
             <div class="ruler" role="presentation" aria-hidden="true">
-                {#each hours as hour (hour)}<time style:top={inlineMinute(hour * 60)}>{calendarClock(hour * 60)}</time>{/each}
+                {#each hours as hour (hour)}
+                    <time style:top={inlineMinute(hour * 60)}>{calendarClock(hour * 60)}</time>
+                {/each}
             </div>
         {/if}
         {#each days as day, i (day)}
-            <div class="week-column" role="gridcell" data-day={day} aria-label={secondsToDay(day)} aria-selected={day === selectedDay}
-                class:drop-day={!timed && drop?.day === day}>
+            <div
+                class="week-column"
+                role="gridcell"
+                data-day={day}
+                aria-label={secondsToDay(day)}
+                aria-selected={day === selectedDay}
+                class:drop-day={!timed && drop?.day === day}
+            >
                 {#if timed && day === selectedDay && selectedMinute !== undefined}
                     <div class="slot" style:top={inlineMinute(selectedMinute)} style:height={inlineMinute(step)} aria-hidden="true"></div>
                 {/if}
@@ -27,10 +53,21 @@
                 {#if timed}
                     {@const editId = editing?.day === day ? editing.id : undefined}
                     {@const entry = editId ? columns[i].find(item => item.page.id === editId) : undefined}
-                    <CalendarTimedCards entries={columns[i]} first={firstMinute} last={lastMinute} options={timedOptions} {selected} {dragged} editing={editId} />
+                    <CalendarTimedCards
+                        entries={columns[i]}
+                        first={firstMinute}
+                        last={lastMinute}
+                        options={timedOptions}
+                        {selected}
+                        {dragged}
+                        editing={editId}
+                    />
                     {#if entry}
-                        <div class="card-position editing" style:top={inlineMinute(entry.from)}
-                            style:inset-inline-start={`min(${100 * entry.lane / entry.lanes}%, max(0px, 100% - var(--edit-width)))`}>
+                        <div
+                            class="card-position editing"
+                            style:top={inlineMinute(entry.from)}
+                            style:inset-inline-start={`min(${100 * entry.lane / entry.lanes}%, max(0px, 100% - var(--edit-width)))`}
+                        >
                             {@render card(entry)}
                         </div>
                     {/if}
@@ -41,12 +78,16 @@
                         </div>
                     {/each}
                 {/if}
-                {#if timed && day === today}<div class="now-line" style:top={inlineMinute(nowMinute)} aria-hidden="true"></div>{/if}
+                {#if timed && day === today}
+                    <div class="now-line" style:top={inlineMinute(nowMinute)} aria-hidden="true"></div>
+                {/if}
             </div>
         {/each}
     </div>
     <div aria-hidden="true" class="measure row-height" bind:offsetHeight={rowHeight}></div>
-    {#if timed}<div aria-hidden="true" class="measure hour-height" bind:offsetHeight={hourHeight}></div>{/if}
+    {#if timed}
+        <div aria-hidden="true" class="measure hour-height" bind:offsetHeight={hourHeight}></div>
+    {/if}
 </div>
 
 

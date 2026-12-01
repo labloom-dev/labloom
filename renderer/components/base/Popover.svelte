@@ -1,6 +1,15 @@
 <Popover.Root bind:open>
     {#if trigger}<Popover.Trigger child={trigger} />{/if}
-    <Popover.Content {side} {align} strategy="fixed" sideOffset={4} collisionPadding={8} {...contentProps} class={["ui-popup ui-popover", contentProps.class]} aria-label={label}>
+    <Popover.Content
+        {side}
+        {align}
+        strategy="fixed"
+        sideOffset={4}
+        collisionPadding={8}
+        {...contentProps}
+        class={["ui-popup ui-popover", contentProps.class]}
+        aria-label={label}
+    >
         {#snippet child({ props, wrapperProps })}
             <TopLayer props={wrapperProps}><div {...props}>{@render children()}</div></TopLayer>
         {/snippet}

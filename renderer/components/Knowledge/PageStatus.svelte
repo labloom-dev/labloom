@@ -1,6 +1,8 @@
 {#if recycled || error}
     <div class="page-status" role="status">
-        {#if recycled}<span>{t("editor.trashed")}</span><Button variant="text" disabled={busy} onclick={onrestore}>{t("pageAction.restore")}</Button>{/if}
+        {#if recycled}
+            <span>{t("editor.trashed")}</span><Button variant="text" disabled={busy} onclick={onrestore}>{t("pageAction.restore")}</Button>
+        {/if}
         {#if error}<span class="failure" title={error}>{error}</span>{/if}
     </div>
 {/if}

@@ -1,16 +1,36 @@
 {#if native && hideLabel && !indeterminate}
-    <input class="ui-check native-check" type="checkbox" aria-label={label} {checked} {disabled} {onclick} onchange={event => {
-        const value = event.currentTarget.checked;
-        checked = value;
-        event.currentTarget.checked = checked;
-        onchange?.(value);
-    }} />
+    <input
+        class="ui-check native-check"
+        type="checkbox"
+        aria-label={label}
+        {checked}
+        {disabled}
+        {onclick}
+        onchange={event => {
+            const value = event.currentTarget.checked;
+            checked = value;
+            event.currentTarget.checked = checked;
+            onchange?.(value);
+        }}
+    />
 {:else}
-    <Checkbox.Root class="ui-check" aria-label={hideLabel ? label : undefined} bind:checked bind:indeterminate {disabled} onCheckedChange={onchange}
-        {onclick} data-pointer={pointerFocus || undefined} onpointerdown={() => pointerFocus = true}
-        onkeydown={() => pointerFocus = false} onblur={() => pointerFocus = false}>
+    <Checkbox.Root
+        class="ui-check"
+        aria-label={hideLabel ? label : undefined}
+        bind:checked
+        bind:indeterminate
+        {disabled}
+        onCheckedChange={onchange}
+        {onclick}
+        data-pointer={pointerFocus || undefined}
+        onpointerdown={() => pointerFocus = true}
+        onkeydown={() => pointerFocus = false}
+        onblur={() => pointerFocus = false}
+    >
         <span class="ui-check-mark">
-            {#if indeterminate || checked}<Icon name={indeterminate ? "dash" : "check"} size="var(--ui-icon-small)" />{/if}
+            {#if indeterminate || checked}
+                <Icon name={indeterminate ? "dash" : "check"} size="var(--ui-icon-small)" />
+            {/if}
         </span>
         {#if !hideLabel}{label}{/if}
     </Checkbox.Root>

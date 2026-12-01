@@ -3,8 +3,15 @@
     {#if open}
         <TopLayer>
             <Dialog.Overlay class="ui-scrim" />
-            <Dialog.Content class="ui-popup ui-dialog" bind:ref={content} aria-describedby={undefined} onOpenAutoFocus={focusInput} onCloseAutoFocus={restore}
-                escapeKeydownBehavior={locked ? "ignore" : "close"} interactOutsideBehavior={locked ? "ignore" : "close"}>
+            <Dialog.Content
+                class="ui-popup ui-dialog"
+                bind:ref={content}
+                aria-describedby={undefined}
+                onOpenAutoFocus={focusInput}
+                onCloseAutoFocus={restore}
+                escapeKeydownBehavior={locked ? "ignore" : "close"}
+                interactOutsideBehavior={locked ? "ignore" : "close"}
+            >
                 <Dialog.Title class="ui-dialog-title">{title}</Dialog.Title>
                 {@render children()}
             </Dialog.Content>

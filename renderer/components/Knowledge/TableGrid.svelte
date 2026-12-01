@@ -1,6 +1,13 @@
 {#snippet groupHeader(entry: TableGroup, clone = false)}
-    <Button class="group-header" variant="text" icon={entry.collapsed ? "chevron-right" : "chevron-down"} data-row-key={entry.key}
-        aria-expanded={!entry.collapsed} tabindex={clone ? -1 : 0} onclick={() => toggleGroup(entry)} onkeydown={event => {
+    <Button
+        class="group-header"
+        variant="text"
+        icon={entry.collapsed ? "chevron-right" : "chevron-down"}
+        data-row-key={entry.key}
+        aria-expanded={!entry.collapsed}
+        tabindex={clone ? -1 : 0}
+        onclick={() => toggleGroup(entry)}
+        onkeydown={event => {
             if (isComposingKey(event)) {
                 if (event.key === "Enter" || event.key === " ") event.preventDefault();
                 return;
@@ -9,32 +16,71 @@
                 event.preventDefault();
                 toggleGroup(entry, event.key === tableShortcuts.collapse);
             }
-        }}>
+        }}
+    >
         <span>{groupLabel(entry.value)}</span>
         <span class="group-count">{entry.count}</span>
     </Button>
 {/snippet}
 
-<div class="library-grid" class:drop-zone={over !== null} ondragover={drag} ondrop={dropFiles} ondragleave={event => {
-    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) over = null;
-}} bind:this={grid} bind:clientHeight={height} role="grid" tabindex="0" aria-label={title}
-    aria-rowcount={layout.items.length + 1} aria-colcount={columns.length} aria-multiselectable="true" aria-busy={pending}
+<div
+    class="library-grid"
+    class:drop-zone={over !== null}
+    ondragover={drag}
+    ondrop={dropFiles}
+    ondragleave={event => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) over = null;
+    }}
+    bind:this={grid}
+    bind:clientHeight={height}
+    role="grid"
+    tabindex="0"
+    aria-label={title}
+    aria-rowcount={layout.items.length + 1}
+    aria-colcount={columns.length}
+    aria-multiselectable="true"
+    aria-busy={pending}
     aria-activedescendant={cursor && visible.some(entry => entry.key === cursor) ? uid + layout.positions.get(cursor) : undefined}
-    style:--library-tracks={tracks} style:--library-min-width={minWidth + "px"}
+    style:--library-tracks={tracks}
+    style:--library-min-width={minWidth + "px"}
     onfocus={event => {
         if (event.target === grid) focusGrid();
-    }} onkeydown={keys} onscroll={scrollWindow} onpointerover={inspect} onpointerleave={hideTip}>
-    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
+    }}
+    onkeydown={keys}
+    onscroll={scrollWindow}
+    onpointerover={inspect}
+    onpointerleave={hideTip}
+>
+    <input
+        class="ime"
+        data-library-keyboard
+        bind:this={ime}
+        tabindex="-1"
+        aria-label={title}
+        autocomplete="off"
         oncompositionend={event => {
             jump(event.data);
             event.currentTarget.value = "";
         }}
         oninput={event => {
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
-        }} />
+        }}
+    />
     <div class="row-metric" aria-hidden="true" bind:offsetHeight={measured}></div>
-    <TableColumns {columns} {choices} {sort} {label} {onsort} onchange={oncolumns} {onreset} {readonly} onpreview={commitWidth ? value => preview = value : undefined} />
-    {#if sticky}<div class="sticky-group" aria-hidden="true" style:--group-offset={stickyOffset + "px"}>{@render groupHeader(sticky, true)}</div>{/if}
+    <TableColumns
+        {columns}
+        {choices}
+        {sort}
+        {label}
+        {onsort}
+        onchange={oncolumns}
+        {onreset}
+        {readonly}
+        onpreview={commitWidth ? value => preview = value : undefined}
+    />
+    {#if sticky}
+        <div class="sticky-group" aria-hidden="true" style:--group-offset={stickyOffset + "px"}>{@render groupHeader(sticky, true)}</div>
+    {/if}
     <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
     {#each visible as entry, n (entry.key)}
         {@const i = start + n}
@@ -45,8 +91,17 @@
         {:else}
             {@const id = entry.id}
             {@const row = rows.get(id)}
-            <div class="library-row" class:drop-row={over === id} data-page-id={id} data-row-key={entry.key} data-kind={row?.kind} id={uid + i}
-                role="row" aria-rowindex={i + 2} aria-selected={selected.has(id)} tabindex="-1"
+            <div
+                class="library-row"
+                class:drop-row={over === id}
+                data-page-id={id}
+                data-row-key={entry.key}
+                data-kind={row?.kind}
+                id={uid + i}
+                role="row"
+                aria-rowindex={i + 2}
+                aria-selected={selected.has(id)}
+                tabindex="-1"
                 onclick={event => {
                     const target = event.target as Element;
                     if (target.closest("[data-cell-editor]")) return;
@@ -55,18 +110,24 @@
                     focusGrid();
                     choose(i, event.shiftKey, event.ctrlKey);
                     if (edit) onedit?.(entry, column);
-                }} onkeydown={keys} ondblclick={event => {
+                }}
+                onkeydown={keys}
+                ondblclick={event => {
                     if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
-                }} oncontextmenu={event => {
+                }}
+                oncontextmenu={event => {
                     if ((event.target as Element).closest("[data-cell-editor]")) return;
                     event.preventDefault();
                     event.stopPropagation();
                     context(i, event.clientX, event.clientY);
-                }}>
+                }}
+            >
                 {#each columns as column (column.id)}
                     <div class="page-cell" data-column={column.id} role="gridcell">
                         {#snippet contents()}
-                            {#if column.id === "title" && row}<Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />{/if}
+                            {#if column.id === "title" && row}
+                                <Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />
+                            {/if}
                             <span class="cell-label">{row ? cell(row, column.id) : column.id === "title" ? entry.title : ""}</span>
                         {/snippet}
                         {#if editor}{@render editor(entry, column.id, contents)}{:else}{@render contents()}{/if}
@@ -78,9 +139,15 @@
     <div aria-hidden="true" style:height={Math.max(0, layout.items.length - end) * rowHeight + "px"}></div>
     {#if !layout.ids.size && !pending}<div data-paragraph>{t("library.empty")}</div>{/if}
 </div>
-<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => {
-    if (!document.activeElement?.closest("[data-cell-editor]")) focusGrid();
-}} />
+<Menu
+    bind:open={menu}
+    items={menuItems}
+    anchor={menuAnchor}
+    first
+    onrestore={() => {
+        if (!document.activeElement?.closest("[data-cell-editor]")) focusGrid();
+    }}
+/>
 {#if tip}<Tooltip text={tip.textContent ?? ""} anchor={tip} open />{/if}
 
 

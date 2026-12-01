@@ -1,16 +1,26 @@
 <div class:paper-info={page?.kind === "paper"} data-history-page={historyPage} tabindex="-1">
     {#if page?.kind === "paper" && title}
         <div class="paper-title">
-            <Input value={blockText(title)} label={t("quickOpen.title")} placeholder={t("shell.untitled")}
+            <Input
+                value={blockText(title)}
+                label={t("quickOpen.title")}
+                placeholder={t("shell.untitled")}
                 inputProps={{ readonly: readonly || !!page.attributes.deleted, onkeydown: event => {
                     if (event.key === "Enter" && !isComposingKey(event)) event.currentTarget.blur();
-                } }} disabled={current.state.loading} oninput={value => draft = value} onchange={rename} />
+                } }}
+                disabled={current.state.loading}
+                oninput={value => draft = value}
+                onchange={rename}
+            />
         </div>
     {/if}
     <LibraryInfo {tabId} {pageId} {source} {readonly} />
     {#if page?.kind === "paper" && current.state.backlinks.length}
         <div class="backlinks">
-            <Backlinks getLinks={() => current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
+            <Backlinks
+                getLinks={() => current.state.backlinks}
+                onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })}
+            />
         </div>
     {/if}
 </div>

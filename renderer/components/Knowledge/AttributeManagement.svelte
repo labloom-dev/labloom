@@ -1,4 +1,9 @@
-<AttributeManager {definitions} {readDefinitions} listWidth={params.listWidth} onresize={listWidth => onparams({ listWidth })} />
+<AttributeManager
+    {definitions}
+    {readDefinitions}
+    listWidth={params.listWidth}
+    onresize={listWidth => onparams({ listWidth })}
+/>
 
 
 <script lang="ts">

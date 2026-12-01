@@ -4,18 +4,35 @@
         {@const busy = downloading || article.pdfStatus === "downloading"}
         <header class="reader-toolbar">
             {#if single}<IconButton icon="arrow-left" label={t("feed.back")} onclick={onback} />{/if}
-            <IconButton icon="link-external" label={t("feed.openOriginal")} disabled={!article.url} onclick={() => onoriginal(article.id)} />
-            <IconButton icon={article.isRead ? "circle-small-filled" : "check"} label={t(article.isRead ? "feed.markUnread" : "feed.markRead")}
-                onclick={() => onread(article.id, !article.isRead)} />
+            <IconButton
+                icon="link-external"
+                label={t("feed.openOriginal")}
+                disabled={!article.url}
+                onclick={() => onoriginal(article.id)}
+            />
+            <IconButton
+                icon={article.isRead ? "circle-small-filled" : "check"}
+                label={t(article.isRead ? "feed.markUnread" : "feed.markRead")}
+                onclick={() => onread(article.id, !article.isRead)}
+            />
             {#if article.paperState === "saved" && article.paperId}
                 <IconButton icon="book" label={t("feed.openPaper")} disabled={!onpaper} onclick={() => onpaper?.(article.paperId!)} />
                 {#if article.pdfURL && article.pdfStatus !== "saved"}
-                    <IconButton icon={busy ? "loading" : "refresh"} label={t(busy ? "feed.fetchingPDF" : "feed.retryPDF")}
-                        aria-busy={busy} disabled={busy} onclick={() => onpdf(article.id)} />
+                    <IconButton
+                        icon={busy ? "loading" : "refresh"}
+                        label={t(busy ? "feed.fetchingPDF" : "feed.retryPDF")}
+                        aria-busy={busy}
+                        disabled={busy}
+                        onclick={() => onpdf(article.id)}
+                    />
                 {/if}
             {:else if article.paperState === "none"}
-                <IconButton icon={importing ? "loading" : "add"} label={t(importing ? "feed.importing" : "feed.importPaper")} disabled={importing}
-                    onclick={() => onimport(article.id)} />
+                <IconButton
+                    icon={importing ? "loading" : "add"}
+                    label={t(importing ? "feed.importing" : "feed.importPaper")}
+                    disabled={importing}
+                    onclick={() => onimport(article.id)}
+                />
             {/if}
             <div class="navigation">
                 <IconButton icon="arrow-up" label={t("feed.previous")} disabled={!previous} onclick={() => onnavigate(-1)} />
@@ -36,8 +53,10 @@
                 <span>{[article.sourceName || t("shell.untitled"), formatDate(article.publishedAt), article.authors].filter(Boolean).join(" · ")}</span>
                 {#if !article.fullContent}<span class="summary-only">{t("feed.summaryOnly")}</span>{/if}
             </div>
-            {#if content}<div class="feed-content" {@attach markup(content, base)}></div>
-            {:else if article.summary}<div class="feed-content plain">{article.summary}</div>{/if}
+            {#if content}
+                <div class="feed-content" {@attach markup(content, base)}></div>
+            {:else if article.summary}<div class="feed-content plain">{article.summary}</div>
+            {/if}
         </article>
     {/if}
 </div>

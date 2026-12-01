@@ -18,15 +18,33 @@
                     <tr data-precision={precision}>
                         <th scope="row">{label}</th>
                         <td><DatePicker {label} {precision} {zone} value={empty[precision] ?? null} onchange={value => empty[precision] = value} /></td>
-                        <td><DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} /></td>
+                        <td><DatePicker
+                            {label}
+                            {precision}
+                            {zone}
+                            value={filled[precision] === undefined ? values[precision] : filled[precision]}
+                            onchange={value => filled[precision] = value}
+                        /></td>
                         <td><DatePicker {label} {precision} {zone} value={values[precision]} readonly /></td>
                         <td><div {@attach element => activateExample(element, examples[precision].invalid)}>
-                            <DatePicker {label} {precision} {zone} value={invalid[precision] === undefined ? values[precision] : invalid[precision]} onchange={value => invalid[precision] = value} />
+                            <DatePicker
+                                {label}
+                                {precision}
+                                {zone}
+                                value={invalid[precision] === undefined ? values[precision] : invalid[precision]}
+                                onchange={value => invalid[precision] = value}
+                            />
                         </div></td>
                         <td>
                             {#if precision === "minute" || precision === "hour"}
                                 <div {@attach activateExample}>
-                                    <DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} />
+                                    <DatePicker
+                                        {label}
+                                        {precision}
+                                        {zone}
+                                        value={filled[precision] === undefined ? values[precision] : filled[precision]}
+                                        onchange={value => filled[precision] = value}
+                                    />
                                 </div>
                             {/if}
                         </td>

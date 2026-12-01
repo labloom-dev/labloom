@@ -66,6 +66,7 @@ export default defineConfig(
         rules: {
             "svelte/indent": ["warn", { indent: 4 }],
             "style/component-order": "warn",
+            "style/attribute-lines": "warn",
             "style/binding-indent": "warn",
             "svelte/no-restricted-html-elements": ["error", {
                 elements: ["p"],

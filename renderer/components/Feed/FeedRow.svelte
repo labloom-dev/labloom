@@ -1,10 +1,14 @@
 <span class="title" class:unread={!overview && !item.isRead}>
-    {#if !overview}<span class="dot" class:active={!item.isRead} role="img" aria-label={t(item.isRead ? "feed.read" : "feed.unread")}></span>{/if}
+    {#if !overview}
+        <span class="dot" class:active={!item.isRead} role="img" aria-label={t(item.isRead ? "feed.read" : "feed.unread")}></span>
+    {/if}
     <span data-list-label>{item.title || t("shell.untitled")}</span>
 </span>
 <span class="metadata">
     <span data-list-label>{[item.sourceName || t("shell.untitled"), overview ? "" : item.authors, formatDate(item.publishedAt)].filter(Boolean).join(" · ")}</span>
-    {#if !overview && item.paperState === "saved"}<span class="saved" role="img" aria-label={t("feed.inLibrary")}><Icon name="book" size="var(--ui-icon-small)" /></span>{/if}
+    {#if !overview && item.paperState === "saved"}
+        <span class="saved" role="img" aria-label={t("feed.inLibrary")}><Icon name="book" size="var(--ui-icon-small)" /></span>
+    {/if}
 </span>
 
 

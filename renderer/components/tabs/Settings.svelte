@@ -10,23 +10,43 @@
         <section>
             <h2>{t("settings.appearance")}</h2>
             {#snippet language()}
-                <Select label={t("language.label")} value={appearance.language} options={[...languages]} disabled={!preferences.loaded}
-                    onchange={value => change("language", value === "en" ? "en" : "zh-CN")} />
+                <Select
+                    label={t("language.label")}
+                    value={appearance.language}
+                    options={[...languages]}
+                    disabled={!preferences.loaded}
+                    onchange={value => change("language", value === "en" ? "en" : "zh-CN")}
+                />
             {/snippet}
             {@render field(t("language.label"), t("language.hint"), language)}
             {#snippet theme()}
-                <Select label={t("settings.theme")} value={appearance.theme} disabled={!preferences.loaded}
-                    options={themes.map(value => ({ value, label: t(`settings.${value}`) }))} onchange={value => change("theme", value as Appearance["theme"])} />
+                <Select
+                    label={t("settings.theme")}
+                    value={appearance.theme}
+                    disabled={!preferences.loaded}
+                    options={themes.map(value => ({ value, label: t(`settings.${value}`) }))}
+                    onchange={value => change("theme", value as Appearance["theme"])}
+                />
             {/snippet}
             {@render field(t("settings.theme"), t("settings.themeHint"), theme)}
             {#snippet readingSize()}
-                <Select label={t("settings.readingSize")} value={String(appearance.readingSize)} disabled={!preferences.loaded}
+                <Select
+                    label={t("settings.readingSize")}
+                    value={String(appearance.readingSize)}
+                    disabled={!preferences.loaded}
                     options={sizeOptions}
-                    onchange={value => change("readingSize", Number(value) as Appearance["readingSize"])} />
+                    onchange={value => change("readingSize", Number(value) as Appearance["readingSize"])}
+                />
             {/snippet}
             {@render field(t("settings.readingSize"), t("settings.readingSizeHint"), readingSize)}
             {#snippet motion()}
-                <Checkbox label={t("settings.motion")} hideLabel checked={appearance.motion} disabled={!preferences.loaded} onchange={value => change("motion", value)} />
+                <Checkbox
+                    label={t("settings.motion")}
+                    hideLabel
+                    checked={appearance.motion}
+                    disabled={!preferences.loaded}
+                    onchange={value => change("motion", value)}
+                />
             {/snippet}
             {@render field(t("settings.motion"), t("settings.motionHint"), motion)}
         </section>
@@ -34,8 +54,13 @@
         <section>
             <h2>{t("settings.time")}</h2>
             {#snippet timeZone()}
-                <div class="zone"><Combobox label={t("settings.timeZone")} options={zones} value={appearance.timeZone} disabled={!preferences.loaded}
-                    onchange={value => change("timeZone", value)} /></div>
+                <div class="zone"><Combobox
+                    label={t("settings.timeZone")}
+                    options={zones}
+                    value={appearance.timeZone}
+                    disabled={!preferences.loaded}
+                    onchange={value => change("timeZone", value)}
+                /></div>
             {/snippet}
             {@render field(t("settings.timeZone"), t("settings.timeZoneHint"), timeZone)}
         </section>
@@ -44,16 +69,23 @@
             <h2>{t("settings.undo")}</h2>
             {#snippet historyLimit()}
                 <div class="limit">
-                    <Input label={t("settings.historyLimit")} placeholder={t("settings.unlimited")} invalid={invalidLimit} disabled={!preferences.loaded}
+                    <Input
+                        label={t("settings.historyLimit")}
+                        placeholder={t("settings.unlimited")}
+                        invalid={invalidLimit}
+                        disabled={!preferences.loaded}
                         value={limitText ?? String(preferences.historyLimit ?? "")}
                         oninput={value => {
                             limitText = value;
                             invalidLimit = false;
                         }}
                         inputProps={{ inputmode: "numeric", onblur: applyLimit, onkeydown: limitKeys,
-                            "aria-describedby": invalidLimit ? limitErrorId : undefined }} />
+                            "aria-describedby": invalidLimit ? limitErrorId : undefined }}
+                    />
                 </div>
-                {#if invalidLimit}<div class="error" id={limitErrorId} role="alert">{t("settings.invalidHistoryLimit")}</div>{/if}
+                {#if invalidLimit}
+                    <div class="error" id={limitErrorId} role="alert">{t("settings.invalidHistoryLimit")}</div>
+                {/if}
             {/snippet}
             {@render field(t("settings.historyLimit"), t("settings.historyLimitHint"), historyLimit)}
         </section>

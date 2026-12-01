@@ -1,25 +1,57 @@
 <div class="sorting">
     {#each sort as item, i (fieldColumn(item.field))}
         {@const id = fieldColumn(item.field)}
-        <div class="sort-row" role="group" aria-label={t("table.sortLevel", { level: i + 1 })} ondragover={event => {
-            if (dragging !== undefined) event.preventDefault();
-        }} ondrop={event => drop(event, i)}>
-            <IconButton icon="gripper" label={t("table.moveSort")} draggable="true" ondragstart={event => {
-                dragging = i;
-                event.dataTransfer?.setData("application/x-labloom-sort", String(i));
-                if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-            }} ondragend={() => dragging = undefined} />
-            <Combobox label={t("table.field")} options={choices.filter(value => value === id || !used.has(value)).map(value => ({ value, label: label(value) }))}
-                value={id} onchange={value => update(i, { ...item, field: columnField(value) })} />
-            <Select label={t("table.direction")} options={directions} value={item.direction}
-                onchange={direction => update(i, { ...item, direction: direction as ViewSort["direction"] })} />
-            <IconButton icon="close" label={t("table.removeSort")} onkeydown={guard} onclick={() => onchange(sort.filter((_, index) => i !== index))} />
+        <div
+            class="sort-row"
+            role="group"
+            aria-label={t("table.sortLevel", { level: i + 1 })}
+            ondragover={event => {
+                if (dragging !== undefined) event.preventDefault();
+            }}
+            ondrop={event => drop(event, i)}
+        >
+            <IconButton
+                icon="gripper"
+                label={t("table.moveSort")}
+                draggable="true"
+                ondragstart={event => {
+                    dragging = i;
+                    event.dataTransfer?.setData("application/x-labloom-sort", String(i));
+                    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+                }}
+                ondragend={() => dragging = undefined}
+            />
+            <Combobox
+                label={t("table.field")}
+                options={choices.filter(value => value === id || !used.has(value)).map(value => ({ value, label: label(value) }))}
+                value={id}
+                onchange={value => update(i, { ...item, field: columnField(value) })}
+            />
+            <Select
+                label={t("table.direction")}
+                options={directions}
+                value={item.direction}
+                onchange={direction => update(i, { ...item, direction: direction as ViewSort["direction"] })}
+            />
+            <IconButton
+                icon="close"
+                label={t("table.removeSort")}
+                onkeydown={guard}
+                onclick={() => onchange(sort.filter((_, index) => i !== index))}
+            />
         </div>
     {/each}
-    <Button variant="text" icon="add" disabled={!remaining.length} onkeydown={guard}
+    <Button
+        variant="text"
+        icon="add"
+        disabled={!remaining.length}
+        onkeydown={guard}
         onclick={() => {
             if (remaining.length) onchange([...sort, { field: columnField(remaining[0]), direction: "asc" }]);
-        }}>{t("table.addSort")}</Button>
+        }}
+    >
+        {t("table.addSort")}
+    </Button>
 </div>
 
 

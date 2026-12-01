@@ -17,11 +17,17 @@
             <div class="group-content">
                 {#if !group.tabs.length}
                     <div class="empty-group"><img src={icon} alt="" />
-                        {#each ["newPage", "search", "settings"] as const as id (id)}<div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commands[id].shortcut}</kbd></div>{/each}
+                        {#each ["newPage", "search", "settings"] as const as id (id)}
+                            <div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commands[id].shortcut}</kbd></div>
+                        {/each}
                     </div>
                 {/if}
                 {#each group.tabs as tab (tab.id)}
-                    <Tabs.Content value={tab.id} aria-hidden={group.activeTabId !== tab.id} tabindex={group.activeTabId === tab.id ? 0 : -1}>
+                    <Tabs.Content
+                        value={tab.id}
+                        aria-hidden={group.activeTabId !== tab.id}
+                        tabindex={group.activeTabId === tab.id ? 0 : -1}
+                    >
                         {#if group.activeTabId === tab.id || visitedTabs.has(tab.id)}
                             <Content {tab} />
                         {/if}

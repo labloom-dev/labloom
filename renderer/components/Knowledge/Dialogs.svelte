@@ -19,9 +19,18 @@
 
 {#if request}
     {#key request}
-        <ConfirmDialog open={true} title={request.heading()} body={request.text()} danger={request.danger}
-            preventScroll={false} dismissOutside={false}
-            cancelLabel={t("dialog.cancel")} confirmLabel={t("dialog.confirm")} onconfirm={() => answer(true)} oncancel={() => answer(false)}>
+        <ConfirmDialog
+            open={true}
+            title={request.heading()}
+            body={request.text()}
+            danger={request.danger}
+            preventScroll={false}
+            dismissOutside={false}
+            cancelLabel={t("dialog.cancel")}
+            confirmLabel={t("dialog.confirm")}
+            onconfirm={() => answer(true)}
+            oncancel={() => answer(false)}
+        >
             {#if names.length}
                 <div class="names">
                     <VirtualRows items={names} role="list" aria-label={t("dialog.affectedPages")} tabindex={0}>

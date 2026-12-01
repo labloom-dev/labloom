@@ -1,19 +1,44 @@
 <header class="feed-toolbar">
     {#if showScope}
         <div class="scope">
-            <Select label={t("feed.sources")} options={choices} groups={cancelled.length ? [{ label: t("feed.cancelledSources"), options: cancelled }] : []}
-                value={scope} placeholder={t("feed.noSources")} disabled={!choices.length} onchange={value => onscope(value as FeedScope)} />
+            <Select
+                label={t("feed.sources")}
+                options={choices}
+                groups={cancelled.length ? [{ label: t("feed.cancelledSources"), options: cancelled }] : []}
+                value={scope}
+                placeholder={t("feed.noSources")}
+                disabled={!choices.length}
+                onchange={value => onscope(value as FeedScope)}
+            />
         </div>
     {/if}
     <div class="search" class:pending>
-        <Input search clearLabel={t("shell.clearFilter")} label={t("feed.search")} placeholder={t("feed.search")} bind:value={keyword} />
+        <Input
+            search
+            clearLabel={t("shell.clearFilter")}
+            label={t("feed.search")}
+            placeholder={t("feed.search")}
+            bind:value={keyword}
+        />
     </div>
     <Select label={t("feed.readFilter")} options={filters} value={read} onchange={value => onread(value as FeedRead)} />
-    <IconButton icon={order === "newest" ? "arrow-down" : "arrow-up"} label={t(order === "newest" ? "feed.newest" : "feed.oldest")} onclick={onorder} />
-    <IconButton icon={refreshing ? "loading" : "refresh"} label={t(refreshing ? "feed.refreshing" : "feed.refreshAll")}
-        aria-busy={refreshing} disabled={refreshing || !canRefresh} onclick={onrefresh} />
-    {#if compact}<IconButton icon="add" label={t("feed.addSource")} data-feed-add onclick={onadd} />
-    {:else}<Button icon="add" data-feed-add onclick={onadd}>{t("feed.addSource")}</Button>{/if}
+    <IconButton
+        icon={order === "newest" ? "arrow-down" : "arrow-up"}
+        label={t(order === "newest" ? "feed.newest" : "feed.oldest")}
+        onclick={onorder}
+    />
+    <IconButton
+        icon={refreshing ? "loading" : "refresh"}
+        label={t(refreshing ? "feed.refreshing" : "feed.refreshAll")}
+        aria-busy={refreshing}
+        disabled={refreshing || !canRefresh}
+        onclick={onrefresh}
+    />
+    {#if compact}
+        <IconButton icon="add" label={t("feed.addSource")} data-feed-add onclick={onadd} />
+    {:else}
+        <Button icon="add" data-feed-add onclick={onadd}>{t("feed.addSource")}</Button>
+    {/if}
 </header>
 
 

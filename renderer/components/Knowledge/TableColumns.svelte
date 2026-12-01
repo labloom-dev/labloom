@@ -2,16 +2,43 @@
     <Popover label={t("viewBlock.cardProperties")} bind:open align="end" contentProps={{ customAnchor }}>
         <div class="property-list">
             {#each columns as column, index (column.id)}
-                <div class="card-property" role="group" aria-label={label(column.id)}
+                <div
+                    class="card-property"
+                    role="group"
+                    aria-label={label(column.id)}
                     ondragover={event => {
                         if (dragging) event.preventDefault();
-                    }} ondrop={event => drop(event, column.id)}>
-                    <Button icon="gripper" variant="text" draggable="true" ondragstart={event => {
-                        dragging = column.id;
-                        event.dataTransfer?.setData("application/x-labloom-column", column.id);
-                    }} ondragend={() => dragging = ""} onkeydown={guard} onclick={() => toggle(column.id)}>{label(column.id)}</Button>
-                    <IconButton icon="arrow-up" label={t("editor.up")} disabled={index === 0} onkeydown={guard} onclick={() => reorder(column.id, index - 1)} />
-                    <IconButton icon="arrow-down" label={t("editor.down")} disabled={index === columns.length - 1} onkeydown={guard} onclick={() => reorder(column.id, index + 1)} />
+                    }}
+                    ondrop={event => drop(event, column.id)}
+                >
+                    <Button
+                        icon="gripper"
+                        variant="text"
+                        draggable="true"
+                        ondragstart={event => {
+                            dragging = column.id;
+                            event.dataTransfer?.setData("application/x-labloom-column", column.id);
+                        }}
+                        ondragend={() => dragging = ""}
+                        onkeydown={guard}
+                        onclick={() => toggle(column.id)}
+                    >
+                        {label(column.id)}
+                    </Button>
+                    <IconButton
+                        icon="arrow-up"
+                        label={t("editor.up")}
+                        disabled={index === 0}
+                        onkeydown={guard}
+                        onclick={() => reorder(column.id, index - 1)}
+                    />
+                    <IconButton
+                        icon="arrow-down"
+                        label={t("editor.down")}
+                        disabled={index === columns.length - 1}
+                        onkeydown={guard}
+                        onclick={() => reorder(column.id, index + 1)}
+                    />
                 </div>
             {/each}
             {#each choices as id (id)}
@@ -21,56 +48,87 @@
             {/each}
         </div>
     </Popover>
-{:else}<Menu context items={readonly ? [] : items}>
-    {#snippet trigger({ props })}
-        <div {...readonly ? {} : props} bind:this={header} class="column-heads" role="row">
-            {#each columns as column (column.id)}
-                {@const id = column.id}
-                {@const rank = sort.findIndex(item => fieldColumn(item.field) === id)}
-                {@const direction = sort[rank]?.direction}
-                <div role="columnheader" data-column={id} aria-sort={rank !== 0 ? "none" : direction === "asc" ? "ascending" : "descending"}
-                    ondragover={event => {
-                        if (dragging) event.preventDefault();
-                    }} ondrop={event => drop(event, id)}>
-                    <button class="column-sort" draggable={!readonly} disabled={readonly} ondragstart={event => {
-                        dragging = id;
-                        event.dataTransfer?.setData("application/x-labloom-column", id);
-                    }} ondragend={() => dragging = ""} onclick={event => onsort?.(id, event.shiftKey)} onkeydown={event => {
-                        if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-                    }}>
-                        <span class="cell-label">{label(id)}</span>
-                        {#if rank >= 0}
-                            <Icon name={direction === "asc" ? "chevron-up" : "chevron-down"} size="var(--ui-icon-small)" />
-                            {#if sort.length > 1}<span aria-label={t("table.sortLevel", { level: rank + 1 })}>{rank + 1}</span>{/if}
+{:else}
+    <Menu context items={readonly ? [] : items}>
+        {#snippet trigger({ props })}
+            <div {...readonly ? {} : props} bind:this={header} class="column-heads" role="row">
+                {#each columns as column (column.id)}
+                    {@const id = column.id}
+                    {@const rank = sort.findIndex(item => fieldColumn(item.field) === id)}
+                    {@const direction = sort[rank]?.direction}
+                    <div
+                        role="columnheader"
+                        data-column={id}
+                        aria-sort={rank !== 0 ? "none" : direction === "asc" ? "ascending" : "descending"}
+                        ondragover={event => {
+                            if (dragging) event.preventDefault();
+                        }}
+                        ondrop={event => drop(event, id)}
+                    >
+                        <button
+                            class="column-sort"
+                            draggable={!readonly}
+                            disabled={readonly}
+                            ondragstart={event => {
+                                dragging = id;
+                                event.dataTransfer?.setData("application/x-labloom-column", id);
+                            }}
+                            ondragend={() => dragging = ""}
+                            onclick={event => onsort?.(id, event.shiftKey)}
+                            onkeydown={event => {
+                                if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+                            }}
+                        >
+                            <span class="cell-label">{label(id)}</span>
+                            {#if rank >= 0}
+                                <Icon name={direction === "asc" ? "chevron-up" : "chevron-down"} size="var(--ui-icon-small)" />
+                                {#if sort.length > 1}
+                                    <span aria-label={t("table.sortLevel", { level: rank + 1 })}>{rank + 1}</span>
+                                {/if}
+                            {/if}
+                        </button>
+                        {#if !readonly}
+                            <div
+                                class="column-sash"
+                                role="separator"
+                                aria-orientation="vertical"
+                                tabindex="0"
+                                aria-label={t("library.width", { name: label(id) })}
+                                aria-valuenow={column.width}
+                                onpointerdown={event => {
+                                    if (event.button !== 0) return;
+                                    event.preventDefault();
+                                    event.currentTarget.setPointerCapture(event.pointerId);
+                                    resize = { id, x: event.clientX, width: event.currentTarget.parentElement!.offsetWidth };
+                                }}
+                                onpointermove={event => {
+                                    if (resize?.id !== id || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                                    const px = Math.max(44, Math.ceil(resize.width + event.clientX - resize.x));
+                                    if (onpreview) onpreview({ id, width: px });
+                                    else width(id, px);
+                                }}
+                                onpointerup={event => {
+                                    if (onpreview && resize?.id === id && event.clientX !== resize.x) width(id, resize.width + event.clientX - resize.x);
+                                }}
+                                onlostpointercapture={() => {
+                                    resize = undefined;
+                                    onpreview?.();
+                                }}
+                                ondblclick={() => fit(id)}
+                                onkeydown={event => {
+                                    if (isComposingKey(event) || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    width(id, event.currentTarget.parentElement!.offsetWidth + (event.key === "ArrowLeft" ? -1 : 1));
+                                }}
+                            ></div>
                         {/if}
-                    </button>
-                    {#if !readonly}<div class="column-sash" role="separator" aria-orientation="vertical" tabindex="0" aria-label={t("library.width", { name: label(id) })}
-                        aria-valuenow={column.width} onpointerdown={event => {
-                            if (event.button !== 0) return;
-                            event.preventDefault();
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                            resize = { id, x: event.clientX, width: event.currentTarget.parentElement!.offsetWidth };
-                        }} onpointermove={event => {
-                            if (resize?.id !== id || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                            const px = Math.max(44, Math.ceil(resize.width + event.clientX - resize.x));
-                            if (onpreview) onpreview({ id, width: px });
-                            else width(id, px);
-                        }} onpointerup={event => {
-                            if (onpreview && resize?.id === id && event.clientX !== resize.x) width(id, resize.width + event.clientX - resize.x);
-                        }} onlostpointercapture={() => {
-                            resize = undefined;
-                            onpreview?.();
-                        }} ondblclick={() => fit(id)} onkeydown={event => {
-                            if (isComposingKey(event) || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-                            event.preventDefault();
-                            event.stopPropagation();
-                            width(id, event.currentTarget.parentElement!.offsetWidth + (event.key === "ArrowLeft" ? -1 : 1));
-                        }}></div>{/if}
-                </div>
-            {/each}
-        </div>
-    {/snippet}
-</Menu>{/if}
+                    </div>
+                {/each}
+            </div>
+        {/snippet}
+    </Menu>
+{/if}
 
 
 <style>

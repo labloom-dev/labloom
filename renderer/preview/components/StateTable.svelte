@@ -12,17 +12,32 @@
                                 {#if row === "主要按钮" || row === "次要按钮" || row === "文字按钮"}
                                     <Button variant={row === "主要按钮" ? "primary" : row === "次要按钮" ? "secondary" : "text"} icon="add" {disabled}>新建</Button>
                                 {:else if row === "图标按钮" || row.startsWith("开关")}
-                                    <IconButton icon={row === "图标按钮" ? "edit" : "bold"} label={row} pressed={row === "图标按钮" ? undefined : row === "开关 · 已按下"} {disabled} />
+                                    <IconButton
+                                        icon={row === "图标按钮" ? "edit" : "bold"}
+                                        label={row}
+                                        pressed={row === "图标按钮" ? undefined : row === "开关 · 已按下"}
+                                        {disabled}
+                                    />
                                 {:else if row.startsWith("输入")}
                                     <Input label={row} placeholder="页面标题" value={row === "输入 · 占位" ? "" : "页面 A"} invalid={row === "输入 · 出错"} {disabled} />
                                 {:else if row.startsWith("搜索")}
                                     <Input search label="搜索" clearLabel="清空搜索" placeholder="搜索页面" value={row === "搜索 · 有值" ? "页面 A" : ""} {disabled} />
                                 {:else if row.startsWith("选择")}
-                                    <Select label="页面类型" placeholder="选择类型" options={[{ value: "page", label: "笔记", icon: "edit" }]} value={row === "选择 · 有值" ? "page" : ""} {disabled} />
+                                    <Select
+                                        label="页面类型"
+                                        placeholder="选择类型"
+                                        options={[{ value: "page", label: "笔记", icon: "edit" }]}
+                                        value={row === "选择 · 有值" ? "page" : ""}
+                                        {disabled}
+                                    />
                                 {:else if row === "危险确认按钮"}
                                     <Button variant="danger" {disabled}>永久删除</Button>
                                 {:else if row === "列表行"}
-                                    {#if !disabled}<ListRow icon="book" title="页面 A" {actions} />{:else}<span aria-label="无此状态">—</span>{/if}
+                                    {#if !disabled}
+                                        <ListRow icon="book" title="页面 A" {actions} />
+                                    {:else}
+                                        <span aria-label="无此状态">—</span>
+                                    {/if}
                                 {:else}
                                     <Checkbox label="页面 A" checked={row === "选中"} indeterminate={row === "半选"} {disabled} />
                                 {/if}
@@ -36,7 +51,14 @@
 </div>
 <div class="row-examples">
     {#each ["选中", "失焦选中", "拖动经过"] as state (state)}
-        <div><span>{state}</span><div inert><ListRow icon="book" title="页面 A" description="文献" selected={state !== "拖动经过"} focused={state === "选中"} dragOver={state === "拖动经过"} /></div></div>
+        <div><span>{state}</span><div inert><ListRow
+            icon="book"
+            title="页面 A"
+            description="文献"
+            selected={state !== "拖动经过"}
+            focused={state === "选中"}
+            dragOver={state === "拖动经过"}
+        /></div></div>
     {/each}
 </div>
 

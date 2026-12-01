@@ -1,22 +1,56 @@
-<Popover {label} bind:open={() => open, setOpen}
-    contentProps={{ class: "combobox-popup", onOpenAutoFocus: show, onCloseAutoFocus: restore, onInteractOutside: () => restoreTrigger = false }}>
+<Popover
+    {label}
+    bind:open={() => open, setOpen}
+    contentProps={{ class: "combobox-popup", onOpenAutoFocus: show, onCloseAutoFocus: restore, onInteractOutside: () => restoreTrigger = false }}
+>
     {#snippet trigger({ props })}
-        <button {...props} bind:this={triggerButton} type="button" class="ui-control ui-select" aria-label={label} {disabled} data-placeholder={!selected || undefined}>
+        <button
+            {...props}
+            bind:this={triggerButton}
+            type="button"
+            class="ui-control ui-select"
+            aria-label={label}
+            {disabled}
+            data-placeholder={!selected || undefined}
+        >
             <span class="ui-select-label">{selected?.label ?? placeholder ?? ""}{#if selected?.detail}<span class="detail">&nbsp;{selected.detail}</span>{/if}</span>
             <Icon name="chevron-down" size="var(--ui-icon-small)" />
         </button>
     {/snippet}
     <div class="filter">
-        <Input label={t("combobox.filter")} placeholder={t("combobox.filter")} value={query} bind:input oninput={filter}
+        <Input
+            label={t("combobox.filter")}
+            placeholder={t("combobox.filter")}
+            value={query}
+            bind:input
+            oninput={filter}
             inputProps={{ role: "combobox", "aria-expanded": open, "aria-controls": listId, "aria-autocomplete": "list",
-                "aria-activedescendant": rows?.shows(active) ? rowId(active) : undefined, onkeydown: keys }} />
+                "aria-activedescendant": rows?.shows(active) ? rowId(active) : undefined, onkeydown: keys }}
+        />
     </div>
-    <VirtualRows items={matches} id={listId} role="listbox" aria-label={label} itemKey={option => option.value} bind:this={rows}>
+    <VirtualRows
+        items={matches}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        itemKey={option => option.value}
+        bind:this={rows}
+    >
         {#snippet row(option, index)}
-            <button id={rowId(index)} type="button" role="option" tabindex="-1" class="ui-menu-item"
-                aria-selected={value === option.value} aria-setsize={matches.length} aria-posinset={index + 1}
-                data-highlighted={active === index || undefined} onpointermove={() => active = index}
-                onpointerdown={event => event.preventDefault()} onclick={() => choose(option)}>
+            <button
+                id={rowId(index)}
+                type="button"
+                role="option"
+                tabindex="-1"
+                class="ui-menu-item"
+                aria-selected={value === option.value}
+                aria-setsize={matches.length}
+                aria-posinset={index + 1}
+                data-highlighted={active === index || undefined}
+                onpointermove={() => active = index}
+                onpointerdown={event => event.preventDefault()}
+                onclick={() => choose(option)}
+            >
                 <span class="ui-menu-label">{option.label}{#if option.detail}<span class="detail">&nbsp;{option.detail}</span>{/if}</span>
                 {#if value === option.value}<Icon name="check" size="var(--ui-icon-normal)" />{/if}
             </button>

@@ -1,4 +1,8 @@
-<Popover label={t("notice.title")} side="right" align="end" bind:open={() => shell.noticesOpen, open => shell.noticesOpen = open}
+<Popover
+    label={t("notice.title")}
+    side="right"
+    align="end"
+    bind:open={() => shell.noticesOpen, open => shell.noticesOpen = open}
     contentProps={{ role: "dialog", class: "notice-popup",
         onOpenAutoFocus: event => {
             event.preventDefault();
@@ -10,22 +14,52 @@
         },
         onInteractOutside: event => {
             if (!(event.target instanceof Node && bell?.contains(event.target))) skipRestore = true;
-        } }}>
+        } }}
+>
     {#snippet trigger({ props })}
-        <IconButton {...props} class="notification-toggle" icon="bell" size="var(--ui-icon-large)" badge={unread}
-            label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")} pressed={shell.noticesOpen}
+        <IconButton
+            {...props}
+            class="notification-toggle"
+            icon="bell"
+            size="var(--ui-icon-large)"
+            badge={unread}
+            label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")}
+            pressed={shell.noticesOpen}
             {@attach (element: HTMLButtonElement) => {
                 bell = element;
-            }} />
+            }}
+        />
     {/snippet}
     <header>
         <h2>{t("notice.title")}</h2>
-        <IconButton icon="check" label={t("notice.readAll")} disabled={!unread || pending} onclick={() => act(() => window.api.timers.readAllNotices())} />
-        <IconButton icon="trash" label={t("notice.clearAll")} disabled={!rows.length || pending} onclick={() => act(() => window.api.timers.clearAllNotices())} />
+        <IconButton
+            icon="check"
+            label={t("notice.readAll")}
+            disabled={!unread || pending}
+            onclick={() => act(() => window.api.timers.readAllNotices())}
+        />
+        <IconButton
+            icon="trash"
+            label={t("notice.clearAll")}
+            disabled={!rows.length || pending}
+            onclick={() => act(() => window.api.timers.clearAllNotices())}
+        />
     </header>
-    {#if error}<div role="alert">{message(error)} <Button onclick={() => void refresh(true)}>{t("dialog.retry")}</Button></div>{/if}
-    <VirtualList bind:this={list} {ids} {pending} label={t("notice.title")} empty={t("notice.empty")}
-        selected={focused && byId.has(focused) ? focused : ids[0]} onrange={() => {}} onmove={id => focused = id} onopen={openNotice} oncontext={onContext}>
+    {#if error}
+        <div role="alert">{message(error)} <Button onclick={() => void refresh(true)}>{t("dialog.retry")}</Button></div>
+    {/if}
+    <VirtualList
+        bind:this={list}
+        {ids}
+        {pending}
+        label={t("notice.title")}
+        empty={t("notice.empty")}
+        selected={focused && byId.has(focused) ? focused : ids[0]}
+        onrange={() => {}}
+        onmove={id => focused = id}
+        onopen={openNotice}
+        oncontext={onContext}
+    >
         {#snippet row(id)}
             {@const notice = byId.get(id)}
             {#if notice}
@@ -36,10 +70,16 @@
                             {attributeLabel(notice)} · {notice.attrValue === null ? t("property.empty") : pickerValueText(notice.attrType, notice.attrValue, zone)} · {secondsToSecond(notice.firedAt, zone)}
                         </div>
                     </div>
-                    <IconButton icon="close" class="clear" label={t("notice.clear")} tabindex={-1} onclick={event => {
-                        event.stopPropagation();
-                        act(() => window.api.timers.clearNotice(notice));
-                    }} />
+                    <IconButton
+                        icon="close"
+                        class="clear"
+                        label={t("notice.clear")}
+                        tabindex={-1}
+                        onclick={event => {
+                            event.stopPropagation();
+                            act(() => window.api.timers.clearNotice(notice));
+                        }}
+                    />
                 </div>
             {/if}
         {/snippet}

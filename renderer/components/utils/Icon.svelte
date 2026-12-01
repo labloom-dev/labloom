@@ -1,7 +1,17 @@
-<span class="icon" class:has-artwork={artwork !== undefined} data-icon={name} style:width={length} style:height={length} aria-hidden="true">
+<span
+    class="icon"
+    class:has-artwork={artwork !== undefined}
+    data-icon={name}
+    style:width={length}
+    style:height={length}
+    aria-hidden="true"
+>
     {#if artwork}
-        <span class="fluent" style:--art-small={`url("${artwork.artwork16 ?? artwork.artwork20}")`}
-            style:--art-large={`url("${artwork.artwork20}")`}></span>
+        <span
+            class="fluent"
+            style:--art-small={`url("${artwork.artwork16 ?? artwork.artwork20}")`}
+            style:--art-large={`url("${artwork.artwork20}")`}
+        ></span>
     {:else}
         <span class={"codicon codicon-" + name} style:font-size={length}></span>
     {/if}

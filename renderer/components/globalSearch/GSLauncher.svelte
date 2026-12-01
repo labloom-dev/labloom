@@ -4,20 +4,34 @@
             <SearchTrigger {...props} onmousedown={event => event.preventDefault()} />
         {/snippet}
     </Popover.Trigger>
-    <Popover.Content class="ui-popup search-popup" aria-label={t("quickOpen.input")} align="center" strategy="fixed"
-        sideOffset={-(trigger?.offsetHeight ?? 0)} collisionPadding={{ left: 8, right: 8 }} onOpenAutoFocus={opened} onCloseAutoFocus={event => event.preventDefault()}>
+    <Popover.Content
+        class="ui-popup search-popup"
+        aria-label={t("quickOpen.input")}
+        align="center"
+        strategy="fixed"
+        sideOffset={-(trigger?.offsetHeight ?? 0)}
+        collisionPadding={{ left: 8, right: 8 }}
+        onOpenAutoFocus={opened}
+        onCloseAutoFocus={event => event.preventDefault()}
+    >
         {#snippet child({ props, wrapperProps })}
             <TopLayer props={wrapperProps}>
                 <div {...props}>
                     {#if shell.search}
-                        <GSPopover bind:input bind:query={shell.query} {search}
-                            {recent} formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())} disabled={commandDisabled}
+                        <GSPopover
+                            bind:input
+                            bind:query={shell.query}
+                            {search}
+                            {recent}
+                            formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())}
+                            disabled={commandDisabled}
                             onchoose={selected => {
                                 if (shell.search) {
                                     choice = selected;
                                     shell.search = false;
                                 }
-                            }} />
+                            }}
+                        />
                     {/if}
                 </div>
             </TopLayer>

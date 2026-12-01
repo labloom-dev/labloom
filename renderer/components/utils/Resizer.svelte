@@ -1,9 +1,20 @@
 <div
-    class="sash" class:vertical={direction === "vertical"} class:dragging
-    role="separator" aria-label={label} aria-orientation={direction} aria-valuenow={Math.round(origin)}
-    aria-valuemin={min} aria-valuemax={max} tabindex="0"
-    {onkeydown} {onpointerdown} {onpointermove} {onpointerup}
-    onlostpointercapture={cancelDrag} onpointercancel={cancelDrag}
+    class="sash"
+    class:vertical={direction === "vertical"}
+    class:dragging
+    role="separator"
+    aria-label={label}
+    aria-orientation={direction}
+    aria-valuenow={Math.round(origin)}
+    aria-valuemin={min}
+    aria-valuemax={max}
+    tabindex="0"
+    {onkeydown}
+    {onpointerdown}
+    {onpointermove}
+    {onpointerup}
+    onlostpointercapture={cancelDrag}
+    onpointercancel={cancelDrag}
 ></div>
 
 

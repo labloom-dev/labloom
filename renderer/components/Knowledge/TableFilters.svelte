@@ -4,25 +4,53 @@
         {@const type = fieldType(condition.field, definitions)}
         {#if type}
             <div class="filter-row" data-filter-row>
-                <Combobox label={t("table.field")} options={selectable} value={field} onchange={value => update(i, newCondition(value))} />
-                <Select label={t("table.operator")} value={condition.operator}
+                <Combobox
+                    label={t("table.field")}
+                    options={selectable}
+                    value={field}
+                    onchange={value => update(i, newCondition(value))}
+                />
+                <Select
+                    label={t("table.operator")}
+                    value={condition.operator}
                     options={operatorsFor(type).map(value => ({ value, label: operatorLabel(value, type) }))}
-                    onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })} />
+                    onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })}
+                />
                 <div>
                     {#key field + ":" + condition.operator}
-                        <TableFilterValue {condition} {type} {zone} {names} {currentPage} definition={definitions.get(field)}
-                            onchange={values => update(i, { ...condition, values })} />
+                        <TableFilterValue
+                            {condition}
+                            {type}
+                            {zone}
+                            {names}
+                            {currentPage}
+                            definition={definitions.get(field)}
+                            onchange={values => update(i, { ...condition, values })}
+                        />
                     {/key}
                 </div>
-                <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guard} onclick={() => onchange(conditions.filter((_, index) => i !== index))} />
+                <IconButton
+                    icon="close"
+                    label={t("table.removeCondition")}
+                    onkeydown={guard}
+                    onclick={() => onchange(conditions.filter((_, index) => i !== index))}
+                />
             </div>
         {/if}
     {/each}
-    <Button variant="text" icon="add" id={addConditionId} onkeydown={guard} onclick={() => {
-        const index = conditions.length;
-        onchange([...conditions, newCondition("title")]);
-        void tick().then(() => form?.querySelectorAll<HTMLElement>("[data-filter-row]")[index]?.querySelector("button")?.focus());
-    }}>{t("table.addCondition")}</Button>
+    <Button
+        variant="text"
+        icon="add"
+        id={addConditionId}
+        onkeydown={guard}
+        onclick={() => {
+            const index = conditions.length;
+            onchange([...conditions, newCondition("title")]);
+            void tick().then(() => form?.querySelectorAll<HTMLElement>("[data-filter-row]")[index]?.querySelector("button")?.focus());
+        }}
+    >
+        {t("table.addCondition")}
+    </Button>
 </div>
 
 

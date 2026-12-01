@@ -1,6 +1,12 @@
 <Tooltip text={label} {shortcut}>
     {#snippet trigger({ props })}
-        <button {...mergeProps(props, attributes)} type="button" class={["ui-control ui-icon-button", className]} aria-label={label} aria-pressed={pressed}>
+        <button
+            {...mergeProps(props, attributes)}
+            type="button"
+            class={["ui-control ui-icon-button", className]}
+            aria-label={label}
+            aria-pressed={pressed}
+        >
             <Icon name={icon} {size} />
             {#if badge}<span class="count" aria-hidden="true">{badge}</span>{/if}
         </button>

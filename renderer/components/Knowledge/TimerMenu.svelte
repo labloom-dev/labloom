@@ -1,6 +1,14 @@
-<Menu items={options.map(option => ({ label: option.label, checked: selected.includes(option.seconds), disabled: busy, onselect: () => void toggle(option.seconds) }))}>
-    {#snippet trigger({ props })}<IconButton {...props} icon={selected.length ? "bell-dot" : "bell"} {disabled}
-        label={t("property.reminder", { name: propertyName(definition) })} />{/snippet}
+<Menu
+    items={options.map(option => ({ label: option.label, checked: selected.includes(option.seconds), disabled: busy, onselect: () => void toggle(option.seconds) }))}
+>
+    {#snippet trigger({ props })}
+        <IconButton
+            {...props}
+            icon={selected.length ? "bell-dot" : "bell"}
+            {disabled}
+            label={t("property.reminder", { name: propertyName(definition) })}
+        />
+    {/snippet}
 </Menu>
 {#if error}<span role="alert">{message(error)}</span>{/if}
 

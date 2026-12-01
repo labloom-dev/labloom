@@ -1,20 +1,43 @@
-<svelte:window onkeydown={event => alt = event.altKey} onkeyup={event => alt = event.altKey} onblur={() => alt = false} />
-<div class="group-header" class:focused role="presentation" {ondragover} {ondrop} onwheel={wheel} ondblclick={event => {
-    if (event.target instanceof Element && !event.target.closest(".tab,button")) oncreate();
-}}>
+<svelte:window
+    onkeydown={event => alt = event.altKey}
+    onkeyup={event => alt = event.altKey}
+    onblur={() => alt = false}
+/>
+<div
+    class="group-header"
+    class:focused
+    role="presentation"
+    {ondragover}
+    {ondrop}
+    onwheel={wheel}
+    ondblclick={event => {
+        if (event.target instanceof Element && !event.target.closest(".tab,button")) oncreate();
+    }}
+>
     <Tabs.List bind:ref={list} class="tab-list">{@render children()}</Tabs.List>
     {#if focused && header}
-        {#each header.buttons as button (button.icon)}<IconButton {...button} onmousedown={event => event.preventDefault()} />{/each}
+        {#each header.buttons as button (button.icon)}
+            <IconButton {...button} onmousedown={event => event.preventDefault()} />
+        {/each}
     {/if}
-    <IconButton icon={alt ? "split-vertical" : "split-horizontal"} label={commandLabel(splitId)} shortcut={commands[splitId].shortcut}
-        onpointerenter={event => alt = event.altKey} onclick={event => onsplit(event.altKey || alt)} />
-    <Menu items={[
-        ...focused && header?.menu.length ? [...header.menu, { separator: true } as const] : [],
-        { label: commandLabel("splitDown"), onselect: () => onsplit(true) },
-        { label: commandLabel("mergeGroup"), disabled: !canMerge, onselect: onmerge },
-        { label: t("shell.closeAll"), disabled: !hasTabs, onselect: oncloseall }
-    ]}>
-        {#snippet trigger({ props })}<IconButton {...props} data-tab-actions icon="ellipsis" label={t("shell.groupActions")} />{/snippet}
+    <IconButton
+        icon={alt ? "split-vertical" : "split-horizontal"}
+        label={commandLabel(splitId)}
+        shortcut={commands[splitId].shortcut}
+        onpointerenter={event => alt = event.altKey}
+        onclick={event => onsplit(event.altKey || alt)}
+    />
+    <Menu
+        items={[
+            ...focused && header?.menu.length ? [...header.menu, { separator: true } as const] : [],
+            { label: commandLabel("splitDown"), onselect: () => onsplit(true) },
+            { label: commandLabel("mergeGroup"), disabled: !canMerge, onselect: onmerge },
+            { label: t("shell.closeAll"), disabled: !hasTabs, onselect: oncloseall }
+        ]}
+    >
+        {#snippet trigger({ props })}
+            <IconButton {...props} data-tab-actions icon="ellipsis" label={t("shell.groupActions")} />
+        {/snippet}
     </Menu>
 </div>
 

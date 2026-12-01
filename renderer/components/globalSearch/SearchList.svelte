@@ -1,37 +1,64 @@
 <div class="quick-open">
     <div class="search-input" class:pending>
-        <Input bind:input bind:value={query} oninput={() => selected = 0} label={label} placeholder={label}
+        <Input
+            bind:input
+            bind:value={query}
+            oninput={() => selected = 0}
+            label={label}
+            placeholder={label}
             inputProps={{ role: "combobox", autocomplete: "off", spellcheck: false, "aria-expanded": true, "aria-controls": listId,
-                "aria-autocomplete": "list", "aria-activedescendant": selected >= start && selected < end ? uid + "-" + selected : undefined, onkeydown: keys }} />
+                "aria-autocomplete": "list", "aria-activedescendant": selected >= start && selected < end ? uid + "-" + selected : undefined, onkeydown: keys }}
+        />
     </div>
-    <div class="search-results" id={listId} role="listbox" aria-label={t("quickOpen.results")} aria-busy={pending} bind:this={list} bind:clientHeight={viewport}
+    <div
+        class="search-results"
+        id={listId}
+        role="listbox"
+        aria-label={t("quickOpen.results")}
+        aria-busy={pending}
+        bind:this={list}
+        bind:clientHeight={viewport}
         onscroll={event => {
             const viewport = event.currentTarget;
             if (viewport !== list) return;
             scroll = viewport.scrollTop;
             if (scroll + viewport.clientHeight >= viewport.scrollHeight - 1) onmore?.();
-        }}>
+        }}
+    >
         <div class="row-metrics" aria-hidden="true" bind:offsetHeight={rowHeight} bind:offsetWidth={snippetHeight}></div>
         <div aria-hidden="true" style:height={offsets[start] + "px"}></div>
         {#each options.slice(start, end) as row, local (row.id)}
             {@const i = start + local}
-            <div data-result style:height={(offsets[i + 1] - offsets[i]) + "px"} style:padding-inline-start={row.depth ? `calc(${row.depth} * var(--ui-space-5))` : undefined}>
-                <ListRow title={row.title} icon={row.icon} selected={selected === i} focused={selected === i}
+            <div
+                data-result
+                style:height={(offsets[i + 1] - offsets[i]) + "px"}
+                style:padding-inline-start={row.depth ? `calc(${row.depth} * var(--ui-space-5))` : undefined}
+            >
+                <ListRow
+                    title={row.title}
+                    icon={row.icon}
+                    selected={selected === i}
+                    focused={selected === i}
                     buttonProps={{ id: uid + "-" + i, role: "option", tabindex: -1, "aria-selected": selected === i, "aria-posinset": i + 1, "aria-setsize": options.length, "aria-disabled": !!row.disabled,
                         onpointermove: () => selected = i, onmousedown: event => event.preventDefault() }}
                     actions={onbranch ? [{ icon: "chevron-right", label: t("editor.browseBlocks"), onclick: () => onbranch?.(i) }] : []}
-                    onclick={event => onchoose(i, event.ctrlKey, false)}>
+                    onclick={event => onchoose(i, event.ctrlKey, false)}
+                >
                     <span class="result-copy"><span class="result-heading"><span class="result-title"><Highlight text={row.title} keyword={needle} /></span>
                         {#if row.detail}<span class="result-detail">{row.detail}</span>{/if}</span>
-                        {#if row.snippet}<span class="result-snippet"><Highlight text={row.snippet} keyword={needle} /></span>{/if}
+                        {#if row.snippet}
+                            <span class="result-snippet"><Highlight text={row.snippet} keyword={needle} /></span>
+                        {/if}
                     </span>
                 </ListRow>
             </div>
         {/each}
         <div aria-hidden="true" style:height={(offsets[options.length] - offsets[end]) + "px"}></div>
     </div>
-    {#if error}<div data-paragraph role="alert">{error}</div>
-    {:else if !options.length && !pending && empty}<div data-paragraph>{empty}</div>{/if}
+    {#if error}
+        <div data-paragraph role="alert">{error}</div>
+    {:else if !options.length && !pending && empty}<div data-paragraph>{empty}</div>
+    {/if}
 </div>
 
 

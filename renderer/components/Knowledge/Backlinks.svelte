@@ -3,8 +3,11 @@
         <summary><Icon name="chevron-right" size="var(--ui-icon-small)" />{t("editor.backlinks", { count: links.length })}</summary>
         <ul>
             {#each links as link (link.sourceId)}
-                <li><TextButton text={link.title || t("shell.untitled")} icon={kindIcons[link.pageKind]}
-                    onclick={event => onopen(link.sourceId, event.ctrlKey, link.sourceBlockId)} /></li>
+                <li><TextButton
+                    text={link.title || t("shell.untitled")}
+                    icon={kindIcons[link.pageKind]}
+                    onclick={event => onopen(link.sourceId, event.ctrlKey, link.sourceBlockId)}
+                /></li>
             {/each}
         </ul>
     </details>

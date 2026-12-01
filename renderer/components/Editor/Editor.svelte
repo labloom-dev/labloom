@@ -2,72 +2,159 @@
     {#if transfer}
         <div class="media-transfer" role="status">
             <span>{t("editor.mediaTransfer", transfer)}</span>
-            <progress aria-label={t("editor.mediaTransfer", transfer)} max={transfer.length || 1} value={transfer.length ? transfer.bytes : undefined}></progress>
+            <progress
+                aria-label={t("editor.mediaTransfer", transfer)}
+                max={transfer.length || 1}
+                value={transfer.length ? transfer.bytes : undefined}
+            ></progress>
             <Button variant="text" onclick={() => job.cancel.abort()}>{t("dialog.cancel")}</Button>
         </div>
     {/if}
 {/each}
-<div class="editor editor-canvas" class:paper={session.state.page?.kind === "paper"} bind:this={root} role="presentation"
-    ondragstart={trackEditorDrag} ondragovercapture={mediaDragOver} ondragleave={mediaDragLeave} ondropcapture={mediaDrop}
-    onclickcapture={followWebLink} onauxclickcapture={followWebLink}
-    onpointerdowncapture={marginDown} oncontextmenucapture={context} onpointermove={hover} onpointerleave={() => {
+<div
+    class="editor editor-canvas"
+    class:paper={session.state.page?.kind === "paper"}
+    bind:this={root}
+    role="presentation"
+    ondragstart={trackEditorDrag}
+    ondragovercapture={mediaDragOver}
+    ondragleave={mediaDragLeave}
+    ondropcapture={mediaDrop}
+    onclickcapture={followWebLink}
+    onauxclickcapture={followWebLink}
+    onpointerdowncapture={marginDown}
+    oncontextmenucapture={context}
+    onpointermove={hover}
+    onpointerleave={() => {
         if (!menu && !picker && !gesture) handle = null;
         clearPreview();
-    }}>
+    }}
+>
     <Menu context bind:open={bodyOpen} items={bodyItems(editingCommand, !locked)} onrestore={restoreEditor}>
-        {#snippet trigger({ props })}<div {...props} tabindex="-1" class="editor-column" bind:this={host} {@attach documentLabels}
-            oncontextmenu={event => {
-                if (!(event.target as Element).closest(".view-block")) (props.oncontextmenu as (event: MouseEvent) => void)?.(event);
-            }}
-            onkeydown={event => {
-                if (!(event.target as Element).closest(".view-block")) (props.onkeydown as (event: KeyboardEvent) => void)?.(event);
-            }}></div>{/snippet}
+        {#snippet trigger({ props })}
+            <div
+                {...props}
+                tabindex="-1"
+                class="editor-column"
+                bind:this={host}
+            {@attach documentLabels}
+                oncontextmenu={event => {
+                    if (!(event.target as Element).closest(".view-block")) (props.oncontextmenu as (event: MouseEvent) => void)?.(event);
+                }}
+                onkeydown={event => {
+                    if (!(event.target as Element).closest(".view-block")) (props.onkeydown as (event: KeyboardEvent) => void)?.(event);
+                }}
+            ></div>
+        {/snippet}
     </Menu>
     {#each bands as rect (rect.y)}
-        <div class="block-band" style:left={rect.x + "px"} style:top={rect.y + "px"} style:width={rect.width + "px"} style:height={rect.height + "px"}></div>
+        <div
+            class="block-band"
+            style:left={rect.x + "px"}
+            style:top={rect.y + "px"}
+            style:width={rect.width + "px"}
+            style:height={rect.height + "px"}
+        ></div>
     {/each}
-    {#if marquee}<div class="marquee" style:left={marquee.x + "px"} style:top={marquee.y + "px"} style:width={marquee.width + "px"} style:height={marquee.height + "px"}></div>{/if}
-    {#if indicator}<div class="drop-line" style:transform={`translate3d(${indicator.left}px, ${indicator.top}px, 0)`} style:width={(indicator.right - indicator.left) + "px"}></div>{/if}
+    {#if marquee}
+        <div
+            class="marquee"
+            style:left={marquee.x + "px"}
+            style:top={marquee.y + "px"}
+            style:width={marquee.width + "px"}
+            style:height={marquee.height + "px"}
+        ></div>
+    {/if}
+    {#if indicator}
+        <div
+            class="drop-line"
+            style:transform={`translate3d(${indicator.left}px, ${indicator.top}px, 0)`}
+            style:width={(indicator.right - indicator.left) + "px"}
+        ></div>
+    {/if}
     {#if handle && !locked}
-        <div class="handle" class:list-handle={handle.kind === "ordered_list" || handle.kind === "unordered_list"} style:top={handle.top + "px"} style:left={handle.left + "px"}>
-            <IconButton icon="gripper" label={commandLabel("blockMenu")} shortcut={commands.blockMenu.shortcut}
-                onpointerdown={handleDown} onclick={event => {
+        <div
+            class="handle"
+            class:list-handle={handle.kind === "ordered_list" || handle.kind === "unordered_list"}
+            style:top={handle.top + "px"}
+            style:left={handle.left + "px"}
+        >
+            <IconButton
+                icon="gripper"
+                label={commandLabel("blockMenu")}
+                shortcut={commands.blockMenu.shortcut}
+                onpointerdown={handleDown}
+                onclick={event => {
                     if (!event.detail) setBlockMenu(true);
                 }}
                 oncontextmenu={event => {
                     event.preventDefault();
                     event.stopPropagation();
                     setBlockMenu(true);
-                }} />
+                }}
+            />
             {#if handle.children}
-                <IconButton icon={handle.folded ? "chevron-right" : "chevron-down"} aria-expanded={!handle.folded}
-                    label={t(handle.folded ? "editor.unfold" : "editor.fold")} shortcut={blockShortcuts.fold}
-                    onpointerdown={event => event.preventDefault()} onclick={() => toggleFold()} />
+                <IconButton
+                    icon={handle.folded ? "chevron-right" : "chevron-down"}
+                    aria-expanded={!handle.folded}
+                    label={t(handle.folded ? "editor.unfold" : "editor.fold")}
+                    shortcut={blockShortcuts.fold}
+                    onpointerdown={event => event.preventDefault()}
+                    onclick={() => toggleFold()}
+                />
             {/if}
-            <Menu align="start" bind:open={() => menu, setBlockMenu} anchor={handleAnchor} items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)} onrestore={restoreEditor} />
+            <Menu
+                align="start"
+                bind:open={() => menu, setBlockMenu}
+                anchor={handleAnchor}
+                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)}
+                onrestore={restoreEditor}
+            />
         </div>
     {/if}
 </div>
 <span hidden bind:this={linkGlyph}><Icon name="link-external" size="1em" /></span>
 {#if slash && editor}
-    <SuggestionMenu items={suggestions} selected={suggestionIndex} onselect={insertSuggestion} bounds={caretBounds} label={t("editor.insertBlock")} onclose={() => slash = null} />
+    <SuggestionMenu
+        items={suggestions}
+        selected={suggestionIndex}
+        onselect={insertSuggestion}
+        bounds={caretBounds}
+        label={t("editor.insertBlock")}
+        onclose={() => slash = null}
+    />
 {/if}
 {#if picker}
-    <TargetPicker mode={picker === "sync" ? "sync" : "reference"} position={picker === "inline" ? pickerPosition : undefined} onselect={choose} onclose={cancelPicker} />
+    <TargetPicker
+        mode={picker === "sync" ? "sync" : "reference"}
+        position={picker === "inline" ? pickerPosition : undefined}
+        onselect={choose}
+        onclose={cancelPicker}
+    />
 {/if}
 {#if preview}
     <ReferencePreview anchor={preview.anchor} onclose={() => preview = null}><ReferenceView {session} target={preview.target} /></ReferencePreview>
 {/if}
 {#if pasteChoice}
-    <Menu align="start" bind:open={() => !!pasteChoice, pasteOpen} first
+    <Menu
+        align="start"
+        bind:open={() => !!pasteChoice, pasteOpen}
+        first
         anchor={{ getBoundingClientRect: () => new DOMRect(pasteChoice?.x, pasteChoice?.y, 0, 0) }}
-        items={pasteItems(synced => void perform(() => paste(synced)))} onrestore={restoreEditor} />
+        items={pasteItems(synced => void perform(() => paste(synced)))}
+        onrestore={restoreEditor}
+    />
 {/if}
 {#if webChoice}
-    <Menu align="start" bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)} first
+    <Menu
+        align="start"
+        bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)}
+        first
         anchor={{ getBoundingClientRect: () => new DOMRect(webChoice?.x, webChoice?.y, 0, 0) }}
         items={[{ label: t("editor.pasteLink"), onselect: () => resolveWebPaste(false) },
-            { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]} onrestore={restoreEditor} />
+            { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]}
+        onrestore={restoreEditor}
+    />
 {/if}
 {#if gallery}<ImageViewer images={gallery.images} start={gallery.start} onclose={closeImage} />{/if}
 {#if editor}<Toolbar {editor} history={session.state.history} dirty={session.state.dirty} />{/if}

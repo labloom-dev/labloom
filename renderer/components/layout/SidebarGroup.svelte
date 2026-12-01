@@ -3,18 +3,33 @@
         <Menu context items={pageMenu(page, workspaceHistory, [page.id], true).map(item => ({ ...item, onselect: item.run }))}>
             {#snippet trigger({ props })}
                 {@const caption = page.title || t("shell.untitled")}
-                <ListRow icon={kindIcons[page.kind]} title={caption} selected={page.id === currentPage}
+                <ListRow
+                    icon={kindIcons[page.kind]}
+                    title={caption}
+                    selected={page.id === currentPage}
                     buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
-                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: event.ctrlKey })}>
+                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: event.ctrlKey })}
+                >
                     <Tooltip text={caption}>{#snippet trigger({ props: tip })}<span {...tip} class="ui-row-title">{caption}</span>{/snippet}</Tooltip>
                 </ListRow>
             {/snippet}
         </Menu>
     {/each}
-    {#if more}<Button class="more" variant="text" data-panel-node="more" data-panel-key={groupKey + "/more"} tabindex={-1}
-        aria-disabled={pending} onclick={() => {
-            if (!pending) void load(false);
-        }}>{t("shell.more")}</Button>{/if}
+    {#if more}
+        <Button
+            class="more"
+            variant="text"
+            data-panel-node="more"
+            data-panel-key={groupKey + "/more"}
+            tabindex={-1}
+            aria-disabled={pending}
+            onclick={() => {
+                if (!pending) void load(false);
+            }}
+        >
+            {t("shell.more")}
+        </Button>
+    {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </PanelGroup>
 

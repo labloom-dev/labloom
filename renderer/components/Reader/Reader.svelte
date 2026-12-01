@@ -20,15 +20,29 @@
         {clearFind}
     />
     <div class="body">
-        <div class="viewer" class:selecting role="region" aria-label={t("reader.pdf")} tabindex="0" bind:this={container} {onwheel}
-            onscroll={refreshAnchor} onpointerdown={startSelection} onpointermove={moveSelection} onpointerup={finishSelection}
-            onpointercancel={cancelDrag} onlostpointercapture={cancelDrag}>
+        <div
+            class="viewer"
+            class:selecting
+            role="region"
+            aria-label={t("reader.pdf")}
+            tabindex="0"
+            bind:this={container}
+            {onwheel}
+            onscroll={refreshAnchor}
+            onpointerdown={startSelection}
+            onpointermove={moveSelection}
+            onpointerup={finishSelection}
+            onpointercancel={cancelDrag}
+            onlostpointercapture={cancelDrag}
+        >
             <div class="pdfViewer"></div>
         </div>
         {#if problem}
             <div class="overlay">
                 <div data-paragraph class="error" role="alert">{message(problem)}</div>
-                {#if problem.diagnostic}<details><summary>{t("dialog.details")}</summary><div data-paragraph>{problem.diagnostic}</div></details>{/if}
+                {#if problem.diagnostic}
+                    <details><summary>{t("dialog.details")}</summary><div data-paragraph>{problem.diagnostic}</div></details>
+                {/if}
                 <Button onclick={onretry ?? (() => retry++)}>{t("dialog.retry")}</Button>
             </div>
         {:else if status.kind === "empty" || status.kind === "loading"}
@@ -38,8 +52,13 @@
                 <div data-paragraph class:error={status.incorrect}>
                     {t(status.incorrect ? "failure.pdf-password-incorrect" : "failure.pdf-password-required")}
                 </div>
-                <Input label={t("dialog.pdfPassword")} type="password" bind:value={password} bind:input={passwordInput}
-                    inputProps={{ autocomplete: "off" }} />
+                <Input
+                    label={t("dialog.pdfPassword")}
+                    type="password"
+                    bind:value={password}
+                    bind:input={passwordInput}
+                    inputProps={{ autocomplete: "off" }}
+                />
                 <div class="actions">
                     <Button type="submit" variant="primary" disabled={!password}>{t("dialog.open")}</Button>
                     <Button onclick={cancelPassword}>{t("dialog.cancel")}</Button>

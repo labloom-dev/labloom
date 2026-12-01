@@ -1,8 +1,20 @@
 <div class="calendar-layout" bind:clientWidth={width} style:--agenda-width={aside + "px"}>
-    <div class="month-grid" role="grid" tabindex="0" aria-labelledby={labelId} data-month={heading} bind:this={grid}
-        aria-activedescendant={uid + "-" + selected} {onkeydown} onclick={click} oncontextmenu={context}>
+    <div
+        class="month-grid"
+        role="grid"
+        tabindex="0"
+        aria-labelledby={labelId}
+        data-month={heading}
+        bind:this={grid}
+        aria-activedescendant={uid + "-" + selected}
+        {onkeydown}
+        onclick={click}
+        oncontextmenu={context}
+    >
         <div class="week weekday-row" role="row">
-            {#each weekdays as weekday (weekday)}<div role="columnheader">{t(`datePicker.weekdays.${weekday}`)}</div>{/each}
+            {#each weekdays as weekday (weekday)}
+                <div role="columnheader">{t(`datePicker.weekdays.${weekday}`)}</div>
+            {/each}
         </div>
         {#each rows as week, i (i)}
             <div class="week" role="row" data-week={i} {@attach measureWeek}>
@@ -14,8 +26,16 @@
                         {@const entries = pages.get(date) ?? empty}
                         {@const fits = capacity[i]}
                         {@const visible = entries.length > fits ? Math.max(0, fits - 1) : fits}
-                        <div id={uid + "-" + date} class="day" class:outside={!text.startsWith(heading)} class:drop-target={date === dropDay}
-                            data-day={date} role="gridcell" aria-label={text} aria-selected={date === selected}>
+                        <div
+                            id={uid + "-" + date}
+                            class="day"
+                            class:outside={!text.startsWith(heading)}
+                            class:drop-target={date === dropDay}
+                            data-day={date}
+                            role="gridcell"
+                            aria-label={text}
+                            aria-selected={date === selected}
+                        >
                             <div class="date-number"><time datetime={text} aria-current={date === today ? "date" : undefined}>{Number(text.slice(-2))}</time></div>
                             <div class="entries">
                                 {#each entries.slice(0, visible) as page (page.id)}{@render row(page, "month", date)}{/each}
@@ -30,14 +50,33 @@
         {/each}
     </div>
     {#if !readonly}
-        <Resizer direction="vertical" label={t("calendar.agendaWidth")} origin={width - aside} min={width * .35} max={width * .8}
-            changeCB={size => asidePreview = width - size} oncancel={() => asidePreview = undefined}
-            oncommit={size => onwidth(Math.max(1, Math.round(width - size)))} />
+        <Resizer
+            direction="vertical"
+            label={t("calendar.agendaWidth")}
+            origin={width - aside}
+            min={width * .35}
+            max={width * .8}
+            changeCB={size => asidePreview = width - size}
+            oncancel={() => asidePreview = undefined}
+            oncommit={size => onwidth(Math.max(1, Math.round(width - size)))}
+        />
     {/if}
     <section class="agenda" aria-label={secondsToDay(selected)}>
         <header class="agenda-header"><h2>{secondsToDay(selected)}</h2><span>{ids.length}</span></header>
-        <VirtualList bind:this={list} {ids} label={secondsToDay(selected)} empty="" lines={1} {pending} selected={ids.findLast(id => selectedPages.has(id))}
-            selectedItems={selectedPages} onrange={() => {}} {onopen} {onmove} oncontext={(id, x, y) => oncontext(id, x, y, true)}>
+        <VirtualList
+            bind:this={list}
+            {ids}
+            label={secondsToDay(selected)}
+            empty=""
+            lines={1}
+            {pending}
+            selected={ids.findLast(id => selectedPages.has(id))}
+            selectedItems={selectedPages}
+            onrange={() => {}}
+            {onopen}
+            {onmove}
+            oncontext={(id, x, y) => oncontext(id, x, y, true)}
+        >
             {#snippet row(id)}
                 {@const page = pageIndex.get(id)}
                 {#if page}{@render agendaRow(page)}{/if}

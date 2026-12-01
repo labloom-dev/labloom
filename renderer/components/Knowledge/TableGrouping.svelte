@@ -1,16 +1,35 @@
 <div class="grouping">
-    <Combobox label={t("table.field")} placeholder={t("table.field")} {options} value={group ? fieldColumn(group.field) : ""}
+    <Combobox
+        label={t("table.field")}
+        placeholder={t("table.field")}
+        {options}
+        value={group ? fieldColumn(group.field) : ""}
         onchange={id => {
             if (!group || fieldColumn(group.field) !== id) onchange({ field: columnField(id), collapsed: [] });
-        }} />
+        }}
+    />
     {#if group && granularity}
-        <Select label={t("table.granularity")} options={periods} value={granularity} onchange={value => {
-            if (group) onchange({ ...group, granularity: value as GroupGranularity, collapsed: [] });
-        }} />
+        <Select
+            label={t("table.granularity")}
+            options={periods}
+            value={granularity}
+            onchange={value => {
+                if (group) onchange({ ...group, granularity: value as GroupGranularity, collapsed: [] });
+            }}
+        />
     {/if}
-    {#if !required}<Button variant="text" disabled={!group} onclick={() => onchange()} onkeydown={event => {
-        if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-    }}>{t("table.ungroup")}</Button>{/if}
+    {#if !required}
+        <Button
+            variant="text"
+            disabled={!group}
+            onclick={() => onchange()}
+            onkeydown={event => {
+                if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+            }}
+        >
+            {t("table.ungroup")}
+        </Button>
+    {/if}
 </div>
 
 

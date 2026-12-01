@@ -1,29 +1,75 @@
 <div class="toolbar" role="toolbar" aria-label={t("reader.pdf")}>
     {@render extra?.()}
     <div class="group">
-        <IconButton icon="chevron-up" label={t("reader.previousPage")} disabled={disabled || pageNumber <= 1} onclick={previousPage} />
-        <IconButton icon="chevron-down" label={t("reader.nextPage")} disabled={disabled || pageNumber >= pagesCount} onclick={nextPage} />
+        <IconButton
+            icon="chevron-up"
+            label={t("reader.previousPage")}
+            disabled={disabled || pageNumber <= 1}
+            onclick={previousPage}
+        />
+        <IconButton
+            icon="chevron-down"
+            label={t("reader.nextPage")}
+            disabled={disabled || pageNumber >= pagesCount}
+            onclick={nextPage}
+        />
         <div class="page-input">
-            <Input label={t("reader.pageNumber")} {disabled} value={pageDraft ?? (disabled ? "" : String(pageNumber))} oninput={value => pageDraft = value}
-                onchange={commitPage} inputProps={{ inputmode: "numeric", onkeydown: pageKey }} />
+            <Input
+                label={t("reader.pageNumber")}
+                {disabled}
+                value={pageDraft ?? (disabled ? "" : String(pageNumber))}
+                oninput={value => pageDraft = value}
+                onchange={commitPage}
+                inputProps={{ inputmode: "numeric", onkeydown: pageKey }}
+            />
         </div>
         <span class="muted">{t("reader.pageCount", { count: disabled ? "–" : pagesCount })}</span>
     </div>
     <div class="group" data-reader-transform>
-        <IconButton icon="zoom-out" label={t("reader.zoomOut")} shortcut={readerShortcuts.zoomOut} {disabled} onclick={zoomOut} />
-        <Select label={t("reader.zoom")} {options} value={scaleOption} {disabled}
+        <IconButton
+            icon="zoom-out"
+            label={t("reader.zoomOut")}
+            shortcut={readerShortcuts.zoomOut}
+            {disabled}
+            onclick={zoomOut}
+        />
+        <Select
+            label={t("reader.zoom")}
+            {options}
+            value={scaleOption}
+            {disabled}
             onchange={value => {
                 if (value && value !== "custom") setScale(isScalePreset(value) ? value : Number(value));
-            }} />
+            }}
+        />
         <IconButton icon="zoom-in" label={t("reader.zoomIn")} shortcut={readerShortcuts.zoomIn} {disabled} onclick={zoomIn} />
         <IconButton icon="rotate-clockwise" label={t("reader.rotate")} {disabled} onclick={rotate} />
     </div>
     <div class="group search">
-        <Input search label={t("reader.find")} clearLabel={t("reader.clearFind")} placeholder={t("reader.find")} {disabled}
-            value={query} bind:input={searchInput} oninput={value => value ? find(value) : clearFind()} inputProps={{ onkeydown: searchKey }} />
+        <Input
+            search
+            label={t("reader.find")}
+            clearLabel={t("reader.clearFind")}
+            placeholder={t("reader.find")}
+            {disabled}
+            value={query}
+            bind:input={searchInput}
+            oninput={value => value ? find(value) : clearFind()}
+            inputProps={{ onkeydown: searchKey }}
+        />
         {#if findText}<span class="muted" aria-live="polite">{findText}</span>{/if}
-        <IconButton icon="chevron-up" label={t("reader.previousMatch")} disabled={disabled || findStatus.kind !== "found"} onclick={() => find(query, true)} />
-        <IconButton icon="chevron-down" label={t("reader.nextMatch")} disabled={disabled || findStatus.kind !== "found"} onclick={() => find(query)} />
+        <IconButton
+            icon="chevron-up"
+            label={t("reader.previousMatch")}
+            disabled={disabled || findStatus.kind !== "found"}
+            onclick={() => find(query, true)}
+        />
+        <IconButton
+            icon="chevron-down"
+            label={t("reader.nextMatch")}
+            disabled={disabled || findStatus.kind !== "found"}
+            onclick={() => find(query)}
+        />
     </div>
 </div>
 

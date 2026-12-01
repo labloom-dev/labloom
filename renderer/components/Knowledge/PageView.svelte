@@ -1,26 +1,56 @@
-<section class="page-view" class:reader-page={page?.kind === "paper" && !gone} class:feed-page={page?.kind === "feed" && !gone}>
-    <PageStatus recycled={!!page?.attributes.deleted && !gone} error={gone || missing ? "" : message(current.state.error)} busy={syncing} onrestore={() => toggleTrash(current)} />
+<section
+    class="page-view"
+    class:reader-page={page?.kind === "paper" && !gone}
+    class:feed-page={page?.kind === "feed" && !gone}
+>
+    <PageStatus
+        recycled={!!page?.attributes.deleted && !gone}
+        error={gone || missing ? "" : message(current.state.error)}
+        busy={syncing}
+        onrestore={() => toggleTrash(current)}
+    />
     {#if gone || missing}
         <div class="missing-page">{t("editor.missingPage")}<Button onclick={() => picking = true}>{t("editor.choosePage")}</Button></div>
-        {#if picking}<TargetPicker mode="page" onclose={() => picking = false} onselect={target => {
-            picking = false;
-            current.release();
-            onparams({ ...params, page: { kind: "page", id: target.id } });
-        }} />{/if}
+        {#if picking}
+            <TargetPicker
+                mode="page"
+                onclose={() => picking = false}
+                onselect={target => {
+                    picking = false;
+                    current.release();
+                    onparams({ ...params, page: { kind: "page", id: target.id } });
+                }}
+            />
+        {/if}
     {:else if page?.kind === "paper"}
         <PaperPanel {params} {onparams} {page} session={current} {tabId} {syncing} />
     {:else if page}
         <div class="page-body">
             <div class="main-content">
-                {#if page.kind === "feed"}<FeedView {tabId} {source} sourcePageId={page.id} sourceTitle={page.title}>
-                    {#snippet belowTitle()}<Backlinks getLinks={() => current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />{/snippet}
-                </FeedView>{:else}<Editor session={current} {tabId} pageAnchor />{/if}
+                {#if page.kind === "feed"}
+                    <FeedView {tabId} {source} sourcePageId={page.id} sourceTitle={page.title}>
+                        {#snippet belowTitle()}
+                            <Backlinks
+                                getLinks={() => current.state.backlinks}
+                                onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })}
+                            />
+                        {/snippet}
+                    </FeedView>
+                {:else}
+                    <Editor session={current} {tabId} pageAnchor />
+                {/if}
 
             </div>
             {#if params.showProperties}
                 <aside inert={syncing}>
-                    <Properties {page} session={current} definitions={current.state.definitions} disabled={current.state.loading}
-                        onattr={current.attr} ondetach={current.detach} />
+                    <Properties
+                        {page}
+                        session={current}
+                        definitions={current.state.definitions}
+                        disabled={current.state.loading}
+                        onattr={current.attr}
+                        ondetach={current.detach}
+                    />
                 </aside>
             {/if}
         </div>

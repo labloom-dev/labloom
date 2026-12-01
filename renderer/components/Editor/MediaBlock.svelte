@@ -1,26 +1,45 @@
-<div class="media-frame" bind:this={frame} style:width={missingFile ? "100%" : length}
-    style:aspect-ratio={missingFile ? undefined : ratio} data-resizing={resizing ? "" : undefined}
-    class:visual={!missingFile && ratio !== undefined} class:audio={!missingFile && kind === "video" && ratio === undefined}>
+<div
+    class="media-frame"
+    bind:this={frame}
+    style:width={missingFile ? "100%" : length}
+    style:aspect-ratio={missingFile ? undefined : ratio}
+    data-resizing={resizing ? "" : undefined}
+    class:visual={!missingFile && ratio !== undefined}
+    class:audio={!missingFile && kind === "video" && ratio === undefined}
+>
     {#if missingFile}
         <div class="missing" title={name}><Icon name={icon} /><span class="name">{name}</span><span>{t("editor.missingFile")}</span></div>
     {:else if kind === "file"}
         <Button class="media-file" {icon} variant="text" title={name} onclick={save}><span class="name">{name}</span><span class="size">{size}</span></Button>
     {:else if kind === "image"}
         <button class="media-image" type="button" onclick={event => open(event.currentTarget)} disabled={!src}>
-            {#if src}<img {src} alt={name} draggable="false" decoding="async" onerror={() => failed = true} />{/if}
+            {#if src}
+                <img {src} alt={name} draggable="false" decoding="async" onerror={() => failed = true} />
+            {/if}
         </button>
     {:else if ratio === undefined}
-        {#if src}<audio {src} controls preload="metadata" aria-label={name} onerror={() => failed = true}></audio>{/if}
+        {#if src}
+            <audio {src} controls preload="metadata" aria-label={name} onerror={() => failed = true}></audio>
+        {/if}
     {:else if src}
         <!-- svelte-ignore a11y_media_has_caption (The editable block caption is separate from any tracks in the imported file.) -->
         <video {src} controls preload="metadata" aria-label={name} onerror={() => failed = true}></video>
     {/if}
     {#if canResize}
         {#each ([-1, 1] as const) as direction (direction)}
-            <button class="resize" class:left={direction < 0} type="button" tabindex="-1" aria-label={t("editor.resizeMedia")}
-                onpointerdown={event => start(event, direction)} onpointermove={move}
-                onpointerup={event => finish(event, true)} onpointercancel={event => finish(event, false)}
-                onlostpointercapture={event => finish(event, false)} ondblclick={reset}></button>
+            <button
+                class="resize"
+                class:left={direction < 0}
+                type="button"
+                tabindex="-1"
+                aria-label={t("editor.resizeMedia")}
+                onpointerdown={event => start(event, direction)}
+                onpointermove={move}
+                onpointerup={event => finish(event, true)}
+                onpointercancel={event => finish(event, false)}
+                onlostpointercapture={event => finish(event, false)}
+                ondblclick={reset}
+            ></button>
         {/each}
     {/if}
 </div>

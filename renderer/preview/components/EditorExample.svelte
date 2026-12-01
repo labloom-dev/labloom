@@ -1,4 +1,9 @@
-<div class="editor-example editor-canvas" role="presentation" onpointerover={hover} onpointerleave={() => hoverLink(null)}>
+<div
+    class="editor-example editor-canvas"
+    role="presentation"
+    onpointerover={hover}
+    onpointerleave={() => hoverLink(null)}
+>
     <div class="editor-column" bind:this={host} {@attach documentLabels}></div>
 </div>
 <span hidden bind:this={glyph}><Icon name="link-external" size="1em" /></span>

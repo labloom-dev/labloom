@@ -1,15 +1,38 @@
-<Popover label={t("editor.choosePage")} bind:open={() => open, toggle} align={position ? "start" : "center"} contentProps={content}>
+<Popover
+    label={t("editor.choosePage")}
+    bind:open={() => open, toggle}
+    align={position ? "start" : "center"}
+    contentProps={content}
+>
     {#if page}
-        <SearchList bind:query={filter} bind:input bind:selected options={rows} label={t("editor.blocks", { title: page.title || t("shell.untitled") })}
-            empty={t("editor.noBlocks")} onback={back} onchoose={index => {
+        <SearchList
+            bind:query={filter}
+            bind:input
+            bind:selected
+            options={rows}
+            label={t("editor.blocks", { title: page.title || t("shell.untitled") })}
+            empty={t("editor.noBlocks")}
+            onback={back}
+            onchoose={index => {
                 const row = rows[index];
                 if (row) finish({ kind: "block", id: row.blockId }, row.title);
-            }} />
+            }}
+        />
     {:else}
-        <GSPopover bind:input bind:query={pageQuery} search={source.search} recent={source.recent} formatTime={() => ""} label={t("editor.pages")}
-            onbrowse={mode === "page" ? undefined : browse} onpage={item => mode === "sync" ? browse(item) : finish({ kind: "page", id: item.id }, item.title || t("shell.untitled"))} />
+        <GSPopover
+            bind:input
+            bind:query={pageQuery}
+            search={source.search}
+            recent={source.recent}
+            formatTime={() => ""}
+            label={t("editor.pages")}
+            onbrowse={mode === "page" ? undefined : browse}
+            onpage={item => mode === "sync" ? browse(item) : finish({ kind: "page", id: item.id }, item.title || t("shell.untitled"))}
+        />
     {/if}
-    {#if loading}<div class="progress" role="progressbar" aria-label={t("editor.loadingReference")}></div>{/if}
+    {#if loading}
+        <div class="progress" role="progressbar" aria-label={t("editor.loadingReference")}></div>
+    {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </Popover>
 

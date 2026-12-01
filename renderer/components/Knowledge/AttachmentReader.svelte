@@ -1,9 +1,19 @@
-<dialog bind:this={dialog} class="attachment-reader" aria-label={file.originalName} onclose={onclose} {@attach showModal}>
+<dialog
+    bind:this={dialog}
+    class="attachment-reader"
+    aria-label={file.originalName}
+    onclose={onclose}
+    {@attach showModal}
+>
     <header><strong>{file.originalName}</strong><Button onclick={() => dialog?.close()}>{t("dialog.close")}</Button></header>
     <div class="reader-body">
-        {#if error}<div data-paragraph class="error">{message(error)}<Button onclick={load}>{t("dialog.retry")}</Button></div>
-        {:else if source}<Reader {source} fileId={file.id} />
-        {:else}<div data-paragraph>{t("property.loadingFile")}</div>{/if}
+        {#if error}
+            <div data-paragraph class="error">{message(error)}<Button onclick={load}>{t("dialog.retry")}</Button></div>
+        {:else if source}
+            <Reader {source} fileId={file.id} />
+        {:else}
+            <div data-paragraph>{t("property.loadingFile")}</div>
+        {/if}
     </div>
 </dialog>
 

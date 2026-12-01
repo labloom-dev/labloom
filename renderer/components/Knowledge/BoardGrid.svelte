@@ -1,40 +1,89 @@
-<div class="board library-grid" role="grid" tabindex="0" aria-label={title} aria-colcount={groups.length}
-    aria-multiselectable="true" aria-busy={pending} bind:this={root} {@attach horizontalWheel}
-    onclick={click} ondblclick={openCard} oncontextmenu={menuAtPointer} onkeydown={keys}
+<div
+    class="board library-grid"
+    role="grid"
+    tabindex="0"
+    aria-label={title}
+    aria-colcount={groups.length}
+    aria-multiselectable="true"
+    aria-busy={pending}
+    bind:this={root}
+    {@attach horizontalWheel}
+    onclick={click}
+    ondblclick={openCard}
+    oncontextmenu={menuAtPointer}
+    onkeydown={keys}
     onfocus={event => {
         if (event.target === root) focusGrid();
-    }} onpointerdown={beginDrag} onscroll={onposition}
-    onlostpointercapture={cancelDrag}>
-    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
+    }}
+    onpointerdown={beginDrag}
+    onscroll={onposition}
+    onlostpointercapture={cancelDrag}
+>
+    <input
+        class="ime"
+        data-library-keyboard
+        bind:this={ime}
+        tabindex="-1"
+        aria-label={title}
+        autocomplete="off"
         oncompositionend={event => {
             jump(event.data);
             event.currentTarget.value = "";
         }}
         oninput={event => {
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
-        }} />
+        }}
+    />
     {#each groups as group, i (group.key)}
         {@const label = groupLabel(group.value)}
-        <div class="board-column" class:folded={group.collapsed} class:drop={drop === group.key}
-            data-board-group={group.key} {@attach element => {
+        <div
+            class="board-column"
+            class:folded={group.collapsed}
+            class:drop={drop === group.key}
+            data-board-group={group.key}
+            {@attach element => {
  targets.set(group.key, element);
  return () => targets.delete(group.key);
-}}>
-            <Button variant="text" class="board-heading" aria-expanded={!group.collapsed} disabled={!collapsible}
-                onclick={() => ongroup(group.value, !group.collapsed)} onkeydown={event => {
+}}
+        >
+            <Button
+                variant="text"
+                class="board-heading"
+                aria-expanded={!group.collapsed}
+                disabled={!collapsible}
+                onclick={() => ongroup(group.value, !group.collapsed)}
+                onkeydown={event => {
                     if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-                }}><span class="board-group-name">{label}</span><span class="count">{group.count}</span></Button>
+                }}
+            >
+                <span class="board-group-name">{label}</span><span class="count">{group.count}</span>
+            </Button>
             {#if !group.collapsed}
-                <VirtualList bind:this={() => lists.get(group.key), list => {
-                    if (list) lists.set(group.key, list);
-                    else lists.delete(group.key);
-                }} ids={entries[i]} variable selectedItems={selected} {label} empty="" {pending} {onposition}
-                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}>
+                <VirtualList
+                    bind:this={() => lists.get(group.key), list => {
+                        if (list) lists.set(group.key, list);
+                        else lists.delete(group.key);
+                    }}
+                    ids={entries[i]}
+                    variable
+                    selectedItems={selected}
+                    {label}
+                    empty=""
+                    {pending}
+                    {onposition}
+                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}
+                >
                     {#snippet row(id)}
                         {@const entry = layout.items[layout.positions.get("p:" + JSON.stringify(group.value) + ":" + id)!] as TablePage}
                         {@const page = rows.get(id)}
-                        <div class="board-card" class:chosen={selected.has(id)} class:dragged={dragged.has(id)}
-                            data-board-entry={entry.key} data-page-id={id} data-draggable={canDrag(page) || undefined}>
+                        <div
+                            class="board-card"
+                            class:chosen={selected.has(id)}
+                            class:dragged={dragged.has(id)}
+                            data-board-entry={entry.key}
+                            data-page-id={id}
+                            data-draggable={canDrag(page) || undefined}
+                        >
                             {#snippet contents()}
                                 <div class="card-title">
                                     {#if page}<Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" />{/if}

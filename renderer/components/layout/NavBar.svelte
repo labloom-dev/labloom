@@ -1,6 +1,12 @@
 <TitleBar class="workspace-titlebar">
     <div class="tools">
-        <IconButton icon="layout-sidebar-left" label={commandLabel("sidebar")} shortcut={commands.sidebar.shortcut} pressed={!collapsed} onclick={() => oncommand("sidebar")} />
+        <IconButton
+            icon="layout-sidebar-left"
+            label={commandLabel("sidebar")}
+            shortcut={commands.sidebar.shortcut}
+            pressed={!collapsed}
+            onclick={() => oncommand("sidebar")}
+        />
         <Menu {oncommand} {disabled} {onremember} />
     </div>
     <div class="search-launcher">{@render children()}</div>

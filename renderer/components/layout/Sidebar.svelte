@@ -4,13 +4,28 @@
 {#if !shell.collapsed}
     <SidePanel width={shell.width} bind:filter>
         <SidebarGroup groupKey="pinned" title={t("shell.pinned")} query={{ pinned: true }} keyword={applied} {currentPage} />
-        {#each tags as tag (tag.id)}<SidebarGroup groupKey={"tag:" + tag.id} title={tag.name} query={{ tags: [tag.id] }} keyword={applied} {currentPage} />{/each}
-        <SidebarGroup groupKey="independent" title={t("shell.independent")} query={{ attributes: { independent: true } }} keyword={applied} {currentPage} />
+        {#each tags as tag (tag.id)}
+            <SidebarGroup groupKey={"tag:" + tag.id} title={tag.name} query={{ tags: [tag.id] }} keyword={applied} {currentPage} />
+        {/each}
+        <SidebarGroup
+            groupKey="independent"
+            title={t("shell.independent")}
+            query={{ attributes: { independent: true } }}
+            keyword={applied}
+            {currentPage}
+        />
     </SidePanel>
-    <Resizer direction="vertical" label={t("shell.resizePanel")} origin={shell.width} min={minPanelWidth} max={maxPanelWidth} changeCB={value => {
-        shell.width = value;
-        persistPanel();
-    }} />
+    <Resizer
+        direction="vertical"
+        label={t("shell.resizePanel")}
+        origin={shell.width}
+        min={minPanelWidth}
+        max={maxPanelWidth}
+        changeCB={value => {
+            shell.width = value;
+            persistPanel();
+        }}
+    />
 {/if}
 
 

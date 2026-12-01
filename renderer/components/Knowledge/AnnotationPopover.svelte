@@ -1,13 +1,30 @@
 {#if visible && layout}
-    <section class="annotation-popover ui-popup ui-popover" role="dialog" tabindex="-1" bind:this={popup} bind:offsetHeight={height}
+    <section
+        class="annotation-popover ui-popup ui-popover"
+        role="dialog"
+        tabindex="-1"
+        bind:this={popup}
+        bind:offsetHeight={height}
         aria-label={t("reader.annotations")}
-        style:left={layout.x + "px"} style:top={layout.y + "px"}
-        style:width={layout.width + "px"} style:max-height={layout.maxHeight + "px"}
-        style:clip-path={layout.clip} style:visibility={layout.visible ? "visible" : "hidden"}
-        inert={!layout.visible} popover="manual" {@attach mountPopup}>
+        style:left={layout.x + "px"}
+        style:top={layout.y + "px"}
+        style:width={layout.width + "px"}
+        style:max-height={layout.maxHeight + "px"}
+        style:clip-path={layout.clip}
+        style:visibility={layout.visible ? "visible" : "hidden"}
+        inert={!layout.visible}
+        popover="manual"
+        {@attach mountPopup}
+    >
         <div class="annotation-editor" data-history-page={pageId}>
-            <header bind:offsetHeight={titleHeight} onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag}
-                onlostpointercapture={endDrag} onpointercancel={endDrag}>
+            <header
+                bind:offsetHeight={titleHeight}
+                onpointerdown={startDrag}
+                onpointermove={moveDrag}
+                onpointerup={endDrag}
+                onlostpointercapture={endDrag}
+                onpointercancel={endDrag}
+            >
                 <strong>{t("reader.annotations")}{#if current.state.dirty || current.state.saving}
                     <span aria-label={t("shell.unsaved")}><Icon name="circle-small-filled" size="1em" /></span>{/if}
                 </strong>
@@ -20,7 +37,9 @@
                     {#if current.state.error}<div data-paragraph role="alert">{message(current.state.error)}</div>{/if}
                     {#if current.state.page && !current.state.loading}
                         <div class="body-only" {@attach focusBody}><Editor session={current} {tabId} readOnly={locked} /></div>
-                    {:else}<div data-paragraph>{t("reader.loading")}</div>{/if}
+                    {:else}
+                        <div data-paragraph>{t("reader.loading")}</div>
+                    {/if}
                 </div>
             </div>
         </div>
