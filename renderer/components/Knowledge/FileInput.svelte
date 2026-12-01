@@ -58,14 +58,14 @@
     import TextButton from "../base/TextButton.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
-    import { propertyControls } from "./property-controls";
-    import { propertyName } from "./attribute-labels";
+    import { propertyControls } from "./propertyControls";
+    import { propertyName } from "./attributeLabels";
     import { display } from "../../../shared/attrs/format";
     import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { type Attachment } from "../../../shared/types/papers";
-    import { type PageSession } from "./page-session.svelte";
+    import { type PageSession } from "./pageSession.svelte";
     import { knowledgeState } from "./feedback.svelte";
-    import { write } from "./page-sessions";
+    import { write } from "./pageSessions";
     let { definition, value, session, disabled = false, openPaperPDF, inline = false, onstage, onchange }: {
         definition: AttributeDefinition; value: AttributeValue; session?: PageSession; disabled?: boolean; openPaperPDF?: (id: string) => void;
         inline?: boolean; onstage?: (ids: string[]) => boolean; onchange: (value: AttributeValue) => void;

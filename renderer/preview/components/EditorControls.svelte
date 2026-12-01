@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { blockListRows } from "../../../shared/content/block-list";
+    import { blockListRows } from "../../../shared/content/blockList";
     import type { Editor } from "@tiptap/core";
     import { Tabs } from "bits-ui";
     import { tick } from "svelte";
@@ -7,8 +7,8 @@
     import { attributeTypes, type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import type { ContentBlockKind, PageSearchResult, Target } from "../../../shared/types/content";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "../../components/Editor/menus";
-    import { pageActions } from "../../components/Knowledge/page-header";
-    import { providePropertyControls } from "../../components/Knowledge/property-controls";
+    import { pageActions } from "../../components/Knowledge/pageHeader";
+    import { providePropertyControls } from "../../components/Knowledge/propertyControls";
     import Properties from "../../components/Knowledge/Properties.svelte";
     import TargetPicker from "../../components/Knowledge/TargetPicker.svelte";
     import PageStatus from "../../components/Knowledge/PageStatus.svelte";
@@ -17,7 +17,7 @@
     import Menu from "../../components/base/Menu.svelte";
     import Button from "../../components/base/Button.svelte";
     import Select from "../../components/base/Select.svelte";
-    import { pickerPages, protocol } from "./editor-page";
+    import { pickerPages, protocol } from "./editorPage";
 
     let { editor }: { editor: Editor } = $props();
     const pages = pickerPages();

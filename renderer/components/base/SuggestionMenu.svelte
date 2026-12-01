@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, tick } from "svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";
-    import { showLayer } from "./top-layer";
+    import { showLayer } from "./topLayer";
     import "./controls.css";
 
     let { items, selected, onselect, bounds, label, onclose }: {

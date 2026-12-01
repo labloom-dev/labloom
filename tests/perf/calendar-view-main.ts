@@ -162,8 +162,8 @@ async function connect(data: Data): Promise<void> {
         button("Week")?.click();
         await until(() => content().dataset.calendarLayout === "week", "Month could not switch to week");
         await ready();
-        const menuModule = "/components/Tab/view-menu.ts";
-        const { viewMenu } = await import(menuModule) as typeof import("../../renderer/components/Tab/view-menu");
+        const menuModule = "/components/Tab/viewMenu.ts";
+        const { viewMenu } = await import(menuModule) as typeof import("../../renderer/components/Tab/viewMenu");
         function dateOption(group: string, index = 0): void {
             const menu = viewMenu(id)[0];
             const list = menu && "items" in menu ? menu.items.find(item => "label" in item && item.label === group) : undefined;

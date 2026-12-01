@@ -10,7 +10,7 @@
     import IconButton from "./IconButton.svelte";
     import Input from "./Input.svelte";
     import Popover from "./Popover.svelte";
-    import { clampPickerDay, movePickerDay, pickerDay, pickerHeading, pickerPageStart, pickerRows, pickerValueText, shiftPickerPage, weekdays } from "./date-picker";
+    import { clampPickerDay, movePickerDay, pickerDay, pickerHeading, pickerPageStart, pickerRows, pickerValueText, shiftPickerPage, weekdays } from "./datePicker";
 
     let { label, precision, value, zone, readonly = false, initiallyOpen = false, onchange }: {
         label: string;

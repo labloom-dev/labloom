@@ -1,6 +1,6 @@
 import { visits } from "../Tab/activity.svelte";
 import { type TabView } from "../Tab/visits";
-import { SessionViews } from "./session-views";
+import { SessionViews } from "./sessionViews";
 
 const groups = new Map<string, { views: SessionViews; release: () => void }>();
 export function registerPageView(tabId: string, view: TabView): (() => void) & { refresh(): void } {

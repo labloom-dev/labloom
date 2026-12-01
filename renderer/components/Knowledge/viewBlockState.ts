@@ -1,8 +1,8 @@
 import { derived, readable, toStore, type Readable } from "svelte/store";
 import { SvelteMap } from "svelte/reactivity";
 import type { ContentBlock } from "../../../shared/types/content";
-import { blockViewTypes, type BlockView } from "../../../shared/workspace/view-block";
-import { pageTitle } from "../Tab/page-titles";
+import { blockViewTypes, type BlockView } from "../../../shared/workspace/viewBlock";
+import { pageTitle } from "../Tab/pageTitles";
 import { t, failure } from "../../i18n.svelte";
 import { knowledgeState } from "./feedback.svelte";
 import type { IconName } from "../utils/Icon.svelte";

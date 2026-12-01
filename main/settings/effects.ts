@@ -1,5 +1,5 @@
 import { setLocale } from "../ui/i18n";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as timers from "../knowledge/timers";
 import * as settings from "./store";
 let unsubscribe: (() => void) | undefined;

@@ -19,7 +19,7 @@
 
 <script lang="ts">
     import { fromStore } from "svelte/store";
-    import type { BlockView } from "../../../shared/workspace/view-block";
+    import type { BlockView } from "../../../shared/workspace/viewBlock";
     import type { ViewBlockLocation } from "../../../shared/workspace/views";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
@@ -29,8 +29,8 @@
     import { tabState } from "../Tab/state.svelte";
     import { confirmed } from "./confirmation.svelte";
     import { perform } from "./feedback.svelte";
-    import { syncViewOwners, write } from "./page-sessions";
-    import { observeViewBlock, stageViewSettings } from "./view-block-state";
+    import { syncViewOwners, write } from "./pageSessions";
+    import { observeViewBlock, stageViewSettings } from "./viewBlockState";
     import Table from "./Table.svelte";
     import Calendar from "./Calendar.svelte";
     import TargetPicker from "./TargetPicker.svelte";

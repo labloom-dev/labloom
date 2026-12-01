@@ -4,7 +4,7 @@
     import type { CalendarPage } from "../../../shared/workspace/calendar";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
-    import { pickerRows, weekdays } from "../base/date-picker";
+    import { pickerRows, weekdays } from "../base/datePicker";
     import VirtualList from "../base/VirtualList.svelte";
     import Resizer from "../utils/Resizer.svelte";
 

@@ -1,6 +1,6 @@
 <script module lang="ts">
     import { type ReaderAnchor } from "../Reader/defs";
-    import { type PageSession } from "./page-session.svelte";
+    import { type PageSession } from "./pageSession.svelte";
 
     type Point = { x: number; y: number };
     type OpenAnnotation = { id: string; fileId: string; anchor: ReaderAnchor; position: Point | null };
@@ -30,9 +30,9 @@
     import IconButton from "../base/IconButton.svelte";
     import Tooltip from "../base/Tooltip.svelte";
     import Select from "../base/Select.svelte";
-    import { showLayer } from "../base/top-layer";
+    import { showLayer } from "../base/topLayer";
     import { openPage } from "../layout/navigation";
-    import { AnchorLayout, controlsReaderView } from "../Reader/anchor-layout";
+    import { AnchorLayout, controlsReaderView } from "../Reader/anchorLayout";
     import { type ReaderAnchorGeometry, type ReaderSource, type ReaderViewState } from "../Reader/defs";
     import Reader from "../Reader/Reader.svelte";
     import { tabState } from "../Tab/state.svelte";
@@ -41,8 +41,8 @@
     import AnnotationPopover from "./AnnotationPopover.svelte";
     import { confirmed } from "./confirmation.svelte";
     import { knowledgeState, perform } from "./feedback.svelte";
-    import { importPapers } from "./library-import.svelte";
-    import { write } from "./page-sessions";
+    import { importPapers } from "./libraryImport.svelte";
+    import { write } from "./pageSessions";
     import PageInformation from "./PageInformation.svelte";
 
     type Params = ViewParams["page"];

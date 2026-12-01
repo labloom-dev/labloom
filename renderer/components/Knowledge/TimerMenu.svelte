@@ -11,8 +11,8 @@
     import IconButton from "../base/IconButton.svelte";
     import Menu from "../base/Menu.svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
-    import { propertyControls } from "./property-controls";
-    import { propertyName } from "./attribute-labels";
+    import { propertyControls } from "./propertyControls";
+    import { propertyName } from "./attributeLabels";
     import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { knowledgeState } from "./feedback.svelte";
     let { pageId, definition, disabled = false }: { pageId: string; definition: AttributeDefinition; disabled?: boolean } = $props();

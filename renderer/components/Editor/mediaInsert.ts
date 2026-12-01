@@ -8,7 +8,7 @@ import { payload } from "../../../shared/content/blocks";
 import type { BlockMedia, EditCommit, MediaKind } from "../../../shared/types/content";
 import { failure, message, t } from "../../i18n.svelte";
 import { knowledgeState } from "../Knowledge/feedback.svelte";
-import type { PageSession } from "../Knowledge/page-session.svelte";
+import type { PageSession } from "../Knowledge/pageSession.svelte";
 import { blankBlock, blockJSON, documentEdit } from "./document";
 import { located } from "./transactions";
 

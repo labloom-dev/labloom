@@ -17,13 +17,13 @@ import type { AttributeDefinition, AttributeMetadata, AttributeType, AttributeVa
 import type { ContentBlock } from "../shared/types/content";
 import { type TimePrecision } from "../shared/content/time";
 import type { GroupValue, QueryDate, QueryOperator, QueryValue, ViewCondition, ViewField, ViewQuery } from "../shared/workspace/query";
-import { dateBounds } from "../shared/workspace/query-time";
-import { viewCreation } from "../shared/workspace/query-create";
+import { dateBounds } from "../shared/workspace/queryTime";
+import { viewCreation } from "../shared/workspace/queryCreate";
 import { columnField, repairTableFields, type TableParams, type TrashLookup, type ViewLookup } from "../shared/workspace/table";
-import { defaultBlockView, readBlockView, switchBlockView, type BlockView } from "../shared/workspace/view-block";
+import { defaultBlockView, readBlockView, switchBlockView, type BlockView } from "../shared/workspace/viewBlock";
 import { calendarDefinitions, defaultCalendar, type CalendarLookup, type CalendarSettings } from "../shared/workspace/calendar";
-import { calendarCreation, calendarCreationPoint, calendarEdit } from "../shared/workspace/calendar-time";
-import { calendarWeek } from "../renderer/components/Knowledge/calendar-week";
+import { calendarCreation, calendarCreationPoint, calendarEdit } from "../shared/workspace/calendarTime";
+import { calendarWeek } from "../renderer/components/Knowledge/calendarWeek";
 import { historyServices, knowledgeServices, openTest, watchKnowledge } from "./support/session";
 
 const absolute = (precision: TimePrecision, seconds: number): QueryDate => ({ kind: "absolute", precision, seconds });

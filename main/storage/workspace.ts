@@ -5,10 +5,10 @@ import { basename, join } from "node:path";
 import Database from "better-sqlite3";
 import type { Workspace } from "../../shared/types/startup";
 import { createBaseline, validateBaseline } from "./migrations/runner";
-import { initializeWorkspaceAttrs, validateBuiltinAttrs } from "./builtin-attrs";
+import { initializeWorkspaceAttrs, validateBuiltinAttrs } from "./builtinAttrs";
 import { createWorkspaceDatabase, type WorkspaceDatabase } from "./database";
 import { workspaceMeta } from "./tables";
-import * as locks from "./workspace-lock";
+import * as locks from "./workspaceLock";
 import { diagnostic, toFailureInfo } from "../../shared/failure";
 
 const applicationId = 0x4c424c4d;

@@ -3,7 +3,7 @@ import { LabloomError } from "../../shared/failure";
 import type { HistorySource } from "../../shared/history/ipc";
 import type { HistoryState } from "../../shared/types/knowledge";
 import * as settings from "../settings/store";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import type { RowChanges, StoredState } from "./changes";
 import * as events from "./events";
 

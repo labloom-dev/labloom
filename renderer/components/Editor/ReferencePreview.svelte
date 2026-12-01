@@ -2,7 +2,7 @@
 
 <script lang="ts">
     import { type Snippet } from "svelte";
-    import { showLayer } from "../base/top-layer";
+    import { showLayer } from "../base/topLayer";
     let { anchor, children, onclose }: { anchor: HTMLElement; children: Snippet; onclose: () => void } = $props();
 
     function position(element: HTMLElement): () => void {

@@ -13,9 +13,9 @@
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import type { SelectOption } from "../base/Select.svelte";
     import VirtualList from "../base/VirtualList.svelte";
-    import { WindowRows } from "../base/window-rows";
-    import { pageMenu } from "../Knowledge/page-menu";
-    import { write } from "../Knowledge/page-sessions";
+    import { WindowRows } from "../base/windowRows";
+    import { pageMenu } from "../Knowledge/pageMenu";
+    import { write } from "../Knowledge/pageSessions";
     import type { ViewProps } from "../Tab/views";
     import { openPage } from "../layout/navigation";
     import FeedLayout from "./FeedLayout.svelte";
@@ -24,10 +24,10 @@
     import FeedSources from "./FeedSources.svelte";
     import FeedStatus from "./FeedStatus.svelte";
     import FeedToolbar from "./FeedToolbar.svelte";
-    import { registerViewMenu } from "../Tab/view-menu";
+    import { registerViewMenu } from "../Tab/viewMenu";
     import { feedRequests } from "./navigation";
     import { downloadAttachment, saveSubscription } from "./operations";
-    import { sourceMenu } from "./source-menu";
+    import { sourceMenu } from "./sourceMenu";
     import SourceForm from "./SourceForm.svelte";
 
     let { tabId, params: tabParams, onparams, source: history = workspaceHistory, api = window.api.feed, sourcePageId, sourceTitle, belowTitle,

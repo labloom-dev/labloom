@@ -10,7 +10,7 @@ import { importPath, stagePaths } from "../../main/attachments/service";
 import { routes } from "../../main/pages/ipc";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";
-import * as workspaceSettings from "../../main/workspace-settings";
+import * as workspaceSettings from "../../main/workspaceSettings";
 import { attachmentScheme } from "../../shared/content/media";
 import { payload } from "../../shared/content/blocks";
 import type { ContentBlock } from "../../shared/types/content";

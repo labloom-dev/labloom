@@ -9,7 +9,7 @@
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import Popover from "../base/Popover.svelte";
     import VirtualList from "../base/VirtualList.svelte";
-    import { pickerValueText } from "../base/date-picker";
+    import { pickerValueText } from "../base/datePicker";
     import { perform } from "../Knowledge/feedback.svelte";
     import { openPage } from "./navigation";
     import { currentTimeZone } from "./preferences.svelte";

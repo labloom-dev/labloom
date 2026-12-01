@@ -16,7 +16,7 @@ import fgColor from "./extensions/mark/fgColor";
 import bgColor from "./extensions/mark/bgColor";
 import webLink from "./extensions/mark/webLink";
 import { LabloomError } from "../../../shared/failure";
-import { readBlockView } from "../../../shared/workspace/view-block";
+import { readBlockView } from "../../../shared/workspace/viewBlock";
 
 const blockAttrs = (): Record<string, { default: null; rendered: boolean }> => ({ blockId: { default: null, rendered: false }, collapsed: { default: null, rendered: false } });
 const domAttrs = (node: DocNode): Record<string, string> => ({ "data-block-id": node.attrs.blockId, "data-kind": kindOf(node), ...(node.attrs.collapsed ? { "data-folded": "true" } : {}) });

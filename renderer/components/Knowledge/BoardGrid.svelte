@@ -6,15 +6,15 @@
     import type { GroupValue } from "../../../shared/workspace/query";
     import type { TableColumn } from "../../../shared/workspace/table";
     import type { BoardPosition } from "../../../shared/workspace/views";
-    import type { BoardMove } from "../../../shared/workspace/view-block";
+    import type { BoardMove } from "../../../shared/workspace/viewBlock";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import VirtualList from "../base/VirtualList.svelte";
     import Icon from "../utils/Icon.svelte";
-    import { dragPreview } from "../Editor/drag-preview";
+    import { dragPreview } from "../Editor/dragPreview";
     import { kindIcons } from "./labels";
-    import type { TableGroup, TablePage, TableRows } from "./table-rows";
+    import type { TableGroup, TablePage, TableRows } from "./tableRows";
 
     let { layout, rows, columns, selected = $bindable(), pending, title, groupLabel, cell, onrange, ongroup, actions, onopen, ondelete, onedit,
         editor, canDrag, onmove, onposition, collapsible }: {

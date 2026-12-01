@@ -9,7 +9,7 @@ import type { OverviewIndex, OverviewPage, OverviewQuery } from "../workspace/ov
 import type { CalendarLookup, CalendarResult } from "../workspace/calendar";
 import type { uuid } from "../types/uuid";
 import type { TrashLookup, ViewLookup, ViewResult } from "../workspace/table";
-import type { BoardMove } from "../workspace/view-block";
+import type { BoardMove } from "../workspace/viewBlock";
 
 export type PagesAPI = {
     list(query?: PageQuery): Promise<PageList>;

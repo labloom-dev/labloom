@@ -13,7 +13,7 @@
         scope: FeedScope; active: FeedSource[]; cancelled: FeedSource[]; unread: number; loaded: boolean;
         onscope: (scope: FeedScope) => void;
         actions: (scope: FeedScope, opener?: HTMLElement) => MenuItem[];
-        pageActions: (source: FeedSource) => ReturnType<typeof import("../Knowledge/page-menu").pageMenu>;
+        pageActions: (source: FeedSource) => ReturnType<typeof import("../Knowledge/pageMenu").pageMenu>;
     } = $props();
     let expanded = $state(false);
     $effect(() => {

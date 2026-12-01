@@ -8,7 +8,7 @@
     import { openPage } from "../layout/navigation";
     import Backlinks from "./Backlinks.svelte";
     import LibraryInfo from "./LibraryInfo.svelte";
-    import { inspectPage } from "./page-sessions";
+    import { inspectPage } from "./pageSessions";
     import { knowledgeState } from "./feedback.svelte";
 
     let { tabId, pageId, source, readonly = false }: { tabId: string; pageId: string; source?: HistorySource; readonly?: boolean } = $props();

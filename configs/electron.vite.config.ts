@@ -3,7 +3,7 @@ import typia from "@typia/unplugin/vite";
 import { defineConfig } from "electron-vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { viteStaticCopy } from "vite-plugin-static-copy";
-import { ipcValidators } from "./ipc-validators";
+import { ipcValidators } from "./ipcValidators";
 
 export default defineConfig({
     main: {
@@ -35,7 +35,7 @@ export default defineConfig({
     renderer: {
         root: "renderer",
         worker: { format: "es" },
-        optimizeDeps: { entries: ["index.html", "components/Editor/code-worker.ts"] },
+        optimizeDeps: { entries: ["index.html", "components/Editor/codeWorker.ts"] },
         server: {
             port: 15173
         },

@@ -27,7 +27,7 @@
     import { untrack } from "svelte";
     import type { PageSummary, PageQuery } from "../../../shared/types/content";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
-    import { pageMenu } from "../Knowledge/page-menu";
+    import { pageMenu } from "../Knowledge/pageMenu";
     import { kindIcons } from "../Knowledge/labels";
     import { openPage } from "./navigation";
     import { workspaceHistory } from "../../../shared/history/ipc";

@@ -6,7 +6,7 @@
     import { attributeShortcuts, isComposingKey } from "../../../shared/content/commands";
     import { LabloomError } from "../../../shared/failure";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
-    import { copyData } from "../copy-data";
+    import { copyData } from "../copyData";
     import Button from "../base/Button.svelte";
     import Checkbox from "../base/Checkbox.svelte";
     import IconButton from "../base/IconButton.svelte";
@@ -15,9 +15,9 @@
     import Select from "../base/Select.svelte";
     import TextButton from "../base/TextButton.svelte";
     import Resizer from "../utils/Resizer.svelte";
-    import { propertyName, propertyOption } from "./attribute-labels";
+    import { propertyName, propertyOption } from "./attributeLabels";
     import { define } from "./confirmation.svelte";
-    import { write } from "./page-sessions";
+    import { write } from "./pageSessions";
 
     let { definitions, readDefinitions, listWidth, onresize }: {
         definitions: AttributeDefinition[];

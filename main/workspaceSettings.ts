@@ -1,6 +1,6 @@
 import { LabloomError } from "../shared/failure";
 import { defaultExpandedGroups, recentPageLimit, normalizeKeywords, type RecentPage, type WorkspaceNavigation, type WorkspaceSettings, type WorkspaceSettingsPatch } from "../shared/settings/workspace";
-import * as workspace from "./workspace-state";
+import * as workspace from "./workspaceState";
 import * as data from "./knowledge/records";
 import * as commit from "./knowledge/commit";
 import { record, validUUID } from "../shared/attrs/values";

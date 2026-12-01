@@ -177,8 +177,8 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
     const search = el<HTMLInputElement>(library + ".library-toolbar input")!;
     input(search, "not-an-imported-title");
     await until(() => el(library + "[role=grid]")?.getAttribute("aria-rowcount") === "1", "filtered-out import");
-    const modulePath = "/components/Knowledge/library-import.svelte.ts";
-    const { importedPages } = await import(modulePath) as typeof import("../../renderer/components/Knowledge/library-import.svelte");
+    const modulePath = "/components/Knowledge/libraryImport.svelte.ts";
+    const { importedPages } = await import(modulePath) as typeof import("../../renderer/components/Knowledge/libraryImport.svelte");
     const tabId = search.closest<HTMLElement>("[data-tabs-content]")!.dataset.value!;
     importedPages.set(tabId, [keep, gone]);
     await until(() => !importedPages.has(tabId) && info()?.dataset.historyPage === keep, "select surviving imported row");

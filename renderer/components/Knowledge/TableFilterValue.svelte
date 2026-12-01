@@ -12,8 +12,8 @@
     import TableFilterDate from "./TableFilterDate.svelte";
     import TargetPicker from "./TargetPicker.svelte";
     import { kindIcons } from "./labels";
-    import { propertyOption } from "./attribute-labels";
-    import { isDateField } from "./query-labels";
+    import { propertyOption } from "./attributeLabels";
+    import { isDateField } from "./queryLabels";
 
     let { condition, type, definition, zone, names, currentPage = false, onchange }: { condition: ViewCondition; type: ViewFieldType; definition?: AttributeDefinition;
         zone: string; names: Record<string, string>; currentPage?: boolean; onchange: (values: QueryValue[]) => void } = $props();

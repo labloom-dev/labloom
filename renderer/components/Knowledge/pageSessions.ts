@@ -4,10 +4,10 @@ import { LabloomError } from "../../../shared/failure";
 import { failure } from "../../i18n.svelte";
 import { visits } from "../Tab/activity.svelte";
 import { tabState } from "../Tab/state.svelte";
-import { makeSession, type PageSession } from "./page-session.svelte";
+import { makeSession, type PageSession } from "./pageSession.svelte";
 import { knowledgeState } from "./feedback.svelte";
-import { sessionKey } from "./session-views";
-import { pendingWrites, trackWrite } from "./write-tracker";
+import { sessionKey } from "./sessionViews";
+import { pendingWrites, trackWrite } from "./writeTracker";
 
 const sessions = new SvelteMap<string, PageSession>();
 export function mountedSession(tabId: string, pageId: string): PageSession | undefined {

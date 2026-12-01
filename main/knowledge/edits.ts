@@ -7,7 +7,7 @@ import { nowSeconds } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
 import { bodylessPageKinds, pageKinds, type BlockDeletion, type ChangePreview, type CommitResult, type ContentBlock, type EditCommit, type PageKind, type PageRecord, type Placement, type Target } from "../../shared/types/content";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { storedAttachment } from "../attachments/service";
 import * as attributes from "./attributes";
 import { fingerprint } from "./attributes";
@@ -15,7 +15,7 @@ import { EditChanges, type PagePatch, type RowChanges } from "./changes";
 import * as commit from "./commit";
 import * as data from "./records";
 import * as retention from "./retention";
-import * as timerState from "./timer-state";
+import * as timerState from "./timerState";
 
 
 class DefinitionRollback extends Error {

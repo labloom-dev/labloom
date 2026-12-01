@@ -4,7 +4,7 @@ import { isTimeType } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
 import { bodylessPageKinds, type Changed, type ContentBlock, type LinkTarget, type Target } from "../../shared/types/content";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import * as data from "./records";
 import { decodeBlock, type BlockRow, type LinkRow } from "./records";

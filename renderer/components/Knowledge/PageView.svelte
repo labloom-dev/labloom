@@ -44,12 +44,12 @@
     import Button from "../base/Button.svelte";
     import Backlinks from "./Backlinks.svelte";
     import PageStatus from "./PageStatus.svelte";
-    import { toggleTrash } from "./page-header";
+    import { toggleTrash } from "./pageHeader";
     import { dirtyPages } from "../Tab/dirty.svelte";
     import { untrack } from "svelte";
     import type { ViewProps } from "../Tab/views";
     import TargetPicker from "./TargetPicker.svelte";
-    import { session } from "./page-sessions";
+    import { session } from "./pageSessions";
     import { knowledgeState } from "./feedback.svelte";
     import { readingTabs } from "../Tab/activity.svelte";
     import FeedView from "../Feed/FeedView.svelte";

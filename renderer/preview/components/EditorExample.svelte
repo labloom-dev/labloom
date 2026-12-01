@@ -19,13 +19,13 @@
     import ReferenceCard from "../../components/Editor/ReferenceCard.svelte";
     import ReferencePreview from "../../components/Editor/ReferencePreview.svelte";
     import { indexDoc } from "../../components/Editor/document";
-    import { backlinkRow, documentLabels, documentViews } from "../../components/Editor/document-view.svelte";
-    import { borderPlugin } from "../../components/Editor/sync-border";
+    import { backlinkRow, documentLabels, documentViews } from "../../components/Editor/documentView.svelte";
+    import { borderPlugin } from "../../components/Editor/syncBorder";
     import { editing } from "../../components/Editor/transactions";
     import Backlinks from "../../components/Knowledge/Backlinks.svelte";
     import Toolbar from "../../components/Editor/Toolbar.svelte";
     import EditorControls from "./EditorControls.svelte";
-    import { exampleLinks, emptyId, protocol, sampleDocument, sharedId } from "./editor-page";
+    import { exampleLinks, emptyId, protocol, sampleDocument, sharedId } from "./editorPage";
 
     let { focusOnOpen = false }: { focusOnOpen?: boolean } = $props();
     let host: HTMLDivElement, glyph: HTMLSpanElement, editor = $state.raw<Editor>();

@@ -1,6 +1,6 @@
-import type { CodeLanguage } from "../content/code-languages";
+import type { CodeLanguage } from "../content/codeLanguages";
 import type { MediaFile } from "../content/media";
-import type { BlockView } from "../workspace/view-block";
+import type { BlockView } from "../workspace/viewBlock";
 import { type AttributeValue } from "./attributes";
 
 export const pageKinds = ["editable", "paper", "annotation", "feed"] as const;

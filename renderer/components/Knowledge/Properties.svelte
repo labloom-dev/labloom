@@ -7,9 +7,9 @@
     import { attributeTypes, type AttributeType, type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { type PageRecord, type Backlink } from "../../../shared/types/content";
     import { type AnnotationPaper } from "../../../shared/types/papers";
-    import type { PageSession } from "./page-session.svelte";
-    import { propertyControls } from "./property-controls";
-    import { propertyName } from "./attribute-labels";
+    import type { PageSession } from "./pageSession.svelte";
+    import { propertyControls } from "./propertyControls";
+    import { propertyName } from "./attributeLabels";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";

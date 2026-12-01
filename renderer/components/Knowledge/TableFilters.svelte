@@ -10,7 +10,7 @@
     import Select from "../base/Select.svelte";
     import Combobox from "../base/Combobox.svelte";
     import TableFilterValue from "./TableFilterValue.svelte";
-    import { operatorLabel } from "./query-labels";
+    import { operatorLabel } from "./queryLabels";
 
     let { conditions, choices, definitions, label, names, zone, focus, currentPage, addConditionId, onchange }: { conditions: ViewCondition[]; choices: string[];
         definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string; names: Record<string, string>;

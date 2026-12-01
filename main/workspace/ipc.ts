@@ -2,7 +2,7 @@ import { type BrowserWindow } from "electron";
 import typia from "typia";
 import { workspaceChannels, type WorkspaceAPI } from "../../shared/workspace/ipc";
 import { invalid, register, route, type Routes } from "../ipc";
-import * as workspace from "../workspace-settings";
+import * as workspace from "../workspaceSettings";
 
 type Args<Key extends keyof typeof workspaceChannels> = Parameters<WorkspaceAPI[Key]>;
 

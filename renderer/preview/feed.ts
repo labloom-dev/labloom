@@ -3,7 +3,7 @@ import { mount } from "svelte";
 import type { FeedAPI } from "../../shared/feed/ipc";
 import { arxivURL } from "../../shared/utils/feed";
 import { saveSubscription } from "../components/Feed/operations";
-import { write } from "../components/Knowledge/page-sessions";
+import { write } from "../components/Knowledge/pageSessions";
 import FeedView from "../components/Feed/FeedView.svelte";
 import { LabloomError } from "../../shared/failure";
 import { t } from "../i18n.svelte";

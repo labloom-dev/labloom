@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type CommitResult, type KnowledgeChange } from "../shared/types/content";
-import { WriteReceipts, trackWrite } from "../renderer/components/Knowledge/write-tracker";
-import { SessionViews, sessionKey } from "../renderer/components/Knowledge/session-views";
+import { WriteReceipts, trackWrite } from "../renderer/components/Knowledge/writeTracker";
+import { SessionViews, sessionKey } from "../renderer/components/Knowledge/sessionViews";
 import { TabVisits, type TabView } from "../renderer/components/Tab/visits";
 
 function latch(): { wait: Promise<void>; release: () => void } {

@@ -3,7 +3,7 @@
     import { tick } from "svelte";
     import { secondsToMinute } from "../../../shared/content/time";
     import TopLayer from "../base/TopLayer.svelte";
-    import { recent, search } from "./page-search";
+    import { recent, search } from "./pageSearch";
     import { t } from "../../i18n.svelte";
     import { commandDisabled, prepareCommands, rememberFocus, runCommand } from "../layout/commands";
     import { openPage } from "../layout/navigation";

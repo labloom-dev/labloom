@@ -1,7 +1,7 @@
-import { codeLanguages } from "./code-languages";
+import { codeLanguages } from "./codeLanguages";
 import { pastedURL } from "./media";
 import { LabloomError } from "../failure";
-import { validBlockView } from "../workspace/view-block";
+import { validBlockView } from "../workspace/viewBlock";
 import { jsonValue, record, validUUID } from "../attrs/values";
 import { blockKinds, mediaKinds, type BlockPayload, type ContentBlock, type InlineNode, type LinkTarget, type MediaKind, type Target } from "../types/content";
 

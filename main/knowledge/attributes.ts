@@ -11,7 +11,7 @@ import { type AttributeDefinition, type AttributeImpact, type AttributeValue } f
 import { pageKinds, type PageKind } from "../../shared/types/content";
 import { feedURL } from "../../shared/utils/feed";
 import { attachments, attrsMeta, blocks, pageAttrs, pages } from "../storage/tables";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { statement } from "./records";
 
 export function fingerprint(value: unknown): string {

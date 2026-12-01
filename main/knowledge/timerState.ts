@@ -4,7 +4,7 @@ import { LabloomError } from "../../shared/failure";
 import type { AttributeDefinition } from "../../shared/types/attributes";
 import { type Notice, type NoticeKey } from "../../shared/types/knowledge";
 import { reconcileFeedTimer } from "../feed/schedule";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import * as data from "./records";
 

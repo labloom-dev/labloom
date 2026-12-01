@@ -1,5 +1,5 @@
 import { type PurgeResult } from "../../shared/types/knowledge";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { fingerprint } from "./attributes";
 import * as commit from "./commit";
 import * as data from "./records";

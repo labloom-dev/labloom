@@ -7,13 +7,13 @@ import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { blockData, blankTable, documentEdit, documentExtensions, indexDoc, pageDocument, removesReference } from "../renderer/components/Editor/document";
 import { clipboardRows, copyBlocks, identityPlugin, indent, split, syncInsert } from "../renderer/components/Editor/transactions";
-import { BlockSelection } from "../renderer/components/Editor/block-selection";
-import { moveBlocks } from "../renderer/components/Editor/block-move";
+import { BlockSelection } from "../renderer/components/Editor/blockSelection";
+import { moveBlocks } from "../renderer/components/Editor/blockMove";
 import { fold, reveal } from "../renderer/components/Editor/folding";
-import { inputAction, convertPrefix, restoreLiteral } from "../renderer/components/Editor/input-conversion";
+import { inputAction, convertPrefix, restoreLiteral } from "../renderer/components/Editor/inputConversion";
 import { inverse, patchDocument, replay } from "../renderer/components/Editor/reconcile";
-import { PageWrites, restoreOccurrences, reviewEdit } from "../renderer/components/Knowledge/page-writes";
-import { PendingInput } from "../renderer/components/Editor/pending-input";
+import { PageWrites, restoreOccurrences, reviewEdit } from "../renderer/components/Knowledge/pageWrites";
+import { PendingInput } from "../renderer/components/Editor/pendingInput";
 import { changedUses, payload, validateBlock } from "../shared/content/blocks";
 import { type ChangePreview, type ContentBlock, type ContentBlockKind, type EditCommit, type PageRecord } from "../shared/types/content";
 

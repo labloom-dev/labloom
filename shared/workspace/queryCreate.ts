@@ -4,7 +4,7 @@ import { isTimeType } from "../content/time";
 import { pageKinds, type PageKind } from "../types/content";
 import type { AttributeDefinition, AttributeValue } from "../types/attributes";
 import { conditionReady, groupGranularity, type GroupValue, type QueryDate, type ViewCondition, type ViewQuery } from "./query";
-import { dateBounds, dateGroup, groupDateValue } from "./query-time";
+import { dateBounds, dateGroup, groupDateValue } from "./queryTime";
 
 const multiple = (def: AttributeDefinition): boolean => def.type === "multiselect" || def.type === "page-links";
 

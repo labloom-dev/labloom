@@ -5,7 +5,7 @@ import { invalid, register, route, type Routes } from "../ipc";
 import * as records from "../knowledge/records";
 import { calendarIndex, releaseView, trashIndex, viewIndex } from "../knowledge/query";
 import { moveViewCards } from "../knowledge/board";
-import * as picker from "../knowledge/block-list";
+import * as picker from "../knowledge/blockList";
 import * as edits from "../knowledge/edits";
 import * as papers from "../knowledge/papers";
 import * as purge from "../knowledge/purge";

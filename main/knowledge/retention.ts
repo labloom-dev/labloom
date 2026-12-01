@@ -1,6 +1,6 @@
 import { validUUID } from "../../shared/attrs/values";
 import { LabloomError } from "../../shared/failure";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { type Target } from "../../shared/types/content";
 import * as data from "./records";
 

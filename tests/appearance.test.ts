@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import * as settings from "../main/settings/store";
 import * as effects from "../main/settings/effects";
-import * as workspaceSettings from "../main/workspace-settings";
+import * as workspaceSettings from "../main/workspaceSettings";
 import * as startup from "../main/startup/startup";
 import * as session from "../main/session";
 import * as records from "../main/knowledge/records";

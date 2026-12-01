@@ -16,7 +16,7 @@
     .error { color: var(--ui-danger); }
 </style>
 <script lang="ts">
-    import { showModal } from "../base/top-layer";
+    import { showModal } from "../base/topLayer";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import { onMount } from "svelte";

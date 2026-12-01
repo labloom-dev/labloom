@@ -2,8 +2,8 @@
     import { tick } from "svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
-    import { copyData } from "../copy-data";
-    import { propertyControls } from "./property-controls";
+    import { copyData } from "../copyData";
+    import { propertyControls } from "./propertyControls";
     import Popover from "../base/Popover.svelte";
     import IconButton from "../base/IconButton.svelte";
     import SearchList from "../globalSearch/SearchList.svelte";

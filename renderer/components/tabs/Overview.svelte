@@ -26,20 +26,20 @@
     import Button from "../base/Button.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import VirtualList from "../base/VirtualList.svelte";
-    import { WindowRows } from "../base/window-rows";
+    import { WindowRows } from "../base/windowRows";
     import FeedRow from "../Feed/FeedRow.svelte";
     import { formatDate } from "../Feed/labels";
     import { openFeed } from "../Feed/navigation";
-    import { propertyName } from "../Knowledge/attribute-labels";
+    import { propertyName } from "../Knowledge/attributeLabels";
     import { perform } from "../Knowledge/feedback.svelte";
     import { kindIcons } from "../Knowledge/labels";
-    import { importPapers } from "../Knowledge/library-import.svelte";
-    import { pageMenu } from "../Knowledge/page-menu";
+    import { importPapers } from "../Knowledge/libraryImport.svelte";
+    import { pageMenu } from "../Knowledge/pageMenu";
     import { runCommand } from "../layout/commands";
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
     import { navigationState } from "../Tab/persistence.svelte";
-    import { registerViewMenu } from "../Tab/view-menu";
+    import { registerViewMenu } from "../Tab/viewMenu";
     import type { ViewProps } from "../Tab/views";
     import Icon from "../utils/Icon.svelte";
 

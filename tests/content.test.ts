@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
 import { fingerprint } from "../main/knowledge/attributes";
-import { blockList } from "../main/knowledge/block-list";
+import { blockList } from "../main/knowledge/blockList";
 import { trashIndex, viewIndex } from "../main/knowledge/query";
 import { EditChanges } from "../main/knowledge/changes";
 import * as settings from "../main/settings/store";

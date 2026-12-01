@@ -16,9 +16,9 @@ import * as attachments from "../attachments/service";
 import * as papers from "../knowledge/papers";
 import * as knowledge from "../knowledge/records";
 import { feedItems } from "../storage/tables";
-import * as workspace from "../workspace-state";
-import * as workspaceSettings from "../workspace-settings";
-import { type WorkspaceState } from "../workspace-state";
+import * as workspace from "../workspaceState";
+import * as workspaceSettings from "../workspaceSettings";
+import { type WorkspaceState } from "../workspaceState";
 import { FeedError, type FeedRequest, type FeedResult } from "./parser";
 
 export type FeedLoader = (request: FeedRequest) => Promise<FeedResult>;

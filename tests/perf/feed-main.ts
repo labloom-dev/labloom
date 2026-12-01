@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { writeFileSync } from "node:fs";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";
-import { update } from "../../main/workspace-settings";
+import { update } from "../../main/workspaceSettings";
 import { session, startupServices } from "../support/session";
 import { fixture } from "./fixture";
 import { seedLibrary } from "./library-fixture";

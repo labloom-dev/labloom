@@ -1,20 +1,20 @@
 import { type WorkspaceAction, type Workspace } from "../shared/types/startup";
 import * as settings from "./settings/store";
-import * as workspaceSettings from "./workspace-settings";
+import * as workspaceSettings from "./workspaceSettings";
 import { createWorkspace, openWorkspace, closeWorkspace, type OpenWorkspace } from "./storage/workspace";
 import { fetchFeed } from "./feed/parser";
-import * as state from "./workspace-state";
+import * as state from "./workspaceState";
 import * as records from "./knowledge/records";
 import * as query from "./knowledge/query";
-import * as history from "./knowledge/history-state";
+import * as history from "./knowledge/historyState";
 import * as attachments from "./attachments/service";
 import * as papers from "./knowledge/papers";
 import * as feed from "./feed/service";
 import * as timers from "./knowledge/timers";
 import * as commit from "./knowledge/commit";
 import * as scheduler from "./knowledge/scheduler";
-export { type SessionOptions } from "./workspace-state";
-export { database as getDatabase, native as getNative, root as getPath, ready } from "./workspace-state";
+export { type SessionOptions } from "./workspaceState";
+export { database as getDatabase, native as getNative, root as getPath, ready } from "./workspaceState";
 let network: typeof fetch = fetch;
 
 export function configureNetwork(value: typeof fetch): void {

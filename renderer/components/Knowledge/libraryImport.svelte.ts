@@ -4,7 +4,7 @@ import type { AttributeValue } from "../../../shared/types/attributes";
 import { failure, message, t } from "../../i18n.svelte";
 import { openDestination, openPage } from "../layout/navigation";
 import { knowledgeState } from "./feedback.svelte";
-import { write } from "./page-sessions";
+import { write } from "./pageSessions";
 
 export const importedPages = new SvelteMap<string, string[]>();
 type ImportOptions = { pageId?: string; paths?: string[]; initial?: Record<string, AttributeValue> };

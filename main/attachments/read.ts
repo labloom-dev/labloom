@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { validUUID } from "../../shared/attrs/values";
 import { attachmentOrigin } from "../../shared/content/media";
 import { attachmentPath } from "../storage/files";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { storedAttachment } from "./service";
 
 function byteRange(header: string, size: number): { start: number; end: number } | null {

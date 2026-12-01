@@ -1,6 +1,6 @@
 import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { adjacent } from "./block-selection";
+import { adjacent } from "./blockSelection";
 import { located, selectionIn } from "./transactions";
 import type { Location } from "./document";
 

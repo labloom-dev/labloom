@@ -4,8 +4,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer } from "@tiptap/pm/model";
 import type { Target } from "../../../shared/types/content";
 import { t } from "../../i18n.svelte";
-import { codeView } from "./code-view.svelte";
-import { syntaxPlugin } from "./code-highlight";
+import { codeView } from "./codeView.svelte";
+import { syntaxPlugin } from "./codeHighlight";
 import { codeBlock, documentExtensions, inlineReference, mediaBlock, referenceBlock, viewBlock } from "./document";
 import "./document.css";
 

@@ -6,15 +6,15 @@
     import { failure, message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
-    import { showLayer } from "../base/top-layer";
+    import { showLayer } from "../base/topLayer";
     import Editor from "../Editor/Editor.svelte";
     import { openPage } from "../layout/navigation";
-    import { AnchorLayout, controlsReaderView, keepInView } from "../Reader/anchor-layout";
+    import { AnchorLayout, controlsReaderView, keepInView } from "../Reader/anchorLayout";
     import { type ReaderAnchorGeometry } from "../Reader/defs";
     import { dirtyPages } from "../Tab/dirty.svelte";
     import Icon from "../utils/Icon.svelte";
     import { knowledgeState } from "./feedback.svelte";
-    import { mountedSession, session } from "./page-sessions";
+    import { mountedSession, session } from "./pageSessions";
 
     type Point = { x: number; y: number };
     let { pageId, tabId, source, geometry, position, visible, readOnly = false, focusOnOpen,

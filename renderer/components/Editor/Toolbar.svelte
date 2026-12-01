@@ -39,7 +39,7 @@
     import { located } from "./transactions";
     import { TextSelection } from "@tiptap/pm/state";
     import { Toolbar } from "bits-ui";
-    import { showLayer } from "../base/top-layer";
+    import { showLayer } from "../base/topLayer";
     import Color from "./Color.svelte";
 
     import type { HistoryState } from "../../../shared/types/knowledge";

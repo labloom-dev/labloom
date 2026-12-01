@@ -1,5 +1,5 @@
 import * as feed from "../feed/service";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as events from "./events";
 import * as data from "./records";
 import * as timers from "./timers";

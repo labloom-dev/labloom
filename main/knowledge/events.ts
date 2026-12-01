@@ -1,7 +1,7 @@
 import type { HistorySource } from "../../shared/history/ipc";
 import { type KnowledgeChange, type PageKind } from "../../shared/types/content";
 import { type Notice } from "../../shared/types/knowledge";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as data from "./records";
 
 export type Event =

@@ -2,7 +2,7 @@
     import { type Snippet } from "svelte";
     import { commandLabel, t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
-    import { panelNavigation } from "./panel-navigation";
+    import { panelNavigation } from "./panelNavigation";
     let { width, filter = $bindable(""), children }: { width: number; filter?: string; children: Snippet } = $props();
 </script>
 

@@ -5,10 +5,10 @@ import * as tabs from "../Tab/api";
 import * as activity from "../Tab/activity.svelte";
 import type { TabID } from "../Tab/defs";
 import type { HeaderActions } from "../Tab/views";
-import { viewMenu } from "../Tab/view-menu";
+import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
-import * as sessions from "./page-sessions";
-import type { PageSession } from "./page-session.svelte";
+import * as sessions from "./pageSessions";
+import type { PageSession } from "./pageSession.svelte";
 import { openDestination } from "../layout/navigation";
 
 export function toggleProperties(id: TabID, params: ViewParams["page"]): void {

@@ -9,9 +9,9 @@ import type { View } from "../../../shared/workspace/views";
 import { requestAnchor } from "../Tab/anchors";
 import { workspaceHistory } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";
-import { copyData } from "../copy-data";
+import { copyData } from "../copyData";
 import { perform } from "../Knowledge/feedback.svelte";
-import { write } from "../Knowledge/page-sessions";
+import { write } from "../Knowledge/pageSessions";
 
 import { defaultTable, defaultTrash } from "../../../shared/workspace/table";
 import { defaultOverviewDate, defaultOverviewStatus as status } from "../../../shared/workspace/overview";

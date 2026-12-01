@@ -9,7 +9,7 @@
     import { attachmentURL } from "../../../shared/content/media";
     import { t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
-    import { showModal } from "../base/top-layer";
+    import { showModal } from "../base/topLayer";
 
     let { images, start, onclose }: { images: ViewImage[]; start: number; onclose: () => void } = $props();
     let dialog: HTMLDialogElement, stage: HTMLDivElement, position = $state<number>(), viewWidth = $state(0), viewHeight = $state(0);

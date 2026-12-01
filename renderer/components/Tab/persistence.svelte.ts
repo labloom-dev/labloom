@@ -1,4 +1,4 @@
-import { copyData } from "../copy-data";
+import { copyData } from "../copyData";
 import { destinationViews } from "../layout/navigation";
 import { getTabID, getGroupID } from "./ids";
 import { tabState } from "./state.svelte";

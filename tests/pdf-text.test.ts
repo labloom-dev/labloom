@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { performance } from "node:perf_hooks";
 import { join } from "node:path";
-import { charactersFromTextContent, extractText, hitTest, lineRange, PDF_EXTRACTOR_VERSION, selectionRectangles, wordRange, type PdfCharacter } from "../shared/content/pdf-text";
+import { charactersFromTextContent, extractText, hitTest, lineRange, PDF_EXTRACTOR_VERSION, selectionRectangles, wordRange, type PdfCharacter } from "../shared/content/pdfText";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 
 const character = (text: string, x: number, y: number, width = 8, height = 12, baseline = y + 2): PdfCharacter => ({ text, rectangle: { x, y, width, height }, baseline });

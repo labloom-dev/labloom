@@ -5,7 +5,7 @@ import { workspaceHistory, type HistorySource } from "../../../shared/history/ip
 import Standalone from "./Standalone.svelte";
 import PageView from "../Knowledge/PageView.svelte";
 import ViewBlockTab from "../Knowledge/ViewBlockTab.svelte";
-import { viewBlockTitle } from "../Knowledge/view-block-state";
+import { viewBlockTitle } from "../Knowledge/viewBlockState";
 import Table from "../Knowledge/Table.svelte";
 import Calendar from "../Knowledge/Calendar.svelte";
 import AttributeManagement from "../Knowledge/AttributeManagement.svelte";
@@ -13,13 +13,13 @@ import Overview from "../tabs/Overview.svelte";
 import About from "../tabs/About.svelte";
 import Settings from "../tabs/Settings.svelte";
 import FeedView from "../Feed/FeedView.svelte";
-import { viewMenu } from "./view-menu";
+import { viewMenu } from "./viewMenu";
 import { t } from "../../i18n.svelte";
 import { type MenuItem } from "../base/Menu.svelte";
 import { type IconName } from "../utils/Icon.svelte";
 import { type TabID } from "./defs";
-import { tableHeader, pageHeader } from "../Knowledge/page-header";
-import { pageTitle } from "./page-titles";
+import { tableHeader, pageHeader } from "../Knowledge/pageHeader";
+import { pageTitle } from "./pageTitles";
 
 export type ViewProps<K extends keyof ViewParams> = {
     tabId: string; viewType: K; params: ViewParams[K]; onparams: (params: ViewParams[K]) => void; source: HistorySource;

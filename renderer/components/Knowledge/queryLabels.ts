@@ -4,8 +4,8 @@ import { fieldColumn } from "../../../shared/workspace/table";
 import type { AttributeDefinition } from "../../../shared/types/attributes";
 import { pageKinds } from "../../../shared/types/content";
 import { t } from "../../i18n.svelte";
-import { pickerValueText } from "../base/date-picker";
-import { propertyOption } from "./attribute-labels";
+import { pickerValueText } from "../base/datePicker";
+import { propertyOption } from "./attributeLabels";
 
 function relativeLabel(value: RelativeDate): string {
     return t(`table.relative.${value.period}`, "days" in value ? { count: value.days } : undefined);

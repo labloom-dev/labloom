@@ -7,7 +7,7 @@ import { type Node as DocNode } from "@tiptap/pm/model";
 import { registerAttachmentProtocol } from "../../main/attachments/protocol";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";
-import * as workspaceSettings from "../../main/workspace-settings";
+import * as workspaceSettings from "../../main/workspaceSettings";
 import { payload } from "../../shared/content/blocks";
 import { type ContentBlock } from "../../shared/types/content";
 import { session, startupServices } from "../support/session";

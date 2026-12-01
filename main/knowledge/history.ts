@@ -7,10 +7,10 @@ import * as attributes from "./attributes";
 import { EditChanges, type PagePatch } from "./changes";
 import * as commit from "./commit";
 import { restorePages } from "./edits";
-import * as history from "./history-state";
+import * as history from "./historyState";
 import * as data from "./records";
 
-export { state } from "./history-state";
+export { state } from "./historyState";
 
 export function apply(source: HistorySource, direction: "undo" | "redo", writeId?: string): Extract<CommitResult, { status: "saved" }> {
     const replay = history.select(source, direction), node = replay.node.entry;

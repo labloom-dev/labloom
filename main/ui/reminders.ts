@@ -1,7 +1,7 @@
 import { Notification } from "electron";
 import * as events from "../knowledge/events";
 import { read } from "../knowledge/timers";
-import { isCurrent, requireWorkspace } from "../workspace-state";
+import { isCurrent, requireWorkspace } from "../workspaceState";
 import { t } from "./i18n";
 
 const active = new Set<Notification>();

@@ -184,8 +184,8 @@ export async function readerWorkflow(paperId: string, fileId: string, dropNames:
     title().focus();
     title().select();
     document.execCommand("insertText", false, "Draft before recycling");
-    const sessionsPath = "/components/Knowledge/page-sessions.ts";
-    const { write } = await import(sessionsPath) as typeof import("../../renderer/components/Knowledge/page-sessions");
+    const sessionsPath = "/components/Knowledge/pageSessions.ts";
+    const { write } = await import(sessionsPath) as typeof import("../../renderer/components/Knowledge/pageSessions");
     if (document.activeElement !== title() || title().value !== "Draft before recycling") throw Error("Draft field not active");
     const trash = await write(() => window.api.pages.trash([paperId], workspace));
     if ((await paper()).title !== "Draft before recycling") throw Error("Workspace flush lost draft, field=" + title().value + " stored=" + (await paper()).title);

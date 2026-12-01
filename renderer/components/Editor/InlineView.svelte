@@ -15,7 +15,7 @@
 </div>
 
 <script lang="ts">
-    import { viewBlockHeight, viewBlockMinHeight, type BlockView } from "../../../shared/workspace/view-block";
+    import { viewBlockHeight, viewBlockMinHeight, type BlockView } from "../../../shared/workspace/viewBlock";
     import type { HistorySource } from "../../../shared/history/ipc";
     import type { AttributeDefinition } from "../../../shared/types/attributes";
     import { tick } from "svelte";

@@ -1,14 +1,14 @@
 import type { HistorySource } from "../../shared/history/ipc";
 import { type Changed, type ChangePreview, type CommitResult, type KnowledgeChange } from "../../shared/types/content";
 import * as attachments from "../attachments/service";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { fingerprint } from "./attributes";
 import { type EditChanges, type RowChanges } from "./changes";
 import * as events from "./events";
-import * as history from "./history-state";
+import * as history from "./historyState";
 import * as data from "./records";
 import * as retention from "./retention";
-import * as timers from "./timer-state";
+import * as timers from "./timerState";
 
 export type Options = {
     writeId?: string;

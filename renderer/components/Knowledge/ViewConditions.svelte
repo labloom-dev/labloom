@@ -5,7 +5,7 @@
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
-    import { conditionLabel } from "./query-labels";
+    import { conditionLabel } from "./queryLabels";
 
     let { conditions, definitions, label, zone, names, readonly, total = 0, onfocus, onchange }: {
         conditions: ViewCondition[]; definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string;

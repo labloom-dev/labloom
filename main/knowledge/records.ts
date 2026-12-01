@@ -12,10 +12,10 @@ import { type AttributeDefinition, type AttributeValue } from "../../shared/type
 import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ResolvedTarget, type Target } from "../../shared/types/content";
 import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 
 import { overviewBatchSize, type OverviewIndex, type OverviewPage, type OverviewQuery } from "../../shared/workspace/overview";
-import { readBlockView } from "../../shared/workspace/view-block";
+import { readBlockView } from "../../shared/workspace/viewBlock";
 
 export type BlockRow = typeof blocks.$inferSelect;
 type PageRow = typeof pages.$inferSelect;

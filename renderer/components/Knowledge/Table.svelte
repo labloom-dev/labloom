@@ -1,7 +1,7 @@
 <script module lang="ts">
     import { tabState } from "../Tab/state.svelte";
     import type { Tab } from "../Tab/defs";
-    import type { TablePosition } from "./table-rows";
+    import type { TablePosition } from "./tableRows";
 
     type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition; boardPosition?: BoardPosition };
     // Splitting/moving a group remounts its components, but keeps its tab objects.
@@ -29,8 +29,8 @@
     import { groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type ViewCondition, type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
     import { allowedPageKinds, columnField, defaultColumns, fieldColumn, repairTableFields, repairTrashFields,
         tableBatchSize, type TableParams, type ViewResult } from "../../../shared/workspace/table";
-    import { viewCreation } from "../../../shared/workspace/query-create";
-    import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/view-block";
+    import { viewCreation } from "../../../shared/workspace/queryCreate";
+    import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/viewBlock";
     import type { BoardPosition, ViewBlockLocation } from "../../../shared/workspace/views";
     import type { HistorySource } from "../../../shared/history/ipc";
     import type { KnowledgeChange } from "../../../shared/types/content";
@@ -39,17 +39,17 @@
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
     import Menu from "../base/Menu.svelte";
-    import { hasOpenLayer } from "../base/top-layer";
+    import { hasOpenLayer } from "../base/topLayer";
     import { registerEditing } from "../layout/commands";
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
     import { visits } from "../Tab/activity.svelte";
     import type { ViewProps } from "../Tab/views";
-    import { copyData } from "../copy-data";
-    import { propertyName } from "./attribute-labels";
-    import { pageMenu } from "./page-menu";
-    import { registerPageView } from "./page-visits";
-    import { write } from "./page-sessions";
+    import { copyData } from "../copyData";
+    import { propertyName } from "./attributeLabels";
+    import { pageMenu } from "./pageMenu";
+    import { registerPageView } from "./pageVisits";
+    import { write } from "./pageSessions";
     import { confirmed } from "./confirmation.svelte";
     import { purgePages } from "./purge";
     import Resizer from "../utils/Resizer.svelte";
@@ -57,15 +57,15 @@
     import TableGrid from "./TableGrid.svelte";
     import BoardGrid from "./BoardGrid.svelte";
     import TableColumns from "./TableColumns.svelte";
-    import { importedPages, importPaperFiles } from "./library-import.svelte";
+    import { importedPages, importPaperFiles } from "./libraryImport.svelte";
     import TableToolbar from "./TableToolbar.svelte";
     import TableFilters from "./TableFilters.svelte";
     import TableSorts from "./TableSorts.svelte";
     import TableGrouping from "./TableGrouping.svelte";
     import TableCellEditor from "./TableCellEditor.svelte";
     import ViewConditions from "./ViewConditions.svelte";
-    import { viewBlockTypeItems } from "./view-block-state";
-    import { tableRows, type RetainedRow, type TablePage } from "./table-rows";
+    import { viewBlockTypeItems } from "./viewBlockState";
+    import { tableRows, type RetainedRow, type TablePage } from "./tableRows";
 
     type UserProps = {
         tabId: string; viewType: "user"; pageId: string; blockId: string; block: BlockView; source: HistorySource; readonly?: boolean;

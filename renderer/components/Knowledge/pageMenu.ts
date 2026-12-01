@@ -4,7 +4,7 @@ import type { PageSummary } from "../../../shared/types/content";
 import { openPage } from "../layout/navigation";
 import { confirmed } from "./confirmation.svelte";
 import { perform } from "./feedback.svelte";
-import { write } from "./page-sessions";
+import { write } from "./pageSessions";
 import { purgePages } from "./purge";
 
 export function pageMenu(page: Pick<PageSummary, "id" | "attributes">, source: HistorySource, ids = [page.id], currentGroup = false): { id: string; label: string; shortcut?: string; run: () => void }[] {

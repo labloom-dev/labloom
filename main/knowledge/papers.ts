@@ -8,14 +8,14 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist/types/
 import { record, validUUID } from "../../shared/attrs/values";
 import { rectangleWithinPage } from "../../shared/content/anchors";
 import { annotationColors, type AnnotationColor } from "../../shared/content/annotations";
-import { charactersFromTextContent, extractText, PDF_EXTRACTOR_VERSION, type PdfCharacter } from "../../shared/content/pdf-text";
+import { charactersFromTextContent, extractText, PDF_EXTRACTOR_VERSION, type PdfCharacter } from "../../shared/content/pdfText";
 import { diagnostic, LabloomError, toFailureInfo } from "../../shared/failure";
 import { type AttributeValue } from "../../shared/types/attributes";
 import { type CommitResult, type PageRecord } from "../../shared/types/content";
 import { type AnnotationInput, type AnnotationPaper, type Attachment, type PaperAnnotation, type PaperResources, type ReadingPosition } from "../../shared/types/papers";
 import { attachmentPath } from "../storage/files";
 import { attachments } from "../storage/tables";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import * as commit from "./commit";
 import * as edits from "./edits";

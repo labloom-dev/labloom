@@ -2,7 +2,7 @@ import { secondsPerDay, secondsToDay, secondsToMinute, timeToSeconds } from "../
 import type { AttributeDefinition, AttributeValue } from "../types/attributes";
 import { type CalendarDateType, calendarDefinitions, type CalendarSettings } from "./calendar";
 import { resolveCurrentPage } from "./query";
-import { viewCreation } from "./query-create";
+import { viewCreation } from "./queryCreate";
 
 export type CalendarPoint = { day: number; minute: number };
 type Fields = ReturnType<typeof calendarDefinitions>;

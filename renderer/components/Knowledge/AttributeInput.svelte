@@ -74,8 +74,8 @@
     import { isTimeType } from "../../../shared/content/time";
     import { emptyValue, isEmpty } from "../../../shared/attrs/values";
     import { currentTimeZone } from "../layout/preferences.svelte";
-    import { propertyControls } from "./property-controls";
-    import { propertyName, propertyOption, propertyText } from "./attribute-labels";
+    import { propertyControls } from "./propertyControls";
+    import { propertyName, propertyOption, propertyText } from "./attributeLabels";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";
     import Checkbox from "../base/Checkbox.svelte";
@@ -84,7 +84,7 @@
     import Select from "../base/Select.svelte";
     import IconButton from "../base/IconButton.svelte";
     import FileInput from "./FileInput.svelte";
-    import { type PageSession } from "./page-session.svelte";
+    import { type PageSession } from "./pageSession.svelte";
 
     import TargetPicker from "./TargetPicker.svelte";
     let { definition, value, disabled = false, session, initiallyOpen = false, onstage, onchange }: {

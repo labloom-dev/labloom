@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { ipcValidators } from "../configs/ipc-validators";
+import { ipcValidators } from "../configs/ipcValidators";
 
 test("cached IPC validators follow imported types across development builds", async t => {
     const local = resolve(".local");

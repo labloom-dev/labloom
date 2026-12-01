@@ -12,7 +12,7 @@
     import { t } from "../../i18n.svelte";
     import { kindIcons } from "./labels";
     import TableColumns from "./TableColumns.svelte";
-    import type { TableGroup, TablePage, TablePosition, TableRows } from "./table-rows";
+    import type { TableGroup, TablePage, TablePosition, TableRows } from "./tableRows";
 
     let { layout, rows, columns, choices, sort, selected = $bindable(), pending, label, cell, groupLabel, onsort, oncolumns, onreset, onrange,
         ongroup, actions, onopen, ondelete, onfiles, onedit, editor, title, readonly = false, commitWidth = false, onposition }: {

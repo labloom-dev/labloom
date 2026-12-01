@@ -2,8 +2,8 @@ import { Fragment, type Node as DocNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { canNest, isBlock, kindOf, type Location } from "./document";
-import { adjacent } from "./block-selection";
-import { blockPosition, rowAtHeight } from "./page-pointer";
+import { adjacent } from "./blockSelection";
+import { blockPosition, rowAtHeight } from "./pagePointer";
 import { selectionIn } from "./transactions";
 
 type Span = { from: number; to: number };

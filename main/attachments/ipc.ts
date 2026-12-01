@@ -8,7 +8,7 @@ import { LabloomError } from "../../shared/failure";
 import { invalid, register, route, type Routes } from "../ipc";
 import { t } from "../ui/i18n";
 import { selectPDF } from "../ui/fileDialogs";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { extensionsFor } from "./metadata";
 import * as service from "./service";
 

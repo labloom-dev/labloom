@@ -7,7 +7,7 @@
     import Button from "../base/Button.svelte";
     import Select from "../base/Select.svelte";
     import Combobox from "../base/Combobox.svelte";
-    import { isDateField } from "./query-labels";
+    import { isDateField } from "./queryLabels";
 
     let { group, choices, definitions, label, required = false, onchange }: { group?: ViewGroup; choices: string[]; definitions: ReadonlyMap<string, AttributeDefinition>; required?: boolean;
         label: (id: string) => string; onchange: (group?: ViewGroup) => void } = $props();

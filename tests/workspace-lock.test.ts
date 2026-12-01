@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import Database from "better-sqlite3";
 import { createWorkspace, openWorkspace, closeWorkspace, type OpenWorkspace } from "../main/storage/workspace";
-import * as locks from "../main/storage/workspace-lock";
+import * as locks from "../main/storage/workspaceLock";
 import * as session from "../main/session";
 import { hasFailure } from "./failures";
 

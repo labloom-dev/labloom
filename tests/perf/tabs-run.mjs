@@ -32,7 +32,7 @@ const dir = mkdtempSync(join(local, reader ? "reader-benchmark-" : feed ? "feed-
 const pdfAssets = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json")).replaceAll("\\", "/");
 const rendererRoot = process.env.LABLOOM_RENDERER_ROOT ?? join(root, "renderer"), rendererConfigs = join(dirname(rendererRoot), "configs");
 const server = await createServer({ root: rendererRoot, configFile: false, cacheDir: join(media ? mediaFixtures : dir, "vite"),
-    ...(picker || reader || feed || media || mediaClipboard ? { optimizeDeps: { entries: ["index.html", "components/Editor/code-worker.ts"], exclude: ["svelte/elements"], include: ["typia/lib/internal/_accessExpressionAsString", "typia/lib/internal/_isTypeUint32"] } } : {}),
+    ...(picker || reader || feed || media || mediaClipboard ? { optimizeDeps: { entries: ["index.html", "components/Editor/codeWorker.ts"], exclude: ["svelte/elements"], include: ["typia/lib/internal/_accessExpressionAsString", "typia/lib/internal/_isTypeUint32"] } } : {}),
     plugins: [typia({ include: [/[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(rendererConfigs, "tsconfig.web.json") }), svelte({ configFile: join(rendererConfigs, "svelte.config.js") }),
         ...(reader ? [viteStaticCopy({ targets: ["cmaps", "iccs", "standard_fonts", "wasm"].map(folder => ({
             src: pdfAssets + "/" + folder + "/*", dest: "pdfjs/" + folder, rename: { stripBase: true }

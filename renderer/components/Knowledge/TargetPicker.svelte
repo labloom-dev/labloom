@@ -5,7 +5,7 @@
     import Popover from "../base/Popover.svelte";
     import GSPopover from "../globalSearch/GSPopover.svelte";
     import SearchList from "../globalSearch/SearchList.svelte";
-    import { search, recent, blockList } from "../globalSearch/page-search";
+    import { search, recent, blockList } from "../globalSearch/pageSearch";
     import { blockIcons } from "./labels";
 
     type Location = { x: number; y: number; left: number; right: number; bottom: number };

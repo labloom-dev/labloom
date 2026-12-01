@@ -1,11 +1,11 @@
 import { mount, unmount } from "svelte";
 import type { NodeViewRenderer } from "@tiptap/core";
-import { readBlockView, viewBlockHeight, type BlockView } from "../../../shared/workspace/view-block";
-import type { PageSession } from "../Knowledge/page-session.svelte";
+import { readBlockView, viewBlockHeight, type BlockView } from "../../../shared/workspace/viewBlock";
+import type { PageSession } from "../Knowledge/pageSession.svelte";
 import { perform } from "../Knowledge/feedback.svelte";
-import { syncViewOwners } from "../Knowledge/page-sessions";
-import { pendingViewSettings, stageViewSettings } from "../Knowledge/view-block-state";
-import { BlockSelection } from "./block-selection";
+import { syncViewOwners } from "../Knowledge/pageSessions";
+import { pendingViewSettings, stageViewSettings } from "../Knowledge/viewBlockState";
+import { BlockSelection } from "./blockSelection";
 import InlineView from "./InlineView.svelte";
 
 export function viewNodes(options: {

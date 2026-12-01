@@ -5,7 +5,7 @@
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";
     import { openPage } from "../layout/navigation";
-    import { inspectPage } from "./page-sessions";
+    import { inspectPage } from "./pageSessions";
     import { visits } from "../Tab/activity.svelte";
     import Properties from "./Properties.svelte";
     import FileInput from "./FileInput.svelte";

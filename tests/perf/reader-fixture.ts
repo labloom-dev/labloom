@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { annotationColors } from "../../shared/content/annotations";
 import { payload } from "../../shared/content/blocks";
-import { PDF_EXTRACTOR_VERSION } from "../../shared/content/pdf-text";
+import { PDF_EXTRACTOR_VERSION } from "../../shared/content/pdfText";
 import { knownCoordinatePdf } from "../fixtures/pdf-text";
 import { paperServices } from "../support/session";
 import { type fixture } from "./fixture";

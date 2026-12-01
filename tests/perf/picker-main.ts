@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as edits from "../../main/knowledge/edits";
 import * as attributes from "../../main/knowledge/attributes";
-import * as workspaceSettings from "../../main/workspace-settings";
+import * as workspaceSettings from "../../main/workspaceSettings";
 import { registerIPCs } from "../../main/register";
 import { attach } from "../../main/ui/windowFrame";
 import { payload } from "../../shared/content/blocks";

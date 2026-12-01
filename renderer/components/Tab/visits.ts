@@ -1,5 +1,5 @@
 import { type KnowledgeChange } from "../../../shared/types/content";
-import { pendingWrites } from "../Knowledge/write-tracker";
+import { pendingWrites } from "../Knowledge/writeTracker";
 import { LabloomError } from "../../../shared/failure";
 
 export type TabView = {

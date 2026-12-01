@@ -7,11 +7,11 @@ import type { AttributeDefinition, AttributeValue } from "../../shared/types/att
 import { pageKinds, type PageKind } from "../../shared/types/content";
 import { conditionReady, groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type QueryDate, type QueryOperator,
     type QueryValue, type ViewCondition, type ViewGroup, type ViewSort } from "../../shared/workspace/query";
-import { dateBounds, dateGroup, groupDateValue } from "../../shared/workspace/query-time";
+import { dateBounds, dateGroup, groupDateValue } from "../../shared/workspace/queryTime";
 import { calendarDefinitions, type CalendarLookup, type CalendarPage, type CalendarResult } from "../../shared/workspace/calendar";
-import { calendarDuration, calendarPoint } from "../../shared/workspace/calendar-time";
+import { calendarDuration, calendarPoint } from "../../shared/workspace/calendarTime";
 import { repairPaperQuery, tableBatchSize, type QueryGroup, type TrashLookup, type ViewLookup, type ViewResult } from "../../shared/workspace/table";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import { definitions } from "./attributes";
 import { subscribe } from "./events";
 import { statement, summariesForIds, summaryNames, targetNames, viewSearch } from "./records";

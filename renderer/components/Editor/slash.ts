@@ -1,6 +1,6 @@
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { mediaKinds, type ContentBlockKind } from "../../../shared/types/content";
-import { convertibleKinds } from "../../../shared/content/block-labels";
+import { convertibleKinds } from "../../../shared/content/blockLabels";
 import { conversionShortcuts } from "../../../shared/content/commands";
 import en from "../../../locales/en.json";
 import { t } from "../../i18n.svelte";

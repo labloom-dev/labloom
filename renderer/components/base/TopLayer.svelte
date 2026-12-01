@@ -1,6 +1,6 @@
 <script lang="ts">
     import { type Snippet } from "svelte";
-    import { showLayer } from "./top-layer";
+    import { showLayer } from "./topLayer";
 
     let { props, children, onEscape }: { props?: Record<string, unknown>; children: Snippet; onEscape?: (event: KeyboardEvent) => void } = $props();
 </script>

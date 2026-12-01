@@ -2,7 +2,7 @@ import { DOMParser as DocumentParser, type Node as DocNode, type Schema } from "
 import { pastedURL } from "../../../shared/content/media";
 import { LabloomError } from "../../../shared/failure";
 import { blankBlock } from "./document";
-import { mediaNode, probeMedia, uploadImage, type MediaInsertions, type MediaJob } from "./media-insert";
+import { mediaNode, probeMedia, uploadImage, type MediaInsertions, type MediaJob } from "./mediaInsert";
 
 export type WebPart = { url: string } | { row: DocNode };
 type WebContent = { fragment: DocumentFragment; images: { url: string; element: Element }[]; imageCount: number; hasText: boolean };

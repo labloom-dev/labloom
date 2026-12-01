@@ -1,7 +1,7 @@
 import { mount, unmount } from "svelte";
 import type { NodeViewRenderer } from "@tiptap/core";
-import type { CodeLanguage } from "../../../shared/content/code-languages";
-import { syntax, tokenizer, type HighlightResult } from "./code-highlight";
+import type { CodeLanguage } from "../../../shared/content/codeLanguages";
+import { syntax, tokenizer, type HighlightResult } from "./codeHighlight";
 import { perform } from "../Knowledge/feedback.svelte";
 import CodeTools from "./CodeTools.svelte";
 

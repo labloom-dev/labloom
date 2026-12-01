@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
 import { payload } from "../shared/content/blocks";
-import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdf-text";
+import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import type { CommitResult } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { createI18n } from "../shared/i18n";

@@ -12,9 +12,9 @@
 
 <script lang="ts">
     import { untrack } from "svelte";
-    import { calendarClock } from "../../../shared/workspace/calendar-time";
+    import { calendarClock } from "../../../shared/workspace/calendarTime";
     import { nativeCheckbox } from "../base/Checkbox.svelte";
-    import type { WeekEntry } from "./calendar-week";
+    import type { WeekEntry } from "./calendarWeek";
 
     let { entries, first, last, options, selected, dragged, editing }: {
         entries: WeekEntry[]; first: number; last: number; options: TimedCardOptions; selected: ReadonlySet<string>; dragged?: string; editing?: string;

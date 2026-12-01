@@ -16,7 +16,7 @@ import type { HistoryState } from "../shared/types/knowledge";
 import { knowledgeServices, session } from "./support/session";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { fixture } from "./support/ipc";
-import { finish as recordHistory } from "../main/knowledge/history-state";
+import { finish as recordHistory } from "../main/knowledge/historyState";
 
 type HistoryFixture = {
     path: string; call: ReturnType<typeof fixture>["call"];

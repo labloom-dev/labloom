@@ -1,9 +1,9 @@
 import { getContext, setContext } from "svelte";
 import type { AttributeDefinition } from "../../../shared/types/attributes";
 import * as confirmation from "./confirmation.svelte";
-import * as sessions from "./page-sessions";
+import * as sessions from "./pageSessions";
 import * as navigation from "../layout/navigation";
-import * as picker from "../globalSearch/page-search";
+import * as picker from "../globalSearch/pageSearch";
 
 const defaults = {
     picker,

@@ -12,7 +12,7 @@ import { statement } from "../knowledge/records";
 import { type WorkspaceDatabase } from "../storage/database";
 import { attachmentPath } from "../storage/files";
 import { attachments } from "../storage/tables";
-import * as workspace from "../workspace-state";
+import * as workspace from "../workspaceState";
 import * as transfer from "./download";
 import * as metadata from "./metadata";
 

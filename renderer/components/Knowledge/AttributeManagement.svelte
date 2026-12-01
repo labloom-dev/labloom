@@ -5,7 +5,7 @@
     import type { AttributeDefinition } from "../../../shared/types/attributes";
     import type { ViewProps } from "../Tab/views";
     import AttributeManager from "./AttributeManager.svelte";
-    import { registerList } from "./page-visits";
+    import { registerList } from "./pageVisits";
 
     let { tabId, params, onparams }: ViewProps<"attributes"> = $props();
     let definitions = $state<AttributeDefinition[]>([]);

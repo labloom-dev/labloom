@@ -10,11 +10,11 @@ import { test, type TestContext } from "node:test";
 import { createWorkspace } from "./support/session";
 import * as attachments from "../main/attachments/service";
 import { rectanglePoints, rectangleWithinPage } from "../shared/content/anchors";
-import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdf-text";
+import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { payload } from "../shared/content/blocks";
 import { type AnnotationInput } from "../shared/types/papers";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
-import { finish as recordHistory } from "../main/knowledge/history-state";
+import { finish as recordHistory } from "../main/knowledge/historyState";
 
 function fixture(t: TestContext): ReturnType<typeof createWorkspace> & { knowledge: Knowledge; papers: Papers; history: History } {
     const workspace = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "paper-")));

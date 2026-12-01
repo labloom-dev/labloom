@@ -11,7 +11,7 @@ import { pageHistory } from "./history";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import * as session from "../../main/session";
-import * as state from "../../main/workspace-state";
+import * as state from "../../main/workspaceState";
 import * as scheduler from "../../main/knowledge/scheduler";
 import * as records from "../../main/knowledge/records";
 import * as edits from "../../main/knowledge/edits";

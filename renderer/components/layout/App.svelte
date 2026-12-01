@@ -21,7 +21,7 @@
 
 
 <script lang="ts">
-    import { copyData } from "../copy-data";
+    import { copyData } from "../copyData";
     import { commandDisabled, globalShortcut, prepareCommands, runCommand } from "./commands";
     import { shell } from "./shell.svelte";
     import { openPage } from "./navigation";
@@ -35,7 +35,7 @@
     import Onboarding from "../startup/Onboarding.svelte";
     import { finishPreferences, initializeAppearance } from "./preferences.svelte";
     import Dialogs from "../Knowledge/Dialogs.svelte";
-    import { syncInspected, closeSession, saveAll } from "../Knowledge/page-sessions";
+    import { syncInspected, closeSession, saveAll } from "../Knowledge/pageSessions";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
     import { tabState } from "../Tab/state.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";

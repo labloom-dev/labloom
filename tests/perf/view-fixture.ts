@@ -6,7 +6,7 @@ import { defaultCalendar, type CalendarParams } from "../../shared/workspace/cal
 import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
 import { columnField, type TableParams } from "../../shared/workspace/table";
 import { payload } from "../../shared/content/blocks";
-import { defaultBlockView, type BlockView } from "../../shared/workspace/view-block";
+import { defaultBlockView, type BlockView } from "../../shared/workspace/viewBlock";
 import type { ContentBlock } from "../../shared/types/content";
 import type { fixture } from "./fixture";
 import { seedLibrary } from "./library-fixture";

@@ -28,8 +28,8 @@
     import { destinationIcons } from "../layout/destinations";
     import { commandLabel, t } from "../../i18n.svelte";
     import { runCommand } from "../layout/commands";
-    import { pageKind } from "./page-titles";
-    import { observeViewBlock, viewBlockIcons } from "../Knowledge/view-block-state";
+    import { pageKind } from "./pageTitles";
+    import { observeViewBlock, viewBlockIcons } from "../Knowledge/viewBlockState";
     import type { XYDirection } from "../types";
     import { acceptTabDrop, dropTab, focusTabGroup, tabDragType } from "./interactions";
     import { tick } from "svelte";

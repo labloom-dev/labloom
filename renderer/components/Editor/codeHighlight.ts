@@ -1,6 +1,6 @@
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { CodeLanguage } from "../../../shared/content/code-languages";
+import type { CodeLanguage } from "../../../shared/content/codeLanguages";
 
 export type Token = [from: number, to: number, style: string];
 export type HighlightRequest = { id: number; version: number; language: CodeLanguage; text: string; first: number; last: number };
@@ -25,7 +25,7 @@ const listeners = new Map<number, (value: HighlightResult) => void>();
 export function tokenizer(receive: (value: HighlightResult) => void): { send: (input: Omit<HighlightRequest, "id">) => void; close: () => void } {
     const id = ++serial;
     if (!worker) {
-        worker = new Worker(new URL("./code-worker.ts", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./codeWorker.ts", import.meta.url), { type: "module" });
         worker.onmessage = (event: MessageEvent<HighlightResult>) => listeners.get(event.data.id)?.(event.data);
     }
     listeners.set(id, receive);

@@ -84,7 +84,7 @@
     import { type ReaderAnchor, type ReaderAnchorGeometry, type ReaderFindStatus, type ReaderScale, type ReaderSource, type ReaderViewState } from "./defs";
     import { type PaperAnnotation, type AnnotationInput } from "../../../shared/types/papers";
     import { annotationColors } from "../../../shared/content/annotations";
-    import { charactersFromTextContent, extractText, hitTest, lineRange, wordRange, selectionRectangles, PDF_EXTRACTOR_VERSION, type PdfCharacter } from "../../../shared/content/pdf-text";
+    import { charactersFromTextContent, extractText, hitTest, lineRange, wordRange, selectionRectangles, PDF_EXTRACTOR_VERSION, type PdfCharacter } from "../../../shared/content/pdfText";
     import {
         applyViewState, createViewer, FindState, getViewState, hasText, loadDocument, PasswordResponses,
         setDocument, toReaderError, type PageViewport, type PDFDocumentProxy, type Viewer, type ViewerLocation

@@ -4,10 +4,10 @@ import { isTimeType, resolveTimeZone, secondsToDay, secondsToMinute, timeToSecon
 import { LabloomError } from "../../shared/failure";
 import type { AttributeDefinition, AttributeValue } from "../../shared/types/attributes";
 import type { CommitResult } from "../../shared/types/content";
-import type { BoardMove } from "../../shared/workspace/view-block";
+import type { BoardMove } from "../../shared/workspace/viewBlock";
 import { canGroup, groupGranularity, type GroupGranularity, type GroupValue } from "../../shared/workspace/query";
-import { dateGroup, groupDateValue } from "../../shared/workspace/query-time";
-import * as workspace from "../workspace-state";
+import { dateGroup, groupDateValue } from "../../shared/workspace/queryTime";
+import * as workspace from "../workspaceState";
 import { definitions } from "./attributes";
 import { EditChanges } from "./changes";
 import * as commit from "./commit";
