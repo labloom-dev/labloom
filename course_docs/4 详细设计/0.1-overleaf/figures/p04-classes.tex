@@ -1,0 +1,25 @@
+% 主要模型单元与函数调用。下排四项由外部调用者直接使用。
+\begin{tikzpicture}[font=\small]
+  \node[cls=3.6cm] (blk) at (-5.4,0) {\umlname{module}{块与引用}\nodepart{second}\code{validateBlock()}};
+  \node[cls=3.6cm] (typ) at (0,0) {\umlname{type}{领域类型}\nodepart{second}\code{ContentBlock}};
+  \node[cls=3.6cm] (err) at (5.4,0) {\umlname{class}{失败信息}\nodepart{second}\code{LabloomError}};
+  \node[cls=3.6cm] (atv) at (-5.4,-2.6) {\umlname{module}{属性值规则}\nodepart{second}\code{validateValue()}};
+  \node[cls=3.6cm] (atf) at (0,-2.6) {\umlname{module}{属性格式化}\nodepart{second}\code{display()}};
+  \node[cls=3.6cm] (bia) at (5.4,-2.6) {\umlname{module}{内置属性}\nodepart{second}\code{builtinAttrs}};
+  \node[cls=3.6cm] (tim) at (-5.4,-5.2) {\umlname{module}{时间与到期}\nodepart{second}\code{reminderDue()}};
+  \node[cls=3.6cm] (vqm) at (0,-5.2) {\umlname{module}{视图与查询模型}\nodepart{second}\code{repairViewQuery()}};
+  \node[cls=3.6cm] (pdf) at (5.4,-5.2) {\umlname{module}{PDF 文本与锚点}\nodepart{second}\code{extractText()}};
+  \node[cls1=2.8cm] at (-5.4,-7.25) {设置模型};
+  \node[cls1=2.8cm] at (-1.8,-7.25) {订阅规则};
+  \node[cls1=2.8cm] at (1.8,-7.25) {命令与快捷键};
+  \node[cls1=2.8cm] at (5.4,-7.25) {语言与文案};
+
+  \draw[dep] (blk) -- (typ);
+  \draw[dep] (blk) -- (atv);
+  \draw[dep] (atv.north east) -- (typ.south west);
+  \draw[dep] (atv) -- (tim);
+  \draw[dep] (atf) -- (atv);
+  \draw[dep] (atf) -- (bia);
+  \draw[dep] (atf.south west) -- (tim.north east);
+  \draw[dep] (vqm) -- (tim);
+\end{tikzpicture}

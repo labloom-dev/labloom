@@ -1,0 +1,22 @@
+% 图1.2-1 顶层包图：虚线箭头从使用方指向提供方
+\begin{tikzpicture}[font=\small]
+  \node[pkg] (p01) at (0,0)      {界面表示包\\\scriptsize LB-P01};
+  \node[pkg] (p02) at (4.6,-1.7) {接口控制包\\\scriptsize LB-P02};
+  \node[pkg] (p03) at (4.6,-3.7) {应用服务包\\\scriptsize LB-P03};
+  \node[pkg] (p05) at (2.4,-5.7) {数据持久化包\\\scriptsize LB-P05};
+  \node[pkg] (p06) at (7.8,-5.7) {平台支撑包\\\scriptsize LB-P06};
+  \node[pkg] (p04) at (0,-7.7)   {领域模型包\\\scriptsize LB-P04};
+
+  \draw[dep] (p01) -- node[lab]{«use»} (p02);
+  \draw[dep] (p01) -- node[lab, pos=0.5]{«use»} (p04);
+  \draw[dep] (p02) -- node[lab]{«use»} (p03);
+  \draw[dep] (p02.south west) to[out=-120, in=60] node[lab, pos=0.35]{«use»} (p04.north east);
+  \draw[dep] (p02.east) to[out=0, in=90] node[lab, pos=0.4]{«use»} (p06.north);
+  \draw[dep] (p03) -- node[lab]{«use»} (p05);
+  \draw[dep] ([xshift=-4pt]p03.south east) -- node[lab, pos=0.45]{«use»} ([xshift=-14pt]p06.north west);
+  \draw[dep] (p03.south west) to[out=-135, in=45] node[lab, pos=0.7]{«use»} ([xshift=-6pt]p04.north east);
+  \draw[dep] (p05) -- node[lab]{«use»} (p04);
+  \draw[dep] (p06.south) to[out=-110, in=0] node[lab, pos=0.5]{«use»} (p04.east);
+  \draw[dep, dotted, thick] ([xshift=6pt]p06.north west) to[out=110, in=-20] node[lab, pos=0.55]{«callback»} (p03.east);
+  \draw[dep, dotted, thick] (p06.east) to[out=24,in=-5,looseness=1.35] node[lab,pos=0.58]{注册} (p02.east);
+\end{tikzpicture}

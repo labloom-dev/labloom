@@ -1,0 +1,44 @@
+\usepackage{styles/labloom-dd}
+
+% 设计基线：撰写时核对的源码提交
+\newcommand{\lbbaseline}{\code{f651bd8}（2026-12-01）}
+\ExplSyntaxOn
+\NewExpandableDocumentCommand{\ifpackage}{m +m}
+  {\str_if_eq:eeTF{\lbpackage}{all}{#2}{\str_if_eq:eeT{\lbpackage}{#1}{#2}}}
+\ExplSyntaxOff
+\hypersetup{pdftitle={知织 CSCI 详细设计说明书 · \lbvolume},pdfauthor={知织项目组}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\input{frontmatter/cover}
+\hypersetup{pageanchor=true}
+\pagenumbering{Roman}
+\input{frontmatter/revision}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01-scope}
+\input{chapters/02-references}
+\input{chapters/03-csci}
+\ifpackage{p01}{\input{chapters/03-p01}}
+\ifpackage{p02}{\input{chapters/03-p02}}
+\ifpackage{p03}{\input{chapters/03-p03}}
+\ifpackage{p04}{\input{chapters/03-p04}}
+\ifpackage{p05}{\input{chapters/03-p05}}
+\ifpackage{p06}{\input{chapters/03-p06}}
+\input{chapters/03-runtime}
+\input{chapters/03-constraints}
+\input{chapters/04-classes}
+\ifpackage{p01}{\input{chapters/04-p01}}
+\ifpackage{p02}{\input{chapters/04-p02}}
+\ifpackage{p03}{\input{chapters/04-p03}}
+\ifpackage{p04}{\input{chapters/04-p04}}
+\ifpackage{p05}{\input{chapters/04-p05}}
+\ifpackage{p06}{\input{chapters/04-p06}}
+\input{chapters/05-data}
+\input{chapters/06-trace}
+\input{chapters/appendix}
+
+\end{document}

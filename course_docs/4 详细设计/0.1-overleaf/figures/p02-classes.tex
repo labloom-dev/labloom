@@ -1,0 +1,15 @@
+% P02 的静态结构。顶层接口由各组契约组成，客户端和主进程分别实现通道绑定。
+\begin{tikzpicture}[font=\small]
+  \node[cls=4.0cm] (api) at (0,0) {\umlname{type}{共享契约 AppAPI}\nodepart{second}十一组方法签名};
+  \node[cls=4.0cm] (grp) at (0,-2.65) {\umlname{type}{分组契约}\nodepart{second}方法、通道表、事件名};
+  \node[cls=3.6cm] (brg) at (-5.1,0) {\umlname{module}{桥接解包}\nodepart{second}\code{connectAPI}};
+  \node[cls=3.6cm] (pre) at (-5.1,-2.65) {\umlname{module}{预加载桥}\nodepart{second}\code{invokes}、\code{subscribe}};
+  \node[cls=3.6cm] (rte) at (5.1,0) {\umlname{module}{窗口路由}\nodepart{second}\code{handle}、\code{register}};
+  \node[cls=3.6cm] (reg) at (5.1,-2.65) {\umlname{module}{分组路由}\nodepart{second}\code{registerIPCs}};
+  \draw[comp] (api.south) -- (grp.north);
+  \draw[dep] (brg.east) -- (api.west);
+  \draw[dep] (brg.south) -- (pre.north);
+  \draw[dep] (pre.east) -- (grp.west);
+  \draw[dep] (reg.west) -- (grp.east);
+  \draw[dep] (reg.north) -- (rte.south);
+\end{tikzpicture}

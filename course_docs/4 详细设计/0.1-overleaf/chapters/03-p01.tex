@@ -1,0 +1,111 @@
+\section{界面表示包（LB-P01）}\label{sec:p01}
+
+\subsection{界面表示包详细结构}
+\subsubsection{界面表示包类结构}
+界面表示包是渲染进程中的全部代码，位于\file{renderer/}。界面用Svelte 5编写，编辑器基于Tiptap（ProseMirror），PDF阅读器基于pdf.js，通用控件多数封装bits-ui。入口\file{renderer/main.ts}用\code{connectAPI<AppAPI>(window.bridge)}生成\code{window.api}，然后挂载应用外壳。本包只经\code{window.api}访问主进程，不直接读写数据库和文件。页面、视图和订阅数据都在主进程查询，渲染端只持有显示所需的快照和尚未提交的编辑。
+
+本包的类分为七组，见图\ref{fig:p01-classes}。
+\begin{itemize}
+  \item 外壳与导航：应用外壳运行启动状态机，选择显示引导页或主界面，并集中订阅页面变更；命令与导航把菜单、快捷键和“打开页面”等动作转成标签操作；侧栏和全局搜索提供页面入口。
+  \item 标签与视图：视图注册表把\code{page}、\code{view-block}、\code{library}、\code{papers}、\code{trash}、\code{calendar}、\code{overview}、\code{attributes}、\code{feed}、\code{settings}、\code{about}十一种视图类型映射到组件、标题、历史来源和是否常驻。标签布局持有标签组与分屏树，并负责布局的保存与恢复。标签读取闸门决定每个标签何时读取主进程数据。
+  \item 页面会话与写入：页面会话按标签与页面标识建立，编辑先进入写入缓冲，再分批提交；会话注册与写入协调保证一次写入动作开始前所有会话都已冲刷；确认与反馈显示影响预览、错误和提示。
+  \item 页面与编辑器：页面视图按页面类型组合编辑器、文献面板或订阅视图以及属性面板；编辑器把Tiptap文档与块互相转换，并管理自定义块、节点视图和媒体插入。
+  \item 视图：表格与看板、视图块、日历、总览、属性管理、通知与提醒、设置与关于。表格、看板和日历分别向主进程提交视图设置与可见范围，渲染端按返回的页面标识和摘要绘制。
+  \item 文献与订阅：文献面板控制PDF阅读器，处理高亮、批注和阅读位置；订阅视图管理来源和条目。
+  \item 基础：通用控件、弹层、虚拟列表、图标、主题令牌和界面文案。
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/p01-classes}
+  \caption{界面表示包类结构图}\label{fig:p01-classes}
+\end{figure}
+
+\blk{写入路径}
+编辑器把一次Tiptap事务转换为块级差异\code{documentEdit(before, after)}，交给页面会话的\code{stage()}。会话先在本地应用编辑，再按字段暂存到写入缓冲，600毫秒无输入后冲刷；输入法组合期间暂停冲刷。冲刷调用\code{pages.commitEdit()}，携带每页递增的批次号和\code{crypto.randomUUID()}生成的\code{writeId}。主进程判断需要用户确认时返回影响预览，会话重读相关对象、在本地撤回有争议的字段并显示确认框，用户同意后带确认凭据重新提交，取消时只提交无争议的部分。删除块、回收与恢复、单元格编辑、看板移动、视图设置等一次性动作不经写入缓冲，而是包在会话注册的\code{write()}中执行，该函数先冲刷全部会话和在途写入。
+
+\blk{变更回流}
+应用外壳建立窗口级\code{pages.onChanged}订阅，收到\code{KnowledgeChange}后交给标签读取闸门。闸门把变更分发给各标签登记的读取器，用写入回执滤掉本会话自己的写入。后台标签只累积变更的标识，获得焦点后再读取；读取前等待该标签的在途写入完成。页面会话重读后通知监听者，编辑器以\code{remoteEdit}标记把差异打入文档，不进入撤销栈。
+
+\blk{撤销与历史来源}
+页面和视图块标签的历史来源是\code{{kind: "page", id}}，其他视图使用工作区历史。历史来源随属性传给视图和页面会话，再随每次写入调用传给主进程。Tiptap自带的撤销扩展被替换，撤销与重做调用会话的\code{undo()}，由主进程的历史模块回放整次提交；写入缓冲的\code{checkpoint()}界定撤销步的边界。
+
+\blk{订阅与刷新范围}
+页面会话与内置库表格通过标签读取器接收变更。日历、订阅、文献面板等组件还直接订阅各自所需的事件，卸载组件时注销监听。订阅视图同时观察条目事件和页面事件，后者用于更新已入库文献的状态。收到缺少本会话回执的写入通知时，按照外部变更重新读取受影响的对象。
+
+\begin{dtable}{界面表示包类-需求分配表}{|P{0.16}|C{0.12}|P{0.44}|P{0.28}|}{名称 & 唯一标识符 & 功能 & 需求分配}\label{tab:p01-req}
+  应用外壳 & P01-APP & 启动状态机与引导页，主窗口布局，集中订阅页面变更，退出前保存全部编辑与布局 & LB-SRS-7-1、7-2、7-12、7-14 \\ \hline
+  外壳状态与偏好 & P01-SHL & 侧栏宽度与折叠、搜索面板状态；外观与偏好的读取、保存和应用 & LB-SRS-7-10 \\ \hline
+  命令与导航 & P01-CMD & 命令执行与快捷键，打开页面、引用目标与视图块，分屏，创建页面 & LB-SRS-3-1、7-4、7-5 \\ \hline
+  侧栏 & P01-SBR & 活动栏、置顶页面与按标签分组的页面列表 & LB-SRS-3-5、3-6 \\ \hline
+  全局搜索 & P01-GSR & 页面、块与命令搜索，最近打开的页面 & LB-SRS-7-4、7-6 \\ \hline
+  视图注册表 & P01-VRG & 十一种视图类型的组件、标题、历史来源、常驻与标题栏操作 & LB-SRS-7-5 \\ \hline
+  标签布局 & P01-TAB & 标签组与分屏树，打开、移动、关闭标签，标题与未保存标记，布局保存与恢复 & LB-SRS-7-5、7-6、7-7 \\ \hline
+  标签读取闸门 & P01-VIS & 读取前等待写入完成，后台标签的变更延后到获得焦点时读取 & LB-SRS-7-8、4-3 \\ \hline
+  页面会话 & P01-PSS & 页面快照，暂存编辑，确认后重新提交，撤销重做，重读与监听 & LB-SRS-3-2、3-3、7-8、7-9 \\ \hline
+  写入缓冲与回执 & P01-PWB & 按字段暂存，撤销检查点，批次号，按\code{writeId}识别本会话的写入 & LB-SRS-7-8、7-9 \\ \hline
+  会话注册与写入协调 & P01-PSR & 按标签和页面管理会话，写入动作前冲刷全部会话，关闭标签与全部保存 & LB-SRS-7-8、7-14 \\ \hline
+  确认与反馈 & P01-CNF & 影响确认对话框、属性定义影响确认、错误与提示、永久删除 & LB-SRS-3-4、3-8、3-11、7-13 \\ \hline
+  页面视图 & P01-PGV & 按页面类型组合编辑器、文献面板或订阅视图，属性面板与文件属性 & LB-SRS-2-5、3-3、6-1、6-2 \\ \hline
+  编辑器 & P01-EDT & 块编辑、斜杠菜单、拖动与框选、复制粘贴、目标选择、同步块插入与解除 & LB-SRS-3-2、4-1、4-2、4-4～4-6 \\ \hline
+  文档映射 & P01-DOC & 页面与Tiptap文档互转，块级差异，块标识分配与同步镜像，回滚重放 & LB-SRS-3-2、4-3 \\ \hline
+  块扩展与节点视图 & P01-EXT & 自定义节点与标记，引用卡片，代码高亮，内嵌视图，同步块边框 & LB-SRS-3-2、4-1、4-3 \\ \hline
+  媒体插入 & P01-MED & 图片、视频、文件的导入与分块上传，网页图片下载 & LB-SRS-3-2 \\ \hline
+  表格与看板视图 & P01-TBL & 文献库、知识库、回收站与自定义视图的表格和看板，筛选、排序、分组、单元格编辑 & LB-SRS-2-7、3-6、3-8～3-10、6-1 \\ \hline
+  视图块标签 & P01-VBK & 在标签中打开视图块并保存视图设置 & LB-SRS-3-6 \\ \hline
+  日历视图 & P01-CAL & 月视图与周视图，拖动改期，创建日程 & LB-SRS-6-1、6-2 \\ \hline
+  总览 & P01-OVW & 任务、日程、最近页面与订阅摘要 & LB-SRS-7-3 \\ \hline
+  属性管理 & P01-ATR & 属性定义的创建、修改与删除 & LB-SRS-3-4、3-5 \\ \hline
+  通知与提醒 & P01-NTC & 通知列表、已读与清除，页面的提醒设置 & LB-SRS-6-4～6-6、6-8 \\ \hline
+  设置与关于 & P01-STG & 偏好设置页与版本信息页 & LB-SRS-7-10 \\ \hline
+  文献面板 & P01-PAP & 加载PDF与资源，高亮与批注页，阅读位置，导入文献 & LB-SRS-2-1、2-8、5-1～5-3、5-5 \\ \hline
+  PDF阅读器 & P01-RDR & pdf.js渲染，翻页、缩放、旋转、查找，选区与高亮显示 & LB-SRS-2-8、5-1、5-3 \\ \hline
+  订阅视图 & P01-FEED & 来源管理，条目列表与阅读，刷新，已读，关注词，入库与下载PDF & LB-SRS-1-1～1-9 \\ \hline
+  基础组件与样式 & P01-BAS & 通用控件、弹层、虚拟列表、图标、主题令牌与界面文案 & LB-SRS-7-10；支撑全部界面用例 \\
+\end{dtable}
+
+\subsection{界面表示包接口关系}\label{sec:p01-ext}
+界面表示包使用接口控制包的\code{AppAPI}和领域模型包的类型与规则，不被其他包调用。主进程到界面的通知都经\code{AppAPI}的事件订阅函数到达，订阅函数返回注销函数，组件在卸载时调用。表\ref{tab:p01-ext}按接口组列出本包的调用，方法签名由接口控制包（LB-P02）的各业务组契约定义。
+
+\begin{dtable}{界面表示包外部接口分配表}{|P{0.23}|P{0.24}|P{0.25}|P{0.28}|}{名称与接口标识 & 功能与接口类型 & 调用方或接收方 & 传送的数据}\label{tab:p01-ext}
+  页面读取\newline \code{P02-pages-get}等 & 异步调用。页面快照、局部重读、列表、搜索、反链、解析引用 & 页面会话、侧栏、全局搜索、命令与导航 & OUT：\code{PageRecord}、\code{PageList} \\ \hline
+  编辑提交\newline \code{P02-pages-commitEdit}等 & 异步调用。保存编辑、删除块、同步块、创建、重命名、回收、恢复、永久删除 & 写入缓冲、会话注册\code{write()}、编辑器、表格 & IN：\code{EditCommit}、\code{HistorySource}、确认凭据、\code{writeId}；OUT：\code{CommitResult} \\ \hline
+  视图查询\newline \code{P02-pages-viewIndex}等 & 异步调用。表格、看板、日历、回收站、总览的索引，释放视图会话，移动看板卡片 & 表格、日历、视图块、总览 & IN：\code{ViewLookup}；OUT：\code{ViewResult}、\code{CalendarResult} \\ \hline
+  页面变更\newline \code{P02-pages-onChanged} & 事件。推送页面、块和属性的变更 & 应用外壳及局部视图 & OUT：\code{KnowledgeChange} \\ \hline
+  属性定义\newline \code{P02-attributes-definitions}、\code{define} & 异步调用。读取定义；保存或删除定义并确认影响 & 属性管理、确认与反馈、各视图 & IN：\code{AttributeDefinition}；OUT：\code{AttributeImpact} \\ \hline
+  历史\newline \code{P02-history-state}、\code{apply} & 异步调用、事件。读取可撤销状态，撤销或重做 & 页面会话、命令与导航、视图块标签 & IN：\code{HistorySource}、方向、\code{writeId} \\ \hline
+  文献\newline \code{P02-papers-annotate}等 & 异步调用。PDF文件与资源、解锁、阅读位置、高亮与批注、导入 & 文献面板、页面视图、表格 & IN：\code{AnnotationInput}、\code{ReadingPosition}；OUT：\code{PaperResources}、字节 \\ \hline
+  附件\newline \code{P02-attachments-importPath}等 & 异步调用、事件。选择与导入文件，分块上传，下载网络图片，另存为，传输进度 & 媒体插入、编辑器、表格 & IN：路径、字节块；OUT：\code{MediaFile} \\ \hline
+  定时\newline \code{P02-timers-notices}等 & 异步调用、事件。提醒设置，通知列表与未读数，已读与清除；“打开提醒页面”事件 & 通知与提醒、应用外壳 & IN：\code{NoticeKey}；OUT：\code{Notice[]} \\ \hline
+  工作区\newline \code{P02-workspace-saveTabs}、\code{loadTabs} & 异步调用。保存与读取标签布局和导航状态 & 标签布局 & IN/OUT：\code{SavedTabs}、\code{WorkspaceNavigation} \\ \hline
+  设置\newline \code{P02-settings-update}等 & 异步调用、事件。读取、合并、落盘偏好，设置变更事件 & 外壳状态与偏好 & IN：\code{SettingsPatch}；OUT：\code{SettingsSnapshot} \\ \hline
+  启动与应用\newline \code{P02-startup-getState}、\code{P02-app-beforeQuit}等 & 异步调用、单向消息、事件。启动状态、选择工作区，编辑器就绪、退出前保存，窗口配色，版本信息 & 应用外壳、设置与关于 & OUT：\code{StartupState}、\code{AppInfo} \\ \hline
+  订阅\newline \code{P02-feed-getRows}等 & 异步调用、事件。订阅状态与条目、来源、刷新、已读、进度、关注词、入库、打开原文 & 订阅视图、总览 & IN：\code{FeedQuery}、\code{FeedSourceInput}；OUT：\code{FeedState} \\ \hline
+  领域规则\newline \code{P04-ATF-display}、\code{P04-PDF-extractText}等 & 函数调用。属性显示值，PDF文本与选区，视图查询修复，命令表，文案 & 各视图、阅读器、命令与导航 & 属性值、文字与选区、视图配置 \\
+\end{dtable}
+
+\subsection{界面表示包内部接口}
+\begin{dtable}{界面表示包内部接口分配表}{|P{0.26}|P{0.21}|P{0.27}|P{0.26}|}{名称与接口标识 & 提供方／调用方 & 功能与接口类型 & 传送的数据}
+  视图定义\newline \code{P01-VRG-definitionFor} & 视图注册表\newline 调用方为标签布局、命令与导航 & 函数调用。按视图类型取组件、标题、历史来源与常驻标记 & IN：视图类型；OUT：\code{Definition} \\ \hline
+  打开标签\newline \code{P01-TAB-addTab} & 标签布局\newline 调用方为\code{openPage()} & 函数调用。在标签组中加入标签，可同时激活 & IN：组标识、\code{Tab}；OUT：布尔值 \\ \hline
+  分屏\newline \code{P01-TAB-splitGroup} & 标签布局\newline 调用方为命令与导航 & 函数调用。按方向拆分标签组 & IN：组标识、方向；OUT：新组标识 \\ \hline
+  更新视图参数\newline \code{P01-TAB-setViewParams} & 标签布局\newline 调用方为各视图 & 函数调用。修改标签的视图参数，随布局保存 & IN：标签标识、参数 \\ \hline
+  恢复与保存布局\newline \code{P01-TAB-restoreTabs}、\code{persistTabs} & 标签布局\newline 调用方为应用外壳 & 函数调用。启动时读取并校验布局，退出前保存 & OUT：\code{Promise<void>} \\ \hline
+  登记读取器\newline \code{P01-VIS-register} & 标签读取闸门\newline 调用方为页面会话、表格 & 方法调用。为标签登记\code{TabView}，返回注销函数 & IN：标签标识、\code{TabView} \\ \hline
+  分发变更\newline \code{P01-VIS-changed} & 标签读取闸门\newline 调用方为应用外壳 & 方法调用。把页面变更交给各读取器，后台标签累积标识 & IN：\code{KnowledgeChange} \\ \hline
+  等待就绪\newline \code{P01-VIS-settled} & 标签读取闸门\newline 调用方为编辑器、命令与导航 & 方法调用。等待标签的在途写入与读取完成 & IN：标签标识；OUT：\code{Promise<boolean>} \\ \hline
+  创建会话\newline \code{P01-PSS-makeSession} & 页面会话\newline 调用方为会话注册 & 函数调用。为标签与页面建立会话，读取快照 & IN：标签、页面、历史来源 \\ \hline
+  暂存编辑\newline \code{P01-PSS-stage} & 页面会话\newline 调用方为编辑器 & 方法调用。本地应用并暂存块级差异，安排冲刷 & IN：\code{DocumentEdit} \\ \hline
+  冲刷会话\newline \code{P01-PSS-flush} & 页面会话\newline 调用方为会话注册 & 方法调用。提交暂存的编辑，处理确认预览 & OUT：\code{Promise<boolean>} \\ \hline
+  会话撤销\newline \code{P01-PSS-undo} & 页面会话\newline 调用方为编辑器、命令 & 方法调用。冲刷后调用历史回放并重读 & IN：方向 \\ \hline
+  撤销检查点\newline \code{P01-PWB-checkpoint} & 写入缓冲与回执\newline 调用方为页面会话 & 方法调用。冻结当前暂存，作为一个撤销步的边界 & — \\ \hline
+  提交与回执\newline \code{P01-PWB-submit}、\code{take} & 写入缓冲与回执\newline 调用方为页面会话、标签读取闸门 & 方法调用。生成\code{writeId}并发送；识别本会话的变更通知 & IN：发送函数；OUT：回执 \\ \hline
+  写入协调\newline \code{P01-PSR-write} & 会话注册与写入协调\newline 调用方为表格、日历、文献面板、订阅视图 & 函数调用。冲刷全部会话与在途写入后执行一次性动作 & IN：动作；OUT：动作结果 \\ \hline
+  全部保存\newline \code{P01-PSR-saveAll}、\code{closeSession} & 会话注册与写入协调\newline 调用方为应用外壳、标签布局 & 函数调用。退出前保存全部会话；关闭标签时释放会话 & OUT：\code{Promise<boolean>} \\ \hline
+  确认影响\newline \code{P01-CNF-confirmChange}、\code{confirmed} & 确认与反馈\newline 调用方为页面会话、各视图 & 函数调用。显示影响预览；带确认凭据重试一次性写入 & IN：\code{ChangePreview}、提交函数 \\ \hline
+  打开页面\newline \code{P01-CMD-openPage} & 命令与导航\newline 调用方为侧栏、搜索、编辑器、通知 & 函数调用。在当前组或另一组打开页面并定位锚点 & IN：页面UUID、选项 \\ \hline
+  执行命令\newline \code{P01-CMD-runCommand} & 命令与导航\newline 调用方为应用外壳、全局搜索 & 函数调用。按命令标识执行菜单或快捷键动作 & IN：\code{Command} \\ \hline
+  文档转换\newline \code{P01-DOC-pageDocument}、\code{documentEdit} & 文档映射\newline 调用方为编辑器 & 函数调用。页面快照转为Tiptap文档；比较两版文档得到块级差异 & IN：\code{PageRecord}或两版文档；OUT：文档或\code{DocumentEdit} \\ \hline
+  插入媒体\newline \code{P01-MED-run} & 媒体插入\newline 调用方为编辑器 & 方法调用。导入或上传文件后在锚点插入媒体块 & IN：编辑器、锚点、准备函数 \\ \hline
+  保存偏好\newline \code{P01-SHL-savePreferences} & 外壳状态与偏好\newline 调用方为设置与关于 & 函数调用。合并偏好补丁并调用设置接口 & IN：\code{PreferencePatch} \\
+\end{dtable}

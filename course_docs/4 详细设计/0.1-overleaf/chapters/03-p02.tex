@@ -1,0 +1,60 @@
+\section{接口控制包（LB-P02）}\label{sec:p02}
+
+\subsection{接口控制包详细结构}
+\subsubsection{接口控制包类结构}
+接口控制包连接两个进程。\file{shared/app.ts}把十一组业务接口汇集为\code{AppAPI}，各组由共享层相应目录下的\file{ipc.ts}定义方法签名、通道表和推送事件名。渲染端由预加载脚本把通道表转成调用函数，经\code{contextBridge}暴露为\code{window.bridge}，界面再用\code{connectAPI()}解包回执。主进程端由\file{main/register.ts}按组注册路由，每条路由先断言实参再调用应用服务。
+
+相对概要设计1.6版，本版新增\code{attachments}组（媒体上传、图片下载、另存为和传输进度），\code{pages}组增加视图查询、看板移动、总览和日历索引等接口，\code{timers}组增加通知中心的已读、未读与清除接口。
+
+\begin{figure}[H]
+  \centering
+  \input{figures/p02-classes}
+  \caption{接口控制包类结构图}\label{fig:p02-classes}
+\end{figure}
+
+\begin{dtable}{接口控制包类-需求分配表}{|P{0.17}|C{0.12}|P{0.43}|P{0.28}|}{名称 & 唯一标识符 & 功能 & 需求分配}
+  共享契约 & P02-API & 定义十一组接口的方法签名、通道名和推送事件名；渲染端与主进程共用同一份类型 & 已接入主进程的业务用例 \\ \hline
+  预加载桥 & P02-PRE & 将异步调用、单向消息和事件订阅绑定到Electron IPC，暴露\code{window.bridge}与\code{getPathForFile}；转发退出前保存检查 & LB-SRS-7-8、7-14 \\ \hline
+  桥接解包 & P02-BRG & 把\code{IPCReply}解包为返回值，失败时抛出\code{LabloomError} & 跨进程调用的错误提示 \\ \hline
+  窗口路由 & P02-RTE & 只接受本窗口主框架的消息；捕获异常并转换为\code{FailureInfo} & 跨进程请求的来源与参数检查 \\ \hline
+  分组路由 & P02-GRP & 每组以typia断言实参元组，分派到应用服务，并把服务事件转发为推送消息 & 已接入主进程的业务用例 \\
+\end{dtable}
+
+\subsection{接口控制包接口关系}\label{sec:p02-ext}
+界面表示包经\code{window.api}发起业务调用，拖入文件的本地路径由预加载桥单独提供。分组路由依赖应用服务包的业务模块，依赖平台支撑包的文件对话框、媒体元数据和主进程文案，参数断言由typia在构建时生成。
+
+\begin{figure}[H]
+  \centering
+  \input{figures/p02-deps}
+  \caption{接口控制包类外部依赖图}\label{fig:p02-deps}
+\end{figure}
+
+表\ref{tab:p02-ext}列出窗口可用的分组和载荷。各异步请求由主进程回送一次成功或失败回执。退出检查、窗口命令和服务事件另用单向通道。
+
+\begin{dtable}{接口控制包外部接口分配表}{|P{0.24}|P{0.36}|P{0.40}|}{分组与标识符 & 协作过程与接口类型 & 传送的数据}\label{tab:p02-ext}
+  应用组 \code{P02-app} & 窗口使用单向消息更新配色并报告编辑器就绪。版本查询有回执，退出检查通过事件和单向答复配对。 & 输入颜色、检查编号及阻止退出标志，查询返回 \code{AppInfo}。 \\ \hline
+  页面组 \code{P02-pages} & 查询、编辑和回收模块处理页面读写、视图索引、引用及回收操作。提交后由知识变更事件通知界面。 & 输入页面标识、\code{EditCommit} 或 \code{ViewLookup} 等，返回页面、提交结果或查询结果。推送 \code{KnowledgeChange}。 \\ \hline
+  属性组 \code{P02-attributes} & 读取、保存或删除属性定义。 & 读取返回定义列表，写入接收定义或空值，可返回待确认的影响范围。 \\ \hline
+  历史组 \code{P02-history} & 按页面或工作区读取、撤销和重做，历史发生变化时推送受影响的来源。 & 输入 \code{HistorySource} 和方向，返回历史状态或已保存的提交结果。 \\ \hline
+  文献组 \code{P02-papers} & 异步导入已暂存的 PDF、挂接附件、解锁与阅读、保存位置和批注。 & 输入文件或页面标识、阅读位置、批注锚点等，返回资源描述、文件字节或写入结果。 \\ \hline
+  附件组 \code{P02-attachments} & 异步选择、暂存、上传、下载、取消或另存文件，按任务推送传输进度。 & 输入文件路径、任务编号、字节块或网址，返回 \code{MediaFile} 或 \code{AttachmentBatch}。 \\ \hline
+  定时组 \code{P02-timers} & 提醒服务处理设置、已读状态及清除请求，系统通知可推送待打开的页面。 & 输入提醒标识或页面、属性和提前量，返回通知列表、未读数等。 \\ \hline
+  工作区组 \code{P02-workspace} & 异步读取或保存标签布局、导航状态。 & 保存时传入 \code{SavedTabs} 及可选导航状态。布局读取结果声明为 \code{unknown}，由恢复逻辑解释。 \\ \hline
+  设置组 \code{P02-settings} & 异步读取、更新或请求落盘，偏好变化时推送快照。 & 输入补丁或目标修订号，读取返回快照，更新与落盘返回 \code{SettingsResult}。 \\ \hline
+  启动组 \code{P02-startup} & 异步读取启动状态、重试、选择或创建工作区。 & 输入 \code{WorkspaceAction}，返回 \code{StartupState}。 \\ \hline
+  订阅组 \code{P02-feed} & 异步查询与刷新来源、读写条目状态、配置关注词、入库和下载。数据变化时推送刷新通知。 & 输入查询、来源描述或条目标识，返回查询结果、入库结果或下载信息。变更通知无载荷。 \\
+\end{dtable}
+
+\subsection{接口控制包内部接口}
+窗口创建时，分组路由按通道表登记处理函数。窗口运行期间，预加载桥用同一份通道表发出请求，并把订阅事件交给界面。下表按注册、调用和返回三个环节列出内部接口。
+
+\begin{dtable}{接口控制包内部接口分配表}{|P{0.26}|P{0.32}|P{0.42}|}{模块与接口标识符 & 函数及输入 & 输出或副作用}
+  窗口路由 \code{P02-RTE-handle} & \code{handle} 接收窗口内容、通道与处理函数 & 注册异步入口，运行时回送 \code{IPCReply}。 \\ \hline
+  窗口路由 \code{P02-RTE-on} & \code{on} 接收窗口内容、通道与监听函数 & 注册单向监听，忽略非主框架消息。 \\ \hline
+  窗口路由 \code{P02-RTE-route} & \code{route} 接收断言函数和业务函数 & 返回先校验再分派的函数，并提供其 \code{check} 供独立核验。 \\ \hline
+  窗口路由 \code{P02-RTE-register} & \code{register} 接收窗口内容、通道表、路由表及可选绑定函数 & 按通道键注册。默认绑定异步请求，单向消息使用 \code{on}。 \\ \hline
+  分组路由 \code{P02-GRP-registerIPCs} & \code{registerIPCs} 接收窗口和记录窗口尺寸的回调 & 注册十一组路由，为产生推送的服务建立窗口订阅。 \\ \hline
+  预加载桥 \code{P02-PRE-invokes} & \code{invokes} 接收分组通道表 & 生成同名调用函数，以 \code{invoke} 发送实参。 \\ \hline
+  预加载桥 \code{P02-PRE-subscribe} & \code{subscribe} 接收推送通道和业务监听函数 & 提取载荷调用监听函数，并返回注销函数。 \\ \hline
+  桥接解包 \code{P02-BRG-connectAPI} & \code{connectAPI} 接收预加载桥对象 & 返回业务 API，异步失败回执转换为带故障信息的异常。 \\
+\end{dtable}

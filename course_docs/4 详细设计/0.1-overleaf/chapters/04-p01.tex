@@ -1,0 +1,59 @@
+\section{界面表示包的 CSC（LB-P01）}\label{sec:c-p01}
+
+\subsection{接口和环境}
+渲染进程的根组件持有窗口生命周期。标签宿主根据视图注册表装配组件，并传入标签标识、视图参数、参数更新回调和历史来源。编辑组件通过页面会话操作块和属性。图\ref{fig:p01-classes}与表\ref{tab:p01-req}给出各单元的协作关系和需求分配。下表中的入口均相对于\file{renderer/components/}，同组文件共享一个职责边界。
+
+\begin{dtable}{窗口与标签的接口及状态}{|P{0.25}|P{0.34}|P{0.41}|}{单元 & 源码入口 & 状态、输入和输出}
+P01-APP 应用外壳 & \file{layout/App.svelte} & 持有启动状态和窗口焦点。工作区进入就绪态时恢复标签。准备退出时等待偏好、页面与布局保存，任一步返回阻止退出的结果，窗口就保留给用户处理。 \\ \hline
+P01-SHL 外壳状态与偏好 & \file{layout/shell.svelte.ts}、\file{layout/preferences.svelte.ts} & 将外观快照应用到窗口，保存布局与偏好补丁。设置视图可观察正在保存和错误状态。 \\ \hline
+P01-CMD 命令与导航 & \file{layout/commands.ts}、\file{layout/navigation.ts} & 根据当前焦点选择编辑命令接收方。打开引用时先解析目标页与锚点，再选择或新建标签并定位。 \\ \hline
+P01-SBR 侧栏 & \file{layout/Sidebar.svelte}、\file{layout/SidebarGroup.svelte} & 依据置顶、标签或独立性条件取得页面列表。分组折叠状态进入导航快照，选择行后打开页面。 \\ \hline
+P01-GSR 全局搜索 & \file{globalSearch/GSPopover.svelte}、\file{globalSearch/pageSearch.ts} & 接收检索词及分页偏移，空检索显示最近页面。选中页面、块或命令后分别交给导航或命令模块。 \\ \hline
+P01-VRG 视图注册表 & \file{Tab/views.ts} & 按视图类型提供组件、响应式标题、历史来源和挂载策略。页与视图块共享所属页的历史来源。 \\ \hline
+P01-TAB 标签布局 & \file{Tab/api.ts}、\file{Tab/restore.ts}、\file{Tab/persistence.svelte.ts} & 分屏树的叶子记录组标识，组持有标签序列与当前标签。恢复时核验组和标签唯一性、树叶覆盖及活动标签归属，并修复可识别的旧视图参数。整体结构无效时创建一个总览标签。 \\ \hline
+P01-VIS 标签读取协调 & \file{Tab/visits.ts}、\file{Tab/activity.svelte.ts} & 按标签登记读取器，保存待读对象集合、焦点及在途读取。切换焦点时先等待先前标签保存，再刷新目标标签。失败时保留待读标识供重试。 \\
+\end{dtable}
+
+\subsection{页面会话、编辑和读写协调}
+\begin{dtable}{会话与编辑单元的设计规格}{|P{0.24}|P{0.33}|P{0.43}|}{单元 & 源码入口 & 公开操作与内部状态}
+P01-PSS 页面会话 & \file{Knowledge/pageSession.svelte.ts} & 对外提供页面快照、变更监听及编辑操作。会话在内存中合并块、子项顺序、属性值，跟踪未保存、保存中、错误与输入法组合状态。 \\ \hline
+P01-PWB 写入缓冲与回执 & \file{Knowledge/pageWrites.ts}、\file{Knowledge/writeTracker.ts} & \code{PageWrites}按块、子项列表或属性键保存字段，维护检查点队列、在途任务和可重试批次。\code{WriteReceipts}跟踪已发的写入标识供事件回流匹配。 \\ \hline
+P01-PSR 会话注册与协调 & \file{Knowledge/pageSessions.ts}、\file{Knowledge/sessionViews.ts} & 维护标签与页面对应的会话。属性检查器可借用会话，释放前保存。\code{write}在开始一次性业务写入前等待编辑冲刷和在途写操作。 \\ \hline
+P01-CNF 确认与反馈 & \file{Knowledge/confirmation.svelte.ts}、\file{Knowledge/Dialogs.svelte} & 同一窗口一次显示一个确认请求。用户同意后带当前影响预览的凭据再次提交，若服务返回新预览则重新询问。 \\ \hline
+P01-PGV 页面视图 & \file{Knowledge/PageView.svelte} & 取得标签对应的页面会话。文献页显示阅读面板，订阅源页显示来源条目，其余页面使用块编辑器。页面永久删除后释放会话，显示目标选择入口。 \\ \hline
+P01-EDT 编辑器 & \file{Editor/Editor.svelte} & 管理选区、命令菜单和编辑事务。用户编辑生成差异并送入会话，远端回放带标记，避免再次暂存。 \\ \hline
+P01-DOC 文档映射 & \file{Editor/document.ts}、\file{Editor/reconcile.ts} & 将页面标题和块树构成编辑文档。索引保存同一块在文档内的所有出现位置，通过标识合并同步块的多处显示。 \\ \hline
+P01-EXT 块扩展与节点视图 & \file{Editor/document.ts}、\file{Editor/viewNode.svelte.ts} & 节点扩展定义可包含的内容和字段，节点视图将引用、媒体、代码和内嵌视图绑定到文档中的块。 \\ \hline
+P01-MED 媒体插入 & \file{Editor/mediaInsert.ts} & 插入任务保存锚点、传输标识、取消信号及临时附件。编辑期间将锚点映射到新位置，完成后调用会话提交块；取消或失败后释放已交接文件。 \\
+\end{dtable}
+
+\begin{method}{flush}{P01-PSS-flush}
+\mitem{原型} \code{flush(): Promise<boolean>}，由标签切换、关闭或写入协调过程调用。
+\mitem{输入与结果} 读本会话的字段缓冲、检查点与输入法状态。全部暂存编辑提交成功时返回真。仍在组合输入或提交出错时返回假。
+\mitem{处理} 对同一会话串行发送批次。成功后仅移除与已提交值仍对应的字段，用户在等待期间输入的新值进入后续批次。收到影响预览时重读相关对象，临时恢复受影响字段。接受则携带确认凭据再提交，取消则保留可独立提交的字段。通信失败时保留待重试批次并记录错误。
+\end{method}
+
+\begin{method}{documentEdit}{P01-DOC-documentEdit}
+\mitem{原型} \code{documentEdit(before: DocNode, after: DocNode): DocumentEdit}。
+\mitem{处理与结果} 按块标识比较两版文档，只输出新增或有变化的块。页面顶层子项变化时一并输出新顺序。接收方按块标识暂存，避免把光标移动或相同块的多处出现当作新的页面对象。
+\end{method}
+
+\subsection{查询视图、阅读与订阅}
+\begin{dtable}{业务视图与共用组件的设计规格}{|P{0.24}|P{0.33}|P{0.43}|}{单元 & 源码入口 & 数据结构、方法与协作}
+P01-TBL 表格与看板 & \file{Knowledge/Table.svelte}、\file{Knowledge/BoardGrid.svelte} & 查询条件、排序、分组与显示列决定行标识及可见数据。拖动卡片将页面、目标组值交给主进程，再根据变更重读。 \\ \hline
+P01-VBK 视图块标签 & \file{Knowledge/ViewBlockTab.svelte}、\file{Knowledge/viewBlockState.ts} & 按页面和块标识观察配置。将未确认的配置暂存在块标识下，提交结束后刷新该块的观察者，清理对应暂存值。 \\ \hline
+P01-CAL 日历 & \file{Knowledge/Calendar.svelte} & 以日期范围及属性映射查询月、周视图。拖动时保存临时位置，结束时把有效落点转换为页面的时间属性。 \\ \hline
+P01-OVW 总览 & \file{tabs/Overview.svelte} & 独立取得任务、最近页面及未读订阅的索引。滚动区域按标识补读行，页面与订阅分别保留错误状态。 \\ \hline
+P01-ATR 属性管理 & \file{Knowledge/AttributeManagement.svelte}、\file{Knowledge/AttributeManager.svelte} & 读取定义，编辑草稿，调用定义接口并显示影响范围。异步读取用序号判断是否还能应用结果。 \\ \hline
+P01-NTC 通知与提醒 & \file{layout/NoticeCenter.svelte}、\file{Knowledge/TimerMenu.svelte} & 以页面、时间属性、提前量和触发时间识别通知。读取通知后可切换已读状态，选择通知则导航到所属页面。 \\ \hline
+P01-STG 设置与关于 & \file{tabs/Settings.svelte}、\file{tabs/About.svelte} & 设置页提交偏好补丁并显示保存状态。关于页读取并显示应用及运行环境的版本信息。 \\ \hline
+P01-PAP 文献面板 & \file{Knowledge/PaperPanel.svelte}、\file{Knowledge/libraryImport.svelte.ts} & 按文献页与附件标识读取批注、选中文件和阅读位置。调用文献接口保存高亮，借用页面会话编辑批注页。 \\ \hline
+P01-RDR PDF 阅读器 & \file{Reader/Reader.svelte}、\file{Reader/defs.ts} & 持有 pdf.js 文档、页码、缩放、旋转、检索与选区。将 PDF 坐标矩形映射至当前视口，报告阅读状态和选区。加密文件进入密码输入状态，切换来源时取消旧加载并消除旧选区。 \\ \hline
+P01-FEED 订阅视图 & \file{Feed/FeedView.svelte}、\file{Feed/operations.ts} & 分别维护来源筛选、条目标识序列、可见行和阅读详情。来源解析后保存；同一条目的并发下载共用在途任务，收到文件标识后协调写入文献页。 \\ \hline
+P01-BAS 基础组件与样式 & \file{base/VirtualRows.svelte}、\file{base/windowRows.ts}、\file{base/Dialog.svelte} & 输入控件经属性和回调交换值；虚拟行根据可见范围请求缺失标识。缓存按查询代次过滤旧响应，弹层统一处理键盘与焦点。 \\
+\end{dtable}
+
+\begin{method}{importPaperFiles}{P01-PAP-importPaperFiles}
+\mitem{输入与结果} 输入历史来源、可选的目标文献页、路径与初始属性，返回成功的页面标识集合及是否有文件失败。
+\mitem{处理} 选择或接收路径后调用附件接口准备文件，将已准备的文件标识交给\code{papers.importPrepared}。用户取消选择时返回空集。批量导入分别汇总已成功页面和失败文件名，最后释放已交接的附件。
+\end{method}
