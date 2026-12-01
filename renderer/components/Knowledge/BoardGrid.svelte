@@ -38,7 +38,7 @@
                                     <span>{(page?.title ?? entry.title) || t("shell.untitled")}</span>
                                 </div>
                             {/snippet}
-                            {@render editor(entry, "title", page, contents)}
+                            {@render editor(entry, "title", contents)}
                             {#if page}
                                 {#each columns as column (column.id)}
                                     {@const value = cell(page, column.id)}
@@ -108,7 +108,7 @@
         onrange: (first: number, last: number) => void; ongroup: (value: GroupValue, collapsed: boolean) => void;
         actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
         onopen: (ids: string[], side: boolean) => void; ondelete: () => void; onedit?: (row: TablePage, column: string) => void;
-        editor: Snippet<[row: TablePage, column: string, value: PageSummary | undefined, contents: Snippet]>;
+        editor: Snippet<[row: TablePage, column: string, contents: Snippet]>;
         canDrag: (page?: PageSummary) => boolean; onmove: (cards: BoardMove["cards"], to: GroupValue) => void;
         onposition?: () => void; collapsible: boolean;
     } = $props();

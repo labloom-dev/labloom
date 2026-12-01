@@ -1,4 +1,4 @@
-{#snippet editCell(entry: TablePage, id: string, _page: PageSummary | undefined, contents: import("svelte").Snippet)}
+{#snippet editCell(entry: TablePage, id: string, contents: import("svelte").Snippet)}
     {#if editing?.entry.key === entry.key && editing.column === id}
         {@const sequence = editing.sequence}
         <TableCellEditor label={label(id)} definition={id === "title" ? undefined : defs.get(id)} value={editing.value} {contents}

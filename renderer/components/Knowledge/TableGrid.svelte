@@ -65,7 +65,7 @@
                             {#if column.id === "title" && row}<Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />{/if}
                             <span class="cell-label">{row ? cell(row, column.id) : column.id === "title" ? entry.title : ""}</span>
                         {/snippet}
-                        {#if editor}{@render editor(entry, column.id, row, contents)}{:else}{@render contents()}{/if}
+                        {#if editor}{@render editor(entry, column.id, contents)}{:else}{@render contents()}{/if}
                     </div>
                 {/each}
             </div>
@@ -131,7 +131,7 @@
         onopen: (ids: string[], side: boolean) => void; ondelete: () => void;
         onfiles?: (paths: string[], pageId?: string, group?: GroupValue) => void;
         onedit?: (row: TablePage, column: string) => void;
-        editor?: Snippet<[row: TablePage, column: string, value: PageSummary | undefined, contents: Snippet]>;
+        editor?: Snippet<[row: TablePage, column: string, contents: Snippet]>;
         readonly?: boolean; commitWidth?: boolean;
         onposition?: () => void;
     } = $props();
