@@ -13,11 +13,26 @@
 
 
 <style>
-    .tags-input, .capsule { display: flex; align-items: center; gap: var(--ui-space-1); }
-    .tags-input { flex-wrap: wrap; }
-    .capsule { padding-left: var(--ui-space-2); border-radius: var(--ui-radius-control); background: var(--ui-selected-inactive); }
-    .capsule :global(.ui-icon-button) { width: var(--ui-icon-large); height: var(--ui-icon-large); }
-    [role="alert"] { color: var(--ui-danger); }
+    .tags-input, .capsule {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+    }
+    .tags-input {
+        flex-wrap: wrap;
+    }
+    .capsule {
+        padding-left: var(--ui-space-2);
+        border-radius: var(--ui-radius-control);
+        background: var(--ui-selected-inactive);
+    }
+    .capsule :global(.ui-icon-button) {
+        width: var(--ui-icon-large);
+        height: var(--ui-icon-large);
+    }
+    [role="alert"] {
+        color: var(--ui-danger);
+    }
 </style>
 
 

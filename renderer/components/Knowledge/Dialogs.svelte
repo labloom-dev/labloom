@@ -55,14 +55,42 @@
         font-size: var(--ui-font-body);
         overflow-wrap: anywhere;
     }
-    .toast > div { min-width: 0; align-self: center; }
-    .toast.error { border-color: var(--ui-danger); color: var(--ui-text-danger); }
-    .toast :global(.ui-icon-button) { flex: none; }
-    summary { cursor: pointer; margin-top: var(--ui-space-2); }
-    .diagnostic { margin-top: var(--ui-space-2); max-height: 40vh; overflow: auto; white-space: pre-wrap; user-select: text; }
-    .names { margin-bottom: var(--ui-space-5); }
-    .names :global(.virtual-rows) { max-height: calc(10 * var(--ui-row-height)); }
-    .page-name { display: flex; align-items: center; width: max-content; min-width: 100%; height: var(--ui-row-height); white-space: nowrap; }
+    .toast > div {
+        min-width: 0;
+        align-self: center;
+    }
+    .toast.error {
+        border-color: var(--ui-danger);
+        color: var(--ui-text-danger);
+    }
+    .toast :global(.ui-icon-button) {
+        flex: none;
+    }
+    summary {
+        cursor: pointer;
+        margin-top: var(--ui-space-2);
+    }
+    .diagnostic {
+        margin-top: var(--ui-space-2);
+        max-height: 40vh;
+        overflow: auto;
+        white-space: pre-wrap;
+        user-select: text;
+    }
+    .names {
+        margin-bottom: var(--ui-space-5);
+    }
+    .names :global(.virtual-rows) {
+        max-height: calc(10 * var(--ui-row-height));
+    }
+    .page-name {
+        display: flex;
+        align-items: center;
+        width: max-content;
+        min-width: 100%;
+        height: var(--ui-row-height);
+        white-space: nowrap;
+    }
 </style>
 
 

@@ -31,13 +31,43 @@
 </Popover>
 
 <style>
-    :global(.editor-colors) { width: min(calc(11 * var(--ui-button-height)), calc(100vw - var(--ui-space-5))); }
-    .color-section + .color-section { margin-top: var(--ui-space-3); padding-top: var(--ui-space-3); border-top: var(--ui-stroke) solid var(--ui-divider); }
-    .color-heading { display: flex; justify-content: space-between; margin-bottom: var(--ui-space-2); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .color-palette { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ui-space-2); }
-    .color-choice { position: relative; padding: 0; border-color: var(--ui-border-input); }
-    .color-choice[aria-pressed="true"] { border-color: var(--ui-focus); }
-    .chosen { position: absolute; display: flex; right: 0; bottom: 0; border-radius: var(--ui-radius-small); color: var(--ui-text-on-accent); background: var(--ui-accent); }
+    :global(.editor-colors) {
+        width: min(calc(11 * var(--ui-button-height)), calc(100vw - var(--ui-space-5)));
+    }
+    .color-section + .color-section {
+        margin-top: var(--ui-space-3);
+        padding-top: var(--ui-space-3);
+        border-top: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .color-heading {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: var(--ui-space-2);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .color-palette {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--ui-space-2);
+    }
+    .color-choice {
+        position: relative;
+        padding: 0;
+        border-color: var(--ui-border-input);
+    }
+    .color-choice[aria-pressed="true"] {
+        border-color: var(--ui-focus);
+    }
+    .chosen {
+        position: absolute;
+        display: flex;
+        right: 0;
+        bottom: 0;
+        border-radius: var(--ui-radius-small);
+        color: var(--ui-text-on-accent);
+        background: var(--ui-accent);
+    }
 </style>
 
 <script module lang="ts">

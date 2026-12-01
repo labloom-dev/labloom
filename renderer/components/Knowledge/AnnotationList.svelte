@@ -30,20 +30,68 @@
 
 <style>
     .annotation-list {
-        flex: 1; min-height: 0; min-width: 0; overflow: auto; overflow-anchor: none; isolation: isolate;
-        background: var(--ui-surface-window); outline-offset: calc(-1 * var(--ui-focus-width));
-        font-size: var(--ui-font-small); color: var(--ui-text-secondary);
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+        overflow-anchor: none;
+        isolation: isolate;
+        background: var(--ui-surface-window);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
     }
-    .annotation-list :where([data-paragraph]) { margin: var(--ui-space-3); }
-    .annotation-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); }
-    .annotation-row { padding: var(--ui-space-3) var(--ui-space-4); cursor: default; overflow: hidden; border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    .annotation-row:hover { background: var(--ui-hover); }
-    .annotation-row[aria-selected="true"] { background: var(--ui-selected-inactive); }
-    .annotation-list:focus-within .annotation-row[aria-selected="true"] { background: var(--ui-selected); }
-    .annotation-page { display: flex; align-items: center; gap: var(--ui-space-3); line-height: 16px; margin-bottom: var(--ui-space-2); }
-    .swatch { width: var(--ui-icon-small); height: var(--ui-icon-small); border-radius: 50%; border: var(--ui-stroke) solid var(--ui-border); }
-    .annotation-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 16px; color: var(--ui-text); }
-    .annotation-excerpt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
+    .annotation-list :where([data-paragraph]) {
+        margin: var(--ui-space-3);
+    }
+    .annotation-list:focus-visible {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+    }
+    .annotation-row {
+        padding: var(--ui-space-3) var(--ui-space-4);
+        cursor: default;
+        overflow: hidden;
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .annotation-row:hover {
+        background: var(--ui-hover);
+    }
+    .annotation-row[aria-selected="true"] {
+        background: var(--ui-selected-inactive);
+    }
+    .annotation-list:focus-within .annotation-row[aria-selected="true"] {
+        background: var(--ui-selected);
+    }
+    .annotation-page {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-3);
+        line-height: 16px;
+        margin-bottom: var(--ui-space-2);
+    }
+    .swatch {
+        width: var(--ui-icon-small);
+        height: var(--ui-icon-small);
+        border-radius: 50%;
+        border: var(--ui-stroke) solid var(--ui-border);
+    }
+    .annotation-quote {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        line-height: 16px;
+        color: var(--ui-text);
+    }
+    .annotation-excerpt {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        line-height: 16px;
+    }
 </style>
 
 

@@ -18,12 +18,34 @@
 
 
 <style>
-    .feed-view, .feed-body, .list-pane, .reader-pane { min-width: 0; min-height: 0; display: flex; }
-    .feed-view { height: 100%; flex: 1; flex-direction: column; background: var(--ui-surface-window); color: var(--ui-text); font: var(--ui-font-body)/var(--ui-row-height) var(--ui-font-family); }
-    .feed-body, .list-pane.single, .reader-pane { flex: 1; }
-    .sources { flex: none; min-height: 0; display: flex; background: var(--ui-surface-panel); }
-    .list-pane, .reader-pane { flex-direction: column; }
-    [hidden] { display: none; }
+    .feed-view, .feed-body, .list-pane, .reader-pane {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+    }
+    .feed-view {
+        height: 100%;
+        flex: 1;
+        flex-direction: column;
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+        font: var(--ui-font-body)/var(--ui-row-height) var(--ui-font-family);
+    }
+    .feed-body, .list-pane.single, .reader-pane {
+        flex: 1;
+    }
+    .sources {
+        flex: none;
+        min-height: 0;
+        display: flex;
+        background: var(--ui-surface-panel);
+    }
+    .list-pane, .reader-pane {
+        flex-direction: column;
+    }
+    [hidden] {
+        display: none;
+    }
 </style>
 
 

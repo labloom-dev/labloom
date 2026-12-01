@@ -49,13 +49,36 @@
 
 
 <style>
-    form { display: flex; flex-direction: column; gap: var(--ui-space-4); padding-block-start: var(--ui-space-4); }
-    .field { display: flex; flex-direction: column; gap: var(--ui-space-2); font-size: var(--ui-font-body); }
-    .hint, .address, .error { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; overflow-wrap: anywhere; }
-    .address, .error { user-select: text; }
-    .error { color: var(--ui-danger); }
-    .field :global(.ui-select) { justify-content: space-between; }
-    .ui-dialog-actions { margin-block-start: 0; }
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-4);
+        padding-block-start: var(--ui-space-4);
+    }
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+        font-size: var(--ui-font-body);
+    }
+    .hint, .address, .error {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    .address, .error {
+        user-select: text;
+    }
+    .error {
+        color: var(--ui-danger);
+    }
+    .field :global(.ui-select) {
+        justify-content: space-between;
+    }
+    .ui-dialog-actions {
+        margin-block-start: 0;
+    }
 </style>
 
 

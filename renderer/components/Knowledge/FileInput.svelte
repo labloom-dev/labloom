@@ -39,16 +39,47 @@
 {/if}
 
 <style>
-    .file-input, .file-row { display: flex; align-items: center; min-width: 0; gap: var(--ui-space-2); }
-    .inline-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-1); justify-items: start; }
-    .inline-files .file-row { width: 100%; }
-    .file-row { min-height: var(--ui-row-height); }
-    :global(.file-name) { flex: 1; }
-    .file-input :global(.file-clear) { opacity: 0; width: 0; overflow: hidden; }
-    .file-input:is(:hover, :focus-within) :global(.file-clear), :global(.property:is(:hover, :focus-within)) .file-input :global(.file-clear) { width: var(--ui-icon-large); opacity: 1; }
-    :global(.file-menu) { display: grid; gap: var(--ui-space-2); width: var(--ui-properties-width); }
-    .muted { color: var(--ui-text-secondary); }
-    [role="alert"] { color: var(--ui-danger); }
+    .file-input, .file-row {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: var(--ui-space-2);
+    }
+    .inline-files {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ui-space-1);
+        justify-items: start;
+    }
+    .inline-files .file-row {
+        width: 100%;
+    }
+    .file-row {
+        min-height: var(--ui-row-height);
+    }
+    :global(.file-name) {
+        flex: 1;
+    }
+    .file-input :global(.file-clear) {
+        opacity: 0;
+        width: 0;
+        overflow: hidden;
+    }
+    .file-input:is(:hover, :focus-within) :global(.file-clear), :global(.property:is(:hover, :focus-within)) .file-input :global(.file-clear) {
+        width: var(--ui-icon-large);
+        opacity: 1;
+    }
+    :global(.file-menu) {
+        display: grid;
+        gap: var(--ui-space-2);
+        width: var(--ui-properties-width);
+    }
+    .muted {
+        color: var(--ui-text-secondary);
+    }
+    [role="alert"] {
+        color: var(--ui-danger);
+    }
 </style>
 <script lang="ts">
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";

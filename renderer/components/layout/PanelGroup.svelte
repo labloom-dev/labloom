@@ -6,11 +6,31 @@
 
 
 <style>
-    section :global(.group-name) { display: flex; justify-content: flex-start; width: 100%; height: var(--ui-row-height); padding-inline: var(--ui-space-2); border: 0; border-radius: 0; border-top: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); font-weight: 700; }
-    section :global(.group-name:focus-visible) { outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .panel-rows :global(.ui-row) { border-radius: 0; }
-    .panel-rows :global(.ui-row-main) { padding-inline-start: var(--ui-space-6); }
-    :global(.groups:focus-within) .panel-rows :global(.ui-row[data-selected]) { background: var(--ui-selected); color: var(--ui-text-selected); }
+    section :global(.group-name) {
+        display: flex;
+        justify-content: flex-start;
+        width: 100%;
+        height: var(--ui-row-height);
+        padding-inline: var(--ui-space-2);
+        border: 0;
+        border-radius: 0;
+        border-top: var(--ui-stroke) solid var(--ui-divider);
+        font-size: var(--ui-font-small);
+        font-weight: 700;
+    }
+    section :global(.group-name:focus-visible) {
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .panel-rows :global(.ui-row) {
+        border-radius: 0;
+    }
+    .panel-rows :global(.ui-row-main) {
+        padding-inline-start: var(--ui-space-6);
+    }
+    :global(.groups:focus-within) .panel-rows :global(.ui-row[data-selected]) {
+        background: var(--ui-selected);
+        color: var(--ui-text-selected);
+    }
 </style>
 
 

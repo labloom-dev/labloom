@@ -5,7 +5,10 @@
 {#if error}<span role="alert">{message(error)}</span>{/if}
 
 <style>
-    [role="alert"] { color: var(--ui-danger); overflow-wrap: anywhere; }
+    [role="alert"] {
+        color: var(--ui-danger);
+        overflow-wrap: anywhere;
+    }
 </style>
 <script lang="ts">
     import IconButton from "../base/IconButton.svelte";

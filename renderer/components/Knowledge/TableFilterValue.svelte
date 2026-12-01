@@ -55,12 +55,35 @@
 
 
 <style>
-    .values { min-width: 0; display: grid; gap: var(--ui-space-1); align-content: start; }
-    .values > :global(.ui-select) { width: 100%; }
-    .operand, .links, .links span { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; }
-    .operand > :global(.ui-field) { flex: 1; min-width: 0; }
-    .links { flex-wrap: wrap; }
-    .links span { max-width: 100%; overflow: hidden; background: var(--ui-selected-inactive); padding-inline-start: var(--ui-space-2); border-radius: var(--ui-radius-control); }
+    .values {
+        min-width: 0;
+        display: grid;
+        gap: var(--ui-space-1);
+        align-content: start;
+    }
+    .values > :global(.ui-select) {
+        width: 100%;
+    }
+    .operand, .links, .links span {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        min-width: 0;
+    }
+    .operand > :global(.ui-field) {
+        flex: 1;
+        min-width: 0;
+    }
+    .links {
+        flex-wrap: wrap;
+    }
+    .links span {
+        max-width: 100%;
+        overflow: hidden;
+        background: var(--ui-selected-inactive);
+        padding-inline-start: var(--ui-space-2);
+        border-radius: var(--ui-radius-control);
+    }
 </style>
 
 

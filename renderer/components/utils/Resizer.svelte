@@ -7,16 +7,50 @@
 ></div>
 
 <style>
-    .sash { position: relative; flex: none; touch-action: none; outline: none; background: var(--ui-surface-panel); }
-    .sash.vertical { width: var(--ui-sash-size); cursor: ew-resize; }
-    .sash:not(.vertical) { height: var(--ui-sash-size); cursor: ns-resize; }
-    .sash::before, .sash::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-    .sash::before { background: var(--ui-divider); }
-    .sash.vertical::before { width: var(--ui-stroke); margin-inline: auto; }
-    .sash:not(.vertical)::before { height: var(--ui-stroke); margin-block: auto; }
-    .sash::after { background: var(--ui-accent); opacity: 0; }
-    .sash:hover::after { opacity: 1; transition: opacity 0s var(--ui-sash-delay); }
-    .sash:is(.dragging, :focus-visible)::after { opacity: 1; transition: none; }
+    .sash {
+        position: relative;
+        flex: none;
+        touch-action: none;
+        outline: none;
+        background: var(--ui-surface-panel);
+    }
+    .sash.vertical {
+        width: var(--ui-sash-size);
+        cursor: ew-resize;
+    }
+    .sash:not(.vertical) {
+        height: var(--ui-sash-size);
+        cursor: ns-resize;
+    }
+    .sash::before, .sash::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .sash::before {
+        background: var(--ui-divider);
+    }
+    .sash.vertical::before {
+        width: var(--ui-stroke);
+        margin-inline: auto;
+    }
+    .sash:not(.vertical)::before {
+        height: var(--ui-stroke);
+        margin-block: auto;
+    }
+    .sash::after {
+        background: var(--ui-accent);
+        opacity: 0;
+    }
+    .sash:hover::after {
+        opacity: 1;
+        transition: opacity 0s var(--ui-sash-delay);
+    }
+    .sash:is(.dragging, :focus-visible)::after {
+        opacity: 1;
+        transition: none;
+    }
 </style>
 
 <script lang="ts">

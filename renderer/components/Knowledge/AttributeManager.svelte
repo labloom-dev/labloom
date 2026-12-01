@@ -71,27 +71,96 @@
 
 
 <style>
-    .manager { display: flex; height: 100%; min-width: 0; background: var(--ui-surface-window); font-size: var(--ui-font-body); }
-    .pane { display: flex; flex: none; flex-direction: column; min-height: 0; min-width: 0; background: var(--ui-surface-panel); }
-    .create { padding: var(--ui-space-3); }
-    .create :global(.ui-control) { max-width: 100%; }
-    .definitions { flex: 1; min-height: 0; overflow: auto; }
-    h3 { padding-inline: var(--ui-space-3); margin: var(--ui-space-3) 0 var(--ui-space-2); color: var(--ui-text-secondary); font-size: var(--ui-font-small); font-weight: 600; }
-    .definitions :global(.ui-row) { display: flex; }
-    .definitions :global(.ui-row-main) { justify-content: space-between; }
-    .definitions :global(.ui-row-description) { max-width: 50%; }
-    .editor { flex: 1; min-width: 0; overflow: auto; }
-    .fields { max-width: var(--ui-editor-content-width); padding: var(--ui-space-6); }
-    .field + .field, footer { margin-top: var(--ui-space-5); }
-    .label { margin-bottom: var(--ui-space-2); font-weight: 600; }
-    .field :global(.ui-field) { width: min(24em, 100%); }
-    .options { display: grid; gap: var(--ui-space-2); }
-    .option { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-space-2); }
-    .option :global(.ui-field) { flex: 1 1 8em; }
-    .option :global(.ui-check) { flex: none; }
-    .options:not(:empty) + :global(.ui-control) { margin-top: var(--ui-space-2); }
-    footer { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); }
-    .error { margin-top: var(--ui-space-2); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
+    .manager {
+        display: flex;
+        height: 100%;
+        min-width: 0;
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-body);
+    }
+    .pane {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--ui-surface-panel);
+    }
+    .create {
+        padding: var(--ui-space-3);
+    }
+    .create :global(.ui-control) {
+        max-width: 100%;
+    }
+    .definitions {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+    h3 {
+        padding-inline: var(--ui-space-3);
+        margin: var(--ui-space-3) 0 var(--ui-space-2);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        font-weight: 600;
+    }
+    .definitions :global(.ui-row) {
+        display: flex;
+    }
+    .definitions :global(.ui-row-main) {
+        justify-content: space-between;
+    }
+    .definitions :global(.ui-row-description) {
+        max-width: 50%;
+    }
+    .editor {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+    }
+    .fields {
+        max-width: var(--ui-editor-content-width);
+        padding: var(--ui-space-6);
+    }
+    .field + .field, footer {
+        margin-top: var(--ui-space-5);
+    }
+    .label {
+        margin-bottom: var(--ui-space-2);
+        font-weight: 600;
+    }
+    .field :global(.ui-field) {
+        width: min(24em, 100%);
+    }
+    .options {
+        display: grid;
+        gap: var(--ui-space-2);
+    }
+    .option {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--ui-space-2);
+    }
+    .option :global(.ui-field) {
+        flex: 1 1 8em;
+    }
+    .option :global(.ui-check) {
+        flex: none;
+    }
+    .options:not(:empty) + :global(.ui-control) {
+        margin-top: var(--ui-space-2);
+    }
+    footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--ui-space-3);
+    }
+    .error {
+        margin-top: var(--ui-space-2);
+        color: var(--ui-text-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

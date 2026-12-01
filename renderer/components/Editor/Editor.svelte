@@ -73,14 +73,54 @@
 {#if editor}<Toolbar {editor} history={session.state.history} dirty={session.state.dirty} />{/if}
 
 <style>
-    .media-transfer { display: flex; flex: none; align-items: center; gap: var(--ui-space-3); padding-inline: var(--ui-editor-gutter); min-height: var(--ui-toolbar-height); background: var(--ui-surface-panel); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .media-transfer progress { flex: 1; min-width: 0; accent-color: var(--ui-accent); }
-    .editor { --handle-gap: var(--ui-space-2); position: relative; flex: 1; min-height: var(--ui-editor-min-height); }
-    .editor[data-gesture]::after { content: ""; position: absolute; inset: 0; z-index: 3; }
-    .editor[data-gesture="drag"]::after { cursor: grabbing; }
-    .editor[data-gesture="marquee"]::after { cursor: crosshair; }
-    .handle { cursor: default; display: flex; position: absolute; transform: translate(calc(-100% - var(--handle-gap)), -50%); z-index: 2; color: var(--ui-text-secondary); }
-    .block-band { position: absolute; z-index: 1; pointer-events: none; background: var(--ui-editor-block-selection); }
+    .media-transfer {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--ui-space-3);
+        padding-inline: var(--ui-editor-gutter);
+        min-height: var(--ui-toolbar-height);
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .media-transfer progress {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--ui-accent);
+    }
+    .editor {
+        --handle-gap: var(--ui-space-2);
+        position: relative;
+        flex: 1;
+        min-height: var(--ui-editor-min-height);
+    }
+    .editor[data-gesture]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+    }
+    .editor[data-gesture="drag"]::after {
+        cursor: grabbing;
+    }
+    .editor[data-gesture="marquee"]::after {
+        cursor: crosshair;
+    }
+    .handle {
+        cursor: default;
+        display: flex;
+        position: absolute;
+        transform: translate(calc(-100% - var(--handle-gap)), -50%);
+        z-index: 2;
+        color: var(--ui-text-secondary);
+    }
+    .block-band {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+        background: var(--ui-editor-block-selection);
+    }
     .editor-column {
         position: relative;
         z-index: 1;
@@ -88,9 +128,24 @@
         margin-inline-start: max(0px, (100% - var(--ui-editor-content-width)) / 2,
             2 * var(--ui-button-height) + var(--handle-gap) - var(--ui-editor-gutter));
     }
-    .marquee { position: absolute; z-index: 1; pointer-events: none; border: var(--ui-stroke) solid var(--ui-accent); background: color-mix(in srgb, var(--ui-text-selection) 45%, transparent); }
-    .drop-line { position: absolute; inset: calc(var(--ui-active-border) / -2) auto auto 0; height: var(--ui-active-border); background: var(--ui-accent); z-index: 1; pointer-events: none; }
-    .list-handle { margin-inline-start: calc(-1 * var(--ui-editor-indent)); }
+    .marquee {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+        border: var(--ui-stroke) solid var(--ui-accent);
+        background: color-mix(in srgb, var(--ui-text-selection) 45%, transparent);
+    }
+    .drop-line {
+        position: absolute;
+        inset: calc(var(--ui-active-border) / -2) auto auto 0;
+        height: var(--ui-active-border);
+        background: var(--ui-accent);
+        z-index: 1;
+        pointer-events: none;
+    }
+    .list-handle {
+        margin-inline-start: calc(-1 * var(--ui-editor-indent));
+    }
 </style>
 <script lang="ts">
     import Icon from "../utils/Icon.svelte";

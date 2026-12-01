@@ -9,14 +9,41 @@
 
 
 <style>
-    .title, .metadata { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; line-height: 1.4; }
-    .title { font-size: var(--ui-font-body); }
-    .unread { font-weight: 600; }
-    .metadata { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    [data-list-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dot { width: var(--ui-space-2); height: var(--ui-space-2); margin-inline: var(--ui-space-1); flex: none; border-radius: 50%; }
-    .dot.active { background: var(--ui-accent); }
-    .saved { flex: none; }
+    .title, .metadata {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+        line-height: 1.4;
+    }
+    .title {
+        font-size: var(--ui-font-body);
+    }
+    .unread {
+        font-weight: 600;
+    }
+    .metadata {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    [data-list-label] {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dot {
+        width: var(--ui-space-2);
+        height: var(--ui-space-2);
+        margin-inline: var(--ui-space-1);
+        flex: none;
+        border-radius: 50%;
+    }
+    .dot.active {
+        background: var(--ui-accent);
+    }
+    .saved {
+        flex: none;
+    }
 </style>
 
 

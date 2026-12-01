@@ -24,8 +24,13 @@
 
 
 <style>
-    :global(.menubar) { display: flex; flex: none; }
-    :global(.menu-trigger[data-state="open"]) { background: var(--ui-hover); }
+    :global(.menubar) {
+        display: flex;
+        flex: none;
+    }
+    :global(.menu-trigger[data-state="open"]) {
+        background: var(--ui-hover);
+    }
 </style>
 
 

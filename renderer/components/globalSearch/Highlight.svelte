@@ -2,7 +2,10 @@
 
 
 <style>
-    strong { color: var(--ui-text-match); font-weight: 700; }
+    strong {
+        color: var(--ui-text-match);
+        font-weight: 700;
+    }
 </style>
 
 

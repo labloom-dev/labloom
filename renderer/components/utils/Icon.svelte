@@ -18,10 +18,20 @@
         line-height: 1;
         pointer-events: none;
     }
-    .icon[data-icon="loading"] { animation: icon-spin 1s linear infinite; }
-    :global([data-motion="off"]) .icon[data-icon="loading"] { animation: none; }
-    @keyframes icon-spin { to { transform: rotate(1turn); } }
-    .has-artwork { container: fluent-icon / inline-size; }
+    .icon[data-icon="loading"] {
+        animation: icon-spin 1s linear infinite;
+    }
+    :global([data-motion="off"]) .icon[data-icon="loading"] {
+        animation: none;
+    }
+    @keyframes icon-spin {
+        to {
+            transform: rotate(1turn);
+        }
+    }
+    .has-artwork {
+        container: fluent-icon / inline-size;
+    }
     .fluent {
         width: 100%;
         height: 100%;
@@ -30,7 +40,9 @@
     }
     /* Select the closest drawing using the resolved width, including em, rem and CSS variables. */
     @container fluent-icon (min-width: 18px) {
-        .fluent { mask-image: var(--art-large); }
+        .fluent {
+            mask-image: var(--art-large);
+        }
     }
 </style>
 

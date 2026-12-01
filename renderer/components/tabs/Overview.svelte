@@ -60,23 +60,103 @@
 
 
 <style>
-    .overview { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); container-type: inline-size; }
-    .overview-actions { display: flex; align-items: center; flex: none; min-height: var(--ui-toolbar-height); gap: var(--ui-space-3); padding: var(--ui-space-4); border-bottom: var(--ui-stroke) solid var(--ui-divider); overflow-x: auto; }
-    .overview-actions :global(button) { flex: none; }
-    .overview-lists { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .panel + .panel { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
-    .panel header { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--ui-space-3); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 600; }
-    .page-title { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-font-body); line-height: 1.4; }
-    .page-meta { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; }
-    [data-list-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .overdue { color: var(--ui-warning); }
-    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); color: var(--ui-danger); }
+    .overview {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ui-text);
+        background: var(--ui-surface-window);
+        font-family: var(--ui-font-family);
+        container-type: inline-size;
+    }
+    .overview-actions {
+        display: flex;
+        align-items: center;
+        flex: none;
+        min-height: var(--ui-toolbar-height);
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        overflow-x: auto;
+    }
+    .overview-actions :global(button) {
+        flex: none;
+    }
+    .overview-lists {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .panel {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .panel + .panel {
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .panel header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        gap: var(--ui-space-3);
+        min-height: var(--ui-toolbar-height);
+        padding-inline: var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    h2 {
+        margin: 0;
+        color: var(--ui-text);
+        font-size: var(--ui-font-body);
+        font-weight: 600;
+    }
+    .page-title {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+        font-size: var(--ui-font-body);
+        line-height: 1.4;
+    }
+    .page-meta {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        line-height: 1.4;
+    }
+    [data-list-label] {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overdue {
+        color: var(--ui-warning);
+    }
+    .error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+    }
     @container (max-width: 760px) {
-        .overview-lists { display: flex; flex-direction: column; overflow: auto; }
-        .panel { flex: 0 0 clamp(12em, 40vh, 23em); }
-        .panel + .panel { border-inline-start: 0; border-block-start: var(--ui-stroke) solid var(--ui-divider); }
+        .overview-lists {
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
+        }
+        .panel {
+            flex: 0 0 clamp(12em, 40vh, 23em);
+        }
+        .panel + .panel {
+            border-inline-start: 0;
+            border-block-start: var(--ui-stroke) solid var(--ui-divider);
+        }
     }
 </style>
 

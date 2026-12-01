@@ -82,8 +82,17 @@
         padding: var(--ui-space-6);
         text-align: center;
     }
-    .empty-group img { width: var(--ui-empty-logo-size); filter: grayscale(1); opacity: .22; margin-bottom: var(--ui-space-5); }
-    .empty-group :where([data-paragraph]) { margin: var(--ui-space-2) 0; color: var(--ui-text-secondary); font: var(--ui-font-body)/1.3 var(--ui-font-family); }
+    .empty-group img {
+        width: var(--ui-empty-logo-size);
+        filter: grayscale(1);
+        opacity: .22;
+        margin-bottom: var(--ui-space-5);
+    }
+    .empty-group :where([data-paragraph]) {
+        margin: var(--ui-space-2) 0;
+        color: var(--ui-text-secondary);
+        font: var(--ui-font-body)/1.3 var(--ui-font-family);
+    }
 </style>
 
 

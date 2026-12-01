@@ -17,10 +17,22 @@
 
 <style>
     @layer base {
-        :global(.tiptap.ProseMirror .view-block *) { white-space: normal; }
+        :global(.tiptap.ProseMirror .view-block *) {
+            white-space: normal;
+        }
     }
-    .inline-view { display: flex; flex-direction: column; height: 100%; min-width: 0; border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-control); }
-    .inline-view-content { flex: 1; min-height: 0; }
+    .inline-view {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-width: 0;
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-control);
+    }
+    .inline-view-content {
+        flex: 1;
+        min-height: 0;
+    }
 </style>
 
 

@@ -33,7 +33,11 @@
 
 
 <style>
-    .group-heading { padding: var(--ui-space-1) var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    .group-heading {
+        padding: var(--ui-space-1) var(--ui-space-3);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

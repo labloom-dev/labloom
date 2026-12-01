@@ -9,8 +9,17 @@
 
 
 <style>
-    .virtual-rows { position: relative; min-height: 0; overflow: auto; overflow-anchor: none; }
-    .metric { position: absolute; visibility: hidden; height: var(--ui-row-height); }
+    .virtual-rows {
+        position: relative;
+        min-height: 0;
+        overflow: auto;
+        overflow-anchor: none;
+    }
+    .metric {
+        position: absolute;
+        visibility: hidden;
+        height: var(--ui-row-height);
+    }
 </style>
 
 

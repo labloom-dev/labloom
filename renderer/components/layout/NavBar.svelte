@@ -13,8 +13,16 @@
         grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--ui-search-width)) minmax(var(--system-controls), 1fr);
         column-gap: var(--ui-space-3);
     }
-    .tools { display: flex; align-items: center; width: fit-content; -webkit-app-region: no-drag; }
-    .search-launcher { min-width: 0; -webkit-app-region: no-drag; }
+    .tools {
+        display: flex;
+        align-items: center;
+        width: fit-content;
+        -webkit-app-region: no-drag;
+    }
+    .search-launcher {
+        min-width: 0;
+        -webkit-app-region: no-drag;
+    }
 </style>
 
 

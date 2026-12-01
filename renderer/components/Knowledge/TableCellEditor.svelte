@@ -38,10 +38,26 @@
 
 
 <style>
-    .cell-input { width: 100%; min-width: 0; }
-    .cell-input :global(.ui-field) { width: 100%; height: var(--ui-row-height); }
-    .cell-anchor { display: flex; align-items: center; min-width: 0; height: 100%; width: 100%; gap: var(--ui-space-2); }
-    :global(.table-cell-popup) { min-width: var(--bits-popover-anchor-width); max-width: var(--ui-properties-width); }
+    .cell-input {
+        width: 100%;
+        min-width: 0;
+    }
+    .cell-input :global(.ui-field) {
+        width: 100%;
+        height: var(--ui-row-height);
+    }
+    .cell-anchor {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        height: 100%;
+        width: 100%;
+        gap: var(--ui-space-2);
+    }
+    :global(.table-cell-popup) {
+        min-width: var(--bits-popover-anchor-width);
+        max-width: var(--ui-properties-width);
+    }
 </style>
 
 

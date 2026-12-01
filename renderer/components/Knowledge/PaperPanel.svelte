@@ -104,39 +104,135 @@
 
 
 <style>
-    .paper-panel { display: flex; flex: 1; min-height: 0; min-width: 0; }
-    .pdf-area { display: flex; position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--ui-surface-panel); }
-    .pdf-area.dropping::after { content: ""; position: absolute; inset: 0; border: var(--ui-active-border) solid var(--ui-accent); pointer-events: none; }
-    .pdf-select { min-width: 0; max-width: 220px; }
-    .pdf-select :global(.ui-select) { max-width: 100%; }
-    .empty-pdf { margin: auto; display: grid; justify-items: center; gap: var(--ui-space-3); padding: var(--ui-space-4); color: var(--ui-text-secondary); }
-    .empty-pdf :where([data-paragraph]) { margin: 0; }
-    .paper-sash { display: flex; flex: none; }
+    .paper-panel {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+    }
+    .pdf-area {
+        display: flex;
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        background: var(--ui-surface-panel);
+    }
+    .pdf-area.dropping::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: var(--ui-active-border) solid var(--ui-accent);
+        pointer-events: none;
+    }
+    .pdf-select {
+        min-width: 0;
+        max-width: 220px;
+    }
+    .pdf-select :global(.ui-select) {
+        max-width: 100%;
+    }
+    .empty-pdf {
+        margin: auto;
+        display: grid;
+        justify-items: center;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        color: var(--ui-text-secondary);
+    }
+    .empty-pdf :where([data-paragraph]) {
+        margin: 0;
+    }
+    .paper-sash {
+        display: flex;
+        flex: none;
+    }
     .paper-sidebar {
-        display: flex; flex: none; width: max(240px, min(calc(100% - 364px), var(--paper-sidebar-width)));
-        min-height: 0; background: var(--ui-surface-window);
+        display: flex;
+        flex: none;
+        width: max(240px, min(calc(100% - 364px), var(--paper-sidebar-width)));
+        min-height: 0;
+        background: var(--ui-surface-window);
     }
-    .paper-sidebar :global(.paper-sidebar-tabs) { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .paper-sidebar :global(.paper-sidebar-tabs) {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+    }
     .paper-sidebar :global(.paper-sidebar-tabs-list) {
-        display: flex; flex: none; min-height: var(--ui-toolbar-height); align-items: center; padding-inline: var(--ui-space-2);
-        gap: var(--ui-space-1); border-bottom: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-panel);
+        display: flex;
+        flex: none;
+        min-height: var(--ui-toolbar-height);
+        align-items: center;
+        padding-inline: var(--ui-space-2);
+        gap: var(--ui-space-1);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        background: var(--ui-surface-panel);
     }
-    .paper-sidebar :global([data-tabs-trigger][data-state="active"]) { background: var(--ui-selected); }
-    .paper-sidebar :global(.paper-sidebar-content) { flex: 1; min-height: 0; min-width: 0; overflow: auto; outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .paper-sidebar :global(.paper-sidebar-content:focus-visible) { outline: var(--ui-focus-width) solid var(--ui-focus); }
-    .paper-sidebar :global(.paper-sidebar-content.annotations:not([hidden])) { display: flex; flex-direction: column; overflow: hidden; }
-    .annotation-error { color: var(--ui-danger); margin: var(--ui-space-3); }
-    .highlight-tools { position: fixed; inset: auto; margin: 0; padding: var(--ui-space-1); }
-    .annotation-swatches { display: flex; align-items: center; gap: var(--ui-space-1); }
+    .paper-sidebar :global([data-tabs-trigger][data-state="active"]) {
+        background: var(--ui-selected);
+    }
+    .paper-sidebar :global(.paper-sidebar-content) {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .paper-sidebar :global(.paper-sidebar-content:focus-visible) {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+    }
+    .paper-sidebar :global(.paper-sidebar-content.annotations:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .annotation-error {
+        color: var(--ui-danger);
+        margin: var(--ui-space-3);
+    }
+    .highlight-tools {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: var(--ui-space-1);
+    }
+    .annotation-swatches {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+    }
     .annotation-swatches :global(.swatch-button) {
-        width: var(--ui-row-height); height: var(--ui-row-height); padding: 0; border: 0; border-radius: 50%;
+        width: var(--ui-row-height);
+        height: var(--ui-row-height);
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
     }
-    .color-swatch { width: var(--ui-icon-small); height: var(--ui-icon-small); border-radius: 50%; }
-    .color-swatch.active { outline: var(--ui-stroke) solid var(--ui-text-secondary); outline-offset: var(--ui-stroke); }
+    .color-swatch {
+        width: var(--ui-icon-small);
+        height: var(--ui-icon-small);
+        border-radius: 50%;
+    }
+    .color-swatch.active {
+        outline: var(--ui-stroke) solid var(--ui-text-secondary);
+        outline-offset: var(--ui-stroke);
+    }
     @container (max-width: 639px) {
-        .paper-panel { flex-direction: column; }
-        .paper-sidebar { width: 100%; height: 40%; min-height: var(--ui-toolbar-height); border-top: var(--ui-stroke) solid var(--ui-divider); }
-        .paper-sash { display: none; }
+        .paper-panel {
+            flex-direction: column;
+        }
+        .paper-sidebar {
+            width: 100%;
+            height: 40%;
+            min-height: var(--ui-toolbar-height);
+            border-top: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .paper-sash {
+            display: none;
+        }
     }
 </style>
 

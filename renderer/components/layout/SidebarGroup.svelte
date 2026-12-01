@@ -19,8 +19,18 @@
 </PanelGroup>
 
 <style>
-    :global(.panel-rows .more) { width: 100%; height: var(--ui-row-height); justify-content: flex-start; padding-inline-start: var(--ui-space-6); color: var(--ui-text-secondary); }
-    :where([data-paragraph]) { padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
+    :global(.panel-rows .more) {
+        width: 100%;
+        height: var(--ui-row-height);
+        justify-content: flex-start;
+        padding-inline-start: var(--ui-space-6);
+        color: var(--ui-text-secondary);
+    }
+    :where([data-paragraph]) {
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
 <script lang="ts">
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";

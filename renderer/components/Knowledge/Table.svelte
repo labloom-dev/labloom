@@ -95,12 +95,43 @@
 
 
 <style>
-    .library { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); }
-    .unnamed { color: var(--ui-text-secondary); }
-    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); min-height: var(--ui-row-height); font-size: var(--ui-font-small); color: var(--ui-danger); }
-    aside { flex: none; overflow: auto; min-width: 0; }
-    aside > :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .library-body { flex: 1; display: flex; min-width: 0; min-height: 0; }
+    .library {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ui-text);
+        background: var(--ui-surface-window);
+        font-family: var(--ui-font-family);
+    }
+    .unnamed {
+        color: var(--ui-text-secondary);
+    }
+    .error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding-inline: var(--ui-space-3);
+        min-height: var(--ui-row-height);
+        font-size: var(--ui-font-small);
+        color: var(--ui-danger);
+    }
+    aside {
+        flex: none;
+        overflow: auto;
+        min-width: 0;
+    }
+    aside > :where([data-paragraph]) {
+        padding: var(--ui-space-3);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .library-body {
+        flex: 1;
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+    }
 </style>
 
 

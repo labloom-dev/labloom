@@ -23,7 +23,10 @@
 
 
 <style>
-    .ui-dialog-body { white-space: pre-line; overflow-wrap: anywhere; }
+    .ui-dialog-body {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
 </style>
 
 

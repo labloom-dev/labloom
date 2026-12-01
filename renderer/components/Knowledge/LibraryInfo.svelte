@@ -21,13 +21,33 @@
 
 
 <style>
-    .library-info { font-size: var(--ui-font-small); }
-    section, :where([data-paragraph]) { padding: var(--ui-space-3); }
-    h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    .abstract :global(.ui-field) { width: 100%; }
-    .abstract :global(textarea) { field-sizing: content; }
-    .abstract :where([data-paragraph]) { padding: 0; margin: 0; white-space: pre-wrap; user-select: text; overflow-wrap: anywhere; }
-    [role="alert"] { color: var(--ui-danger); }
+    .library-info {
+        font-size: var(--ui-font-small);
+    }
+    section, :where([data-paragraph]) {
+        padding: var(--ui-space-3);
+    }
+    h3 {
+        margin: 0 0 var(--ui-space-2);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    .abstract :global(.ui-field) {
+        width: 100%;
+    }
+    .abstract :global(textarea) {
+        field-sizing: content;
+    }
+    .abstract :where([data-paragraph]) {
+        padding: 0;
+        margin: 0;
+        white-space: pre-wrap;
+        user-select: text;
+        overflow-wrap: anywhere;
+    }
+    [role="alert"] {
+        color: var(--ui-danger);
+    }
 </style>
 
 

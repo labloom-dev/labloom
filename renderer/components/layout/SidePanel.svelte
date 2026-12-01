@@ -6,10 +6,34 @@
 
 
 <style>
-    .left-panel { display: flex; flex-direction: column; flex: none; min-width: 0; min-height: 0; color: var(--ui-text); background: var(--ui-surface-panel); font: var(--ui-font-body)/1.3 var(--ui-font-family); }
-    header { display: flex; align-items: center; height: var(--ui-tabbar-height); flex: none; padding-inline: var(--ui-space-4); font-size: var(--ui-font-small); font-weight: 600; }
-    .filter { display: grid; padding: 0 var(--ui-space-3) var(--ui-space-2); }
-    .groups { overflow: auto; flex: 1; min-height: 0; }
+    .left-panel {
+        display: flex;
+        flex-direction: column;
+        flex: none;
+        min-width: 0;
+        min-height: 0;
+        color: var(--ui-text);
+        background: var(--ui-surface-panel);
+        font: var(--ui-font-body)/1.3 var(--ui-font-family);
+    }
+    header {
+        display: flex;
+        align-items: center;
+        height: var(--ui-tabbar-height);
+        flex: none;
+        padding-inline: var(--ui-space-4);
+        font-size: var(--ui-font-small);
+        font-weight: 600;
+    }
+    .filter {
+        display: grid;
+        padding: 0 var(--ui-space-3) var(--ui-space-2);
+    }
+    .groups {
+        overflow: auto;
+        flex: 1;
+        min-height: 0;
+    }
 </style>
 
 

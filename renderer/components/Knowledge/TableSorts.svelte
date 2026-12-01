@@ -24,10 +24,24 @@
 
 
 <style>
-    .sorting { width: min(calc(var(--ui-search-width) * .7), calc(100vw - 4 * var(--ui-space-3))); display: flex; flex-direction: column; gap: var(--ui-space-2); }
-    .sorting > :global(.ui-control) { align-self: start; }
-    .sort-row { display: grid; grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-2); }
-    .sort-row :global([draggable="true"]) { cursor: grab; }
+    .sorting {
+        width: min(calc(var(--ui-search-width) * .7), calc(100vw - 4 * var(--ui-space-3)));
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+    }
+    .sorting > :global(.ui-control) {
+        align-self: start;
+    }
+    .sort-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--ui-space-2);
+    }
+    .sort-row :global([draggable="true"]) {
+        cursor: grab;
+    }
 </style>
 
 

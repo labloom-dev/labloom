@@ -118,27 +118,96 @@
 
 
 <style>
-    .calendar { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size;
-        background: var(--ui-surface-window); color: var(--ui-text); user-select: none; }
-    .calendar :global(.library-toolbar > .ui-control) { flex: none; }
-    .calendar :global(.library-toolbar > .search) { min-width: calc(4 * var(--ui-row-height)); }
-    .calendar :global(.calendar-name) { max-width: var(--ui-tab-max-width); }
-    .calendar :global(.calendar-create) { margin-inline-start: auto; }
-    h2 { margin: 0; font-size: var(--ui-font-body); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .calendar-error { padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-text-danger); }
-    .calendar-entry { display: flex; align-items: center; gap: var(--ui-space-1); height: var(--ui-row-height); min-width: 0;
-        padding-inline: var(--ui-space-1); overflow: hidden; }
-    .calendar-entry[data-draggable] { touch-action: none; }
-    .calendar-entry.week { cursor: default; border-radius: var(--ui-radius-small); }
-    .calendar-entry.week:hover { background: var(--ui-hover); }
-    .calendar-entry.chosen.week { background: var(--ui-selected); color: var(--ui-text-selected); }
-    .calendar-entry :global(.ui-check) { flex: none; height: var(--ui-row-height); }
-    .calendar-entry :global(.native-check) { height: var(--ui-icon-normal); }
-    .calendar-entry .page-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .calendar-entry .page-time { color: var(--ui-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--ui-font-small); }
-    .calendar-entry.completed .page-title { color: var(--ui-text-secondary); text-decoration: line-through; }
-    .calendar-entry.drag-source { opacity: .4; }
-    .calendar-entry :global(.calendar-page) { flex: 1; height: var(--ui-row-height); min-width: 0; justify-content: flex-start; padding-inline: var(--ui-space-1); }
+    .calendar {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        container-type: inline-size;
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+        user-select: none;
+    }
+    .calendar :global(.library-toolbar > .ui-control) {
+        flex: none;
+    }
+    .calendar :global(.library-toolbar > .search) {
+        min-width: calc(4 * var(--ui-row-height));
+    }
+    .calendar :global(.calendar-name) {
+        max-width: var(--ui-tab-max-width);
+    }
+    .calendar :global(.calendar-create) {
+        margin-inline-start: auto;
+    }
+    h2 {
+        margin: 0;
+        font-size: var(--ui-font-body);
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .calendar-error {
+        padding: var(--ui-space-2) var(--ui-space-3);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-danger);
+    }
+    .calendar-entry {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        height: var(--ui-row-height);
+        min-width: 0;
+        padding-inline: var(--ui-space-1);
+        overflow: hidden;
+    }
+    .calendar-entry[data-draggable] {
+        touch-action: none;
+    }
+    .calendar-entry.week {
+        cursor: default;
+        border-radius: var(--ui-radius-small);
+    }
+    .calendar-entry.week:hover {
+        background: var(--ui-hover);
+    }
+    .calendar-entry.chosen.week {
+        background: var(--ui-selected);
+        color: var(--ui-text-selected);
+    }
+    .calendar-entry :global(.ui-check) {
+        flex: none;
+        height: var(--ui-row-height);
+    }
+    .calendar-entry :global(.native-check) {
+        height: var(--ui-icon-normal);
+    }
+    .calendar-entry .page-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .calendar-entry .page-time {
+        color: var(--ui-text-secondary);
+        font-variant-numeric: tabular-nums;
+        font-size: var(--ui-font-small);
+    }
+    .calendar-entry.completed .page-title {
+        color: var(--ui-text-secondary);
+        text-decoration: line-through;
+    }
+    .calendar-entry.drag-source {
+        opacity: .4;
+    }
+    .calendar-entry :global(.calendar-page) {
+        flex: 1;
+        height: var(--ui-row-height);
+        min-width: 0;
+        justify-content: flex-start;
+        padding-inline: var(--ui-space-1);
+    }
 </style>
 
 

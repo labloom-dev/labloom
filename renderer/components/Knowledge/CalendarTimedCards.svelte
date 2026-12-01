@@ -2,7 +2,9 @@
 
 
 <style>
-    .timed-cards { display: contents; }
+    .timed-cards {
+        display: contents;
+    }
 </style>
 
 

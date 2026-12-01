@@ -25,17 +25,64 @@
 
 
 <style>
-    .tab { position: relative; display: flex; align-items: center; flex: none; min-width: var(--ui-tab-min-width); max-width: var(--ui-tab-max-width); border-right: var(--ui-stroke) solid var(--ui-divider); color: var(--ui-text-secondary); }
-    .tab.active { background: var(--ui-surface-window); box-shadow: inset 0 var(--ui-active-border) var(--ui-divider); }
-    :global(.group-header.focused) .tab.active { box-shadow: inset 0 var(--ui-active-border) var(--ui-accent); color: var(--ui-text); }
-    .tab :global(.tab-trigger) { justify-content: flex-start; height: 100%; width: 100%; padding: 0 var(--ui-toolbar-height) 0 var(--ui-space-4); border: 0; border-radius: 0; color: inherit; background: var(--ui-surface-clear); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .tab:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tab :global(.close-tab), .dirty-dot { position: absolute; right: var(--ui-space-2); width: var(--ui-icon-large); height: var(--ui-icon-large); }
-    .dirty-dot { display: grid; place-items: center; pointer-events: none; }
-    .tab :global(.close-tab) { opacity: 0; }
-    .tab:is(:hover, :focus-within) :global(.close-tab), .tab.active:not(.dirty) :global(.close-tab) { opacity: 1; }
-    .tab:is(:hover, :focus-within) .dirty-dot { visibility: hidden; }
+    .tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: none;
+        min-width: var(--ui-tab-min-width);
+        max-width: var(--ui-tab-max-width);
+        border-right: var(--ui-stroke) solid var(--ui-divider);
+        color: var(--ui-text-secondary);
+    }
+    .tab.active {
+        background: var(--ui-surface-window);
+        box-shadow: inset 0 var(--ui-active-border) var(--ui-divider);
+    }
+    :global(.group-header.focused) .tab.active {
+        box-shadow: inset 0 var(--ui-active-border) var(--ui-accent);
+        color: var(--ui-text);
+    }
+    .tab :global(.tab-trigger) {
+        justify-content: flex-start;
+        height: 100%;
+        width: 100%;
+        padding: 0 var(--ui-toolbar-height) 0 var(--ui-space-4);
+        border: 0;
+        border-radius: 0;
+        color: inherit;
+        background: var(--ui-surface-clear);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .tab:focus-visible {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .tab-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tab :global(.close-tab), .dirty-dot {
+        position: absolute;
+        right: var(--ui-space-2);
+        width: var(--ui-icon-large);
+        height: var(--ui-icon-large);
+    }
+    .dirty-dot {
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+    }
+    .tab :global(.close-tab) {
+        opacity: 0;
+    }
+    .tab:is(:hover, :focus-within) :global(.close-tab), .tab.active:not(.dirty) :global(.close-tab) {
+        opacity: 1;
+    }
+    .tab:is(:hover, :focus-within) .dirty-dot {
+        visibility: hidden;
+    }
 </style>
 
 

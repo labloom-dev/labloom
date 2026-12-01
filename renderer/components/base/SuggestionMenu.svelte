@@ -11,8 +11,20 @@
 
 
 <style>
-    .suggestion-menu { position: fixed; inset: auto; margin: 0; max-height: min(60vh, var(--ui-editor-preview-width)); overflow-y: auto; }
-    .ui-menu-item { align-items: center; border: 0; background: transparent; color: inherit; text-align: start; }
+    .suggestion-menu {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        max-height: min(60vh, var(--ui-editor-preview-width));
+        overflow-y: auto;
+    }
+    .ui-menu-item {
+        align-items: center;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: start;
+    }
 </style>
 
 

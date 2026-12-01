@@ -2,8 +2,16 @@
 
 
 <style>
-    :global(.ui-control.search-trigger) { width: 100%; border-radius: var(--ui-radius-panel); background: var(--ui-surface-input); color: var(--ui-text-secondary); }
-    :global(.ui-control.search-trigger:hover) { border-color: var(--ui-text-secondary); color: var(--ui-text); }
+    :global(.ui-control.search-trigger) {
+        width: 100%;
+        border-radius: var(--ui-radius-panel);
+        background: var(--ui-surface-input);
+        color: var(--ui-text-secondary);
+    }
+    :global(.ui-control.search-trigger:hover) {
+        border-color: var(--ui-text-secondary);
+        color: var(--ui-text);
+    }
 </style>
 
 

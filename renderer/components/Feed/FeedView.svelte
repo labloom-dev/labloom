@@ -61,10 +61,25 @@
 
 
 <style>
-    .source-heading { padding: var(--ui-space-4) var(--ui-editor-gutter); }
-    .source-heading h1 { margin: 0; font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family); }
-    .feed-error { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-row-height); padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
-    .feed-error :global(button) { flex: none; }
+    .source-heading {
+        padding: var(--ui-space-4) var(--ui-editor-gutter);
+    }
+    .source-heading h1 {
+        margin: 0;
+        font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family);
+    }
+    .feed-error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-height: var(--ui-row-height);
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+        font-size: var(--ui-font-small);
+    }
+    .feed-error :global(button) {
+        flex: none;
+    }
 </style>
 
 

@@ -31,16 +31,45 @@
 
 
 <style>
-    .feed-sources { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--ui-space-2); }
-    .feed-sources :global(.ui-row) { display: flex; }
-    .source-row :global(.ui-row-main) { flex: 1; min-width: 0; }
-    .source-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .paused .source-name, .unread, .empty { color: var(--ui-text-secondary); }
-    .failed { color: var(--ui-warning); }
-    .unread, .empty { font-size: var(--ui-font-small); }
-    .unread { font-variant-numeric: tabular-nums; }
-    .empty { padding-inline: var(--ui-space-3); }
-    :global(button.cancelled) { max-width: 100%; font-size: var(--ui-font-small); }
+    .feed-sources {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        padding: var(--ui-space-2);
+    }
+    .feed-sources :global(.ui-row) {
+        display: flex;
+    }
+    .source-row :global(.ui-row-main) {
+        flex: 1;
+        min-width: 0;
+    }
+    .source-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .paused .source-name, .unread, .empty {
+        color: var(--ui-text-secondary);
+    }
+    .failed {
+        color: var(--ui-warning);
+    }
+    .unread, .empty {
+        font-size: var(--ui-font-small);
+    }
+    .unread {
+        font-variant-numeric: tabular-nums;
+    }
+    .empty {
+        padding-inline: var(--ui-space-3);
+    }
+    :global(button.cancelled) {
+        max-width: 100%;
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

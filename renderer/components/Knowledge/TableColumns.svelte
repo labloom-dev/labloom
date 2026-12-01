@@ -74,17 +74,70 @@
 
 
 <style>
-    .column-heads { display: grid; grid-template-columns: var(--library-tracks); position: sticky; top: 0; z-index: 2; min-width: var(--library-min-width); width: 100%; height: var(--ui-row-height); background: var(--ui-surface-panel); border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    [role="columnheader"] { position: relative; min-width: 0; }
-    .column-sort { display: flex; align-items: center; width: 100%; height: 100%; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    .column-sort:hover { background: var(--ui-hover); }
-    .cell-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .column-sash { position: absolute; right: 0; inset-block: 0; width: var(--ui-sash-size); cursor: ew-resize; touch-action: none; border-right: var(--ui-stroke) solid var(--ui-divider); }
-    .column-sash:hover, .column-sash:focus-visible { background: var(--ui-accent); }
-    .property-list { display: flex; flex-direction: column; align-items: stretch; min-width: var(--ui-properties-width); max-height: var(--ui-search-width); overflow: auto; }
-    .property-list :global(button) { justify-content: start; }
-    .card-property { display: flex; align-items: center; }
-    .card-property > :global(button:first-child) { flex: 1; }
+    .column-heads {
+        display: grid;
+        grid-template-columns: var(--library-tracks);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-width: var(--library-min-width);
+        width: 100%;
+        height: var(--ui-row-height);
+        background: var(--ui-surface-panel);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    [role="columnheader"] {
+        position: relative;
+        min-width: 0;
+    }
+    .column-sort {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        gap: var(--ui-space-2);
+        padding-inline: var(--ui-space-3);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    .column-sort:hover {
+        background: var(--ui-hover);
+    }
+    .cell-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .column-sash {
+        position: absolute;
+        right: 0;
+        inset-block: 0;
+        width: var(--ui-sash-size);
+        cursor: ew-resize;
+        touch-action: none;
+        border-right: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .column-sash:hover, .column-sash:focus-visible {
+        background: var(--ui-accent);
+    }
+    .property-list {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: var(--ui-properties-width);
+        max-height: var(--ui-search-width);
+        overflow: auto;
+    }
+    .property-list :global(button) {
+        justify-content: start;
+    }
+    .card-property {
+        display: flex;
+        align-items: center;
+    }
+    .card-property > :global(button:first-child) {
+        flex: 1;
+    }
 </style>
 
 

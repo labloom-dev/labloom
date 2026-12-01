@@ -59,29 +59,109 @@
 
 
 <style>
-    .board { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; gap: var(--ui-space-3); padding: var(--ui-space-2);
-        overflow-x: auto; overflow-y: hidden; outline: none; overscroll-behavior: contain; }
-    .board:focus-within { box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider); }
-    .board-column { display: flex; flex-direction: column; flex: 0 0 var(--ui-board-column-width); min-height: 0;
-        background: var(--ui-surface-panel); border-radius: var(--ui-radius-control); }
-    .board-column.folded { flex-basis: var(--ui-toolbar-height); }
-    .board-column.drop { background: var(--ui-selected-inactive); }
-    .board-column :global(.board-heading) { flex: none; padding-inline: var(--ui-space-3); justify-content: space-between; }
-    .board-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .board-column.folded :global(.board-heading) { writing-mode: vertical-rl; height: auto; padding: var(--ui-space-3) var(--ui-space-1); }
-    .count, .card-value, .empty { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .board-column :global(.virtual-list) { overscroll-behavior-y: contain; }
-    .board-card { padding: var(--ui-space-2); margin: var(--ui-space-1) var(--ui-space-2); border: var(--ui-stroke) solid var(--ui-divider);
-        border-radius: var(--ui-radius-control); background: var(--ui-surface-window); font-size: var(--ui-font-small); overflow-wrap: anywhere; white-space: normal; }
-    .board-card:hover { border-color: var(--ui-text-secondary); }
-    .board-card[data-draggable] { touch-action: none; cursor: grab; }
-    .board-card.chosen { background: var(--ui-selected-inactive); }
-    .board:focus-within .board-card.chosen { background: var(--ui-selected); color: var(--ui-text-selected); }
-    .board-card.dragged { opacity: .4; }
-    .card-title { display: flex; align-items: start; gap: var(--ui-space-2); font-weight: 600; }
-    .card-value { padding-top: var(--ui-space-1); }
-    .empty { position: absolute; inset-block-start: var(--ui-toolbar-height); padding: var(--ui-space-3); pointer-events: none; }
-    .ime { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .board {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-2);
+        overflow-x: auto;
+        overflow-y: hidden;
+        outline: none;
+        overscroll-behavior: contain;
+    }
+    .board:focus-within {
+        box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider);
+    }
+    .board-column {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 var(--ui-board-column-width);
+        min-height: 0;
+        background: var(--ui-surface-panel);
+        border-radius: var(--ui-radius-control);
+    }
+    .board-column.folded {
+        flex-basis: var(--ui-toolbar-height);
+    }
+    .board-column.drop {
+        background: var(--ui-selected-inactive);
+    }
+    .board-column :global(.board-heading) {
+        flex: none;
+        padding-inline: var(--ui-space-3);
+        justify-content: space-between;
+    }
+    .board-group-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .board-column.folded :global(.board-heading) {
+        writing-mode: vertical-rl;
+        height: auto;
+        padding: var(--ui-space-3) var(--ui-space-1);
+    }
+    .count, .card-value, .empty {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .board-column :global(.virtual-list) {
+        overscroll-behavior-y: contain;
+    }
+    .board-card {
+        padding: var(--ui-space-2);
+        margin: var(--ui-space-1) var(--ui-space-2);
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-control);
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-small);
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .board-card:hover {
+        border-color: var(--ui-text-secondary);
+    }
+    .board-card[data-draggable] {
+        touch-action: none;
+        cursor: grab;
+    }
+    .board-card.chosen {
+        background: var(--ui-selected-inactive);
+    }
+    .board:focus-within .board-card.chosen {
+        background: var(--ui-selected);
+        color: var(--ui-text-selected);
+    }
+    .board-card.dragged {
+        opacity: .4;
+    }
+    .card-title {
+        display: flex;
+        align-items: start;
+        gap: var(--ui-space-2);
+        font-weight: 600;
+    }
+    .card-value {
+        padding-top: var(--ui-space-1);
+    }
+    .empty {
+        position: absolute;
+        inset-block-start: var(--ui-toolbar-height);
+        padding: var(--ui-space-3);
+        pointer-events: none;
+    }
+    .ime {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
 </style>
 
 

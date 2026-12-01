@@ -18,17 +18,65 @@
 
 
 <style>
-    .virtual-list { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; isolation: isolate; overflow-anchor: none; background: var(--ui-surface-window); }
-    .virtual-list:focus { outline: none; }
-    .virtual-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .metric { position: absolute; pointer-events: none; visibility: hidden; height: var(--list-row-height); }
-    .virtual-row { display: flex; flex-direction: column; justify-content: center; padding-inline: var(--ui-space-3); height: var(--list-row-height); box-sizing: border-box; overflow: hidden; user-select: none; cursor: pointer; }
-    .virtual-row:hover { background: var(--ui-hover); }
-    .variable { background: var(--ui-surface-clear); }
-    .variable .virtual-row { height: auto; padding: 0; overflow: visible; min-height: var(--ui-row-height); background: var(--ui-surface-clear); }
-    .virtual-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
-    .virtual-list:focus .virtual-row[aria-selected="true"] { background: var(--ui-selected); }
-    .empty { color: var(--ui-text-secondary); padding: var(--ui-space-3); font-size: var(--ui-font-small); }
+    .virtual-list {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        position: relative;
+        isolation: isolate;
+        overflow-anchor: none;
+        background: var(--ui-surface-window);
+    }
+    .virtual-list:focus {
+        outline: none;
+    }
+    .virtual-list:focus-visible {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .metric {
+        position: absolute;
+        pointer-events: none;
+        visibility: hidden;
+        height: var(--list-row-height);
+    }
+    .virtual-row {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-inline: var(--ui-space-3);
+        height: var(--list-row-height);
+        box-sizing: border-box;
+        overflow: hidden;
+        user-select: none;
+        cursor: pointer;
+    }
+    .virtual-row:hover {
+        background: var(--ui-hover);
+    }
+    .variable {
+        background: var(--ui-surface-clear);
+    }
+    .variable .virtual-row {
+        height: auto;
+        padding: 0;
+        overflow: visible;
+        min-height: var(--ui-row-height);
+        background: var(--ui-surface-clear);
+    }
+    .virtual-row[aria-selected="true"] {
+        background: var(--ui-selected-inactive);
+        color: var(--ui-text-selected);
+    }
+    .virtual-list:focus .virtual-row[aria-selected="true"] {
+        background: var(--ui-selected);
+    }
+    .empty {
+        color: var(--ui-text-secondary);
+        padding: var(--ui-space-3);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

@@ -16,16 +16,55 @@
 
 
 <style>
-    .about { height: 100%; padding: var(--ui-space-6); overflow: auto; background: var(--ui-surface-window); font-size: var(--ui-font-body); }
-    .brand { display: flex; align-items: center; gap: var(--ui-space-4); font-size: var(--ui-font-title); font-weight: 600; }
-    .brand img { width: calc(3 * var(--ui-icon-large)); height: auto; }
-    dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ui-space-2) var(--ui-space-5); margin: var(--ui-space-5) 0; }
-    dl div { display: contents; }
-    dt { color: var(--ui-text-secondary); }
-    dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
-    .actions { display: flex; align-items: center; gap: var(--ui-space-3); }
-    .actions span { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .error { margin-top: var(--ui-space-2); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
+    .about {
+        height: 100%;
+        padding: var(--ui-space-6);
+        overflow: auto;
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-body);
+    }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-4);
+        font-size: var(--ui-font-title);
+        font-weight: 600;
+    }
+    .brand img {
+        width: calc(3 * var(--ui-icon-large));
+        height: auto;
+    }
+    dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: var(--ui-space-2) var(--ui-space-5);
+        margin: var(--ui-space-5) 0;
+    }
+    dl div {
+        display: contents;
+    }
+    dt {
+        color: var(--ui-text-secondary);
+    }
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
+    .actions {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-3);
+    }
+    .actions span {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .error {
+        margin-top: var(--ui-space-2);
+        color: var(--ui-text-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

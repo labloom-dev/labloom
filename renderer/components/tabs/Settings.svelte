@@ -80,23 +80,69 @@
 
 
 <style>
-    .settings { height: 100%; overflow: auto; background: var(--ui-surface-window); color: var(--ui-text); font-size: var(--ui-font-body); }
-    .content { max-width: var(--ui-editor-content-width); padding: var(--ui-space-6); }
-    section + section { margin-top: var(--ui-space-6); }
-    h2 { margin: 0 0 var(--ui-space-3); font-size: var(--ui-font-body); font-weight: 600; }
-    .field + .field { margin-top: var(--ui-space-4); }
-    .name { font-weight: 600; }
-    .hint, .path { color: var(--ui-text-secondary); }
-    .hint, .path, .error, .save-error { font-size: var(--ui-font-small); }
-    .hint, .path { margin-top: var(--ui-space-1); }
-    .path { overflow-wrap: anywhere; user-select: text; }
-    .control { margin-top: var(--ui-space-2); }
-    .zone { width: min(17em, 100%); }
-    .zone :global(.ui-select) { width: 100%; }
-    .limit { width: min(10em, 100%); }
-    .error, .save-error { color: var(--ui-text-danger); }
-    .error { margin-top: var(--ui-space-2); }
-    .save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-5); }
+    .settings {
+        height: 100%;
+        overflow: auto;
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+        font-size: var(--ui-font-body);
+    }
+    .content {
+        max-width: var(--ui-editor-content-width);
+        padding: var(--ui-space-6);
+    }
+    section + section {
+        margin-top: var(--ui-space-6);
+    }
+    h2 {
+        margin: 0 0 var(--ui-space-3);
+        font-size: var(--ui-font-body);
+        font-weight: 600;
+    }
+    .field + .field {
+        margin-top: var(--ui-space-4);
+    }
+    .name {
+        font-weight: 600;
+    }
+    .hint, .path {
+        color: var(--ui-text-secondary);
+    }
+    .hint, .path, .error, .save-error {
+        font-size: var(--ui-font-small);
+    }
+    .hint, .path {
+        margin-top: var(--ui-space-1);
+    }
+    .path {
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
+    .control {
+        margin-top: var(--ui-space-2);
+    }
+    .zone {
+        width: min(17em, 100%);
+    }
+    .zone :global(.ui-select) {
+        width: 100%;
+    }
+    .limit {
+        width: min(10em, 100%);
+    }
+    .error, .save-error {
+        color: var(--ui-text-danger);
+    }
+    .error {
+        margin-top: var(--ui-space-2);
+    }
+    .save-error {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--ui-space-3);
+        margin-bottom: var(--ui-space-5);
+    }
 </style>
 
 

@@ -24,11 +24,33 @@
 </Toolbar.Root>
 
 <style>
-    .toolbar { position: fixed; inset: auto; margin: 0; max-width: calc(100vw - var(--ui-space-5)); height: var(--ui-toolbar-height); padding: var(--ui-space-1); overflow: visible; }
-    .toolbar:popover-open { display: flex; align-items: center; gap: var(--ui-space-1); }
-    .toolbar:not(:popover-open) { display: none; }
-    .toolbar :global(.ui-icon-button) { flex: 1 1 var(--ui-button-height); min-width: 0; }
-    .separator { width: var(--ui-stroke); height: var(--ui-icon-normal); margin-inline: var(--ui-space-1); background: var(--ui-divider); }
+    .toolbar {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        max-width: calc(100vw - var(--ui-space-5));
+        height: var(--ui-toolbar-height);
+        padding: var(--ui-space-1);
+        overflow: visible;
+    }
+    .toolbar:popover-open {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+    }
+    .toolbar:not(:popover-open) {
+        display: none;
+    }
+    .toolbar :global(.ui-icon-button) {
+        flex: 1 1 var(--ui-button-height);
+        min-width: 0;
+    }
+    .separator {
+        width: var(--ui-stroke);
+        height: var(--ui-icon-normal);
+        margin-inline: var(--ui-space-1);
+        background: var(--ui-divider);
+    }
 </style>
 
 <script lang="ts">

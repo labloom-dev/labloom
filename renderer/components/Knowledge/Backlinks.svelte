@@ -12,7 +12,9 @@
 
 
 <style>
-    .editor-backlinks, li { min-width: 0; }
+    .editor-backlinks, li {
+        min-width: 0;
+    }
 </style>
 
 

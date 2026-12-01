@@ -36,24 +36,102 @@
 
 
 <style>
-    .quick-open { --snippet-line-height: calc(var(--ui-font-small) + var(--ui-space-2)); display: flex; flex-direction: column; min-width: 0; max-height: inherit; padding: var(--ui-space-2); color: var(--ui-text); }
-    .search-input { display: grid; flex: none; position: relative; margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2); }
-    .pending::after { content: ""; position: absolute; inset: auto 0 0; height: var(--ui-active-border); background: var(--ui-accent); transform-origin: left; animation: progress 1s ease-in-out infinite alternate; pointer-events: none; }
-    @keyframes progress { from { transform: scaleX(.2); } to { transform: scaleX(1); } }
-    .row-metrics { position: absolute; visibility: hidden; pointer-events: none; height: var(--ui-row-height); width: var(--snippet-line-height); }
-    .search-results { position: relative; overflow: auto; overflow-anchor: none; min-height: 0; max-height: var(--ui-search-list-height); }
-    [data-result] :global(.ui-row) { height: 100%; min-height: var(--ui-row-height); }
-    [data-result] :global(.ui-row-main) { min-height: var(--ui-row-height); padding: var(--ui-space-1) var(--ui-space-3); gap: var(--ui-space-3); align-items: flex-start; }
-    [data-result] :global(.ui-row-main > .icon) { margin-top: var(--ui-space-1); }
-    [data-result] :global([aria-disabled="true"]) { color: var(--ui-text-disabled); cursor: default; }
-    .result-copy { flex: 1; min-width: 0; }
-    .result-heading { display: flex; min-width: 0; align-items: baseline; gap: var(--ui-space-4); }
-    .result-title, .result-detail, .result-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .result-title { flex: 1; }
-    .result-detail, .result-snippet, :where([data-paragraph]) { font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    .result-detail { max-width: 50%; }
-    .result-snippet { display: block; line-height: var(--snippet-line-height); }
-    :where([data-paragraph]) { margin: var(--ui-space-2) var(--ui-space-3); }
+    .quick-open {
+        --snippet-line-height: calc(var(--ui-font-small) + var(--ui-space-2));
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        max-height: inherit;
+        padding: var(--ui-space-2);
+        color: var(--ui-text);
+    }
+    .search-input {
+        display: grid;
+        flex: none;
+        position: relative;
+        margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2);
+    }
+    .pending::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: var(--ui-active-border);
+        background: var(--ui-accent);
+        transform-origin: left;
+        animation: progress 1s ease-in-out infinite alternate;
+        pointer-events: none;
+    }
+    @keyframes progress {
+        from {
+            transform: scaleX(.2);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+    .row-metrics {
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+        height: var(--ui-row-height);
+        width: var(--snippet-line-height);
+    }
+    .search-results {
+        position: relative;
+        overflow: auto;
+        overflow-anchor: none;
+        min-height: 0;
+        max-height: var(--ui-search-list-height);
+    }
+    [data-result] :global(.ui-row) {
+        height: 100%;
+        min-height: var(--ui-row-height);
+    }
+    [data-result] :global(.ui-row-main) {
+        min-height: var(--ui-row-height);
+        padding: var(--ui-space-1) var(--ui-space-3);
+        gap: var(--ui-space-3);
+        align-items: flex-start;
+    }
+    [data-result] :global(.ui-row-main > .icon) {
+        margin-top: var(--ui-space-1);
+    }
+    [data-result] :global([aria-disabled="true"]) {
+        color: var(--ui-text-disabled);
+        cursor: default;
+    }
+    .result-copy {
+        flex: 1;
+        min-width: 0;
+    }
+    .result-heading {
+        display: flex;
+        min-width: 0;
+        align-items: baseline;
+        gap: var(--ui-space-4);
+    }
+    .result-title, .result-detail, .result-snippet {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .result-title {
+        flex: 1;
+    }
+    .result-detail, .result-snippet, :where([data-paragraph]) {
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    .result-detail {
+        max-width: 50%;
+    }
+    .result-snippet {
+        display: block;
+        line-height: var(--snippet-line-height);
+    }
+    :where([data-paragraph]) {
+        margin: var(--ui-space-2) var(--ui-space-3);
+    }
 </style>
 
 

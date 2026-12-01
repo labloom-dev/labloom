@@ -35,8 +35,13 @@
         min-width: 0;
         min-height: 0;
     }
-    .divider { display: flex; flex: none; }
-    .vertical > .divider { flex-direction: column; }
+    .divider {
+        display: flex;
+        flex: none;
+    }
+    .vertical > .divider {
+        flex-direction: column;
+    }
     .split.vertical {
         flex-direction: column;
     }

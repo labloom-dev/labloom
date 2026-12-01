@@ -88,6 +88,7 @@ export default defineConfig(
         plugins: { local },
         rules: {
             "local/css-quotes": "warn",
+            "local/css-block-layout": "warn",
             "local/css-semi": "warn"
         }
     },

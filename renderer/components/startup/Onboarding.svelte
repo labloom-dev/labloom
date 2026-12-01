@@ -41,21 +41,70 @@
 
 
 <style>
-    :global(.startup-titlebar) { display: flex; gap: var(--ui-space-3); padding-inline-end: var(--system-controls); font-size: var(--ui-font-small); }
-    img { width: var(--ui-icon-normal); height: var(--ui-icon-normal); }
-    .onboarding { flex: 1; min-height: 0; overflow: auto; background: var(--ui-surface-window); color: var(--ui-text); font-size: var(--ui-font-body); }
-    .content { max-width: var(--ui-editor-content-width); padding: clamp(var(--ui-space-6), 12vh, calc(4 * var(--ui-space-6))) clamp(var(--ui-space-6), 7vw, calc(4 * var(--ui-space-6))); }
-    .name { margin-bottom: var(--ui-space-6); font-size: var(--ui-font-title); font-weight: 600; }
-    h2 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-font-body); font-weight: 600; }
-    .actions { display: grid; justify-items: start; gap: var(--ui-space-1); }
-    .actions :global(.workspace-link:enabled) { color: var(--ui-text-match); }
-    .actions :global(.workspace-link) { padding-inline: 0 var(--ui-space-3); }
-    .message { margin-top: var(--ui-space-5); }
-    .message > div + div, .message > div + :global(.ui-control) { margin-top: var(--ui-space-2); }
-    .error-heading { color: var(--ui-text-danger); font-weight: 600; }
-    .path, .diagnostic { user-select: text; overflow-wrap: anywhere; }
-    .path { color: var(--ui-text-secondary); }
-    .diagnostic { white-space: pre-wrap; font-family: var(--ui-font-mono); }
+    :global(.startup-titlebar) {
+        display: flex;
+        gap: var(--ui-space-3);
+        padding-inline-end: var(--system-controls);
+        font-size: var(--ui-font-small);
+    }
+    img {
+        width: var(--ui-icon-normal);
+        height: var(--ui-icon-normal);
+    }
+    .onboarding {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+        font-size: var(--ui-font-body);
+    }
+    .content {
+        max-width: var(--ui-editor-content-width);
+        padding: clamp(var(--ui-space-6), 12vh, calc(4 * var(--ui-space-6))) clamp(var(--ui-space-6), 7vw, calc(4 * var(--ui-space-6)));
+    }
+    .name {
+        margin-bottom: var(--ui-space-6);
+        font-size: var(--ui-font-title);
+        font-weight: 600;
+    }
+    h2 {
+        margin: 0 0 var(--ui-space-2);
+        font-size: var(--ui-font-body);
+        font-weight: 600;
+    }
+    .actions {
+        display: grid;
+        justify-items: start;
+        gap: var(--ui-space-1);
+    }
+    .actions :global(.workspace-link:enabled) {
+        color: var(--ui-text-match);
+    }
+    .actions :global(.workspace-link) {
+        padding-inline: 0 var(--ui-space-3);
+    }
+    .message {
+        margin-top: var(--ui-space-5);
+    }
+    .message > div + div, .message > div + :global(.ui-control) {
+        margin-top: var(--ui-space-2);
+    }
+    .error-heading {
+        color: var(--ui-text-danger);
+        font-weight: 600;
+    }
+    .path, .diagnostic {
+        user-select: text;
+        overflow-wrap: anywhere;
+    }
+    .path {
+        color: var(--ui-text-secondary);
+    }
+    .diagnostic {
+        white-space: pre-wrap;
+        font-family: var(--ui-font-mono);
+    }
 </style>
 
 

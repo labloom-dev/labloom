@@ -34,12 +34,34 @@
 
 
 <style>
-    :global(.table-filter-choices) { min-width: var(--bits-popover-anchor-width); display: flex; flex-direction: column; gap: var(--ui-space-2); }
-    :global(.table-filter-choices .virtual-rows) { max-height: calc(9 * var(--ui-row-height)); }
-    :global(button.choices) { width: 100%; min-width: 0; justify-content: space-between; }
-    :global(button.choices) span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ui-menu-item { height: var(--ui-row-height); text-align: start; }
-    .empty { font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
+    :global(.table-filter-choices) {
+        min-width: var(--bits-popover-anchor-width);
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+    }
+    :global(.table-filter-choices .virtual-rows) {
+        max-height: calc(9 * var(--ui-row-height));
+    }
+    :global(button.choices) {
+        width: 100%;
+        min-width: 0;
+        justify-content: space-between;
+    }
+    :global(button.choices) span {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ui-menu-item {
+        height: var(--ui-row-height);
+        text-align: start;
+    }
+    .empty {
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 

@@ -13,7 +13,10 @@
 
 
 <style>
-    .editor-example { border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-panel); }
+    .editor-example {
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-panel);
+    }
 </style>
 
 

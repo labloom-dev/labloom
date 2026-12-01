@@ -43,13 +43,35 @@
 
 
 <style>
-    :global(.clock-popup.ui-popover) { padding: var(--ui-space-1); width: var(--bits-popover-anchor-width); }
-    .columns { display: flex; gap: var(--ui-space-1); }
-    .column { flex: 1 1 0; min-width: 0; height: calc(7 * var(--ui-row-height)); overflow: auto; overscroll-behavior: contain; }
-    .column + .column { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
-    .column[data-active="true"] { background: var(--ui-surface-panel); }
-    .options { padding-block: calc(3 * var(--ui-row-height)); }
-    .options :global(.clock-option) { display: flex; width: 100%; height: var(--ui-row-height); }
+    :global(.clock-popup.ui-popover) {
+        padding: var(--ui-space-1);
+        width: var(--bits-popover-anchor-width);
+    }
+    .columns {
+        display: flex;
+        gap: var(--ui-space-1);
+    }
+    .column {
+        flex: 1 1 0;
+        min-width: 0;
+        height: calc(7 * var(--ui-row-height));
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+    .column + .column {
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .column[data-active="true"] {
+        background: var(--ui-surface-panel);
+    }
+    .options {
+        padding-block: calc(3 * var(--ui-row-height));
+    }
+    .options :global(.clock-option) {
+        display: flex;
+        width: 100%;
+        height: var(--ui-row-height);
+    }
 </style>
 
 

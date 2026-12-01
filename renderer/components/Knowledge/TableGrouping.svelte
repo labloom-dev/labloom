@@ -15,8 +15,15 @@
 
 
 <style>
-    .grouping { width: min(calc(var(--ui-search-width) * .45), calc(100vw - 4 * var(--ui-space-3))); display: grid; align-items: start; gap: var(--ui-space-2); }
-    .grouping > :global(button[data-variant="text"]) { justify-self: start; }
+    .grouping {
+        width: min(calc(var(--ui-search-width) * .45), calc(100vw - 4 * var(--ui-space-3)));
+        display: grid;
+        align-items: start;
+        gap: var(--ui-space-2);
+    }
+    .grouping > :global(button[data-variant="text"]) {
+        justify-self: start;
+    }
 </style>
 
 

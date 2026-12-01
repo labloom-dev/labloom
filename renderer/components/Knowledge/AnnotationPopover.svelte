@@ -30,27 +30,77 @@
 
 <style>
     .ui-popover.annotation-popover {
-        position: fixed; inset: auto; margin: 0; padding: 0; max-width: none; overflow: hidden; display: flex;
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        overflow: hidden;
+        display: flex;
     }
-    .annotation-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-    .annotation-content { min-height: 0; overflow: auto; }
-    .annotation-content.scrolling { scrollbar-gutter: stable both-edges; }
-    .annotation-body { display: flow-root; }
+    .annotation-editor {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+    }
+    .annotation-content {
+        min-height: 0;
+        overflow: auto;
+    }
+    .annotation-content.scrolling {
+        scrollbar-gutter: stable both-edges;
+    }
+    .annotation-body {
+        display: flow-root;
+    }
     header {
-        display: flex; flex: none; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3);
-        border-bottom: var(--ui-stroke) solid var(--ui-divider); cursor: move; user-select: none; touch-action: none;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding: var(--ui-space-2) var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        cursor: move;
+        user-select: none;
+        touch-action: none;
     }
-    header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    header :global(.open-in-tab) { min-width: 0; overflow: hidden; }
-    header :global(.ui-icon-button) { flex: none; }
-    .body-only :global(.editor), .body-only :global(.tiptap) { min-height: var(--annotation-min-height); }
+    header strong {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    header :global(.open-in-tab) {
+        min-width: 0;
+        overflow: hidden;
+    }
+    header :global(.ui-icon-button) {
+        flex: none;
+    }
+    .body-only :global(.editor), .body-only :global(.tiptap) {
+        min-height: var(--annotation-min-height);
+    }
     .body-only :global(.editor-canvas) {
         --ui-editor-gutter: calc(2 * var(--ui-button-height) + var(--handle-gap) + var(--ui-focus-width) + var(--ui-focus-offset));
     }
-    .body-only :global(.tiptap > [data-kind="title"]) { display: none; }
-    .body-only :global(.tiptap) { padding-block: var(--ui-space-4) var(--ui-space-5); }
-    :where([data-paragraph]) { margin: var(--ui-space-3); color: var(--ui-text-secondary); }
-    :where([data-paragraph])[role="alert"] { color: var(--ui-danger); }
+    .body-only :global(.tiptap > [data-kind="title"]) {
+        display: none;
+    }
+    .body-only :global(.tiptap) {
+        padding-block: var(--ui-space-4) var(--ui-space-5);
+    }
+    :where([data-paragraph]) {
+        margin: var(--ui-space-3);
+        color: var(--ui-text-secondary);
+    }
+    :where([data-paragraph])[role="alert"] {
+        color: var(--ui-danger);
+    }
 </style>
 
 

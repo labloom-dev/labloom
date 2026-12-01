@@ -29,26 +29,88 @@
 
 <style>
     .image-viewer {
-        inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: var(--ui-titlebar-height) 0 0;
-        background: var(--ui-surface-clear); border: 0; overflow: hidden;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: var(--ui-titlebar-height) 0 0;
+        background: var(--ui-surface-clear);
+        border: 0;
+        overflow: hidden;
         font: var(--ui-font-body)/var(--ui-editor-line-height) var(--ui-font-family);
     }
-    .image-viewer[open] { display: flex; flex-direction: column; }
-    .image-viewer::backdrop { background: var(--ui-surface-scrim); }
-    header, footer, .viewer-missing {
-        color: var(--ui-text); background: var(--ui-surface-popup); padding: var(--ui-space-1) var(--ui-space-3);
-        border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow-popup);
+    .image-viewer[open] {
+        display: flex;
+        flex-direction: column;
     }
-    header { display: flex; align-items: center; justify-content: center; flex: none; align-self: center; margin: var(--ui-space-2); gap: var(--ui-space-2); }
-    header span { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    :global(.image-viewer-close) { position: absolute; top: calc(var(--ui-titlebar-height) + var(--ui-space-2)); right: var(--ui-space-2); background: var(--ui-surface-popup); }
-    footer { align-self: center; max-width: var(--ui-editor-content-width); max-height: 25%; overflow: auto; margin: var(--ui-space-2); overflow-wrap: anywhere; white-space: pre-wrap; }
-    .viewer-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; outline: none; }
-    img, .viewer-missing { position: absolute; left: 50%; top: 50%; }
-    img { object-fit: contain; cursor: zoom-in; }
-    .zoomed img { cursor: grab; }
-    .panning img { cursor: grabbing; }
-    .viewer-missing { translate: -50% -50%; display: grid; text-align: center; }
+    .image-viewer::backdrop {
+        background: var(--ui-surface-scrim);
+    }
+    header, footer, .viewer-missing {
+        color: var(--ui-text);
+        background: var(--ui-surface-popup);
+        padding: var(--ui-space-1) var(--ui-space-3);
+        border-radius: var(--ui-radius-panel);
+        box-shadow: var(--ui-shadow-popup);
+    }
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        align-self: center;
+        margin: var(--ui-space-2);
+        gap: var(--ui-space-2);
+    }
+    header span {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    :global(.image-viewer-close) {
+        position: absolute;
+        top: calc(var(--ui-titlebar-height) + var(--ui-space-2));
+        right: var(--ui-space-2);
+        background: var(--ui-surface-popup);
+    }
+    footer {
+        align-self: center;
+        max-width: var(--ui-editor-content-width);
+        max-height: 25%;
+        overflow: auto;
+        margin: var(--ui-space-2);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+    .viewer-stage {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+        touch-action: none;
+        outline: none;
+    }
+    img, .viewer-missing {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+    }
+    img {
+        object-fit: contain;
+        cursor: zoom-in;
+    }
+    .zoomed img {
+        cursor: grab;
+    }
+    .panning img {
+        cursor: grabbing;
+    }
+    .viewer-missing {
+        translate: -50% -50%;
+        display: grid;
+        text-align: center;
+    }
 </style>
 
 

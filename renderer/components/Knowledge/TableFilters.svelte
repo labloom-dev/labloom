@@ -27,10 +27,24 @@
 
 
 <style>
-    .filter-list { width: min(var(--ui-search-width), calc(100vw - 4 * var(--ui-space-3))); display: flex; flex-direction: column; gap: var(--ui-space-2); }
-    .filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto; align-items: start; gap: var(--ui-space-2); }
-    .filter-list > :global(.ui-control) { align-self: start; }
-    .filter-row > :global(.ui-select) { width: 100%; }
+    .filter-list {
+        width: min(var(--ui-search-width), calc(100vw - 4 * var(--ui-space-3)));
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+    }
+    .filter-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto;
+        align-items: start;
+        gap: var(--ui-space-2);
+    }
+    .filter-list > :global(.ui-control) {
+        align-self: start;
+    }
+    .filter-row > :global(.ui-select) {
+        width: 100%;
+    }
 </style>
 
 

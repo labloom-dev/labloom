@@ -71,8 +71,13 @@
 
 
 <style>
-    :global(.date-picker-trigger) { font-variant-numeric: tabular-nums; }
-    .readonly, :global(.ui-control.date-picker-empty) { color: var(--ui-text-secondary); user-select: none; }
+    :global(.date-picker-trigger) {
+        font-variant-numeric: tabular-nums;
+    }
+    .readonly, :global(.ui-control.date-picker-empty) {
+        color: var(--ui-text-secondary);
+        user-select: none;
+    }
     :global(.date-picker-popup.ui-popover) {
         display: grid;
         gap: var(--ui-space-2);
@@ -80,19 +85,59 @@
         padding: var(--ui-space-3);
         font-variant-numeric: tabular-nums;
     }
-    .navigation { display: flex; align-items: center; gap: var(--ui-space-1); }
-    .heading { flex: 1; text-align: center; font-weight: 600; }
-    .grid { --columns: 3; }
-    .grid.days { --columns: 7; }
-    .grid-row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--ui-space-1); }
-    .grid-row + .grid-row { margin-block-start: var(--ui-space-1); }
-    .weekdays { align-items: center; height: var(--ui-row-height); text-align: center; color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .grid :global(.date-picker-cell) { width: 100%; height: calc(var(--ui-button-height) + var(--ui-space-2)); padding: 0; }
-    .grid :global(.date-picker-cell[data-outside]:not([data-variant="primary"])) { color: var(--ui-text-disabled); }
-    .grid :global(.date-picker-cell[aria-current]) { font-weight: 600; }
-    .grid :global(.date-picker-cell[aria-current]:not([data-variant="primary"])) { color: var(--ui-accent); }
-    .clock { display: grid; gap: var(--ui-space-1); }
-    .error { font-size: var(--ui-font-small); color: var(--ui-text-danger); }
+    .navigation {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+    }
+    .heading {
+        flex: 1;
+        text-align: center;
+        font-weight: 600;
+    }
+    .grid {
+        --columns: 3;
+    }
+    .grid.days {
+        --columns: 7;
+    }
+    .grid-row {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        gap: var(--ui-space-1);
+    }
+    .grid-row + .grid-row {
+        margin-block-start: var(--ui-space-1);
+    }
+    .weekdays {
+        align-items: center;
+        height: var(--ui-row-height);
+        text-align: center;
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .grid :global(.date-picker-cell) {
+        width: 100%;
+        height: calc(var(--ui-button-height) + var(--ui-space-2));
+        padding: 0;
+    }
+    .grid :global(.date-picker-cell[data-outside]:not([data-variant="primary"])) {
+        color: var(--ui-text-disabled);
+    }
+    .grid :global(.date-picker-cell[aria-current]) {
+        font-weight: 600;
+    }
+    .grid :global(.date-picker-cell[aria-current]:not([data-variant="primary"])) {
+        color: var(--ui-accent);
+    }
+    .clock {
+        display: grid;
+        gap: var(--ui-space-1);
+    }
+    .error {
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-danger);
+    }
 </style>
 
 

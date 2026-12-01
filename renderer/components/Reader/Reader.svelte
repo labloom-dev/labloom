@@ -50,27 +50,93 @@
 </div>
 
 <style>
-    .reader { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; }
-    .body { position: relative; flex: 1; min-height: 0; }
-    .viewer { position: absolute; inset: 0; overflow: auto; background: var(--ui-surface-panel); }
-    .viewer.selecting { cursor: text; }
-    .viewer:focus-visible { outline: none; }
-    .viewer :global(.textLayer) { user-select: none; }
-    /* pdf.js sizes its canvas to the page content box. */
-    .viewer :global(.page) { box-sizing: content-box; }
-    .viewer :global(.knowledge-highlights) { position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
-    .viewer :global(.knowledge-selection) { position: absolute; inset: 0; pointer-events: none; z-index: 4; mix-blend-mode: multiply; opacity: .7; }
-    .viewer :global(.knowledge-highlight) { pointer-events: auto; cursor: pointer; opacity: .45; }
-    .viewer :global(.knowledge-highlight[data-selected]) { outline: var(--ui-active-border) solid var(--ui-accent); opacity: 1; }
-    .overlay {
-        position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: var(--ui-space-3); padding: var(--ui-space-4); margin: 0; overflow: auto;
-        background: var(--ui-surface-panel); color: var(--ui-text-secondary); font-size: var(--ui-font-small);
+    .reader {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
     }
-    .overlay :where([data-paragraph]) { margin: 0; max-width: 80%; text-align: center; overflow-wrap: anywhere; }
-    .overlay details { max-width: 80%; }
-    .error { color: var(--ui-danger); }
-    .actions { display: flex; gap: var(--ui-space-3); }
+    .body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+    }
+    .viewer {
+        position: absolute;
+        inset: 0;
+        overflow: auto;
+        background: var(--ui-surface-panel);
+    }
+    .viewer.selecting {
+        cursor: text;
+    }
+    .viewer:focus-visible {
+        outline: none;
+    }
+    .viewer :global(.textLayer) {
+        user-select: none;
+    }
+    /* pdf.js sizes its canvas to the page content box. */
+    .viewer :global(.page) {
+        box-sizing: content-box;
+    }
+    .viewer :global(.knowledge-highlights) {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+        mix-blend-mode: multiply;
+    }
+    .viewer :global(.knowledge-selection) {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        mix-blend-mode: multiply;
+        opacity: .7;
+    }
+    .viewer :global(.knowledge-highlight) {
+        pointer-events: auto;
+        cursor: pointer;
+        opacity: .45;
+    }
+    .viewer :global(.knowledge-highlight[data-selected]) {
+        outline: var(--ui-active-border) solid var(--ui-accent);
+        opacity: 1;
+    }
+    .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        margin: 0;
+        overflow: auto;
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .overlay :where([data-paragraph]) {
+        margin: 0;
+        max-width: 80%;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+    .overlay details {
+        max-width: 80%;
+    }
+    .error {
+        color: var(--ui-danger);
+    }
+    .actions {
+        display: flex;
+        gap: var(--ui-space-3);
+    }
 </style>
 
 <script lang="ts">

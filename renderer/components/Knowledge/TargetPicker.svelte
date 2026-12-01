@@ -15,11 +15,26 @@
 
 
 <style>
-    :global(.ui-popover.target-picker) { -webkit-app-region: no-drag; padding: 0; overflow: hidden; }
-    :global(.title-picker) { width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3))); }
-    :global(.inline-picker) { width: var(--ui-editor-preview-width); }
-    .progress { height: var(--ui-active-border); background: var(--ui-accent); }
-    :where([data-paragraph]) { margin: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-danger); }
+    :global(.ui-popover.target-picker) {
+        -webkit-app-region: no-drag;
+        padding: 0;
+        overflow: hidden;
+    }
+    :global(.title-picker) {
+        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
+    }
+    :global(.inline-picker) {
+        width: var(--ui-editor-preview-width);
+    }
+    .progress {
+        height: var(--ui-active-border);
+        background: var(--ui-accent);
+    }
+    :where([data-paragraph]) {
+        margin: var(--ui-space-2) var(--ui-space-3);
+        font-size: var(--ui-font-small);
+        color: var(--ui-danger);
+    }
 </style>
 
 

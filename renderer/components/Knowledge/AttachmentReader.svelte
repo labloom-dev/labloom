@@ -7,13 +7,45 @@
     </div>
 </dialog>
 <style>
-    .attachment-reader { width: min(calc(2 * var(--ui-search-width)), calc(100vw - calc(2 * var(--ui-space-6)))); height: calc(100vh - calc(2 * var(--ui-toolbar-height))); max-width: none; max-height: none; padding: 0; border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-panel); background: var(--ui-surface-window); color: var(--ui-text); }
-    .attachment-reader::backdrop { background: var(--ui-surface-scrim); }
-    header { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); }
-    strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .reader-body { height: calc(100% - var(--ui-toolbar-height)); }
-    :where([data-paragraph]) { padding: var(--ui-space-4); color: var(--ui-text-secondary); }
-    .error { color: var(--ui-danger); }
+    .attachment-reader {
+        width: min(calc(2 * var(--ui-search-width)), calc(100vw - calc(2 * var(--ui-space-6))));
+        height: calc(100vh - calc(2 * var(--ui-toolbar-height)));
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-panel);
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+    }
+    .attachment-reader::backdrop {
+        background: var(--ui-surface-scrim);
+    }
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ui-space-4);
+        height: var(--ui-toolbar-height);
+        padding-inline: var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        font-size: var(--ui-font-small);
+    }
+    strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .reader-body {
+        height: calc(100% - var(--ui-toolbar-height));
+    }
+    :where([data-paragraph]) {
+        padding: var(--ui-space-4);
+        color: var(--ui-text-secondary);
+    }
+    .error {
+        color: var(--ui-danger);
+    }
 </style>
 <script lang="ts">
     import { showModal } from "../base/topLayer";

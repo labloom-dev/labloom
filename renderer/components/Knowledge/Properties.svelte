@@ -46,16 +46,58 @@
 
 
 <style>
-    .properties { padding: var(--ui-space-3); color: var(--ui-text); background: var(--ui-surface-window); font-size: var(--ui-font-small); }
-    .property { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); gap: var(--ui-space-2); border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    .property-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); }
-    .value, .property-actions { display: flex; align-items: center; min-width: 0; }
-    .value-input { flex: 1; min-width: 0; }
-    .property-actions { width: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-    .property:is(:hover, :focus-within) .property-actions { width: auto; overflow: visible; opacity: 1; pointer-events: auto; }
-    .property-actions :global(.ui-icon-button) { width: var(--ui-icon-large); }
-    :global(.ui-popover.property-picker) { padding: 0; width: min(var(--ui-properties-width), calc(100vw - var(--ui-space-5))); }
-    :where([data-paragraph]) { color: var(--ui-danger); }
+    .properties {
+        padding: var(--ui-space-3);
+        color: var(--ui-text);
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-small);
+    }
+    .property {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: center;
+        min-height: var(--ui-row-height);
+        padding-block: var(--ui-space-1);
+        gap: var(--ui-space-2);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .property-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ui-text-secondary);
+    }
+    .value, .property-actions {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+    .value-input {
+        flex: 1;
+        min-width: 0;
+    }
+    .property-actions {
+        width: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .property:is(:hover, :focus-within) .property-actions {
+        width: auto;
+        overflow: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .property-actions :global(.ui-icon-button) {
+        width: var(--ui-icon-large);
+    }
+    :global(.ui-popover.property-picker) {
+        padding: 0;
+        width: min(var(--ui-properties-width), calc(100vw - var(--ui-space-5)));
+    }
+    :where([data-paragraph]) {
+        color: var(--ui-danger);
+    }
 </style>
 
 

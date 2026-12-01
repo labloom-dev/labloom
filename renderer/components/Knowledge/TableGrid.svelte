@@ -86,25 +86,110 @@
 
 <style>
     /* An opaque scrolling surface lets Chromium hit-test wheel input on the compositor. */
-    .library-grid { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-surface-window); overflow-anchor: none; isolation: isolate; position: relative; outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .library-grid.drop-zone { outline: var(--ui-active-border) solid var(--ui-selected); outline-offset: calc(-1 * var(--ui-active-border)); }
-    .library-row.drop-row { background: var(--ui-selected); outline: var(--ui-stroke) dashed var(--ui-accent); outline-offset: calc(-1 * var(--ui-stroke)); }
-    .ime, .row-metric { position: absolute; pointer-events: none; width: 1px; }
-    .ime { opacity: 0; height: 1px; padding: 0; border: 0; }
-    .row-metric { visibility: hidden; height: var(--ui-row-height); }
-    .library-row { display: grid; grid-template-columns: var(--library-tracks); min-width: var(--library-min-width); width: 100%; height: var(--ui-row-height); font-size: var(--ui-font-small); cursor: default; user-select: none; }
-    .library-row:hover { background: var(--ui-hover); }
-    .library-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
-    .library-grid:focus-within .library-row[aria-selected="true"] { background: var(--ui-selected); }
-    .page-cell { display: flex; gap: var(--ui-space-2); align-items: center; padding-inline: var(--ui-space-3); min-width: 0; overflow: hidden; }
-    .cell-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .group-row { min-width: var(--library-min-width); height: var(--ui-row-height); background: var(--ui-surface-panel); }
-    .group-row.cursor { color: var(--ui-text-selected); background: var(--ui-selected); }
-    .sticky-group { position: sticky; top: var(--ui-row-height); z-index: 1; height: 0; min-width: var(--library-min-width); transform: translateY(var(--group-offset)); }
-    .sticky-group :global(button) { background: var(--ui-surface-panel); }
-    :global(button.group-header) { width: 100%; justify-content: flex-start; padding-inline: var(--ui-space-3); height: var(--ui-row-height); font-size: var(--ui-font-small); border-radius: 0; }
-    .group-count { color: var(--ui-text-secondary); }
-    :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    .library-grid {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+        background: var(--ui-surface-window);
+        overflow-anchor: none;
+        isolation: isolate;
+        position: relative;
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .library-grid.drop-zone {
+        outline: var(--ui-active-border) solid var(--ui-selected);
+        outline-offset: calc(-1 * var(--ui-active-border));
+    }
+    .library-row.drop-row {
+        background: var(--ui-selected);
+        outline: var(--ui-stroke) dashed var(--ui-accent);
+        outline-offset: calc(-1 * var(--ui-stroke));
+    }
+    .ime, .row-metric {
+        position: absolute;
+        pointer-events: none;
+        width: 1px;
+    }
+    .ime {
+        opacity: 0;
+        height: 1px;
+        padding: 0;
+        border: 0;
+    }
+    .row-metric {
+        visibility: hidden;
+        height: var(--ui-row-height);
+    }
+    .library-row {
+        display: grid;
+        grid-template-columns: var(--library-tracks);
+        min-width: var(--library-min-width);
+        width: 100%;
+        height: var(--ui-row-height);
+        font-size: var(--ui-font-small);
+        cursor: default;
+        user-select: none;
+    }
+    .library-row:hover {
+        background: var(--ui-hover);
+    }
+    .library-row[aria-selected="true"] {
+        background: var(--ui-selected-inactive);
+        color: var(--ui-text-selected);
+    }
+    .library-grid:focus-within .library-row[aria-selected="true"] {
+        background: var(--ui-selected);
+    }
+    .page-cell {
+        display: flex;
+        gap: var(--ui-space-2);
+        align-items: center;
+        padding-inline: var(--ui-space-3);
+        min-width: 0;
+        overflow: hidden;
+    }
+    .cell-label {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .group-row {
+        min-width: var(--library-min-width);
+        height: var(--ui-row-height);
+        background: var(--ui-surface-panel);
+    }
+    .group-row.cursor {
+        color: var(--ui-text-selected);
+        background: var(--ui-selected);
+    }
+    .sticky-group {
+        position: sticky;
+        top: var(--ui-row-height);
+        z-index: 1;
+        height: 0;
+        min-width: var(--library-min-width);
+        transform: translateY(var(--group-offset));
+    }
+    .sticky-group :global(button) {
+        background: var(--ui-surface-panel);
+    }
+    :global(button.group-header) {
+        width: 100%;
+        justify-content: flex-start;
+        padding-inline: var(--ui-space-3);
+        height: var(--ui-row-height);
+        font-size: var(--ui-font-small);
+        border-radius: 0;
+    }
+    .group-count {
+        color: var(--ui-text-secondary);
+    }
+    :where([data-paragraph]) {
+        padding: var(--ui-space-3);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

@@ -29,9 +29,24 @@
 
 
 <style>
-    .code-tools { display: flex; align-items: center; gap: var(--ui-space-1); position: absolute; top: 0; right: 0; z-index: 1; visibility: hidden; background: var(--ui-surface-panel); }
-    :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools { visibility: visible; }
-    :global(.ui-popover.code-language-picker) { width: var(--ui-editor-preview-width); padding: 0; }
+    .code-tools {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+        visibility: hidden;
+        background: var(--ui-surface-panel);
+    }
+    :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools {
+        visibility: visible;
+    }
+    :global(.ui-popover.code-language-picker) {
+        width: var(--ui-editor-preview-width);
+        padding: 0;
+    }
 </style>
 
 

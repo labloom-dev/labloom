@@ -14,12 +14,40 @@
 
 
 <style>
-    .condition-strip { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); overflow-x: auto; padding: var(--ui-space-1) var(--ui-space-2); }
-    .condition-strip > span { display: flex; flex: none; align-items: center; background: var(--ui-selected-inactive); border-radius: var(--ui-radius-control); }
-    .condition-strip > span.incomplete { background: var(--ui-surface-panel); color: var(--ui-text-secondary); }
-    .condition-strip > span.incomplete :global(button) { color: inherit; }
-    .condition-strip > .total { margin-inline-start: auto; background: none; color: var(--ui-text-secondary); font-size: var(--ui-font-small); white-space: nowrap; }
-    .condition-strip :global(button) { white-space: nowrap; height: var(--ui-row-height); font-size: var(--ui-font-small); }
+    .condition-strip {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--ui-space-2);
+        overflow-x: auto;
+        padding: var(--ui-space-1) var(--ui-space-2);
+    }
+    .condition-strip > span {
+        display: flex;
+        flex: none;
+        align-items: center;
+        background: var(--ui-selected-inactive);
+        border-radius: var(--ui-radius-control);
+    }
+    .condition-strip > span.incomplete {
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+    }
+    .condition-strip > span.incomplete :global(button) {
+        color: inherit;
+    }
+    .condition-strip > .total {
+        margin-inline-start: auto;
+        background: none;
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        white-space: nowrap;
+    }
+    .condition-strip :global(button) {
+        white-space: nowrap;
+        height: var(--ui-row-height);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 

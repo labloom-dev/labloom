@@ -59,14 +59,47 @@
 </div>
 
 <style>
-    .attribute-input { position: relative; min-width: 0; flex: 1; font-size: var(--ui-font-small); }
-    .attribute-input > :global(:is(.ui-field, .ui-select, .date-picker-trigger)) { width: 100%; }
-    .attribute-input :global(.inline .ui-field) { width: 100%; }
-    .attribute-input :global(.date-picker-trigger) { justify-content: flex-start; }
-    .readonly { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); }
-    .inline, .options { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
-    .options { flex-wrap: wrap; }
-    small[role="alert"] { display: block; position: absolute; top: 100%; z-index: 1; background: var(--ui-surface-popup); padding: var(--ui-space-1); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
+    .attribute-input {
+        position: relative;
+        min-width: 0;
+        flex: 1;
+        font-size: var(--ui-font-small);
+    }
+    .attribute-input > :global(:is(.ui-field, .ui-select, .date-picker-trigger)) {
+        width: 100%;
+    }
+    .attribute-input :global(.inline .ui-field) {
+        width: 100%;
+    }
+    .attribute-input :global(.date-picker-trigger) {
+        justify-content: flex-start;
+    }
+    .readonly {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ui-text-secondary);
+    }
+    .inline, .options {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+    }
+    .options {
+        flex-wrap: wrap;
+    }
+    small[role="alert"] {
+        display: block;
+        position: absolute;
+        top: 100%;
+        z-index: 1;
+        background: var(--ui-surface-popup);
+        padding: var(--ui-space-1);
+        color: var(--ui-text-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
 <script lang="ts">
     import { onMount } from "svelte";

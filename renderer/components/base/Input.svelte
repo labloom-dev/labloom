@@ -34,9 +34,19 @@
 
 
 <style>
-    .ui-field.multiline { height: auto; min-height: var(--ui-input-height); }
-    .multiline textarea { resize: vertical; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); }
-    .multiline:has(textarea:focus-visible:not([data-pointer])) { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: var(--ui-focus-offset); }
+    .ui-field.multiline {
+        height: auto;
+        min-height: var(--ui-input-height);
+    }
+    .multiline textarea {
+        resize: vertical;
+        min-height: var(--ui-row-height);
+        padding-block: var(--ui-space-1);
+    }
+    .multiline:has(textarea:focus-visible:not([data-pointer])) {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+        outline-offset: var(--ui-focus-offset);
+    }
 </style>
 
 

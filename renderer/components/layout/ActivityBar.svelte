@@ -10,11 +10,39 @@
 
 
 <style>
-    .activity { display: flex; flex-direction: column; flex: 0 0 var(--ui-activity-width); width: var(--ui-activity-width); border-right: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-panel); }
-    .activity > :global(button.ui-icon-button) { position: relative; flex: none; width: 100%; height: var(--ui-activity-item-height); border: 0; border-radius: 0; background: var(--ui-surface-clear); color: var(--ui-text-secondary); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .activity > :global(button.ui-icon-button:is([aria-pressed="true"], :hover)) { background: var(--ui-surface-clear); color: var(--ui-text); }
-    .activity > :global([aria-pressed="true"]::before) { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--ui-active-border); background: var(--ui-accent); }
-    .activity :global(:is(.notification-toggle, .settings)) { margin-top: auto; }
+    .activity {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 var(--ui-activity-width);
+        width: var(--ui-activity-width);
+        border-right: var(--ui-stroke) solid var(--ui-divider);
+        background: var(--ui-surface-panel);
+    }
+    .activity > :global(button.ui-icon-button) {
+        position: relative;
+        flex: none;
+        width: 100%;
+        height: var(--ui-activity-item-height);
+        border: 0;
+        border-radius: 0;
+        background: var(--ui-surface-clear);
+        color: var(--ui-text-secondary);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .activity > :global(button.ui-icon-button:is([aria-pressed="true"], :hover)) {
+        background: var(--ui-surface-clear);
+        color: var(--ui-text);
+    }
+    .activity > :global([aria-pressed="true"]::before) {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--ui-active-border);
+        background: var(--ui-accent);
+    }
+    .activity :global(:is(.notification-toggle, .settings)) {
+        margin-top: auto;
+    }
 </style>
 
 

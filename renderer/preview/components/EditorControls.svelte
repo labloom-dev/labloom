@@ -49,11 +49,30 @@
 
 
 <style>
-    .editor-controls { display: grid; gap: var(--ui-space-3); margin-block: var(--ui-space-5); color: var(--ui-text); }
-    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
-    .property-sample { width: min(100%, var(--ui-properties-width)); border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-panel); }
-    h3 { margin: 0; }
-    output { font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
+    .editor-controls {
+        display: grid;
+        gap: var(--ui-space-3);
+        margin-block: var(--ui-space-5);
+        color: var(--ui-text);
+    }
+    .controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--ui-space-2);
+    }
+    .property-sample {
+        width: min(100%, var(--ui-properties-width));
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-panel);
+    }
+    h3 {
+        margin: 0;
+    }
+    output {
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 

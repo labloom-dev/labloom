@@ -7,8 +7,24 @@
 
 
 <style>
-    .page-status { display: flex; align-items: center; flex: none; gap: var(--ui-space-3); padding-inline: var(--ui-editor-gutter); min-height: var(--ui-toolbar-height); background: var(--ui-surface-panel); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .failure { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-danger); }
+    .page-status {
+        display: flex;
+        align-items: center;
+        flex: none;
+        gap: var(--ui-space-3);
+        padding-inline: var(--ui-editor-gutter);
+        min-height: var(--ui-toolbar-height);
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .failure {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ui-danger);
+    }
 </style>
 
 

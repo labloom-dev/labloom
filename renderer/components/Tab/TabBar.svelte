@@ -20,9 +20,27 @@
 
 
 <style>
-    .group-header { display: flex; align-items: center; flex: none; height: var(--ui-tabbar-height); padding-right: var(--ui-space-2); background: var(--ui-surface-panel); color: var(--ui-text-secondary); box-shadow: inset 0 calc(-1 * var(--ui-stroke)) var(--ui-divider); }
-    .group-header > :global(.tab-list) { display: flex; align-self: stretch; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: none; }
-    .group-header > :global(.ui-icon-button) { flex: none; }
+    .group-header {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: var(--ui-tabbar-height);
+        padding-right: var(--ui-space-2);
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        box-shadow: inset 0 calc(-1 * var(--ui-stroke)) var(--ui-divider);
+    }
+    .group-header > :global(.tab-list) {
+        display: flex;
+        align-self: stretch;
+        overflow-x: auto;
+        min-width: 0;
+        flex: 1;
+        scrollbar-width: none;
+    }
+    .group-header > :global(.ui-icon-button) {
+        flex: none;
+    }
 </style>
 
 

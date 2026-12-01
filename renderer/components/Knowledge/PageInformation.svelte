@@ -17,10 +17,19 @@
 
 
 <style>
-    .paper-title, .backlinks { padding: var(--ui-space-3); }
-    .paper-title :global(.ui-field) { width: 100%; }
-    .paper-info :global(.library-info) { display: flex; flex-direction: column; }
-    .paper-info :global(.library-attachments) { order: 1; }
+    .paper-title, .backlinks {
+        padding: var(--ui-space-3);
+    }
+    .paper-title :global(.ui-field) {
+        width: 100%;
+    }
+    .paper-info :global(.library-info) {
+        display: flex;
+        flex-direction: column;
+    }
+    .paper-info :global(.library-attachments) {
+        order: 1;
+    }
 </style>
 
 

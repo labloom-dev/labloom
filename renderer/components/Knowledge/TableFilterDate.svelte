@@ -17,9 +17,19 @@
 
 
 <style>
-    .date-operand { display: flex; align-items: stretch; flex-wrap: wrap; gap: var(--ui-space-1); min-width: 0; }
-    .date-operand :global(.ui-select), .date-operand :global(.date-picker-trigger) { flex: 1; }
-    .date-operand :global(.ui-field) { width: calc(3 * var(--ui-icon-normal)); }
+    .date-operand {
+        display: flex;
+        align-items: stretch;
+        flex-wrap: wrap;
+        gap: var(--ui-space-1);
+        min-width: 0;
+    }
+    .date-operand :global(.ui-select), .date-operand :global(.date-picker-trigger) {
+        flex: 1;
+    }
+    .date-operand :global(.ui-field) {
+        width: calc(3 * var(--ui-icon-normal));
+    }
 </style>
 
 

@@ -8,10 +8,27 @@
 
 
 <style>
-    :global(.ui-control.ui-text-button) { min-width: 0; max-width: 100%; justify-content: flex-start; text-align: start; }
-    :global(.ui-text-button > .icon) { flex: none; }
-    .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .suffix { flex: 0 0 auto; max-width: 100%; white-space: normal; color: var(--ui-text-secondary); }
+    :global(.ui-control.ui-text-button) {
+        min-width: 0;
+        max-width: 100%;
+        justify-content: flex-start;
+        text-align: start;
+    }
+    :global(.ui-text-button > .icon) {
+        flex: none;
+    }
+    .label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .suffix {
+        flex: 0 0 auto;
+        max-width: 100%;
+        white-space: normal;
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 

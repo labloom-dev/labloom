@@ -29,15 +29,60 @@
     {/if}
 </section>
 <style>
-    .page-view { display: flex; flex-direction: column; min-height: 100%; background: var(--ui-surface-window); color: var(--ui-text); container-type: inline-size; }
-    .reader-page, .feed-page { height: 100%; min-height: 0; }
-    .feed-page :is(.page-body, .main-content) { min-height: 0; }
-    .feed-page aside { overflow: auto; }
-    .page-body { display: flex; min-width: 0; flex: 1; }
-    .main-content { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-    aside { width: var(--ui-properties-width); flex-shrink: 0; border-left: var(--ui-stroke) solid var(--ui-divider); }
-    .missing-page { display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-editor-gutter); color: var(--ui-text-secondary); }
-    @container (max-width: 850px) { .page-body { flex-direction: column; } aside { width: 100%; border-left: 0; border-top: var(--ui-stroke) solid var(--ui-divider); } .feed-page aside { max-height: 36%; } }
+    .page-view {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        background: var(--ui-surface-window);
+        color: var(--ui-text);
+        container-type: inline-size;
+    }
+    .reader-page, .feed-page {
+        height: 100%;
+        min-height: 0;
+    }
+    .feed-page :is(.page-body, .main-content) {
+        min-height: 0;
+    }
+    .feed-page aside {
+        overflow: auto;
+    }
+    .page-body {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+    }
+    .main-content {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+    }
+    aside {
+        width: var(--ui-properties-width);
+        flex-shrink: 0;
+        border-left: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .missing-page {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-4);
+        padding: var(--ui-space-4) var(--ui-editor-gutter);
+        color: var(--ui-text-secondary);
+    }
+    @container (max-width: 850px) {
+        .page-body {
+            flex-direction: column;
+        }
+        aside {
+            width: 100%;
+            border-left: 0;
+            border-top: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .feed-page aside {
+            max-height: 36%;
+        }
+    }
 </style>
 <script lang="ts">
     import { message, t } from "../../i18n.svelte";

@@ -56,15 +56,42 @@
 
 
 <style>
-    .spec-shell { position: relative; border: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-window); margin-bottom: var(--ui-space-5); }
-    .workbench, .example-groups { display: flex; min-width: 0; }
-    .workbench { height: calc(6 * var(--ui-activity-item-height)); overflow: hidden; }
-    .example-groups, .example-group { flex: 1; min-width: 0; }
-    .example-group + .example-group { border-left: var(--ui-stroke) solid var(--ui-divider); }
-    .example-groups.stacked { flex-direction: column; }
-    .example-picker { width: min(100%, var(--ui-search-width)); }
-    :global(.ui-popover.example-picker) { width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3))); padding: 0; }
-    .mode-choice { display: flex; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
+    .spec-shell {
+        position: relative;
+        border: var(--ui-stroke) solid var(--ui-divider);
+        background: var(--ui-surface-window);
+        margin-bottom: var(--ui-space-5);
+    }
+    .workbench, .example-groups {
+        display: flex;
+        min-width: 0;
+    }
+    .workbench {
+        height: calc(6 * var(--ui-activity-item-height));
+        overflow: hidden;
+    }
+    .example-groups, .example-group {
+        flex: 1;
+        min-width: 0;
+    }
+    .example-group + .example-group {
+        border-left: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .example-groups.stacked {
+        flex-direction: column;
+    }
+    .example-picker {
+        width: min(100%, var(--ui-search-width));
+    }
+    :global(.ui-popover.example-picker) {
+        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
+        padding: 0;
+    }
+    .mode-choice {
+        display: flex;
+        gap: var(--ui-space-2);
+        margin-bottom: var(--ui-space-2);
+    }
 </style>
 
 
