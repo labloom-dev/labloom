@@ -28,6 +28,8 @@
         <div class="missing-page">{t("failure.page-unavailable")}</div>
     {/if}
 </section>
+
+
 <style>
     .page-view {
         display: flex;
@@ -84,6 +86,8 @@
         }
     }
 </style>
+
+
 <script lang="ts">
     import { message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

@@ -49,6 +49,7 @@
     </div>
 </div>
 
+
 <style>
     .reader {
         display: flex;
@@ -138,6 +139,7 @@
         gap: var(--ui-space-3);
     }
 </style>
+
 
 <script lang="ts">
     import { type FailureInfo } from "../../../shared/failure";

@@ -35,18 +35,41 @@ export default {
         "component-order": {
             meta: {
                 type: "layout",
+                fixable: "whitespace",
                 schema: [],
-                messages: { order: "Place markup first, followed by style and script blocks." }
+                messages: {
+                    order: "Place markup first, followed by style and script blocks.",
+                    gap: "Leave two blank lines between component sections."
+                }
             },
             create(context) {
                 return {
                     Program(node) {
                         let previous = 0;
+                        let end;
+                        const source = context.sourceCode;
+                        const newline = source.text.includes("\r\n") ? "\r\n" : "\n";
                         for (const part of node.body) {
-                            if (part.type === "SvelteHTMLComment" || (part.type === "SvelteText" && !part.value.trim())) continue;
+                            if (part.type === "SvelteText" && !part.value.trim()) continue;
+                            if (part.type === "SvelteHTMLComment") {
+                                end = part.range[1];
+                                continue;
+                            }
                             const order = part.type === "SvelteScriptElement" ? 2 : part.type === "SvelteStyleElement" ? 1 : 0;
                             if (order < previous) context.report({ node: part, messageId: "order" });
+                            if (order && end !== undefined) {
+                                const range = [end, part.range[0]];
+                                const gap = source.text.slice(...range);
+                                if (!gap.trim() && gap !== newline.repeat(3)) {
+                                    context.report({
+                                        node: part,
+                                        messageId: "gap",
+                                        fix: fixer => fixer.replaceTextRange(range, newline.repeat(3))
+                                    });
+                                }
+                            }
                             previous = Math.max(previous, order);
+                            end = part.type === "SvelteText" ? part.range[0] + source.getText(part).trimEnd().length : part.range[1];
                         }
                     }
                 };

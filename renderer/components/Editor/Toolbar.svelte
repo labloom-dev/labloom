@@ -23,6 +23,7 @@
     {/snippet}
 </Toolbar.Root>
 
+
 <style>
     .toolbar {
         position: fixed;
@@ -52,6 +53,7 @@
         background: var(--ui-divider);
     }
 </style>
+
 
 <script lang="ts">
     import { commandLabel, t } from "../../i18n.svelte";

@@ -6,6 +6,7 @@
     onlostpointercapture={cancelDrag} onpointercancel={cancelDrag}
 ></div>
 
+
 <style>
     .sash {
         position: relative;
@@ -52,6 +53,7 @@
         transition: none;
     }
 </style>
+
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";

@@ -1,4 +1,6 @@
 <ReferenceCard kind={target.kind} value={targetValue} {pending} onopen={openTarget} />
+
+
 <script lang="ts">
     import ReferenceCard from "../Editor/ReferenceCard.svelte";
     import { t } from "../../i18n.svelte";

@@ -30,6 +30,7 @@
     </div>
 </Popover>
 
+
 <style>
     :global(.editor-colors) {
         width: min(calc(11 * var(--ui-button-height)), calc(100vw - var(--ui-space-5)));
@@ -70,12 +71,14 @@
     }
 </style>
 
+
 <script module lang="ts">
     import { type Editor } from "@tiptap/core";
 
     type ColorMark = "fgColor" | "bgColor";
 
 </script>
+
 
 <script lang="ts">
     import { located } from "./transactions";

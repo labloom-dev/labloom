@@ -72,6 +72,7 @@
 {#if gallery}<ImageViewer images={gallery.images} start={gallery.start} onclose={closeImage} />{/if}
 {#if editor}<Toolbar {editor} history={session.state.history} dirty={session.state.dirty} />{/if}
 
+
 <style>
     .media-transfer {
         display: flex;
@@ -147,6 +148,8 @@
         margin-inline-start: calc(-1 * var(--ui-editor-indent));
     }
 </style>
+
+
 <script lang="ts">
     import Icon from "../utils/Icon.svelte";
     import { LabloomError } from "../../../shared/failure";

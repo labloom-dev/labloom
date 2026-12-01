@@ -22,6 +22,7 @@
     {/each}
 </TabBar>
 
+
 <script lang="ts">
     import TabBar from "./TabBar.svelte";
     import TabItem from "./TabItem.svelte";

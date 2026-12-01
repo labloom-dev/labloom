@@ -38,6 +38,7 @@
     {#await import("./AttachmentReader.svelte") then { default: AttachmentReader }}<AttachmentReader file={preview} onclose={() => preview = null} />{/await}
 {/if}
 
+
 <style>
     .file-input, .file-row {
         display: flex;
@@ -81,6 +82,8 @@
         color: var(--ui-danger);
     }
 </style>
+
+
 <script lang="ts">
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Menu from "../base/Menu.svelte";

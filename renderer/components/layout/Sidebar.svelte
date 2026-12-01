@@ -12,6 +12,8 @@
         persistPanel();
     }} />
 {/if}
+
+
 <script lang="ts">
     import SidePanel from "./SidePanel.svelte";
     import ActivityBar from "./ActivityBar.svelte";

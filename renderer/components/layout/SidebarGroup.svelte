@@ -18,6 +18,7 @@
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </PanelGroup>
 
+
 <style>
     :global(.panel-rows .more) {
         width: 100%;
@@ -32,6 +33,8 @@
         font-size: var(--ui-font-small);
     }
 </style>
+
+
 <script lang="ts">
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import { untrack } from "svelte";

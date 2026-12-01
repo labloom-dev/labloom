@@ -1,5 +1,6 @@
 <AttributeManager {definitions} {readDefinitions} listWidth={params.listWidth} onresize={listWidth => onparams({ listWidth })} />
 
+
 <script lang="ts">
     import { onMount } from "svelte";
     import { type AttributeDefinition } from "../../../shared/types/attributes";

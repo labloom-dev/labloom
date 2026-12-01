@@ -1,5 +1,6 @@
 {#if ready}<Screen />{/if}
 
+
 <script lang="ts">
     import { onMount, type Component } from "svelte";
     import { registerView } from "./activity.svelte";

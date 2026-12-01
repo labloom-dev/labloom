@@ -14,6 +14,7 @@
     {/if}
 </div>
 
+
 <script lang="ts">
     import { type ResolvedTarget, type Target } from "../../../shared/types/content";
     import { t } from "../../i18n.svelte";

@@ -58,6 +58,7 @@
     {#if error}<small role="alert">{message(error)}</small>{/if}
 </div>
 
+
 <style>
     .attribute-input {
         position: relative;
@@ -101,6 +102,8 @@
         font-size: var(--ui-font-small);
     }
 </style>
+
+
 <script lang="ts">
     import { onMount } from "svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";

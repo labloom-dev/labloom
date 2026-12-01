@@ -6,6 +6,8 @@
         {:else}<div data-paragraph>{t("property.loadingFile")}</div>{/if}
     </div>
 </dialog>
+
+
 <style>
     .attachment-reader {
         width: min(calc(2 * var(--ui-search-width)), calc(100vw - calc(2 * var(--ui-space-6))));
@@ -47,6 +49,8 @@
         color: var(--ui-danger);
     }
 </style>
+
+
 <script lang="ts">
     import { showModal } from "../base/topLayer";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";

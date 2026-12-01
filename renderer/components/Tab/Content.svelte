@@ -2,6 +2,7 @@
     <ViewComponent tabId={tab.id} viewType={tab.view.type} params={tab.view.params} {source} onparams={params => setViewParams(tab.id, params)} />
 {/key}
 
+
 <script lang="ts">
     import { setViewParams } from "./api";
     import { type Tab } from "./defs";
