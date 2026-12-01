@@ -1,0 +1,51 @@
+\section{接口控制包的实现单元}\label{sec:c-p02}
+
+一次页面保存涉及本包的五个单元。界面调用共享契约约定的编辑方法，预加载桥发送请求。窗口路由确认请求来源，分组路由校验实参后调用编辑服务。服务完成后，桥接解包模块把回执还原为界面可用的提交结果。服务发出的页面变更走独立的事件通道。
+
+\subsection{共享契约（P02-API）}
+\subsubsection{接口和环境}
+\file{shared/app.ts} 汇集十一组业务接口，各组的 \file{shared/<group>/ipc.ts} 定义参数、返回值和通道名。界面、预加载脚本和主进程在编译时引用这些声明。它们是进程间传送数据的共同依据。
+
+\subsubsection{设计规格}
+公开结构包括 \code{AppAPI}、各组通道表和推送事件名。\file{shared/ipc/contract.ts} 中的 \code{InvokeKeys} 从一组方法中选出返回 Promise 的键，\code{Channels} 要求这些键各自对应一个通道名。单向应用命令和订阅另行声明。契约由静态声明和常量构成，无可变实例成员。
+
+页面保存接口 \code{pages.commitEdit} 接收编辑批次、历史来源，以及可选的确认令牌和写入标识，返回 \code{Promise<CommitResult>}。例如，前一次保存返回影响确认请求时，界面可以在用户确认后附上令牌再次提交。新增这类异步方法时，共享通道和主进程分组路由须同时提供对应项，两端按同一份参数类型编译。
+
+\subsection{预加载桥（P02-PRE）}
+\subsubsection{接口和环境}
+\file{preload/index.ts} 运行在启用上下文隔离的窗口预加载环境中，以 \code{contextBridge} 发布 \code{window.bridge} 和拖入文件的 \code{getPathForFile}。后者将界面收到的 \code{File} 转为本地路径。桥对象的公开成员是预先绑定通道的函数。
+
+\subsubsection{设计规格}
+\code{methods} 将通道表映射为同名函数。异步请求通过 \code{invokes} 绑定到 \code{ipcRenderer.invoke}，窗口配色等单向命令绑定到 \code{send}。\code{subscribe} 保存该次订阅的监听函数，剥离 Electron 事件对象，仅转交业务参数。订阅者在视图卸载时调用返回的注销函数，移除同一个监听。
+
+退出检查 \code{app.beforeQuit} 为 LB-SRS-7-8 和 LB-SRS-7-14 提供保存回路。收到主进程的检查编号后，桥等待界面完成保存检查，再以同一编号和阻止退出标志答复。只有检查明确返回 \code{false} 才放行。检查抛出异常或返回拒绝的 Promise 时，桥报告阻止退出。生命周期服务按发起窗口和检查编号匹配答复。
+
+\subsection{桥接解包（P02-BRG）}
+\subsubsection{接口和环境}
+\file{shared/ipc/bridge.ts} 定义回执结构及 \code{connectAPI}。渲染入口 \file{renderer/main.ts} 将 \code{window.bridge} 传给该函数，把生成的业务 API 置于 \code{window.api}。调用方仍按 \code{AppAPI} 的业务返回值编写。
+
+\subsubsection{设计规格}
+\code{BridgeAPI<T>} 保留业务对象的分组，将各异步方法的返回值映射为带判别字段 \code{ok} 的回执。\code{connectAPI} 遍历各组，为函数创建包装器。收到成功回执时返回 \code{value}，收到失败回执时在渲染端用 \code{failure} 构造 \code{LabloomError}。普通同步方法及订阅返回的注销函数直接返回。包装器只引用对应函数，本单元无共享可变数据。
+
+设置落盘还要检查业务结果。服务返回的 \code{SettingsResult} 有自己的 \code{success} 字段，界面据此展示保存状态。该结果与无法处理请求时返回的 \code{FailureInfo} 独立判定。
+
+\subsection{窗口路由（P02-RTE）}
+\subsubsection{接口和环境}
+\file{main/ipc.ts} 提供 \code{handle}、\code{on}、\code{route}、\code{register} 和 \code{invalid}。分组注册函数传入当前窗口的 \code{webContents}，处理器登记在该窗口的 IPC 对象上。来源核验使用该窗口主框架的身份，绑定关系的生命周期随窗口内容结束。
+
+\subsubsection{设计规格}
+\code{handle} 先比较 \code{event.senderFrame} 与 \code{contents.mainFrame}。来源符合时等待处理函数的结果并写入成功回执。来源不符构造 \code{ipc-not-main-frame} 故障。路由校验及服务抛出的异常均由该入口调用 \code{toFailureInfo} 归类并写入失败回执。\code{on} 用于单向命令，忽略来源不符的消息，记录监听函数的异常。
+
+\code{route(check, run)} 将原始位置参数作为一个元组交给 \code{check}，校验通过才按原顺序传入 \code{run}。断言失败通过 \code{invalid} 生成包含字段路径和预期类型的 \code{invalid-argument}。通用路由不持有页面数据。对象是否存在、编辑是否需要确认等判断由收到参数的服务负责。
+
+\subsection{分组路由（P02-GRP）}
+\subsubsection{接口和环境}
+\file{main/register.ts} 接收创建好的窗口和记录窗口尺寸的回调，依次调用十一组注册函数。各 \file{main/<group>/ipc.ts} 以共享契约推导参数元组，用 typia 生成的断言与服务函数配成路由表。设置组在请求落盘前调用窗口回调，页面组将编辑交给知识库服务。
+
+\subsubsection{设计规格}
+多数路由只完成一次服务调用。页面组另按窗口订阅知识变更，收到事件时取出 \code{KnowledgeChange} 并推送给仍然有效的窗口。窗口内容销毁时注销服务订阅。异步请求的答复对应某次调用，推送面向所属窗口的全部监听者。界面可依据推送更新其他打开的视图。
+
+附件组为每个窗口建立初始为空的任务表，按传输编号保存取消控制器。分块上传另保存字节流写入器和结果 Promise。\code{uploadStart} 要求当前工作区可用、编号有效且未占用，\code{uploadChunk} 按编号写入字节，\code{uploadFinish} 关闭写入端、等待文件结果并移除任务。窗口销毁会取消所属任务，取消或失效的上传再次收到数据时报告 \code{attachment-transfer-ended}。传输进度携带任务编号，以便同一窗口区分并行文件。
+
+\blk{验证依据}
+\file{tests/ipc.test.ts} 核对各组代表性请求的参数形状、断言失败时业务函数的调用次数，以及窗口销毁后停止推送。\file{tests/lifecycle.test.ts} 核对退出检查和窗口生命周期。两处分别覆盖请求进入主进程与退出检查返回主进程的边界。

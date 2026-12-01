@@ -1,0 +1,33 @@
+\chapter{需求可追踪性}\label{chap:trace}
+
+本章采用《系统需求规格说明书》0.3版表3.2.2的69个功能编号。分配依据为《系统概要设计说明书》1.6版表14.1，表中的设计单元标识与本说明书第3章一致。可从需求编号查到承担该行为的单元，也可从第3章的类分配表反查需求。按包出册时，仅列本包承担的部分。
+
+“基线范围”说明在本次源码中可辨认的行为。“部分”说明仍缺少的环节，“规划”给出后续承接位置。规划项注明可扩展的现有单元或拟设服务。系统测试用例使用相同编号后缀，例如 LB-SRS-2-8 对应 LB-ST-2-8。测试判定以《系统测试用例及记录表》0.2版的实际执行记录为准。
+
+% 所有分册共用同一份分配数据。先筛选本册单元，再在 longtable 中输出可见行。
+\ExplSyntaxOn
+\seq_new:N \l_lb_trace_units_seq
+\tl_new:N \l_lb_trace_rows_tl
+\NewDocumentCommand \traceunits {mm}
+  { \ifpackage{#1}{\seq_put_right:Nn \l_lb_trace_units_seq {#2}} }
+\NewDocumentCommand \traceentry {mmmm}
+  {
+    \seq_clear:N \l_lb_trace_units_seq
+    #4
+    \seq_if_empty:NF \l_lb_trace_units_seq
+      {
+        \tl_put_right:Nx \l_lb_trace_rows_tl
+          {
+            \exp_not:n {#1 & #2 &}
+            \seq_use:Nn \l_lb_trace_units_seq {、}
+            \exp_not:n { & #3 \\ \hline}
+          }
+      }
+  }
+\NewDocumentCommand \printtracerows {} {\tl_use:N \l_lb_trace_rows_tl}
+\ExplSyntaxOff
+\input{chapters/trace-assignments}
+
+\begin{dtable}{功能需求与主要设计单元对照}{|P{0.16}|P{0.21}|P{0.31}|P{0.32}|}{规格标识符 & 需求名称 & 分配的设计单元 & 基线范围}
+  \printtracerows
+\end{dtable}

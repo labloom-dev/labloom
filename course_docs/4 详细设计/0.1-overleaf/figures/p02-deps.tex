@@ -1,0 +1,21 @@
+% 使用方指向提供方。中间一行是接口控制包的两个进程端点。
+\begin{tikzpicture}[font=\small]
+  \node[cls1=4.2cm] (client) at (-3.7,0) {预加载桥与渲染端解包};
+  \node[cls1=4.2cm] (server) at (3.7,0) {窗口路由与分组路由};
+  \node[group,fit=(client)(server)] (box) {};
+  \node[grouplabel] at (box.north west) {接口控制包 LB-P02};
+  \node[extcls=3.1cm] (ui) at (-3.7,2.2) {LB-P01 界面表示};
+  \node[extcls=3.1cm] (svc) at (3.7,2.2) {LB-P03 应用服务};
+  \node[extcls=3.0cm] (el) at (-5.55,-2.3) {Electron IPC};
+  \node[extcls=3.0cm] (dom) at (-1.85,-2.3) {LB-P04 领域类型与故障信息};
+  \node[extcls=3.0cm] (typ) at (1.85,-2.3) {typia 参数断言};
+  \node[extcls=3.0cm] (plat) at (5.55,-2.3) {LB-P06 文件对话框、元数据、文案};
+
+  \draw[dep] (ui.south) -- (client.north);
+  \draw[dep] (server.north) -- (svc.south);
+  \draw[dep] (client.south west) -- (el.north);
+  \draw[dep] (client.south east) -- (dom.north);
+  \draw[dep] (server.south west) -- (typ.north);
+  \draw[dep] (server.south east) -- (plat.north);
+  \draw[dep] (server.south) -- ++(0,-0.37) -| ([xshift=0.5cm]el.north);
+\end{tikzpicture}

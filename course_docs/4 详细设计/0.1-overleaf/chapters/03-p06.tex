@@ -1,0 +1,45 @@
+\section{平台支撑包（LB-P06）}\label{sec:p06}
+
+\subsection{内部结构与需求分配}
+本包实现概要设计1.6第6.7节的网络请求、文件读写、系统通知、外部程序和PDF处理接口。主进程持有操作系统资源。阅读器在渲染进程配置PDF.js，由其工作线程解析文档。下载、订阅和设置的业务结果分别由附件服务、订阅服务和设置服务决定。
+
+\begin{figure}[H]
+  \centering\input{figures/p06-classes}
+  \caption{平台支撑包的下载、读取与显示路径}\label{fig:p06-classes}
+\end{figure}
+
+\begin{dtable}{平台支撑单元与需求分配}{|P{0.15}|P{0.22}|P{0.41}|P{0.22}|}{标识符 & 单元 & 交付给调用方的结果 & 需求分配}
+P06-FPR & 订阅请求与解析 & 归一化条目、响应校验标记或“来源未变更” & LB-SRS-1-1、1-2、1-5、1-6 \\ \hline
+P06-DLD & 下载与暂存 & 已收齐的临时文件和清理操作 & LB-SRS-1-9、1-10、2-1 \\ \hline
+P06-MET & 附件元数据 & 显示名称、媒体类型和备选扩展名 & LB-SRS-2-1、1-9 \\ \hline
+P06-PRT & 受管附件协议 & 指定附件的响应头、字节流或错误状态 & LB-SRS-2-1、3-2（媒体块） \\ \hline
+P06-PDW & PDF解析适配 & 文档代理、页对象和文字内容 & LB-SRS-2-8、5-1、5-3 \\ \hline
+P06-SFL & 设置文件 & 生效配置、上次保存内容和恢复提示 & LB-SRS-7-1、7-10 \\ \hline
+P06-WIN & 窗口与外链 & 可用窗口、窗口设置变更、外部浏览器调用 & LB-SRS-1-8、7-10、7-14 \\ \hline
+P06-DLG & 文件选择 & 用户选取的PDF路径或工作区启动状态 & LB-SRS-2-1、7-1、7-12 \\ \hline
+P06-NTF & 系统提醒 & 桌面通知及点击后的页面定位请求 & LB-SRS-6-7、6-8 \\ \hline
+P06-I18 & 主进程本地化 & 当前语言的对话框和提醒文字 & LB-SRS-6-7、7-10 \\ \hline
+P06-LOG & 运行日志 & 进程、窗口和异常事件的本地记录 & 运行诊断，横切上述用例 \\
+\end{dtable}
+
+\subsection{包外接口}\label{sec:p06-ext}
+\begin{dtable}{平台支撑包外部接口}{|P{0.27}|P{0.20}|P{0.53}|}{接口与方向 & 方式 & 输入、输出与调用约定}
+\code{fetchFeed}，P03调用P06 & 异步函数 & 输入来源地址、上次校验标记及可选取消信号。结果中的空条目数组表示本次读取了空源，\code{entries=null}表示服务器确认无变化。 \\ \hline
+\code{receive}，P03调用P06 & 异步函数与发布回调 & 输入URL、期望类型、目录、网络函数、取消信号及可选的进度回调。下载完成后调用P03的保存回调，并向上返回回调结果。概要中的\code{download}由P03组合此接口与附件登记实现。 \\ \hline
+\code{readAttachment}，协议处理器调用 & 请求／响应 & 仅受理当前工作区附件UUID，支持GET和HEAD。读取模块通过P03取得登记信息，经P05解析受管文件路径。 \\ \hline
+\code{loadDocument}，P01调用P06 & PDF.js装载任务 & 输入文献服务读出的PDF字节，返回装载任务。阅读器处理口令请求并取得文档代理。 \\ \hline
+\code{readSettings}、\code{writeSettings}，P03调用P06 & 文件读写 & 读取接收配置路径，返回设置、已保存文本与可选恢复通知。写入接收路径和序列化文本，完成后异步返回。 \\ \hline
+\code{createWindow}、\code{show}、\code{chooseWorkspace} & 窗口与对话框 & 应用入口创建或激活窗口。窗口创建时向P02注册IPC，向P03注册退出处理。选定工作区后对话框将路径和动作交回P03启动服务。 \\ \hline
+\code{initialize(openPage)}，P03装配P06 & 事件订阅／回调 & 系统提醒订阅P03发布的提醒。用户点击后核对会话，调用P03的已读操作，再将页面标识交回窗口。 \\
+\end{dtable}
+
+\subsection{包内接口与资源释放}
+下载模块在暂存文件关闭后才通知附件服务登记。受管协议随后按编号提供读取，读取请求和写入请求各自持有文件句柄。窗口和提醒对象则按各自的系统事件释放订阅或引用。
+\begin{dtable}{平台支撑包内部协作}{|P{0.24}|P{0.30}|P{0.46}|}{调用关系 & 接口与数据 & 完成或退出条件}
+下载到元数据 & \code{fromResponse(response,url)} & 从响应头和最终地址取得文件名、类型，结果供类型检查和登记使用。 \\ \hline
+下载到暂存 & \code{stageFile(directory,chunks)} & 逐块写入并关闭文件，返回路径与清理函数。写入失败时删除本次已创建的文件。 \\ \hline
+协议到文件流 & \code{readAttachment(request)} & 验证会话、文件记录与大小后建立流，将请求取消和会话关闭信号传给流。 \\ \hline
+窗口到窗口框架 & \code{attach(window)} & 接收大小和主题变化，窗口关闭时解除主题订阅。 \\ \hline
+对话框、提醒到本地化 & \code{t(key,options)} & 从主进程的语言实例取得本次显示文字。 \\ \hline
+窗口到日志 & \code{record(event,value)} & 将渲染控制台及进程退出信息记入应用日志，应用结束时关闭句柄。 \\
+\end{dtable}

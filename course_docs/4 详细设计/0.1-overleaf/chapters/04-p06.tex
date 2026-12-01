@@ -1,0 +1,44 @@
+\section{平台支撑包的实现单元}\label{sec:c-p06}
+
+\subsection{订阅请求与解析（P06-FPR）}
+\blk{接口和环境}
+\file{main/feed/parser.ts}提供\code{fetchFeed}，把远程响应适配为\code{FeedResult}。\file{main/feed/anthropic.ts}处理Anthropic的新闻与工程栏目。订阅服务可以注入请求函数，同一解析流程可接收真实网络或测试响应。
+\blk{设计规格}
+\code{FeedRequest}携带地址、可选校验标记和取消信号。每次请求设置30秒时限，读取累计超过10\,MiB即终止。收到304时保留已有校验标记，向上返回未变更。成功响应按内容解析为RSS、Atom或JSON Feed；调用方启用发现时，还可从普通网页的订阅链接继续获取。arXiv请求共用模块内队列，前一次完成后至少间隔三秒再发起下一次。网络和格式失败由\code{FeedError}携带错误种类、是否可重试及可选等待时间，下一轮刷新由订阅服务安排。
+
+\subsection{下载与暂存（P06-DLD）}
+\blk{接口和环境}
+\file{main/attachments/download.ts}接受网络响应或异步字节流。模块维护活跃临时路径集合，每项传输单独持有取消信号、读取器和空闲计时器。
+\begin{method}{receive}{P06-DLD-receive}
+\mitem{输入} HTTP(S)地址、下载目录、请求函数、取消信号、可选类型约束与进度回调，以及接收完整临时文件的保存回调。
+\mitem{处理} 等待响应或下一块数据时计时，默认30秒。有数据后分块追加到以UUID命名的临时文件。预期PDF时跨块验证文件头。其他媒体类型按声明类型或类型前缀匹配。
+\mitem{输出} 完成后调用保存回调并返回其结果。进度以已收字节数表示，已知总长时同时报告总字节数。
+\mitem{失败与退出} 取消、超时、类型错误或保存异常均结束本次传输并清理临时文件。工作区重新打开时，\code{discardInterrupted}仅清理符合下载暂存命名规则且不在活跃集合内的残留文件。
+\end{method}
+
+\subsection{附件元数据（P06-MET）}
+\file{main/attachments/metadata.ts}的\code{fromResponse}根据响应头和地址构造\code{Metadata}，包含显示文件名和媒体类型。文件名优先从响应的Content-Disposition取出，再回退到地址末段；\code{safeName}保留最后一个路径分量并清理特殊字符。未声明可用类型时以扩展名表推断，缺乏依据时使用通用二进制类型。该模块依靠静态映射和本次响应工作。受管文件的实际名称由附件服务分配。
+
+\subsection{受管附件协议（P06-PRT）}
+\file{main/attachments/protocol.ts}在应用就绪前声明协议，就绪后将请求交给\file{main/attachments/read.ts}。每次请求根据当前工作区和UUID定位登记记录，核对文件是普通文件且实际长度与记录一致。完整读取返回200，有效的单段范围读取返回206，HEAD只返回元数据。文件缺失或记录失效返回404，非法范围返回416，不支持的请求方法返回405。启动流后，工作区关闭或调用端取消均可中止读取；响应使用禁止缓存的策略。
+
+\subsection{PDF解析适配（P06-PDW）}
+\file{renderer/components/Reader/pdfjs.ts}配置工作线程脚本、字符映射、标准字体等随程序分发的资源。\code{loadDocument}复制输入字节再调用PDF.js，工作线程接收副本，调用方仍可重用原始数据。装载任务完成后，阅读器把文档代理交给视图、查找控制器与链接服务。交互、视口和口令提示由P01负责。批注定位另由P03在主进程按页提取文字和坐标。解析失败映射成PDF损坏或不可用等错误；阅读器在切换文件时释放旧装载任务。
+
+\subsection{设置文件（P06-SFL）}
+\file{main/settings/file.ts}以配置文件为持久状态。\code{readSettings}在文件不存在时返回默认值，在发现高于当前版本的配置时报告版本错误。对已知旧格式补入缺少的历史设置，校验通过后返回规范化文本；格式或内容无效时把原文件改名备份，返回默认值和备份通知。\code{writeSettings}在目标目录独占创建唯一临时文件，写入并同步后关闭句柄，再改名替换目标。临时文件在结束时清理，其他读写异常传给设置服务。
+
+\subsection{窗口与外链（P06-WIN）}
+\file{main/ui/window.ts}保存当前主窗口引用。\code{createWindow}读出窗口尺寸与最大化状态，装配预加载桥、IPC路由、关闭流程和窗口日志，待窗口就绪后显示。\file{main/ui/windowFrame.ts}处理窗口状态与主题设置的双向同步。\code{show}在窗口不存在时创建窗口，窗口最小化时恢复并聚焦。新窗口请求和离开应用页面的导航被拦截，其中的HTTP(S)链接交给系统浏览器。独立打开文献附件时，文献路由使用P03解析的本地路径调用系统程序，并把打开失败返回界面。
+
+\subsection{文件选择（P06-DLG）}
+\file{main/ui/fileDialogs.ts}封装Electron原生对话框。\code{selectPDF}允许多选，用户取消时返回空路径列表。\code{chooseWorkspace}先检查启动状态与模块内的选择中标志，再选择目录并把结果交给启动服务。对话框已经打开、用户取消或窗口已销毁时返回当前启动状态。异常和正常退出都会释放选择中标志，使下一次选择可以继续。
+
+\subsection{系统提醒（P06-NTF）}
+\file{main/ui/reminders.ts}的\code{initialize}订阅业务事件，只在系统支持桌面通知并收到提醒时创建通知对象。活跃集合保存已展示的通知，关闭和失败事件释放相应对象。点击时比较产生提醒的工作区和当前会话；仍匹配时，用页面、属性、提前量和触发时间标记该次提醒已读，并请求打开目标页面。会话已经切换时结束处理，避免同一页面标识在其他工作区触发导航。
+
+\subsection{主进程本地化（P06-I18）}
+\file{main/ui/i18n.ts}通过共享翻译工厂创建主进程语言实例，初始语言为简体中文。\code{setLocale}随语言偏好切换实例语言。\code{t}接收资源键和可选插值，返回对话框按钮、文件类型或通知标题等显示文字。该实例服务于主进程，渲染界面按自己的语言状态更新。
+
+\subsection{运行日志（P06-LOG）}
+\file{main/logging.ts}的\code{createLog}按启动时间和UUID独占创建日志文件，返回\code{LogFile}或空值。\code{record}写入时间、事件及诊断信息，\code{captureConsole}把主进程控制台输出同时转发到原控制台和日志，并返回恢复函数。日志对象私有持有文件描述符；写入失败即关闭句柄并报告错误。应用退出时恢复控制台并关闭日志。

@@ -1,0 +1,48 @@
+\section{数据持久化包（LB-P05）}\label{sec:p05}
+
+\subsection{数据持久化包详细结构}
+\subsubsection{数据持久化包类结构}
+数据持久化包负责工作区目录中的\file{workspace.sqlite}、\file{workspace.lock}和\file{attachments/}。工作区存储在创建时预留数据库文件、建立基线、写入内置属性和工作区身份；打开时先取得工作区锁，用只读连接核对应用标识、基线结构、工作区身份、附件目录和内置属性，然后在可写连接上复验并启用外键。工作区锁在独立的SQLite文件上持有\code{EXCLUSIVE}锁定模式的连接，整个会话期间不释放。
+
+表结构由 Drizzle 定义在\file{tables.ts}中，触发器写在\file{rules.sql}中。数据库工具\file{scripts/database.mjs}将表定义、严格表配置和触发器合成为基线 SQL，产物位于\file{main/storage/migrations/generated/}。设计基线只有一个基线版本，打开时比对\code{user_version}与\code{sqlite_schema}，不一致即报\code{workspace-incompatible}。
+
+\begin{figure}[H]
+  \centering
+  \input{figures/p05-classes}
+  \caption{数据持久化包类结构图}\label{fig:p05-classes}
+\end{figure}
+
+\begin{dtable}{数据持久化包类-需求分配表}{|P{0.16}|C{0.12}|P{0.44}|P{0.28}|}{名称 & 唯一标识符 & 功能 & 需求分配}
+  工作区存储 & P05-WSP & 创建、打开、校验、关闭工作区；失败时只删除本次创建的文件 & LB-SRS-7-1、7-12、8-6 \\ \hline
+  工作区锁 & P05-LCK & 以独占连接防止两个会话同时打开同一工作区 & LB-SRS-7-1、7-2 \\ \hline
+  表定义 & P05-TBL & 工作区的十张表及其列、索引、外键和检查约束，供 Drizzle 映射 & 全部用例（数据结构） \\ \hline
+  规则脚本 & P05-RUL & 由页面标题与子块列表维护\code{sync_refs}，维护修改时间，删除来源时清理\code{link_refs} & LB-SRS-4-2、4-3、4-6、3-8 \\ \hline
+  基线 & P05-MIG & 在空数据库上建立基线，打开时核对版本与结构 & LB-SRS-7-1、7-12、8-6 \\ \hline
+  内置属性落库 & P05-BIA & 写入并核对内置属性定义 & LB-SRS-7-12、6-1、6-2 \\ \hline
+  受管路径 & P05-FIL & 校验受管文件名并生成附件路径；开发环境数据目录 & LB-SRS-2-1 \\
+\end{dtable}
+
+\subsection{数据持久化包接口关系}
+主进程中的会话、查询和写入服务使用本包访问数据库，附件读写与应用启动入口使用受管路径接口。本包依赖领域模型的类型、内置属性定义和错误类型，数据库驱动为 better-sqlite3，表映射使用 Drizzle ORM。
+
+\begin{dtable}{数据持久化包外部接口分配表}{|P{0.34}|P{0.28}|P{0.38}|}{接口标识符 & 调用方与用途 & 输入与返回结果}
+  \code{P05-WSP-createWorkspace} & 会话创建工作区 & 已存在的空目录，返回\code{OpenWorkspace}。 \\ \hline
+  \code{P05-WSP-openWorkspace} & 会话打开工作区 & 目录及可选的预期标识，返回已通过校验的工作区句柄。 \\ \hline
+  \code{P05-WSP-closeWorkspace} & 会话退出或启动失败 & 工作区句柄及可选的失败标志，关闭连接并释放锁。 \\ \hline
+  \code{P05-TBL-tables} & 应用服务查询或写入 & 表映射是共享的只读定义，业务行通过当前会话句柄读取或提交。 \\ \hline
+  \code{P05-FIL-attachmentPath} & 附件服务与附件读取模块定位文件 & 工作区根目录和受管名，返回受管文件的绝对路径。 \\ \hline
+  \code{P05-FIL-developmentDataPath} & 开发启动入口选择配置目录 & 项目根目录和可选配置名，返回本地开发数据目录。 \\
+\end{dtable}
+
+\subsection{数据持久化包内部接口}
+工作区存储编排下列同步操作。同步位置维护等触发器在执行写入的 SQLite 事务内自动运行。
+
+\begin{dtable}{数据持久化包内部接口分配表}{|P{0.40}|P{0.24}|P{0.36}|}{接口标识符 & 使用场景 & 输入与结果}
+  \code{P05-LCK-acquire} & 创建或打开工作区 & 根目录换取锁句柄，占用时报告工作区正在使用。 \\ \hline
+  \code{P05-LCK-release} & 关闭或失败清理 & 锁句柄及失败标志决定是否移除本次新建的锁文件。 \\ \hline
+  \code{P05-MIG-createBaseline} & 创建工作区 & 在空连接上安装基线 SQL 并设置数据库版本。 \\ \hline
+  \code{P05-MIG-validateBaseline} & 打开时检查兼容性 & 核对连接的版本与结构，结构差异产生不兼容错误。 \\ \hline
+  \code{P05-BIA-initializeWorkspaceAttrs} & 创建工作区 & 通过数据库句柄写入内置属性与任务日程初始属性。 \\ \hline
+  \code{P05-BIA-validateBuiltinAttrs} & 创建和打开工作区 & 从数据库读取内置行，结合领域模型校验类型、名称和元数据。 \\ \hline
+  \code{P05-TBL-createWorkspaceDatabase} & 取得类型化句柄 & 将原生连接包装为\code{WorkspaceDatabase}，共享一个事务上下文。 \\
+\end{dtable}
