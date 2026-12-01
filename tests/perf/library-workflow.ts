@@ -19,7 +19,9 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
         target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }));
     };
     const input = (node: HTMLInputElement | HTMLTextAreaElement, value: string): void => {
-        node.value = value; node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true }));
+        node.value = value;
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+        node.dispatchEvent(new Event("change", { bubbles: true }));
     };
     const button = (scope: ParentNode | null, text: string): HTMLButtonElement =>
         Array.from(scope?.querySelectorAll("button") ?? []).find(b => b.textContent?.trim() === text)!;
@@ -42,7 +44,8 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
     (await until(row, "paper results")).click();
     if (!identity("book", "文献库") || el(library + "[data-table-filter-chip]") || !el(library + "[data-table-import]")) throw Error("Paper scope leaked into filters");
     const field = await until(author, "paper properties"), id = info()!.dataset.historyPage!, old = field.value;
-    field.focus(); input(field, "Library workflow A");
+    field.focus();
+    input(field, "Library workflow A");
     await until(() => row()?.innerText.includes("Library workflow A"), "table updated by inspector");
     key(field, "z", { ctrlKey: true });
     await until(() => author()?.value === old, "inspector undo");
@@ -69,13 +72,16 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
     await until(() => el(".group-header.focused") && el("[data-tabs-content]:not([hidden]) .paper-panel"), "side group");
     const other = await until(() => el<HTMLTextAreaElement>(".page-view textarea[aria-label=作者]"), "page properties");
     if (other.value !== "Library workflow A") throw Error("Page session did not read the inspector edit");
-    other.focus(); input(other, "Library workflow B");
+    other.focus();
+    input(other, "Library workflow B");
     await until(() => author()?.value === "Library workflow B", "live inspector while page is focused");
     await until(() => row()?.innerText.includes("Library workflow B"), "live split table while page is focused");
-    author()!.focus(); input(author()!, "Library workflow C");
+    author()!.focus();
+    input(author()!, "Library workflow C");
     await until(() => other.value === "Library workflow C", "live page while inspector is focused");
 
-    sink().focus(); key(sink(), "F10", { shiftKey: true });
+    sink().focus();
+    key(sink(), "F10", { shiftKey: true });
     const menu = await until(() => el(".ui-menu"), "row menu");
     if (!menu.textContent?.includes("Ctrl+Enter") || !menu.textContent.includes("Ctrl+Shift+K") || !menu.textContent.includes("Delete")) throw Error("Missing menu shortcut");
     key(menu.querySelector<HTMLElement>("[role=menuitem]")!, "Escape");
@@ -89,7 +95,8 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
     const head = el(library + "[data-column=title]")!, sash = head.querySelector<HTMLElement>("[role=separator]")!;
     sash.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await wait(50);
-    const before = head.offsetWidth; key(sash, "ArrowRight");
+    const before = head.offsetWidth;
+    key(sash, "ArrowRight");
     await until(() => head.offsetWidth === before + 1, "column width");
     const doiHeader = el(library + "[role=columnheader][data-column=paper_doi]")!, dt = new DataTransfer();
     doiHeader.querySelector("button")!.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: dt }));
@@ -152,7 +159,8 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
         if (performance.now() > deadline) throw Error("Abstract was not saved on blur");
         await wait(20);
     }
-    abstract.focus(); key(abstract, "z", { ctrlKey: true });
+    abstract.focus();
+    key(abstract, "z", { ctrlKey: true });
     await until(() => abstract.value === "", "undo abstract");
     key(abstract, "y", { ctrlKey: true });
     await until(() => abstract.value.includes("第二行"), "redo abstract");
@@ -161,11 +169,13 @@ export async function libraryWorkflow(paths: string[], bulkPapers: string[] | nu
     if (!removeNote || !button(attachmentList, "添加文件")) throw Error("Attachment management controls missing");
     removeNote.click();
     await until(() => !attachmentList.textContent?.includes("notes.txt"), "remove attachment");
-    author()!.focus(); key(author()!, "z", { ctrlKey: true });
+    author()!.focus();
+    key(author()!, "z", { ctrlKey: true });
     await until(() => attachmentList.textContent?.includes("notes.txt"), "undo attachment removal");
     button(attachmentList, "清空附件").click();
     await until(() => attachmentList.querySelectorAll(".file-row").length === 0, "clear attachments");
-    author()!.focus(); key(author()!, "z", { ctrlKey: true });
+    author()!.focus();
+    key(author()!, "z", { ctrlKey: true });
     await until(() => attachmentList.querySelectorAll(".file-row").length === 3, "restore cleared attachments");
     button(attachmentList, "添加文件").click();
     const extra = await until(() => button(attachmentList, "extra.txt"), "add attachment from the picker");

@@ -188,7 +188,8 @@ export async function checkPicker(ids: { origin: string; large: string; referenc
     }
     assert(mounted > 1 && mounted < 40, "List mounted " + mounted + " rows");
     await selectPage("500 references");
-    timings.length = 0; individual = 0;
+    timings.length = 0;
+    individual = 0;
     const start = performance.now();
     key(field, "ArrowRight");
     await wait(() => option()?.textContent.includes("Reference target 0"), "resolved labels");

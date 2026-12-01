@@ -52,7 +52,8 @@ test("identical imports create independent papers, attachment rows and files, wi
     const stored = database.prepare("SELECT stored_name FROM attachments WHERE id=?").get(files[0].id) as { stored_name: string };
     const target = join(info.path, "attachments", stored.stored_name);
     assert.deepEqual(Buffer.from(papers.read(files[0].id)), readFileSync(path));
-    const sameSize = Buffer.from(readFileSync(path)); sameSize[sameSize.length - 1] ^= 1;
+    const sameSize = Buffer.from(readFileSync(path));
+    sameSize[sameSize.length - 1] ^= 1;
     writeFileSync(target, sameSize);
     assert.deepEqual(Buffer.from(papers.read(files[0].id)), sameSize, "reading checks size without a content hash");
     writeFileSync(target, "%PDF-1.4\nreplacement");
@@ -100,11 +101,15 @@ test("annotation creation is retained, reversible and has an empty paragraph, wh
     const { knowledge, papers, info, history } = fixture(t), paperId = await importPDF(papers, join(info.path, "A.pdf"));
     const fileId = (await papers.resources(paperId)).files[0].id, input = selection(fileId), id = await papers.annotate(paperId, input, pageHistory(paperId));
     const page = knowledge.get(id);
-    assert.equal(page.kind, "annotation"); assert.equal(page.attributes.independent, false);
+    assert.equal(page.kind, "annotation");
+    assert.equal(page.attributes.independent, false);
     assert.deepEqual(knowledge.get(paperId).attributes.paper_annotations, [id]);
-    assert.equal(page.children.length, 1); assert.equal(page.blocks[page.children[0]].type, "paragraph");
-    assert.equal(page.excerpt, ""); assert.match(page.attributes.annotation_quote as string, /HELLO/);
-    assert.equal(page.attributes.annotation_color, "yellow"); assert.equal(page.attributes.annotation_file, fileId);
+    assert.equal(page.children.length, 1);
+    assert.equal(page.blocks[page.children[0]].type, "paragraph");
+    assert.equal(page.excerpt, "");
+    assert.match(page.attributes.annotation_quote as string, /HELLO/);
+    assert.equal(page.attributes.annotation_color, "yellow");
+    assert.equal(page.attributes.annotation_file, fileId);
     const [backlink] = knowledge.backlinks(id);
     assert.equal(backlink.pageKind, "paper");
     assert.deepEqual(backlink.sourceFields, ["paper_annotations"]);
@@ -118,7 +123,8 @@ test("annotation creation is retained, reversible and has an empty paragraph, wh
     assert.equal((await papers.resources(paperId)).annotations[0].id, id);
     const read = knowledge.get.bind(knowledge), reads: string[] = [];
     const observed = t.mock.method(knowledge, "get", (pageId: string) => {
-        reads.push(pageId); return read(pageId);
+        reads.push(pageId);
+        return read(pageId);
     });
     const second = await papers.annotate(paperId, input, pageHistory(paperId));
     assert.ok(!reads.includes(id), "creating another selection never loads an existing annotation body to compare positions");
@@ -187,7 +193,9 @@ test("extractor refresh updates cache attributes without history or modification
     knowledge.attributes.cache(id, { annotation_quote: "stale", annotation_context: "stale", annotation_extractor: "old" });
     const before = knowledge.get(id), undo = history.state(pageHistory(paperId)), modified = database.prepare("SELECT last_modified_at FROM workspace_meta").pluck().get();
     const refreshed = (await papers.resources(paperId)).annotations.find(annotation => annotation.id === id)!;
-    assert.equal(refreshed.quote, original.quote); assert.equal(refreshed.context, original.quote); assert.equal(refreshed.extractorVersion, PDF_EXTRACTOR_VERSION);
+    assert.equal(refreshed.quote, original.quote);
+    assert.equal(refreshed.context, original.quote);
+    assert.equal(refreshed.extractorVersion, PDF_EXTRACTOR_VERSION);
     assert.deepEqual(refreshed.rectangles, original.rectangles);
     assert.deepEqual(history.state(pageHistory(paperId)), undo);
     assert.equal(knowledge.get(id).attributes.modified_at, before.attributes.modified_at);
@@ -345,7 +353,8 @@ test("annotation edits refresh highlights and shared history without marking the
     assert.deepEqual(changes[0].highlightPages, [paperId]);
     assert.equal(history.apply(pageHistory(paperId), "undo").status, "saved");
     assert.equal(knowledge.get(id).excerpt, "");
-    changes.length = 0; papers.changeAnnotation(id, "pink", pageHistory(id));
+    changes.length = 0;
+    papers.changeAnnotation(id, "pink", pageHistory(id));
     assert.deepEqual(changes[0].pages, [id]);
     assert.deepEqual(changes[0].highlightPages, [paperId]);
 });
@@ -353,8 +362,10 @@ test("annotation edits refresh highlights and shared history without marking the
 test("path imports isolate bad files and append ordinary attachments to the requested paper", async t => {
     const { knowledge, papers, info, history } = fixture(t);
     const first = join(info.path, "A.pdf"), bad = join(info.path, "B.pdf"), second = join(info.path, "C.PDF"), note = join(info.path, "notes.txt");
-    writeFileSync(first, knownCoordinatePdf()); writeFileSync(second, knownCoordinatePdf());
-    writeFileSync(bad, "invalid"); writeFileSync(note, "notes");
+    writeFileSync(first, knownCoordinatePdf());
+    writeFileSync(second, knownCoordinatePdf());
+    writeFileSync(bad, "invalid");
+    writeFileSync(note, "notes");
     const result = await papers.importPaths([first, bad, join(info.path, "missing.pdf"), second, note, info.path], workspaceHistory);
     assert.equal(result.pages.length, 2);
     assert.deepEqual(result.failures.map(f => f.error.kind), ["pdf-invalid", "file-missing", "import-pdf-only", "import-regular-file"]);

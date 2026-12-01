@@ -42,8 +42,10 @@ test("feed pages own settings and timers while refresh preserves item state and 
     const requested: string[] = [];
     const service = feedServices();
     const modified = knowledge.get(source.id).attributes.modified_at;
-    await service.checkDue(); assert.deepEqual(requested.sort(), [source.attributes.feed_url, never.attributes.feed_url].sort());
-    const state = service.getState({}); assert.deepEqual([state.total, state.unreadCount], [3, 2]);
+    await service.checkDue();
+    assert.deepEqual(requested.sort(), [source.attributes.feed_url, never.attributes.feed_url].sort());
+    const state = service.getState({});
+    assert.deepEqual([state.total, state.unreadCount], [3, 2]);
     assert.deepEqual(state.sources.map(row => [row.name, row.lastAdded, row.error]), [["Never fetched", 0, null], ["Saved feed", 1, null]]);
     assert.deepEqual([service.getItem("read").isRead, service.getItem("read").content], [true, "<p>Body</p>"]);
     assert.equal(knowledge.get(source.id).attributes.feed_etag, "v1");
@@ -125,10 +127,12 @@ test("a downloaded PDF attaches to its committed paper as independent bytes, and
     const existingPage = (await papers.importFile(original)).pageId;
     let requests = 0;
     const server = createServer((_request, response) => {
-        requests++; response.end(data);
+        requests++;
+        response.end(data);
     });
     t.after(() => {
-        server.closeAllConnections(); return new Promise<void>(resolve => server.close(() => resolve()));
+        server.closeAllConnections();
+        return new Promise<void>(resolve => server.close(() => resolve()));
     });
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
@@ -176,21 +180,29 @@ test("a downloaded PDF attaches to its committed paper as independent bytes, and
 });
 
 test("feed settings, recycling and restoration maintain a single timer and enforce URL and body constraints", async t => {
-    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-page-")), { timeZone: () => "UTC", clock: () => clock.now, loadFeed: async request => ({ title: "", url: request.url, entries: [], etag: null, lastModified: null }) }); t.after(() => session.close());
+    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-page-")), { timeZone: () => "UTC", clock: () => clock.now, loadFeed: async request => ({ title: "", url: request.url, entries: [], etag: null, lastModified: null }) });
+    t.after(() => session.close());
     const clock = { now: Date.UTC(2026, 10, 13) }, knowledge = knowledgeServices(), history = historyServices();
     const feed = feedServices();
     const id = await feed.saveSource({ name: "A", url: "https://example.org/feed" });
     const count = (): unknown => ws.database.prepare("SELECT count(*) FROM timers WHERE page_id=?").pluck().get(id);
-    assert.equal(knowledge.header(id).kind, "feed"); assert.deepEqual(knowledge.get(id).children, []); assert.equal(count(), 1);
-    feed.setSourceStatus(id, "pause"); assert.equal(count(), 0);
-    feed.setSourceStatus(id, "resume"); assert.equal(count(), 1);
-    assert.equal(knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { feed_refresh: null } }, pageHistory(id)).status, "saved"); assert.equal(count(), 0);
-    assert.equal(history.apply(pageHistory(id), "undo").status, "saved"); assert.equal(count(), 1);
+    assert.equal(knowledge.header(id).kind, "feed");
+    assert.deepEqual(knowledge.get(id).children, []);
+    assert.equal(count(), 1);
+    feed.setSourceStatus(id, "pause");
+    assert.equal(count(), 0);
+    feed.setSourceStatus(id, "resume");
+    assert.equal(count(), 1);
+    assert.equal(knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { feed_refresh: null } }, pageHistory(id)).status, "saved");
+    assert.equal(count(), 0);
+    assert.equal(history.apply(pageHistory(id), "undo").status, "saved");
+    assert.equal(count(), 1);
     const page = knowledge.get(id), child = { id: randomUUID(), type: "paragraph" as const, payload: payload("paragraph", "Forbidden"), children: [] };
     assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [child], pageChildren: [child.id] }, pageHistory(id)), hasFailure("page-body-forbidden"));
     assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [{ ...page.blocks[page.titleBlockId], children: [child.id] }] }, pageHistory(id)), hasFailure("page-body-forbidden"));
     assert.throws(() => knowledge.place({ position: { pageId: id, containerId: id, index: 0, blockId: page.titleBlockId }, action: "insert" }, pageHistory(id)), hasFailure("page-body-forbidden"));
-    const preview = knowledge.trash([id], workspaceHistory); if (preview.status === "confirmation") knowledge.trash([id], workspaceHistory, preview.preview.token);
+    const preview = knowledge.trash([id], workspaceHistory);
+    if (preview.status === "confirmation") knowledge.trash([id], workspaceHistory, preview.preview.token);
     assert.equal(feed.getState({}).sources.length, 0);
     const replacement = await feed.saveSource({ name: "B", url: "https://example.org/feed" });
     assert.notEqual(replacement, id);
@@ -199,7 +211,8 @@ test("feed settings, recycling and restoration maintain a single timer and enfor
     const pending = knowledge.trash([replacement], workspaceHistory);
     assert.equal(pending.status, "confirmation");
     knowledge.trash([replacement], workspaceHistory, pending.preview.token);
-    knowledge.restore([id], workspaceHistory); assert.equal(count(), 1);
+    knowledge.restore([id], workspaceHistory);
+    assert.equal(count(), 1);
     const title = knowledge.get(id).blocks[page.titleBlockId];
     knowledge.commitEdit({ pageId: id, batch: 0, blocks: [{ ...title, payload: payload("title", "B") }] }, pageHistory(id));
     assert.equal(feed.getState({}).sources[0].name, "B");
@@ -241,30 +254,43 @@ test("recycled feeds keep their deadline and refresh on restoration only when du
 });
 
 test("permanently deleting a source cascades its entries without deleting imported paper pages", async t => {
-    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-purge-")), { loadFeed: async request => ({ title: "", url: request.url, entries: [entry({ externalId: "A", title: "A" })], etag: null, lastModified: null }) }); t.after(() => session.close());
+    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-purge-")), { loadFeed: async request => ({ title: "", url: request.url, entries: [entry({ externalId: "A", title: "A" })], etag: null, lastModified: null }) });
+    t.after(() => session.close());
     const knowledge = knowledgeServices(), papers = paperServices();
     const feed = feedServices();
     const source = await feed.saveSource({ name: "A", url: "https://example.org/feed" }), paper = feed.importItem(feed.getState({}).items[0].id);
-    const removal = knowledge.trash([source], workspaceHistory); if (removal.status === "confirmation") knowledge.trash([source], workspaceHistory, removal.preview.token);
+    const removal = knowledge.trash([source], workspaceHistory);
+    if (removal.status === "confirmation") knowledge.trash([source], workspaceHistory, removal.preview.token);
     const purge = purgeServices(), preview = purge.purge([source]);
     if (preview.status !== "confirmation") throw new Error("Expected confirmation");
     assert.equal(purge.purge([source], preview.token).status, "deleted");
     assert.equal(ws.database.prepare("SELECT count(*) FROM feed_items").pluck().get(), 0);
-    assert.equal(knowledge.get(paper).kind, "paper"); assert.equal(papers.state(paper), "saved");
+    assert.equal(knowledge.get(paper).kind, "paper");
+    assert.equal(papers.state(paper), "saved");
     assert.deepEqual(ws.database.pragma("foreign_key_check"), []);
 });
 
 test("manual and scheduled refreshes in one session share an in-flight source request", async t => {
-    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-overlap-")), { loadFeed: request => (load)(request), clock: () => clock.now }); t.after(() => session.close());
-    const clock = { now: Date.UTC(2026, 10, 13) }; let slow = false, calls = 0, release!: () => void;
+    const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-overlap-")), { loadFeed: request => (load)(request), clock: () => clock.now });
+    t.after(() => session.close());
+    const clock = { now: Date.UTC(2026, 10, 13) };
+    let slow = false, calls = 0, release!: () => void;
     const load = async (request: { url: string }): Promise<FeedResult> => {
-        calls++; if (slow) await new Promise<void>(resolve => release = resolve); return { title: "", url: request.url, entries: [], etag: null, lastModified: null };
+        calls++;
+        if (slow) await new Promise<void>(resolve => release = resolve);
+        return { title: "", url: request.url, entries: [], etag: null, lastModified: null };
     };
     const first = feedServices(), id = await first.saveSource({ name: "A", url: "https://example.org/feed" }), second = first;
-    slow = true; clock.now += 3600000;
-    const a = first.checkDue(); await Promise.resolve(); const b = second.refresh(id);
-    assert.equal(calls, 2); release(); await Promise.all([a, b]);
-    assert.equal(calls, 2); assert.equal(second.getState({}).sources[0].refreshing, false);
+    slow = true;
+    clock.now += 3600000;
+    const a = first.checkDue();
+    await Promise.resolve();
+    const b = second.refresh(id);
+    assert.equal(calls, 2);
+    release();
+    await Promise.all([a, b]);
+    assert.equal(calls, 2);
+    assert.equal(second.getState({}).sources[0].refreshing, false);
     assert.equal(ws.database.prepare("SELECT due_at FROM timers WHERE page_id=?").pluck().get(id), Math.floor(clock.now / 1000) + 3600);
 });
 

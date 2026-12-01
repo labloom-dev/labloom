@@ -59,7 +59,9 @@ export async function viewBlocks(data: Fixture, runs: number, baseline: boolean)
     const prefix = pane + " [data-block-id=\"" + data.blocks[0] + "\"] ";
     const table = (): HTMLElement | null => find(prefix + ".library-grid");
     const board = (): HTMLElement | null => find(pane + " .board");
-    output.panel = []; output.table = []; output.board = [];
+    output.panel = [];
+    output.table = [];
+    output.board = [];
     for (let i = 0; i <= runs; i++) {
         const start = performance.now();
         openPage(data.panel);
@@ -136,7 +138,8 @@ export async function viewBlocks(data: Fixture, runs: number, baseline: boolean)
         await paint();
         const row = document.querySelectorAll<HTMLElement>(prefix + ".library-row")[3];
         const id = row.dataset.pageId!, cell = row.querySelector<HTMLElement>(editColumn)!;
-        cell.click(); cell.click();
+        cell.click();
+        cell.click();
         const editor = await until(() => {
             const field = cell.querySelector<HTMLInputElement>("input");
             return field === document.activeElement && field;
@@ -158,7 +161,8 @@ export async function viewBlocks(data: Fixture, runs: number, baseline: boolean)
         output.edit.push(performance.now() - start);
     }
     const expanded = find<HTMLButtonElement>(prefix + "button[data-icon=link-external], " + prefix + "button:has([data-icon=link-external])");
-    if (expanded) expanded.click(); else openBlock(data.blocks[0]);
+    if (expanded) expanded.click();
+    else openBlock(data.blocks[0]);
     const bound = await until(() => tabState.groups.flatMap(group => group.tabs).find(item => item.view.type === "view-block"), "bound tab");
     const { splitGroup, activateTab, moveTab } = await import(apiPath) as typeof import("../../renderer/components/Tab/api");
     const split = splitGroup(tabState.focusedGroupId, "horizontal")!;

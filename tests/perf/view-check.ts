@@ -97,13 +97,16 @@ export async function checkView(params: TableParams, groupFields: [string, strin
     const arrow: number[] = [];
     let previous = await frame();
     for (let i = 0; i < 150; i++) {
-        key(sink(), "ArrowDown", { repeat: i > 0 }); const next = await frame();
-        arrow.push(next - previous); previous = next;
+        key(sink(), "ArrowDown", { repeat: i > 0 });
+        const next = await frame();
+        arrow.push(next - previous);
+        previous = next;
     }
     if (grid()!.scrollTop <= beforeArrow + grid()!.clientHeight || !find(prefix + ".sticky-group")) throw Error("Grouped keyboard sampling did not scroll");
     key(sink(), "Home");
     const deleteStart = performance.now();
-    key(sink(), "a", { ctrlKey: true }); key(sink(), "Delete");
+    key(sink(), "a", { ctrlKey: true });
+    key(sink(), "Delete");
     const confirm = await until(() => find(":popover-open [role=alertdialog]"), "unique grouped deletion");
     await paint();
     const deletion = +(performance.now() - deleteStart).toFixed(1);

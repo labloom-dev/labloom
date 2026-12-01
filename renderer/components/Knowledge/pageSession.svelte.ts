@@ -205,7 +205,8 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     function composition(active: boolean): void {
         composing = active;
-        if (active) clearTimeout(timer); else schedule();
+        if (active) clearTimeout(timer);
+        else schedule();
     }
     async function readPage(): Promise<PageRecord> {
         const page = await api.pages.get(pageId);

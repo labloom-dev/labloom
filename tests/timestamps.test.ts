@@ -21,13 +21,18 @@ test("attribute and timer timestamps use seconds while workspace and published i
     const service = knowledgeServices(), history = historyServices(), page = service.create("editable", "A");
     service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { schedule_start: due } }, pageHistory(page.id));
     service.timers.set(page.id, "schedule_start", 0, true);
-    now = due * 1000 - 1; await service.timers.check(() => assert.fail("too early"));
-    now = later; const notices: string[] = []; await service.timers.check(notice => notices.push(notice.pageId));
+    now = due * 1000 - 1;
+    await service.timers.check(() => assert.fail("too early"));
+    now = later;
+    const notices: string[] = [];
+    await service.timers.check(notice => notices.push(notice.pageId));
     assert.deepEqual(notices, [page.id]);
     assert.equal(sql.prepare("SELECT fired_at FROM timers").pluck().get(), due);
     assert.equal(service.get(page.id).attributes.schedule_start, due);
-    history.apply(pageHistory(page.id), "undo"); assert.equal(service.get(page.id).attributes.schedule_start, undefined);
-    history.apply(pageHistory(page.id), "redo"); assert.equal(service.get(page.id).attributes.schedule_start, due);
+    history.apply(pageHistory(page.id), "undo");
+    assert.equal(service.get(page.id).attributes.schedule_start, undefined);
+    history.apply(pageHistory(page.id), "redo");
+    assert.equal(service.get(page.id).attributes.schedule_start, due);
     const feed = feedServices();
     const source = await feed.saveSource({ name: "A", url: "https://example.org/feed" });
     assert.equal(feed.getState({}).items[0].publishedAt, first);
@@ -35,7 +40,9 @@ test("attribute and timer timestamps use seconds while workspace and published i
     for (const [table, columns] of Object.entries({ workspace_meta: ["created_at", "last_modified_at"], feed_items: ["published_at"], timers: ["due_at"] })) {
         for (const column of columns) assert.deepEqual(sql.prepare(`SELECT DISTINCT typeof(${column}) FROM ${table} WHERE ${column} IS NOT NULL`).pluck().all(), ["integer"]);
     }
-    session.close(); const reopened = openWorkspace(info.path); t.after(() => session.close());
+    session.close();
+    const reopened = openWorkspace(info.path);
+    t.after(() => session.close());
     assert.equal(knowledgeServices().get(page.id).attributes.schedule_start, due);
     assert.equal(feedServices().getState({}).items[0].publishedAt, first);
     assert.deepEqual(reopened.database.pragma("foreign_key_check"), []);

@@ -5,7 +5,8 @@
             kind = value;
             status = t(`block.${value}`);
         }, action => {
-            if (action === "fold") folded = !folded; else if (action === "unsync") shared = false;
+            if (action === "fold") folded = !folded;
+            else if (action === "unsync") shared = false;
             status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
         }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}>
             {#snippet trigger({ props })}<Button {...props} icon="gripper">{t("command.blockMenu")}</Button>{/snippet}

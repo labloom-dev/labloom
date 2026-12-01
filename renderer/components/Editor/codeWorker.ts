@@ -70,7 +70,8 @@ async function tokens(request: HighlightRequest): Promise<Token[]> {
             let low = 0, high = starts.length;
             while (low + 1 < high) {
                 const mid = (low + high) >>> 1;
-                if (starts[mid] <= position) low = mid; else high = mid;
+                if (starts[mid] <= position) low = mid;
+                else high = mid;
             }
             return position + low;
         };

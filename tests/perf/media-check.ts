@@ -85,7 +85,8 @@ export async function browserChecks(ids: { photos: string; note: string; short: 
             const image = popup.querySelector("img");
             return image?.complete && image.naturalWidth > 0 && image;
         }, "viewer image");
-        await image.decode(); await paint();
+        await image.decode();
+        await paint();
         viewing.push(performance.now() - openStarted);
         if (!i) {
             const first = image.src;
@@ -208,28 +209,34 @@ export async function browserChecks(ids: { photos: string; note: string; short: 
         foreign.slice.content[0].attrs.media.fileId = foreignSource.file.id;
         const outside = new DataTransfer();
         outside.setData("application/x-labloom-blocks", JSON.stringify(foreign));
-        end(instance); paste(instance, outside);
+        end(instance);
+        paste(instance, outside);
         await until(async () => instance.view.editable && count(await note(), "image") === 4
             && field.querySelectorAll("[data-kind=image]").length === 4, "cross-workspace folder import");
         const foreignResult = await note();
         if (new Set(foreignResult.children.map(id => foreignResult.blocks[id].payload.media?.fileId).filter(Boolean)).size !== 3) throw Error("Foreign file was not copied");
         foreign.files[Object.keys(foreign.files)[0]].path += "-missing";
         outside.setData("application/x-labloom-blocks", JSON.stringify(foreign));
-        end(instance); paste(instance, outside);
+        end(instance);
+        paste(instance, outside);
         await until(async () => instance.view.editable && Object.values((await note()).blocks).some(block => block.payload.media?.fileId === null)
             && field.querySelectorAll("[data-kind=image]").length === 5, "foreign missing file label");
         console.info("MEDIA local picker, caption, same-workspace and foreign clipboard");
         const imagesReady = async (expected: number): Promise<boolean> => instance.view.editable &&
             field.querySelectorAll("[data-kind=image]").length === expected && count(await note(), "image") === expected;
         const bitmap = addBitmap(new DataTransfer());
-        end(instance); paste(instance, bitmap);
+        end(instance);
+        paste(instance, bitmap);
         await until(() => imagesReady(6), "clipboard bitmap");
-        end(instance); paste(instance, textData("https://example.test/image.png"));
+        end(instance);
+        paste(instance, textData("https://example.test/image.png"));
         await until(() => imagesReady(7), "plain network image URL");
-        end(instance); paste(instance, textData("https://example.test/extensionless"));
+        end(instance);
+        paste(instance, textData("https://example.test/extensionless"));
         await until(() => [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(item => /嵌入为图片|Embed as image/.test(item.textContent ?? "")), "embed choice").then(button => button.click());
         await until(() => imagesReady(8), "extensionless embed");
-        end(instance); paste(instance, addBitmap(textData("A B C", `<p>A <b>bold</b></p><img src="${png}"><p>B</p><img src="https://example.test/bad.png"><p>C</p>`)));
+        end(instance);
+        paste(instance, addBitmap(textData("A B C", `<p>A <b>bold</b></p><img src="${png}"><p>B</p><img src="https://example.test/bad.png"><p>C</p>`)));
         await until(async () => await imagesReady(9) && !!field.querySelector(".web-link[href='https://example.test/bad.png']"), "mixed HTML and failed image link");
         console.info("MEDIA bitmap, URL choices and mixed HTML clipboard");
         end(instance);
@@ -314,9 +321,11 @@ export async function browserChecks(ids: { photos: string; note: string; short: 
         const excel = "<style>.mso {color: black}</style><table><tr><td>Quarter</td><td>Revenue</td></tr><tr><td>Q1</td><td>42</td></tr></table>";
         paste(instance, addBitmap(textData("Quarter\tRevenue\r\nQ1\t42", excel)));
         await until(() => dom.textContent?.includes("Quarter") && dom.textContent.includes("42"), "Excel text with PNG");
-        end(instance); paste(instance, addBitmap(textData("Office slide", "<p>Office slide</p>")));
+        end(instance);
+        paste(instance, addBitmap(textData("Office slide", "<p>Office slide</p>")));
         await until(() => dom.textContent?.includes("Office slide"), "PowerPoint text with PNG");
-        end(instance); paste(instance, addBitmap(textData("Local image and text", "<p>Local image and text</p><img src=\"file:///missing.png\">")));
+        end(instance);
+        paste(instance, addBitmap(textData("Local image and text", "<p>Local image and text</p><img src=\"file:///missing.png\">")));
         await until(() => dom.textContent?.includes("Local image and text"), "unreadable HTML image with text and PNG");
         const oldDoc = instance.state.doc;
         paste(instance, textData("", "<img src=\"file:///missing.png\">"));
@@ -327,10 +336,12 @@ export async function browserChecks(ids: { photos: string; note: string; short: 
         await until(async () => view.editable && count(await saved(), "image") === 1 && dom.querySelector("[data-kind=image]"), "browser image from clipboard data");
 
         const url = "https://example.test/open-link";
-        end(instance); paste(instance, textData(`Read ${url}`, `<p>Read <a href="${url}">${url}</a></p>`));
+        end(instance);
+        paste(instance, textData(`Read ${url}`, `<p>Read <a href="${url}">${url}</a></p>`));
         await until(() => dom.textContent?.includes(`Read ${url}`), "ordinary pasted web anchor text");
         if (dom.querySelector(".web-link")) throw Error("Pasted web anchor retained a link");
-        end(instance); paste(instance, textData(url));
+        end(instance);
+        paste(instance, textData(url));
         await until(() => [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(item => /粘贴链接|Paste link/i.test(item.textContent ?? "")), "explicit paste link choice").then(button => button.click());
         const link = await until(() => dom.querySelector<HTMLAnchorElement>(`a.web-link[href="${url}"]`), "explicit web link");
         const click = (init: MouseEventInit = {}): boolean => link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...init }));
@@ -398,7 +409,11 @@ export async function browserChecks(ids: { photos: string; note: string; short: 
         },
         dropInput() {
             const input = document.querySelector<HTMLInputElement>("#media-drop-input") ?? document.createElement("input");
-            input.id = "media-drop-input"; input.type = "file"; input.multiple = true; input.hidden = true; document.body.append(input);
+            input.id = "media-drop-input";
+            input.type = "file";
+            input.multiple = true;
+            input.hidden = true;
+            document.body.append(input);
             return true;
         },
         async dropFiles() {

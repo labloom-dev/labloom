@@ -44,8 +44,16 @@ test("a tab replays text and editing keys in order against its reread document, 
     input.attach(editor as unknown as Editor);
     const key = (key: string, options = {}): void => input.key({ key, keyCode: 0, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false,
         isComposing: false, getModifierState: () => false, ...options });
-    key("a"); key("b"); key("c"); key("Backspace"); key("z", { ctrlKey: true }); key("Process", { isComposing: true, keyCode: 229 });
-    key("Enter"); input.text("好"); input.text("👩‍🔬"); key("Backspace");
+    key("a");
+    key("b");
+    key("c");
+    key("Backspace");
+    key("z", { ctrlKey: true });
+    key("Process", { isComposing: true, keyCode: 229 });
+    key("Enter");
+    input.text("好");
+    input.text("👩‍🔬");
+    key("Backspace");
     assert.equal(editor.state.doc.lastChild!.textContent, "A");
     p.blocks[row.id] = { ...row, payload: payload("paragraph", "AB") };
     editor.state = editor.state.apply(patchDocument(editor.state, p, [row.id], false)!);
@@ -295,8 +303,11 @@ test("an in-flight page write preserves both sides of a queued conversion bounda
     });
     writes.stage({ blocks: [a] });
     const pending = writes.flush();
-    writes.stage({ blocks: [{ ...a, payload: payload("paragraph", "# ") }] }); writes.checkpoint();
-    writes.stage({ blocks: [{ ...a, type: "heading_1", payload: payload("heading_1") }] }); writes.checkpoint();
-    release(); await pending;
+    writes.stage({ blocks: [{ ...a, payload: payload("paragraph", "# ") }] });
+    writes.checkpoint();
+    writes.stage({ blocks: [{ ...a, type: "heading_1", payload: payload("heading_1") }] });
+    writes.checkpoint();
+    release();
+    await pending;
     assert.deepEqual(commits, ["paragraph/A", "paragraph/# ", "heading_1/"]);
 });

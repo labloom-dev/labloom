@@ -123,7 +123,10 @@ test("readable Helvetica highlight edges match actual canvas ink within two CSS 
                 for (let x = Math.max(0, Math.floor(left - 4)); x < Math.min(canvas.width, Math.ceil(right + 4)); x++) {
                     const index = (y * canvas.width + x) * 4;
                     if (pixels[index] < 180 && pixels[index + 1] < 180 && pixels[index + 2] < 180) {
-                        minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + 1); maxY = Math.max(maxY, y + 1);
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x + 1);
+                        maxY = Math.max(maxY, y + 1);
                     }
                 }
             }

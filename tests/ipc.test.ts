@@ -32,7 +32,9 @@ test("every group rejects malformed IPC arguments before side effects and accept
     session.open(root(), "create");
     const ipc = fixture(), log = t.mock.method(console, "error", () => { });
     t.after(async () => {
-        ipc.contents.emit("destroyed"); session.close(); await settings.flush(settings.get().settingsRevision);
+        ipc.contents.emit("destroyed");
+        session.close();
+        await settings.flush(settings.get().settingsRevision);
     });
     const malformed: [string, unknown[][]][] = [
         [attachmentsChannels.choose, [["audio"], ["image", "multiple"]]],
@@ -84,7 +86,9 @@ test("every group rejects malformed IPC arguments before side effects and accept
     for (const channel of [pagesChanged, settingsChanged, feedChanged]) assert.ok(ipc.sent.includes(channel), channel);
     ipc.contents.emit("destroyed");
     ipc.sent.length = 0;
-    edits.create(workspaceHistory); events.feedChanged(); settings.update({ layout: { width: 321 } });
+    edits.create(workspaceHistory);
+    events.feedChanged();
+    settings.update({ layout: { width: 321 } });
     assert.deepEqual(ipc.sent, []);
 });
 
@@ -152,26 +156,45 @@ test("review status values, groups and definition changes reschedule every remin
     await save({ ...single, type: "status" });
     const status = await field();
     assert.deepEqual(status.metadata.options, options.map(o => ({ ...o, group: "incomplete" })));
-    assert.equal(await value(), "replied"); due(false);
+    assert.equal(await value(), "replied");
+    due(false);
     const last = status.metadata.options!.at(-1)!;
-    last.group = "complete"; await save(status); due(true);
+    last.group = "complete";
+    await save(status);
+    due(true);
     assert.equal((await call<PageList>(pagesChannels.list, { keyword: "已回复" })).total, 1);
-    await edit({ [id]: "reviewing" }); due(false);
-    await edit({ [id]: "replied" }); due(true);
-    await edit({ task_status: "done", [id]: "reviewing" }); due(true);
-    await edit({ task_status: "todo" }); due(false);
-    await edit({ [id]: "replied" }); due(true);
-    last.group = "incomplete"; await save(status); due(false);
-    last.group = "complete"; await save(status); due(true);
-    await save(single); due(false);
+    await edit({ [id]: "reviewing" });
+    due(false);
+    await edit({ [id]: "replied" });
+    due(true);
+    await edit({ task_status: "done", [id]: "reviewing" });
+    due(true);
+    await edit({ task_status: "todo" });
+    due(false);
+    await edit({ [id]: "replied" });
+    due(true);
+    last.group = "incomplete";
+    await save(status);
+    due(false);
+    last.group = "complete";
+    await save(status);
+    due(true);
+    await save(single);
+    due(false);
     assert.deepEqual(await field(), single);
     assert.equal(await value(), "replied");
-    await save({ ...single, type: "status" }); await save(status); due(true);
-    await save({ ...status, metadata: { options: status.metadata.options!.slice(0, 2) } }); due(false);
+    await save({ ...single, type: "status" });
+    await save(status);
+    due(true);
+    await save({ ...status, metadata: { options: status.metadata.options!.slice(0, 2) } });
+    due(false);
     assert.equal(await value(), null);
     assert.equal((await invoke(attributesChannels.define, id, { ...status, metadata: { options } })).ok, false);
-    await save(status); await edit({ [id]: "replied" }); due(true);
-    await save(null); due(false);
+    await save(status);
+    await edit({ [id]: "replied" });
+    due(true);
+    await save(null);
+    due(false);
 });
 
 test("registered page handlers preserve long block text and attribute values on disk", async t => {
@@ -259,7 +282,8 @@ test("page titles, select options and deep JSON values round-trip through IPC", 
     const block = { ...page.blocks[page.titleBlockId], payload: payload("title", edited) };
     const change = { pageId: page.id, batch: 0, blocks: [block] };
     await call(pagesChannels.commitEdit, change, pageHistory(page.id));
-    session.close(); session.open(path, "open");
+    session.close();
+    session.open(path, "open");
     const stored = await call<PageRecord>(pagesChannels.get, page.id);
     assert.equal(stored.title, edited);
     assert.deepEqual(stored.blocks[page.titleBlockId], block);
@@ -294,7 +318,8 @@ test("long subscription details and followed keywords survive a workspace reopen
     const arxivId = await call(feedChannels.saveSource, await call(feedChannels.resolveSource, { name: "arXiv", url: arxiv, autoRefresh: false }));
     const keywords = Array.from({ length: 100 }, (_, i) => String(i).padStart(200, "a"));
     await call(feedChannels.setKeywords, keywords);
-    session.close(); session.open(path, "open");
+    session.close();
+    session.open(path, "open");
     const state = await call<FeedState>(feedChannels.getState, {});
     assert.deepEqual(state.keywords, keywords);
     const source = state.sources.find(row => row.id === sourceId)!;
@@ -318,7 +343,8 @@ test("large layouts survive IPC storage and renderer restoration", async t => {
         for (const group of groups.slice(1)) layout = { type: "split", direction: "horizontal", ratio: 0.5, children: [layout, { type: "group", groupId: group.id }] };
         const saved = { groups, focusedGroupId: "0", layout };
         await call(workspaceChannels.saveTabs, saved);
-        session.close(); session.open(path, "open");
+        session.close();
+        session.open(path, "open");
         assert.deepEqual(restoreTabState(await call(workspaceChannels.loadTabs)), saved);
         assert.equal(restoreTabState({ ...saved, focusedGroupId: "missing" }), undefined);
         assert.equal(restoreTabState({ ...saved, layout: { ...layout, children: [layout, layout] } }), undefined);
@@ -345,7 +371,8 @@ test("registered annotation handlers extract and store a 200000-character PDF se
     assert.equal(empty.ok ? "success" : empty.failure.kind, "invalid-argument");
     assert.equal(await call(papersChannels.prepareAnnotation, pageId, selection), true);
     const id = await call<string>(papersChannels.annotate, pageId, selection, pageHistory(pageId));
-    session.close(); session.open(path, "open");
+    session.close();
+    session.open(path, "open");
     const resources = await call<PaperResources>(papersChannels.resources, pageId);
     const stored = resources.annotations.find(annotation => annotation.id === id)!;
     assert.deepEqual(stored.rectangles, rectangles);
@@ -369,7 +396,8 @@ test("a registered sync paste preserves 12000 shared blocks on disk", async t =>
     t.diagnostic(`12000-block paste | resolve ${(resolved - started).toFixed(2)} ms | resolve + commit ${(performance.now() - started).toFixed(2)} ms`);
     assert.equal(result.status, "saved");
     assert.equal(blocks.length, ids.length);
-    session.close(); session.open(workspace.path, "open");
+    session.close();
+    session.open(workspace.path, "open");
     const saved = await call<PageRecord>(pagesChannels.get, target.id);
     assert.deepEqual(saved.children, children);
     for (const block of blocks) {

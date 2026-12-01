@@ -18,16 +18,19 @@ async function firstScreen(): Promise<{ sidebar: number; library: number; dimens
     const wait = async (fn: () => boolean): Promise<void> => {
         const start = performance.now();
         while (!fn()) {
-            if (performance.now() - start > 15000) throw new Error("UI timed out: " + document.body.innerText.slice(-800)); await new Promise(resolve => setTimeout(resolve, 5));
+            if (performance.now() - start > 15000) throw new Error("UI timed out: " + document.body.innerText.slice(-800));
+            await new Promise(resolve => setTimeout(resolve, 5));
         }
     };
     let sidebar = 0, library = 0;
     await Promise.all([
         wait(() => document.querySelectorAll(".left-panel .page:not(.more)").length === 80).then(async () => {
-            await new Promise(requestAnimationFrame); sidebar = performance.now();
+            await new Promise(requestAnimationFrame);
+            sidebar = performance.now();
         }),
         wait(() => document.querySelectorAll(".page-row").length === 40).then(async () => {
-            await new Promise(requestAnimationFrame); library = performance.now();
+            await new Promise(requestAnimationFrame);
+            library = performance.now();
         })
     ]);
     const size = (selector: string): number => document.querySelector(selector)!.getBoundingClientRect().height;
@@ -37,12 +40,16 @@ async function firstScreen(): Promise<{ sidebar: number; library: number; dimens
 async function titleFilterSamples(): Promise<number[]> {
     const input = document.querySelector<HTMLInputElement>(".left-panel .filter")!, samples: number[] = [];
     const wait = async (condition: () => boolean): Promise<void> => {
-        const start = performance.now(); while (!condition()) {
-            if (performance.now() - start > 15000) throw new Error("Title filter timeout"); await new Promise(resolve => setTimeout(resolve, 2));
+        const start = performance.now();
+        while (!condition()) {
+            if (performance.now() - start > 15000) throw new Error("Title filter timeout");
+            await new Promise(resolve => setTimeout(resolve, 2));
         }
     };
     for (let i = 0; i <= 20; i++) {
-        const start = performance.now(); input.value = "ordinary" + i; input.dispatchEvent(new Event("input", { bubbles: true }));
+        const start = performance.now();
+        input.value = "ordinary" + i;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         await wait(() => !!document.querySelector(".left-panel section[aria-busy=true]"));
         await wait(() => !document.querySelector(".left-panel section[aria-busy=true]"));
         await new Promise(requestAnimationFrame);
@@ -54,14 +61,17 @@ async function interactions(): Promise<string[]> {
     const passed: string[] = [], wait = async (fn: () => boolean, label: string): Promise<void> => {
         const start = performance.now();
         while (!fn()) {
-            if (performance.now() - start > 10000) throw new Error(label + ": " + document.body.innerText.slice(-600)); await new Promise(resolve => setTimeout(resolve, 5));
+            if (performance.now() - start > 10000) throw new Error(label + ": " + document.body.innerText.slice(-600));
+            await new Promise(resolve => setTimeout(resolve, 5));
         }
     };
     const check = (value: unknown, label: string): void => {
-        if (!value) throw new Error(label); passed.push(label);
+        if (!value) throw new Error(label);
+        passed.push(label);
     };
     const rows = [...document.querySelectorAll<HTMLElement>(".page-row")];
-    rows[0].click(); rows[2].dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    rows[0].click();
+    rows[2].dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
     await wait(() => document.querySelectorAll(".page-row.selected").length === 3, "shift selection");
     check(document.querySelectorAll(".page-row.selected").length === 3, "library shift selection");
     rows[1].dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
@@ -71,11 +81,13 @@ async function interactions(): Promise<string[]> {
     await wait(() => document.querySelectorAll(".page-row.selected").length === 40, "select all");
     check(document.querySelectorAll(".page-row.selected").length === 40, "library select all loaded rows");
     const filter = document.querySelector<HTMLInputElement>(".library-toolbar input")!;
-    filter.value = "Research 00001"; filter.dispatchEvent(new Event("input", { bubbles: true }));
+    filter.value = "Research 00001";
+    filter.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => document.querySelectorAll(".page-row").length === 1, "debounced search");
     passed.push("library debounced search");
     const panel = document.querySelector<HTMLInputElement>(".left-panel .filter")!;
-    panel.value = "Research 00001"; panel.dispatchEvent(new Event("input", { bubbles: true }));
+    panel.value = "Research 00001";
+    panel.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => document.querySelectorAll(".left-panel .page:not(.more)").length === 2, "sidebar title filter");
     passed.push("sidebar title filter applies to pinned and independent groups");
     document.querySelector<HTMLElement>(".page-row")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
@@ -89,7 +101,8 @@ async function interactions(): Promise<string[]> {
     document.querySelector<HTMLButtonElement>(".properties .add-property")!.click();
     await wait(() => !!document.querySelector(".add-property-menu input"), "add property picker");
     const name = document.querySelector<HTMLInputElement>(".add-property-menu input")!;
-    name.value = "Experiment A"; name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.value = "Experiment A";
+    name.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => document.body.innerText.includes("新建属性 Experiment A"), "inline new attribute");
     [...document.querySelectorAll<HTMLButtonElement>(".add-property-menu button")].find(button => button.textContent?.includes("新建属性"))!.click();
     await wait(() => [...document.querySelectorAll(".add-property-menu button")].some(button => button.textContent === "文本"), "attribute types");
@@ -97,12 +110,16 @@ async function interactions(): Promise<string[]> {
     await wait(() => document.querySelector(".properties")!.textContent!.includes("Experiment A"), "attribute attaches");
     passed.push("inline attribute creation and attachment");
     const tag = document.querySelector<HTMLInputElement>(".tags-input input")!;
-    tag.focus(); tag.value = "diffusion"; tag.dispatchEvent(new Event("input", { bubbles: true }));
+    tag.focus();
+    tag.value = "diffusion";
+    tag.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => document.body.innerText.includes("新建标签 diffusion"), "new tag option");
     tag.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await wait(() => document.querySelector(".tags-input")!.textContent!.includes("diffusion") && !document.querySelector(".tag-options"), "create tag");
     passed.push("tag creation and selection");
-    tag.focus(); tag.value = "A second tag"; tag.dispatchEvent(new Event("input", { bubbles: true }));
+    tag.focus();
+    tag.value = "A second tag";
+    tag.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => document.body.innerText.includes("新建标签 A second tag"), "second tag");
     tag.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await wait(() => document.querySelectorAll(".tags-input .capsule").length === 2, "two tag values");
@@ -118,7 +135,8 @@ async function interactions(): Promise<string[]> {
     surface.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", altKey: true, bubbles: true }));
     await wait(() => editor.state.doc.child(2).attrs.blockId === blockId, "move block down");
     passed.push("block move preserves UUID");
-    editor.commands.setTextSelection(editor.state.doc.firstChild!.nodeSize + 3); editor.view.focus();
+    editor.commands.setTextSelection(editor.state.doc.firstChild!.nodeSize + 3);
+    editor.view.focus();
     const point = editor.view.coordsAtPos(editor.state.selection.head);
     surface.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, button: 2, clientX: point.left, clientY: point.top }));
     await wait(() => !!document.querySelector(".body-context:popover-open"), "editor context menu");
@@ -127,7 +145,8 @@ async function interactions(): Promise<string[]> {
     const reference = document.querySelector<HTMLInputElement>(".inline-picker input")!;
     await new Promise(resolve => setTimeout(resolve, 30));
     check(document.activeElement === reference, "inline picker receives keyboard focus");
-    reference.value = "Research 00002"; reference.dispatchEvent(new Event("input", { bubbles: true }));
+    reference.value = "Research 00002";
+    reference.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => [...document.querySelectorAll(".inline-picker .results button")].some(item => item.textContent?.includes("Research 00002")), "inline target search");
     reference.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await wait(() => !!surface.querySelector(".inline-reference"), "inline insertion");
@@ -140,7 +159,8 @@ async function interactions(): Promise<string[]> {
     passed.push("hover preview appears and disappears");
     const linkBounds = link.getBoundingClientRect();
     const clickAt = { bubbles: true, button: 0, clientX: linkBounds.left + 3, clientY: linkBounds.top + 3 };
-    link.dispatchEvent(new MouseEvent("mousedown", clickAt)); link.dispatchEvent(new MouseEvent("mouseup", clickAt));
+    link.dispatchEvent(new MouseEvent("mousedown", clickAt));
+    link.dispatchEvent(new MouseEvent("mouseup", clickAt));
     await wait(() => document.querySelector("[data-tabs-trigger][data-state=active]")?.textContent?.includes("Research 00002") === true, "reference opens target");
     sourceTab.click();
     await wait(() => document.querySelector("[data-tabs-trigger][data-state=active]") === sourceTab && surface.isContentEditable, "return to source");
@@ -187,11 +207,15 @@ f.sql.transaction(() => {
 const deletion: number[] = [];
 for (let sample = 0; sample <= (process.env.LABLOOM_COMPACT_UI_ONLY ? 0 : 20); sample++) {
     const ids = f.sql.transaction(() => Array.from({ length: 100 }, (_, i) => {
-        const page = f.makePage(10, "Recycle " + i); f.attr.run(1, page.id, "deleted"); return page.id;
+        const page = f.makePage(10, "Recycle " + i);
+        f.attr.run(1, page.id, "deleted");
+        return page.id;
     }))();
     const preview = purge.purge(ids, "benchmark");
     if (preview.status !== "confirmation") throw new Error("Missing confirmation");
-    const start = performance.now(); purge.purge(ids, "benchmark", preview.token); if (sample) deletion.push(performance.now() - start);
+    const start = performance.now();
+    purge.purge(ids, "benchmark", preview.token);
+    if (sample) deletion.push(performance.now() - start);
 }
 const group = randomUUID(), tabs = Array.from({ length: 20 }, () => ({ id: randomUUID(), view: { type: "library", params: defaultTable() } }));
 f.sql.prepare("UPDATE workspace_meta SET settings=?").run(JSON.stringify({ tabs: { groups: [{ id: group, tabs, activeTabId: tabs[0].id }], focusedGroupId: group, layout: { type: "group", groupId: group } } }));
@@ -199,7 +223,8 @@ session.close();
 void app.whenReady().then(async () => {
     const deadline = setTimeout(() => app.exit(1), 240000);
     const startup = startupServices(join(root, "storage"));
-    startup.restore(); startup.choose(path, "open");
+    startup.restore();
+    startup.choose(path, "open");
     const window = new BrowserWindow({ show: false, width: 1280, height: 860, titleBarStyle: "hidden", titleBarOverlay: { height: 32 }, webPreferences: { preload: join(__dirname, "preload.cjs"), sandbox: true, backgroundThrottling: false } });
     try {
         window.webContents.on("console-message", details => {
@@ -214,12 +239,14 @@ void app.whenReady().then(async () => {
             await window.webContents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
             last = await window.webContents.executeJavaScript(`(${firstScreen.toString()})()`);
             if (sample) {
-                sidebar.push(last!.sidebar); library.push(last!.library);
+                sidebar.push(last!.sidebar);
+                library.push(last!.library);
             }
         }
         const filterTimes: number[] = process.env.LABLOOM_COMPACT_UI_ONLY ? [] : await window.webContents.executeJavaScript(`(${titleFilterSamples.toString()})()`);
         console.log(JSON.stringify({ titleFilter: stats(filterTimes), scale: "10000 pages / 100000 blocks / 20 tabs", sidebar: stats(sidebar), library: stats(library), purge100: stats(deletion), dimensions: last!.dimensions, renderedPanelRows: last!.rows }));
-        const output = join(process.cwd(), ".local", "compact-qa-1112"); mkdirSync(output, { recursive: true });
+        const output = join(process.cwd(), ".local", "compact-qa-1112");
+        mkdirSync(output, { recursive: true });
         writeFileSync(join(output, "automated-library.png"), (await window.webContents.capturePage()).toPNG());
         if (filterTimes.length && stats(filterTimes).p95 > 1000) throw new Error("Title-filter P95 exceeds 1s");
         const passed = await window.webContents.executeJavaScript(`(${interactions.toString()})()`);
@@ -227,9 +254,13 @@ void app.whenReady().then(async () => {
         writeFileSync(join(output, "automated-page.png"), (await window.webContents.capturePage()).toPNG());
     }
     finally {
-        window.destroy(); await new Promise(resolve => setTimeout(resolve, 150)); startup.close(); clearTimeout(deadline);
+        window.destroy();
+        await new Promise(resolve => setTimeout(resolve, 150));
+        startup.close();
+        clearTimeout(deadline);
     }
     app.exit(0);
 }).catch(error => {
-    console.error(error); app.exit(1);
+    console.error(error);
+    app.exit(1);
 });

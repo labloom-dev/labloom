@@ -123,7 +123,8 @@
         }
         const trigger = event.target instanceof Element && event.target.closest<HTMLElement>("[data-tabs-trigger]");
         const tab = trigger && group?.tabs.find(item => item.id === trigger.dataset.value);
-        if (tab) activateTab(tab.id); else focusGroup(groupId);
+        if (tab) activateTab(tab.id);
+        else focusGroup(groupId);
     }
 
     function getActiveTab(): string {

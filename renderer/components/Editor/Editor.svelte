@@ -303,7 +303,8 @@
         if (!slash) return false;
         if (event.key === "Escape") slash = null;
         else if (event.key === "Enter") {
-            if (suggestions.length) insertSuggestion(suggestionIndex); else slash = null;
+            if (suggestions.length) insertSuggestion(suggestionIndex);
+            else slash = null;
         }
         else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             const count = suggestions.length;
@@ -915,7 +916,8 @@
         if (action === "caption") instance.view.dispatch(selectionIn(instance.state.tr, pos + 2).scrollIntoView());
         else if (action === "row" || action === "column") {
             if (located(instance.state)?.pos !== pos) instance.commands.setTextSelection(pos + 4);
-            if (action === "row") instance.commands.addRowAfter(); else instance.commands.addColumnAfter();
+            if (action === "row") instance.commands.addRowAfter();
+            else instance.commands.addColumnAfter();
         }
         else instance.view.dispatch(instance.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, blockId: null }));
         instance.view.focus();

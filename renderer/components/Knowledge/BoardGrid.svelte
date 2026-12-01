@@ -26,7 +26,8 @@
                 }}><span class="board-group-name">{label}</span><span class="count">{group.count}</span></Button>
             {#if !group.collapsed}
                 <VirtualList bind:this={() => lists.get(group.key), list => {
-                    if (list) lists.set(group.key, list); else lists.delete(group.key);
+                    if (list) lists.set(group.key, list);
+                    else lists.delete(group.key);
                 }} ids={entries[i]} variable selectedItems={selected} {label} empty="" {pending} {onposition}
                     onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}>
                     {#snippet row(id)}

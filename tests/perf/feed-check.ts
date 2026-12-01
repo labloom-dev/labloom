@@ -118,7 +118,8 @@ export async function keyFrames(): Promise<{ frames: number[]; keys: number; cho
         let last = await frame();
         for (let i = 0; i < 150; i++) {
             const next = await frame();
-            frames.push(next - last); last = next;
+            frames.push(next - last);
+            last = next;
         }
         console.info("FEED_KEYS stop");
         performance.mark("feed-keys-end");

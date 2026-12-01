@@ -154,7 +154,8 @@
         if (!retain() && mountedSession(tabId, pageId) === current) current.release();
     });
     $effect(() => {
-        if (current.state.dirty || current.state.saving) dirtyPages.set(key, tabId); else dirtyPages.delete(key);
+        if (current.state.dirty || current.state.saving) dirtyPages.set(key, tabId);
+        else dirtyPages.delete(key);
     });
     $effect(() => {
         if (knowledgeState.change.purged?.includes(pageId)) onclose();

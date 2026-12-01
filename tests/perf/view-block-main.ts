@@ -105,9 +105,11 @@ async function run(): Promise<void> {
     }
     finally {
         clearTimeout(watchdog);
-        win.destroy(); session.close();
+        win.destroy();
+        session.close();
     }
 }
 app.whenReady().then(run).then(() => app.exit(0), error => {
-    console.error(error); app.exit(1);
+    console.error(error);
+    app.exit(1);
 });

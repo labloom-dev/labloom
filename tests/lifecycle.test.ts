@@ -39,9 +39,12 @@ function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: s
         }
     });
     const close = (): void => {
-        const e = event(); window.emit("close", e);
+        const e = event();
+        window.emit("close", e);
         if (!e.prevented) {
-            state.destroyed = true; state.closed++; window.emit("closed");
+            state.destroyed = true;
+            state.closed++;
+            window.emit("closed");
         }
     };
     Object.assign(contents, {
@@ -51,19 +54,22 @@ function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: s
     Object.assign(window, {
         webContents: contents, isDestroyed: () => state.destroyed, isMinimized: () => state.minimized,
         restore: () => {
-            state.minimized = false; state.restored++;
+            state.minimized = false;
+            state.restored++;
         }, show: () => state.shown++, focus: () => state.focused++,
         hide: () => state.hidden++, close
     });
     const quit = (): void => {
-        const e = event(); app.emit("before-quit", e);
+        const e = event();
+        app.emit("before-quit", e);
         if (!e.prevented) {
             assert.equal(workspace.database.open, false, "database closes before actual quit");
             assert.equal(workspace.lock.connection.open, false, "workspace lock closes before actual quit");
             if (state.expectSaved) {
                 assert.equal(JSON.parse(readFileSync(join(root, "settings.json"), "utf8")).layout.width, settings.get().settings.layout.width, "settings land before actual quit");
             }
-            order.push("quit"); state.quit++;
+            order.push("quit");
+            state.quit++;
         }
     };
     Object.assign(app, { quit });
@@ -71,7 +77,8 @@ function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: s
         app: app as unknown as NonNullable<Parameters<typeof lifecycle.initialize>[0]>["app"], platform,
         dialog: {
             showMessageBox: async () => {
-                state.dialogs++; return { response: state.response, checkboxChecked: false };
+                state.dialogs++;
+                return { response: state.response, checkboxChecked: false };
             }
         } as unknown as NonNullable<Parameters<typeof lifecycle.initialize>[0]>["dialog"]
     });
@@ -82,21 +89,25 @@ function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: s
         ipc.emit(appChannels.beforeQuitResult, { senderFrame: frame }, id, block);
     };
     t.after(async () => {
-        session.close(); await settings.flush(settings.get().settingsRevision);
+        session.close();
+        await settings.flush(settings.get().settingsRevision);
     });
     return { root, workspace, contents, state, sent, close, quit, reply };
 }
 
 test("closing before the editor starts skips the renderer handshake", async t => {
     const f = fixture(t, "win32", {}, false);
-    f.close(); await until(() => f.state.quit === 1);
+    f.close();
+    await until(() => f.state.quit === 1);
     assert.deepEqual(f.sent, []);
 });
 
 test("close and quit share one save request and persist settings before closing the database", async t => {
     const f = fixture(t);
     settings.update({ layout: { width: 330 } });
-    f.close(); f.close(); f.quit();
+    f.close();
+    f.close();
+    f.quit();
     assert.equal(f.sent.length, 1);
     assert.equal(f.sent[0].channel, beforeQuit);
     assert.equal(f.workspace.database.open, true);
@@ -108,7 +119,8 @@ test("close and quit share one save request and persist settings before closing 
 test("wrong ids are ignored and malformed or blocking answers retain focus and the session", async t => {
     const f = fixture(t);
     for (const value of [undefined, null, true, 0, "false", {}]) {
-        f.state.minimized = true; f.close();
+        f.state.minimized = true;
+        f.close();
         f.reply(false, "wrong");
         await delay(0);
         assert.equal(f.state.quit, 0);
@@ -124,19 +136,26 @@ test("wrong ids are ignored and malformed or blocking answers retain focus and t
     }
     assert.equal(f.state.restored, 6);
     assert.ok(f.state.focused >= 6);
-    f.close(); f.reply(false); await until(() => f.state.quit === 1);
+    f.close();
+    f.reply(false);
+    await until(() => f.state.quit === 1);
 });
 
 for (const response of [0, 1]) {
     test("unanswered save prompts after fifteen seconds; response " + response, async t => {
-        const f = fixture(t); f.state.response = response;
+        const f = fixture(t);
+        f.state.response = response;
         t.mock.timers.enable({ apis: ["setTimeout"] });
-        f.close(); t.mock.timers.tick(14999); assert.equal(f.state.dialogs, 0);
-        t.mock.timers.tick(1); assert.equal(f.state.dialogs, 1);
+        f.close();
+        t.mock.timers.tick(14999);
+        assert.equal(f.state.dialogs, 0);
+        t.mock.timers.tick(1);
+        assert.equal(f.state.dialogs, 1);
         if (response === 1) await until(() => f.state.quit === 1);
         else {
             await until(() => f.state.shown > 0);
-            assert.equal(f.state.quit, 0); assert.equal(f.workspace.database.open, true);
+            assert.equal(f.state.quit, 0);
+            assert.equal(f.workspace.database.open, true);
         }
     });
 }
@@ -149,10 +168,12 @@ for (const interrupted of ["navigation", "crash", "destroyed", "loading"]) {
         if (interrupted === "navigation") f.contents.emit("did-start-navigation", {}, "about:blank", false, true);
         if (interrupted === "crash") f.contents.emit("render-process-gone");
         if (interrupted === "destroyed") {
-            f.state.contentsDestroyed = true; f.contents.emit("destroyed");
+            f.state.contentsDestroyed = true;
+            f.contents.emit("destroyed");
         }
         await until(() => f.state.shown > 0);
-        assert.equal(f.state.quit, 0); assert.equal(f.workspace.database.open, true);
+        assert.equal(f.state.quit, 0);
+        assert.equal(f.workspace.database.open, true);
     });
 }
 
@@ -161,7 +182,8 @@ for (const platform of ["win32", "darwin"] as const) {
         const f = fixture(t, platform), path = join(f.root, "settings.json");
         f.state.expectSaved = false;
         const errors = t.mock.method(console, "error", () => {});
-        mkdirSync(path); settings.update({ layout: { width: 350 } });
+        mkdirSync(path);
+        settings.update({ layout: { width: 350 } });
         if (platform === "darwin") f.quit();
         else f.close();
         f.reply(false);
@@ -179,8 +201,10 @@ for (const platform of ["win32", "darwin"] as const) {
 test("macOS settings save failure still closes the window and retains the Dock session", async t => {
     const f = fixture(t, "darwin"), path = join(f.root, "settings.json");
     const errors = t.mock.method(console, "error", () => {});
-    mkdirSync(path); settings.update({ layout: { width: 350 } });
-    f.close(); f.reply(false);
+    mkdirSync(path);
+    settings.update({ layout: { width: 350 } });
+    f.close();
+    f.reply(false);
     await until(() => f.state.closed === 1);
     assert.ok(settings.get().error);
     assert.equal(f.state.quit, 0);
@@ -189,30 +213,38 @@ test("macOS settings save failure still closes the window and retains the Dock s
     assert.equal(f.state.shown, 0);
     assert.ok(errors.mock.calls.some(call => call.arguments[0] === "Could not save settings before exit"));
     rmdirSync(path);
-    f.quit(); await until(() => f.state.quit === 1);
+    f.quit();
+    await until(() => f.state.quit === 1);
 });
 
 test("macOS window close destroys the window but retains the session; Cmd+Q later closes it", async t => {
     const f = fixture(t, "darwin");
     settings.update({ layout: { width: 320 } });
-    f.close(); f.reply(false);
+    f.close();
+    f.reply(false);
     await until(() => f.state.closed === 1);
-    assert.equal(f.state.quit, 0); assert.equal(f.workspace.database.open, true);
+    assert.equal(f.state.quit, 0);
+    assert.equal(f.workspace.database.open, true);
     assert.equal(f.workspace.lock.connection.open, true);
     assert.equal(JSON.parse(readFileSync(join(f.root, "settings.json"), "utf8")).layout.width, 320);
-    f.quit(); await until(() => f.state.quit === 1);
+    f.quit();
+    await until(() => f.state.quit === 1);
 });
 
 test("an application quit arriving during a macOS close promotes the same request to full exit", async t => {
     const f = fixture(t, "darwin");
-    f.close(); f.quit(); f.reply(false);
+    f.close();
+    f.quit();
+    f.reply(false);
     await until(() => f.state.quit === 1);
-    assert.equal(f.sent.length, 1); assert.equal(f.state.closed, 0);
+    assert.equal(f.sent.length, 1);
+    assert.equal(f.state.closed, 0);
 });
 
 test("startup with no ready editor closes without a renderer save request", async t => {
     const f = fixture(t);
-    session.close(); f.close();
+    session.close();
+    f.close();
     await until(() => f.state.quit === 1);
     assert.equal(f.sent.length, 0);
 });
@@ -226,8 +258,11 @@ test("accepted exit aborts in-flight feed refresh and a later reopen has intact 
         }
     });
     const id = await saveFeed({ name: "A", url: "https://example.org/feed" });
-    slow = true; const pending = feed.refresh(id);
-    f.close(); f.reply(false); await until(() => f.state.quit === 1);
+    slow = true;
+    const pending = feed.refresh(id);
+    f.close();
+    f.reply(false);
+    await until(() => f.state.quit === 1);
     assert.equal(signal?.aborted, true);
     release({ title: "late", url: "https://example.org/feed", entries: [], etag: null, lastModified: null });
     await assert.doesNotReject(pending);

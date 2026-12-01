@@ -77,7 +77,9 @@ test("five rapid changes write once within 600ms of the final theme update", asy
     let previous = settings.get().savedRevision, completed = 0;
     t.after(settings.subscribe(snapshot => {
         if (snapshot.savedRevision !== previous) {
-            previous = snapshot.savedRevision; saved.push(previous); completed = performance.now();
+            previous = snapshot.savedRevision;
+            saved.push(previous);
+            completed = performance.now();
         }
     }));
     for (let i = 0; i < 5; i++) {
@@ -156,7 +158,8 @@ test("newer and unreadable settings are rejected without replacing their files",
     assert.equal(state.canChoose, false);
     assert.equal(settings.update({ appearance: { theme: "dark" } }).success, false);
     assert.equal(readFileSync(path, "utf8"), text);
-    const unreadable = folder(); mkdirSync(join(unreadable, "settings.json"));
+    const unreadable = folder();
+    mkdirSync(join(unreadable, "settings.json"));
     assert.throws(() => settings.initialize(unreadable));
     assert.equal(settings.update({ layout: { width: 200 } }).success, false);
     t.after(() => startup.close());
@@ -177,14 +180,18 @@ test("invalid settings are backed up intact and startup reports the backup path"
 });
 
 test("timezone subscriptions recalculate date reminders and notify the workspace without changing page timestamps", async t => {
-    fixture(t); effects.initialize(); t.after(() => effects.release());
+    fixture(t);
+    effects.initialize();
+    t.after(() => effects.release());
     settings.update({ appearance: { timeZone: "UTC" } });
-    session.open(folder(), "create"); t.after(() => session.close());
+    session.open(folder(), "create");
+    t.after(() => session.close());
     const page = edits.createPage("editable", "A", { schedule_date: dayToSeconds("2027-01-01") });
     timers.set(page.id, "schedule_date", 0, true);
     const sql = session.getNative(), due = (): number => sql.prepare("SELECT due_at FROM timers WHERE page_id=?").pluck().get(page.id) as number;
     const before = due(), modified = records.get(page.id).attributes.modified_at;
-    const observed: events.Event[] = []; t.after(events.subscribe(event => observed.push(event)));
+    const observed: events.Event[] = [];
+    t.after(events.subscribe(event => observed.push(event)));
     settings.update({ appearance: { timeZone: "Asia/Shanghai", language: "en" } });
     assert.equal(due(), before - 8 * 3600);
     assert.ok(observed.some(event => event.type === "knowledge" && event.change.notices));
@@ -192,7 +199,8 @@ test("timezone subscriptions recalculate date reminders and notify the workspace
 });
 
 test("workspace settings merge, survive reopen and stay out of page timestamps and undo", t => {
-    const opened = session.open(folder(), "create"); t.after(() => session.close());
+    const opened = session.open(folder(), "create");
+    t.after(() => session.close());
     const page = edits.createPage(), modified = records.get(page.id).attributes.modified_at;
     const tabs = { groups: [{ id: "a", tabs: [], activeTabId: null }], focusedGroupId: "a", layout: { type: "group" as const, groupId: "a" } };
     commit.run({ history: false }, () => {
@@ -205,20 +213,24 @@ test("workspace settings merge, survive reopen and stay out of page timestamps a
     assert.equal(history.state(pageHistory(page.id)).canUndo, false);
     assert.equal(records.get(page.id).attributes.modified_at, modified);
     assert.throws(() => commit.run({}, () => {
-        workspaceSettings.update({ feedKeywords: ["rollback"] }); throw new Error("rollback");
+        workspaceSettings.update({ feedKeywords: ["rollback"] });
+        throw new Error("rollback");
     }), /rollback/);
     assert.deepEqual(workspaceSettings.get(), expected);
-    session.close(); session.open(opened.info.path, "open");
+    session.close();
+    session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.get(), expected);
     assert.throws(() => workspaceSettings.saveTabs({ groups: [] }), hasFailure("tabs-invalid-layout"));
     const feedKeywords = Array.from({ length: 100 }, (_, index) => String(index).padStart(200, "a"));
     workspaceSettings.update({ feedKeywords });
-    session.close(); session.open(opened.info.path, "open");
+    session.close();
+    session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.get().feedKeywords, feedKeywords);
 });
 
 test("invalid workspace tab layout falls back independently of valid keywords and logs the problem", t => {
-    const opened = session.open(folder(), "create"); t.after(() => session.close());
+    const opened = session.open(folder(), "create");
+    t.after(() => session.close());
     opened.database.prepare("UPDATE workspace_meta SET settings=?").run(JSON.stringify({ tabs: { groups: "bad" }, feedKeywords: ["AI"] }));
     session.close();
     const warnings = t.mock.method(console, "warn", () => { });
@@ -255,7 +267,8 @@ test("workspace keywords are read only from feedKeywords", t => {
     ];
     for (const { value, expected } of cases) {
         session.getNative().prepare("UPDATE workspace_meta SET settings=?").run(JSON.stringify(value));
-        session.close(); session.open(opened.info.path, "open");
+        session.close();
+        session.open(opened.info.path, "open");
         assert.deepEqual(workspaceSettings.get().feedKeywords, expected);
     }
     assert.equal(warnings.mock.callCount(), 1);
@@ -269,12 +282,14 @@ test("workspace navigation restores expanded groups and the last fifty distinct 
     const entries = Array.from({ length: 55 }, (_, i) => ({ id: randomUUID(), openedAt: i }));
     workspaceSettings.saveTabs(tabs, { expandedGroups: ["tag:A"], recentPages: [...entries, { ...entries[1], openedAt: Number.MAX_SAFE_INTEGER }, { ...entries[0], openedAt: 99 }] });
     workspaceSettings.update({ feedKeywords: ["A"] });
-    session.close(); session.open(opened.info.path, "open");
+    session.close();
+    session.open(opened.info.path, "open");
     const navigation = workspaceSettings.loadNavigation();
     assert.deepEqual(navigation.expandedGroups, ["tag:A"]);
     assert.deepEqual(navigation.recentPages.map(entry => entry.id), [entries[0], ...entries.slice(-49).reverse()].map(entry => entry.id));
     assert.equal(navigation.recentPages[0].openedAt, 99);
     workspaceSettings.saveTabs(tabs, { ...navigation, expandedGroups: [] });
-    session.close(); session.open(opened.info.path, "open");
+    session.close();
+    session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.loadNavigation().expandedGroups, []);
 });

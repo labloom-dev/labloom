@@ -94,11 +94,13 @@ async function run(large: boolean): Promise<boolean> {
         window.webContents.debugger.attach();
         await window.webContents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
         if (process.env.LABLOOM_TAB_PROFILE) {
-            await window.webContents.debugger.sendCommand("Profiler.enable"); await window.webContents.debugger.sendCommand("Profiler.start");
+            await window.webContents.debugger.sendCommand("Profiler.enable");
+            await window.webContents.debugger.sendCommand("Profiler.start");
         }
         const results = await window.webContents.executeJavaScript(`(${measure.toString()})()`);
         if (process.env.LABLOOM_TAB_PROFILE) {
-            const result = await window.webContents.debugger.sendCommand("Profiler.stop"); writeFileSync(join(process.cwd(), ".local", "compact-qa-1112", "tabs-profile.json"), JSON.stringify(result.profile));
+            const result = await window.webContents.debugger.sendCommand("Profiler.stop");
+            writeFileSync(join(process.cwd(), ".local", "compact-qa-1112", "tabs-profile.json"), JSON.stringify(result.profile));
         }
         console.log(large ? "B" : "A", JSON.stringify(results));
         return results.clean.p95 <= 50 && results.changed.p95 <= 300;
@@ -110,7 +112,8 @@ async function run(large: boolean): Promise<boolean> {
 }
 void app.whenReady().then(async () => {
     const deadline = setTimeout(() => {
-        console.error("Tab benchmark timed out"); app.exit(1);
+        console.error("Tab benchmark timed out");
+        app.exit(1);
     }, 150000);
     const passed = await run(large);
     clearTimeout(deadline);

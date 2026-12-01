@@ -217,7 +217,8 @@
         for (const item of annotations) {
             if (item.fileId !== fileId) continue;
             const group = pages.get(item.pageNumber);
-            if (group) group.push(item); else pages.set(item.pageNumber, [item]);
+            if (group) group.push(item);
+            else pages.set(item.pageNumber, [item]);
         }
         return pages;
     });
@@ -265,7 +266,8 @@
         const current = anchor;
         void pdf;
         void status.kind;
-        if (current) untrack(refreshAnchor); else untrack(() => onAnchorChange?.(null));
+        if (current) untrack(refreshAnchor);
+        else untrack(() => onAnchorChange?.(null));
     });
 
     onMount(() => {

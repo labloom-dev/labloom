@@ -138,7 +138,8 @@ async function connect(data: Data): Promise<void> {
         if (wheel) low = high = viewport.scrollTop;
         for (let i = 0; i < count; i++) {
             const next = await frame();
-            times.push(next - at); at = next;
+            times.push(next - at);
+            at = next;
             if (wheel) {
                 low = Math.min(low, viewport.scrollTop);
                 high = Math.max(high, viewport.scrollTop);
@@ -391,9 +392,11 @@ async function run(): Promise<void> {
     }
     finally {
         clearTimeout(watchdog);
-        win.destroy(); session.close();
+        win.destroy();
+        session.close();
     }
 }
 app.whenReady().then(run).then(() => app.exit(0), error => {
-    console.error(error); app.exit(1);
+    console.error(error);
+    app.exit(1);
 });

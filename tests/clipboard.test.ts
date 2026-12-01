@@ -48,7 +48,8 @@ function fixture(t: TestContext): ClipboardFixture {
         const sync = workspace.database.prepare("SELECT * FROM sync_refs ORDER BY container_kind,container_id,slot,position");
         const links = workspace.database.prepare("SELECT * FROM link_refs ORDER BY source_kind,source_id,source_field,target_kind,target_id");
         const expectedSync = sync.all(), expectedLinks = links.all();
-        rebuildSyncRefs(workspace.database); service.rebuildLinks();
+        rebuildSyncRefs(workspace.database);
+        service.rebuildLinks();
         assert.deepEqual(sync.all(), expectedSync);
         assert.deepEqual(links.all(), expectedLinks);
         return service.get(b.id);

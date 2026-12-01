@@ -31,6 +31,7 @@ export default defineConfig(
             "@stylistic/quotes": ["warn", "double", { avoidEscape: false, allowTemplateLiterals: "always" }],
             "@stylistic/semi": ["warn", "always"],
             "@stylistic/comma-dangle": ["warn", "never"],
+            "@stylistic/max-statements-per-line": "warn",
             "@stylistic/arrow-spacing": ["warn", { before: true, after: true }],
             "@stylistic/brace-style": ["warn", "stroustrup"]
         }

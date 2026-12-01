@@ -43,7 +43,8 @@ export function mediaViews(options: {
                 const pos = getPos();
                 if (pos === undefined || !view.editable || view.composing || !options.writable() || width === media.width) return;
                 const next = { ...media };
-                if (width === undefined) delete next.width; else next.width = width;
+                if (width === undefined) delete next.width;
+                else next.width = width;
                 options.checkpoint();
                 view.dispatch(view.state.tr.setNodeAttribute(pos, "media", next));
                 options.checkpoint();
