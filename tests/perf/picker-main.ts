@@ -37,6 +37,7 @@ async function workspace(): Promise<{ directory: string; id: string }> {
         return { directory, id: original.id };
     }
     const data = fixture(), page = seedLargePage(data), directory = dirname(data.sql.name);
+    data.attr.run(1, page.id, "pinned");
     session.close();
     return { directory, id: page.id };
 }
