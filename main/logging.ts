@@ -50,22 +50,18 @@ export class LogFile {
     }
 }
 
-export class LogDirectory {
-    constructor(readonly path: string) {}
-
-    create(kind: LogKind, id?: string): LogFile | null {
-        try {
-            mkdirSync(this.path, { recursive: true });
-            // Task IDs are metadata only; never use IPC input as a filename.
-            const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-            const log = new LogFile(join(this.path, `${timestamp}_${kind}_${randomUUID()}.log`));
-            log.record("Started", { kind, id, pid: process.pid });
-            return log;
-        }
-        catch (error) {
-            reportError("Could not create log:", this.path, error);
-            return null;
-        }
+export function createLog(directory: string, kind: LogKind, id?: string): LogFile | null {
+    try {
+        mkdirSync(directory, { recursive: true });
+        // Task IDs are metadata only; never use IPC input as a filename.
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const log = new LogFile(join(directory, `${timestamp}_${kind}_${randomUUID()}.log`));
+        log.record("Started", { kind, id, pid: process.pid });
+        return log;
+    }
+    catch (error) {
+        reportError("Could not create log:", directory, error);
+        return null;
     }
 }
 

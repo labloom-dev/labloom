@@ -1,7 +1,7 @@
 import { app, BrowserWindow, net } from "electron";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { captureConsole, LogDirectory } from "./logging";
+import * as logging from "./logging";
 import { developmentDataPath } from "./storage/app";
 import * as startup from "./startup/startup";
 import * as session from "./session";
@@ -23,9 +23,8 @@ else {
     const sessionPath = join(dataPath, "chromium");
     mkdirSync(sessionPath, { recursive: true });
     app.setPath("sessionData", sessionPath);
-    const logs = new LogDirectory(join(dataPath, "logs"));
-    const applicationLog = logs.create("application");
-    const restoreConsole = captureConsole(applicationLog);
+    const applicationLog = logging.createLog(join(dataPath, "logs"), "application");
+    const restoreConsole = logging.captureConsole(applicationLog);
     applicationLog?.record("Environment", { version: app.getVersion(), platform: process.platform, arch: process.arch, versions: process.versions, dataPath });
     process.on("uncaughtExceptionMonitor", error => applicationLog?.record("Uncaught exception", error));
     process.once("exit", code => {
