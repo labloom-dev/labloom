@@ -1,3 +1,34 @@
+<div class="about">
+    <div class="brand"><img src={icon} alt="" draggable="false" /><span>{t("app.name")}</span></div>
+    {#if info}
+        <dl>
+            {#each rows as { label, value } (label)}
+                <div><dt>{label}</dt><dd>{value}</dd></div>
+            {/each}
+        </dl>
+    {/if}
+    <div class="actions">
+        <Button disabled={!info} onclick={copy}>{t("command.copy")}</Button>
+        <span role="status">{copied ? t("about.copied") : ""}</span>
+    </div>
+    {#if error}<div class="error" role="alert">{message(error)}</div>{/if}
+</div>
+
+
+<style>
+    .about { height: 100%; padding: var(--ui-space-6); overflow: auto; background: var(--ui-surface-window); font-size: var(--ui-font-body); }
+    .brand { display: flex; align-items: center; gap: var(--ui-space-4); font-size: var(--ui-font-title); font-weight: 600; }
+    .brand img { width: calc(3 * var(--ui-icon-large)); height: auto; }
+    dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ui-space-2) var(--ui-space-5); margin: var(--ui-space-5) 0; }
+    dl div { display: contents; }
+    dt { color: var(--ui-text-secondary); }
+    dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+    .actions { display: flex; align-items: center; gap: var(--ui-space-3); }
+    .actions span { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    .error { margin-top: var(--ui-space-2); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
+</style>
+
+
 <script lang="ts">
     import { onMount } from "svelte";
     import type { AppInfo } from "../../../shared/app/ipc";
@@ -39,32 +70,3 @@
         }
     }
 </script>
-
-<div class="about">
-    <div class="brand"><img src={icon} alt="" draggable="false" /><span>{t("app.name")}</span></div>
-    {#if info}
-        <dl>
-            {#each rows as { label, value } (label)}
-                <div><dt>{label}</dt><dd>{value}</dd></div>
-            {/each}
-        </dl>
-    {/if}
-    <div class="actions">
-        <Button disabled={!info} onclick={copy}>{t("command.copy")}</Button>
-        <span role="status">{copied ? t("about.copied") : ""}</span>
-    </div>
-    {#if error}<div class="error" role="alert">{message(error)}</div>{/if}
-</div>
-
-<style>
-    .about { height: 100%; padding: var(--ui-space-6); overflow: auto; background: var(--ui-surface-window); font-size: var(--ui-font-body); }
-    .brand { display: flex; align-items: center; gap: var(--ui-space-4); font-size: var(--ui-font-title); font-weight: 600; }
-    .brand img { width: calc(3 * var(--ui-icon-large)); height: auto; }
-    dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ui-space-2) var(--ui-space-5); margin: var(--ui-space-5) 0; }
-    dl div { display: contents; }
-    dt { color: var(--ui-text-secondary); }
-    dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
-    .actions { display: flex; align-items: center; gap: var(--ui-space-3); }
-    .actions span { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .error { margin-top: var(--ui-space-2); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
-</style>

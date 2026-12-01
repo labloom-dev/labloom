@@ -1,28 +1,3 @@
-<script lang="ts">
-    import type { CodeLanguage } from "../../../shared/content/codeLanguages";
-    import { codeLanguages } from "../../../shared/content/codeLanguages";
-    import { blockShortcuts } from "../../../shared/content/commands";
-    import { t } from "../../i18n.svelte";
-    import Button from "../base/Button.svelte";
-    import IconButton from "../base/IconButton.svelte";
-    import Popover from "../base/Popover.svelte";
-    import Tooltip from "../base/Tooltip.svelte";
-    import SearchList from "../globalSearch/SearchList.svelte";
-    import { tick } from "svelte";
-
-    let { language, writable, choose, copy, restore }: {
-        language: CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
-        copy: () => void; restore: () => void;
-    } = $props();
-    let trigger = $state<HTMLButtonElement>(), input = $state<HTMLInputElement>(), query = $state(""), selected = $state(0), open = $state(false);
-    const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
-        .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));
-    function toggle(event: MouseEvent): void {
-        if (!writable()) return;
-        trigger = event.currentTarget as HTMLButtonElement;
-        query = ""; selected = 0; open = !open;
-    }
-</script>
 <div class="code-tools" contenteditable="false">
     <Tooltip text={t("editor.language")} shortcut={blockShortcuts.language}>
         {#snippet trigger({ props })}
@@ -48,8 +23,37 @@
         }} />
     </Popover>
 {/if}
+
+
 <style>
     .code-tools { display: flex; align-items: center; gap: var(--ui-space-1); position: absolute; top: 0; right: 0; z-index: 1; visibility: hidden; background: var(--ui-surface-panel); }
     :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools { visibility: visible; }
     :global(.ui-popover.code-language-picker) { width: var(--ui-editor-preview-width); padding: 0; }
 </style>
+
+
+<script lang="ts">
+    import type { CodeLanguage } from "../../../shared/content/codeLanguages";
+    import { codeLanguages } from "../../../shared/content/codeLanguages";
+    import { blockShortcuts } from "../../../shared/content/commands";
+    import { t } from "../../i18n.svelte";
+    import Button from "../base/Button.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import Popover from "../base/Popover.svelte";
+    import Tooltip from "../base/Tooltip.svelte";
+    import SearchList from "../globalSearch/SearchList.svelte";
+    import { tick } from "svelte";
+
+    let { language, writable, choose, copy, restore }: {
+        language: CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
+        copy: () => void; restore: () => void;
+    } = $props();
+    let trigger = $state<HTMLButtonElement>(), input = $state<HTMLInputElement>(), query = $state(""), selected = $state(0), open = $state(false);
+    const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
+        .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));
+    function toggle(event: MouseEvent): void {
+        if (!writable()) return;
+        trigger = event.currentTarget as HTMLButtonElement;
+        query = ""; selected = 0; open = !open;
+    }
+</script>

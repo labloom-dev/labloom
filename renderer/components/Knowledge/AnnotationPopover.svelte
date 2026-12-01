@@ -1,3 +1,59 @@
+{#if visible && layout}
+    <section class="annotation-popover ui-popup ui-popover" role="dialog" tabindex="-1" bind:this={popup} bind:offsetHeight={height}
+        aria-label={t("reader.annotations")}
+        style:left={layout.x + "px"} style:top={layout.y + "px"}
+        style:width={layout.width + "px"} style:max-height={layout.maxHeight + "px"}
+        style:clip-path={layout.clip} style:visibility={layout.visible ? "visible" : "hidden"}
+        inert={!layout.visible} popover="manual" {@attach mountPopup}>
+        <div class="annotation-editor" data-history-page={pageId}>
+            <header bind:offsetHeight={titleHeight} onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag}
+                onlostpointercapture={endDrag} onpointercancel={endDrag}>
+                <strong>{t("reader.annotations")}{#if current.state.dirty || current.state.saving}
+                    <span aria-label={t("shell.unsaved")}><Icon name="circle-small-filled" size="1em" /></span>{/if}
+                </strong>
+                {@render actions(locked)}
+                <Button class="open-in-tab" variant="text" onclick={() => void openInTab()} disabled={closing}>{t("reader.openAnnotation")}</Button>
+                <IconButton icon="close" label={t("dialog.close")} onclick={() => void close()} disabled={closing} />
+            </header>
+            <div class="annotation-content" class:scrolling={contentHeight > viewportHeight} bind:clientHeight={viewportHeight}>
+                <div class="annotation-body" bind:offsetHeight={contentHeight}>
+                    {#if current.state.error}<div data-paragraph role="alert">{message(current.state.error)}</div>{/if}
+                    {#if current.state.page && !current.state.loading}
+                        <div class="body-only" {@attach focusBody}><Editor session={current} {tabId} readOnly={locked} /></div>
+                    {:else}<div data-paragraph>{t("reader.loading")}</div>{/if}
+                </div>
+            </div>
+        </div>
+    </section>
+{/if}
+
+
+<style>
+    .ui-popover.annotation-popover {
+        position: fixed; inset: auto; margin: 0; padding: 0; max-width: none; overflow: hidden; display: flex;
+    }
+    .annotation-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .annotation-content { min-height: 0; overflow: auto; }
+    .annotation-content.scrolling { scrollbar-gutter: stable both-edges; }
+    .annotation-body { display: flow-root; }
+    header {
+        display: flex; flex: none; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider); cursor: move; user-select: none; touch-action: none;
+    }
+    header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    header :global(.open-in-tab) { min-width: 0; overflow: hidden; }
+    header :global(.ui-icon-button) { flex: none; }
+    .body-only :global(.editor), .body-only :global(.tiptap) { min-height: var(--annotation-min-height); }
+    .body-only :global(.editor-canvas) {
+        --ui-editor-gutter: calc(2 * var(--ui-button-height) + var(--handle-gap) + var(--ui-focus-width) + var(--ui-focus-offset));
+    }
+    .body-only :global(.tiptap > [data-kind="title"]) { display: none; }
+    .body-only :global(.tiptap) { padding-block: var(--ui-space-4) var(--ui-space-5); }
+    :where([data-paragraph]) { margin: var(--ui-space-3); color: var(--ui-text-secondary); }
+    :where([data-paragraph])[role="alert"] { color: var(--ui-danger); }
+</style>
+
+
 <script lang="ts">
     import { onDestroy, tick, untrack, type Snippet } from "svelte";
     import { type Editor as TiptapEditor } from "@tiptap/core";
@@ -129,57 +185,3 @@
         if (drag?.pointer === event.pointerId) drag = null;
     }
 </script>
-
-{#if visible && layout}
-    <section class="annotation-popover ui-popup ui-popover" role="dialog" tabindex="-1" bind:this={popup} bind:offsetHeight={height}
-        aria-label={t("reader.annotations")}
-        style:left={layout.x + "px"} style:top={layout.y + "px"}
-        style:width={layout.width + "px"} style:max-height={layout.maxHeight + "px"}
-        style:clip-path={layout.clip} style:visibility={layout.visible ? "visible" : "hidden"}
-        inert={!layout.visible} popover="manual" {@attach mountPopup}>
-        <div class="annotation-editor" data-history-page={pageId}>
-            <header bind:offsetHeight={titleHeight} onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag}
-                onlostpointercapture={endDrag} onpointercancel={endDrag}>
-                <strong>{t("reader.annotations")}{#if current.state.dirty || current.state.saving}
-                    <span aria-label={t("shell.unsaved")}><Icon name="circle-small-filled" size="1em" /></span>{/if}
-                </strong>
-                {@render actions(locked)}
-                <Button class="open-in-tab" variant="text" onclick={() => void openInTab()} disabled={closing}>{t("reader.openAnnotation")}</Button>
-                <IconButton icon="close" label={t("dialog.close")} onclick={() => void close()} disabled={closing} />
-            </header>
-            <div class="annotation-content" class:scrolling={contentHeight > viewportHeight} bind:clientHeight={viewportHeight}>
-                <div class="annotation-body" bind:offsetHeight={contentHeight}>
-                    {#if current.state.error}<div data-paragraph role="alert">{message(current.state.error)}</div>{/if}
-                    {#if current.state.page && !current.state.loading}
-                        <div class="body-only" {@attach focusBody}><Editor session={current} {tabId} readOnly={locked} /></div>
-                    {:else}<div data-paragraph>{t("reader.loading")}</div>{/if}
-                </div>
-            </div>
-        </div>
-    </section>
-{/if}
-
-<style>
-    .ui-popover.annotation-popover {
-        position: fixed; inset: auto; margin: 0; padding: 0; max-width: none; overflow: hidden; display: flex;
-    }
-    .annotation-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-    .annotation-content { min-height: 0; overflow: auto; }
-    .annotation-content.scrolling { scrollbar-gutter: stable both-edges; }
-    .annotation-body { display: flow-root; }
-    header {
-        display: flex; flex: none; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3);
-        border-bottom: var(--ui-stroke) solid var(--ui-divider); cursor: move; user-select: none; touch-action: none;
-    }
-    header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    header :global(.open-in-tab) { min-width: 0; overflow: hidden; }
-    header :global(.ui-icon-button) { flex: none; }
-    .body-only :global(.editor), .body-only :global(.tiptap) { min-height: var(--annotation-min-height); }
-    .body-only :global(.editor-canvas) {
-        --ui-editor-gutter: calc(2 * var(--ui-button-height) + var(--handle-gap) + var(--ui-focus-width) + var(--ui-focus-offset));
-    }
-    .body-only :global(.tiptap > [data-kind="title"]) { display: none; }
-    .body-only :global(.tiptap) { padding-block: var(--ui-space-4) var(--ui-space-5); }
-    :where([data-paragraph]) { margin: var(--ui-space-3); color: var(--ui-text-secondary); }
-    :where([data-paragraph])[role="alert"] { color: var(--ui-danger); }
-</style>

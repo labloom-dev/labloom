@@ -1,43 +1,3 @@
-<script lang="ts">
-    import Icon, { iconNames, fluentIcons } from "../../components/utils/Icon.svelte";
-    import Button from "../../components/base/Button.svelte";
-    import IconButton from "../../components/base/IconButton.svelte";
-    import Checkbox from "../../components/base/Checkbox.svelte";
-    import Input from "../../components/base/Input.svelte";
-    import ListRow from "../../components/base/ListRow.svelte";
-    import ShellExample from "./ShellExample.svelte";
-    import ComboboxExamples from "./ComboboxExamples.svelte";
-    import DatePickerExamples from "./DatePickerExamples.svelte";
-    import EditorExample from "./EditorExample.svelte";
-    import StateTable from "./StateTable.svelte";
-    import OverlayExample, { overlayNames } from "./OverlayExample.svelte";
-    import tokens from "../../styles/ui-tokens.css?raw";
-
-    let dark = $state(new URLSearchParams(location.search).get("theme") === "dark"), motion = $state(true), bold = $state(false), selected = $state(false);
-    let search = $state("页面 A"), status = $state("");
-    let values = $state<Record<string, string>>({});
-    const names = [...new Set(tokens.match(/--ui-[\w-]+(?=:)/g))].filter(name => !name.startsWith("--ui-p-"));
-    const colors = names.filter(name => /^--ui-(surface-|text(?:-|$)|border(?:-|$)|divider$|hover$|pressed$|selected(?:-|$)|focus$|accent|danger|shadow-|editor-(?:fg-|bg-|block-selection$|sync-border$))/.test(name));
-    const metrics = names.filter(name => !colors.includes(name) && name !== "--ui-font-family" && name !== "--ui-font-mono");
-    const groups = [
-        { title: "控件与外壳", names: metrics.filter(name => /-height$|-activity-width$/.test(name)) },
-        { title: "图标与间距", names: metrics.filter(name => /--ui-(icon-|space-)/.test(name)) },
-        { title: "圆角与描边", names: metrics.filter(name => /--ui-(radius-|stroke|focus-)/.test(name)) },
-        { title: "字号", names: metrics.filter(name => /--ui-font-/.test(name)) },
-        { title: "动效时长", names: metrics.filter(name => /--ui-duration-/.test(name)) }
-    ];
-    $effect(() => {
-        const root = document.documentElement;
-        root.dataset.theme = dark ? "dark" : "light";
-        root.dataset.motion = motion ? "on" : "off";
-        const style = getComputedStyle(root);
-        values = Object.fromEntries(names.map(name => [name, style.getPropertyValue(name).trim()]));
-    });
-    function report(message: string): void {
-        status = message;
-    }
-</script>
-
 <header class="catalog-header">
     <div><div data-paragraph>知织 / 开发预览</div><h1>基础组件</h1></div>
     <div class="theme-tools">
@@ -151,3 +111,44 @@
         </div>
     </section>
 </main>
+
+
+<script lang="ts">
+    import Icon, { iconNames, fluentIcons } from "../../components/utils/Icon.svelte";
+    import Button from "../../components/base/Button.svelte";
+    import IconButton from "../../components/base/IconButton.svelte";
+    import Checkbox from "../../components/base/Checkbox.svelte";
+    import Input from "../../components/base/Input.svelte";
+    import ListRow from "../../components/base/ListRow.svelte";
+    import ShellExample from "./ShellExample.svelte";
+    import ComboboxExamples from "./ComboboxExamples.svelte";
+    import DatePickerExamples from "./DatePickerExamples.svelte";
+    import EditorExample from "./EditorExample.svelte";
+    import StateTable from "./StateTable.svelte";
+    import OverlayExample, { overlayNames } from "./OverlayExample.svelte";
+    import tokens from "../../styles/ui-tokens.css?raw";
+
+    let dark = $state(new URLSearchParams(location.search).get("theme") === "dark"), motion = $state(true), bold = $state(false), selected = $state(false);
+    let search = $state("页面 A"), status = $state("");
+    let values = $state<Record<string, string>>({});
+    const names = [...new Set(tokens.match(/--ui-[\w-]+(?=:)/g))].filter(name => !name.startsWith("--ui-p-"));
+    const colors = names.filter(name => /^--ui-(surface-|text(?:-|$)|border(?:-|$)|divider$|hover$|pressed$|selected(?:-|$)|focus$|accent|danger|shadow-|editor-(?:fg-|bg-|block-selection$|sync-border$))/.test(name));
+    const metrics = names.filter(name => !colors.includes(name) && name !== "--ui-font-family" && name !== "--ui-font-mono");
+    const groups = [
+        { title: "控件与外壳", names: metrics.filter(name => /-height$|-activity-width$/.test(name)) },
+        { title: "图标与间距", names: metrics.filter(name => /--ui-(icon-|space-)/.test(name)) },
+        { title: "圆角与描边", names: metrics.filter(name => /--ui-(radius-|stroke|focus-)/.test(name)) },
+        { title: "字号", names: metrics.filter(name => /--ui-font-/.test(name)) },
+        { title: "动效时长", names: metrics.filter(name => /--ui-duration-/.test(name)) }
+    ];
+    $effect(() => {
+        const root = document.documentElement;
+        root.dataset.theme = dark ? "dark" : "light";
+        root.dataset.motion = motion ? "on" : "off";
+        const style = getComputedStyle(root);
+        values = Object.fromEntries(names.map(name => [name, style.getPropertyValue(name).trim()]));
+    });
+    function report(message: string): void {
+        status = message;
+    }
+</script>

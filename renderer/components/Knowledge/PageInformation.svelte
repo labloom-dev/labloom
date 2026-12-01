@@ -1,3 +1,29 @@
+<div class:paper-info={page?.kind === "paper"} data-history-page={historyPage} tabindex="-1">
+    {#if page?.kind === "paper" && title}
+        <div class="paper-title">
+            <Input value={blockText(title)} label={t("quickOpen.title")} placeholder={t("shell.untitled")}
+                inputProps={{ readonly: readonly || !!page.attributes.deleted, onkeydown: event => {
+                    if (event.key === "Enter" && !isComposingKey(event)) event.currentTarget.blur();
+                } }} disabled={current.state.loading} oninput={value => draft = value} onchange={rename} />
+        </div>
+    {/if}
+    <LibraryInfo {tabId} {pageId} {source} {readonly} />
+    {#if page?.kind === "paper" && current.state.backlinks.length}
+        <div class="backlinks">
+            <Backlinks links={current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
+        </div>
+    {/if}
+</div>
+
+
+<style>
+    .paper-title, .backlinks { padding: var(--ui-space-3); }
+    .paper-title :global(.ui-field) { width: 100%; }
+    .paper-info :global(.library-info) { display: flex; flex-direction: column; }
+    .paper-info :global(.library-attachments) { order: 1; }
+</style>
+
+
 <script lang="ts">
     import { onDestroy, onMount, untrack } from "svelte";
     import { blockText, payload } from "../../../shared/content/blocks";
@@ -34,27 +60,3 @@
         });
     }
 </script>
-
-<div class:paper-info={page?.kind === "paper"} data-history-page={historyPage} tabindex="-1">
-    {#if page?.kind === "paper" && title}
-        <div class="paper-title">
-            <Input value={blockText(title)} label={t("quickOpen.title")} placeholder={t("shell.untitled")}
-                inputProps={{ readonly: readonly || !!page.attributes.deleted, onkeydown: event => {
-                    if (event.key === "Enter" && !isComposingKey(event)) event.currentTarget.blur();
-                } }} disabled={current.state.loading} oninput={value => draft = value} onchange={rename} />
-        </div>
-    {/if}
-    <LibraryInfo {tabId} {pageId} {source} {readonly} />
-    {#if page?.kind === "paper" && current.state.backlinks.length}
-        <div class="backlinks">
-            <Backlinks links={current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
-        </div>
-    {/if}
-</div>
-
-<style>
-    .paper-title, .backlinks { padding: var(--ui-space-3); }
-    .paper-title :global(.ui-field) { width: 100%; }
-    .paper-info :global(.library-info) { display: flex; flex-direction: column; }
-    .paper-info :global(.library-attachments) { order: 1; }
-</style>

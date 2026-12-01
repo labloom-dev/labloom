@@ -1,3 +1,43 @@
+<section id="date-picker" aria-labelledby="date-picker-title">
+    <h2 id="date-picker-title">{t("datePicker.examples.title")}</h2>
+    <div class="table-scroll">
+        <table class="state-table">
+            <thead>
+                <tr>
+                    <th scope="col">{t("datePicker.examples.precision")}</th>
+                    <th scope="col">{t("datePicker.empty")}</th>
+                    <th scope="col">{t("datePicker.examples.filled")}</th>
+                    <th scope="col">{t("datePicker.examples.readonly")}</th>
+                    <th scope="col">{t("datePicker.examples.invalid")}</th>
+                    <th scope="col">{t("datePicker.examples.clock")}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {#each timeTypes as precision (precision)}
+                    {@const label = t(`attributeType.${precision}`)}
+                    <tr data-precision={precision}>
+                        <th scope="row">{label}</th>
+                        <td><DatePicker {label} {precision} {zone} value={empty[precision] ?? null} onchange={value => empty[precision] = value} /></td>
+                        <td><DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} /></td>
+                        <td><DatePicker {label} {precision} {zone} value={values[precision]} readonly /></td>
+                        <td><div {@attach element => activateExample(element, examples[precision].invalid)}>
+                            <DatePicker {label} {precision} {zone} value={invalid[precision] === undefined ? values[precision] : invalid[precision]} onchange={value => invalid[precision] = value} />
+                        </div></td>
+                        <td>
+                            {#if precision === "minute" || precision === "hour"}
+                                <div {@attach activateExample}>
+                                    <DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} />
+                                </div>
+                            {/if}
+                        </td>
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
 <script lang="ts">
     import { tick } from "svelte";
     import { timeToSeconds, timeTypes, type TimePrecision } from "../../../shared/content/time";
@@ -37,42 +77,3 @@
         return () => observer.disconnect();
     }
 </script>
-
-<section id="date-picker" aria-labelledby="date-picker-title">
-    <h2 id="date-picker-title">{t("datePicker.examples.title")}</h2>
-    <div class="table-scroll">
-        <table class="state-table">
-            <thead>
-                <tr>
-                    <th scope="col">{t("datePicker.examples.precision")}</th>
-                    <th scope="col">{t("datePicker.empty")}</th>
-                    <th scope="col">{t("datePicker.examples.filled")}</th>
-                    <th scope="col">{t("datePicker.examples.readonly")}</th>
-                    <th scope="col">{t("datePicker.examples.invalid")}</th>
-                    <th scope="col">{t("datePicker.examples.clock")}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {#each timeTypes as precision (precision)}
-                    {@const label = t(`attributeType.${precision}`)}
-                    <tr data-precision={precision}>
-                        <th scope="row">{label}</th>
-                        <td><DatePicker {label} {precision} {zone} value={empty[precision] ?? null} onchange={value => empty[precision] = value} /></td>
-                        <td><DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} /></td>
-                        <td><DatePicker {label} {precision} {zone} value={values[precision]} readonly /></td>
-                        <td><div {@attach element => activateExample(element, examples[precision].invalid)}>
-                            <DatePicker {label} {precision} {zone} value={invalid[precision] === undefined ? values[precision] : invalid[precision]} onchange={value => invalid[precision] = value} />
-                        </div></td>
-                        <td>
-                            {#if precision === "minute" || precision === "hour"}
-                                <div {@attach activateExample}>
-                                    <DatePicker {label} {precision} {zone} value={filled[precision] === undefined ? values[precision] : filled[precision]} onchange={value => filled[precision] = value} />
-                                </div>
-                            {/if}
-                        </td>
-                    </tr>
-                {/each}
-            </tbody>
-        </table>
-    </div>
-</section>

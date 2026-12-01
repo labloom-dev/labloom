@@ -1,3 +1,86 @@
+{#snippet panel(title: string, count: number, list: Snippet)}
+    <section class="panel" aria-label={title}>
+        <header><h2>{title}</h2><span>{count}</span></header>
+        {@render list()}
+    </section>
+{/snippet}
+
+<section class="overview">
+    <header class="overview-actions">
+        <Button icon="add" onclick={() => runCommand("newPage")}>{commandLabel("newPage")} <kbd class="ui-shortcut">{commands.newPage.shortcut}</kbd></Button>
+        <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
+        <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
+    </header>
+    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>{/if}
+    <div class="overview-lists">
+        {@render panel(t("overview.recent"), recentIds.length, recentRows)}
+        {@render panel(t("overview.todo"), tasks.length, taskItems)}
+        {@render panel(t("overview.unread"), unread.length, feedItems)}
+    </div>
+</section>
+
+{#snippet recentRows()}
+    <VirtualList bind:this={recentList} ids={recentIds} label={t("overview.recent")} empty={t("overview.noRecent")} pending={pagesPending}
+        onrange={() => {}} onopen={open} oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}>
+        {#snippet row(id)}
+            {@const page = byId.get(id)}
+            {#if page}
+                <span class="page-title"><Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
+                <span class="page-meta" data-list-label>{formatDate(history.get(id) ?? null)}</span>
+            {/if}
+        {/snippet}
+    </VirtualList>
+{/snippet}
+{#snippet taskItems()}
+    <VirtualList bind:this={taskList} ids={tasks} label={t("overview.todo")} empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")} pending={pagesPending}
+        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)} onopen={open}
+        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}>
+        {#snippet row(id)}
+            {@const page = taskRows.rows.get(id)}
+            {#if page}
+                <span class="page-title"><span data-list-label>{page.title || t("shell.untitled")}</span></span>
+                {#if page.date !== null}
+                    {@const day = secondsToDay(page.date)}
+                    <time datetime={day} class="page-meta" class:overdue={day < today}>{day}</time>
+                {/if}
+            {/if}
+        {/snippet}
+    </VirtualList>
+{/snippet}
+{#snippet feedItems()}
+    <VirtualList bind:this={feedList} ids={unread} label={t("overview.unread")} empty={t("overview.noUnread")} pending={feedPending}
+        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)} onopen={id => openFeed({ kind: "item", id })}>
+        {#snippet row(id)}
+            {@const item = feedRows.rows.get(id)}
+            {#if item}<FeedRow {item} overview />{/if}
+        {/snippet}
+    </VirtualList>
+{/snippet}
+<Menu bind:open={menu} {anchor} items={entries} first onrestore={() => contextList?.focus()} />
+
+
+<style>
+    .overview { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); container-type: inline-size; }
+    .overview-actions { display: flex; align-items: center; flex: none; min-height: var(--ui-toolbar-height); gap: var(--ui-space-3); padding: var(--ui-space-4); border-bottom: var(--ui-stroke) solid var(--ui-divider); overflow-x: auto; }
+    .overview-actions :global(button) { flex: none; }
+    .overview-lists { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .panel + .panel { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
+    .panel header { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--ui-space-3); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
+    h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 600; }
+    .page-title { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-font-body); line-height: 1.4; }
+    .page-meta { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; }
+    [data-list-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .overdue { color: var(--ui-warning); }
+    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); color: var(--ui-danger); }
+    @container (max-width: 760px) {
+        .overview-lists { display: flex; flex-direction: column; overflow: auto; }
+        .panel { flex: 0 0 clamp(12em, 40vh, 23em); }
+        .panel + .panel { border-inline-start: 0; border-block-start: var(--ui-stroke) solid var(--ui-divider); }
+    }
+</style>
+
+
 <script module lang="ts">
     import { tabState } from "../Tab/state.svelte";
     import type { Tab } from "../Tab/defs";
@@ -14,6 +97,7 @@
         return location;
     }
 </script>
+
 
 <script lang="ts">
     import { onMount, tick, untrack, type Snippet } from "svelte";
@@ -181,84 +265,3 @@
     }
     const open = (id: string): void => openPage(id, { currentGroup: true });
 </script>
-
-{#snippet panel(title: string, count: number, list: Snippet)}
-    <section class="panel" aria-label={title}>
-        <header><h2>{title}</h2><span>{count}</span></header>
-        {@render list()}
-    </section>
-{/snippet}
-
-<section class="overview">
-    <header class="overview-actions">
-        <Button icon="add" onclick={() => runCommand("newPage")}>{commandLabel("newPage")} <kbd class="ui-shortcut">{commands.newPage.shortcut}</kbd></Button>
-        <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
-        <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
-    </header>
-    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>{/if}
-    <div class="overview-lists">
-        {@render panel(t("overview.recent"), recentIds.length, recentRows)}
-        {@render panel(t("overview.todo"), tasks.length, taskItems)}
-        {@render panel(t("overview.unread"), unread.length, feedItems)}
-    </div>
-</section>
-
-{#snippet recentRows()}
-    <VirtualList bind:this={recentList} ids={recentIds} label={t("overview.recent")} empty={t("overview.noRecent")} pending={pagesPending}
-        onrange={() => {}} onopen={open} oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}>
-        {#snippet row(id)}
-            {@const page = byId.get(id)}
-            {#if page}
-                <span class="page-title"><Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
-                <span class="page-meta" data-list-label>{formatDate(history.get(id) ?? null)}</span>
-            {/if}
-        {/snippet}
-    </VirtualList>
-{/snippet}
-{#snippet taskItems()}
-    <VirtualList bind:this={taskList} ids={tasks} label={t("overview.todo")} empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")} pending={pagesPending}
-        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)} onopen={open}
-        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}>
-        {#snippet row(id)}
-            {@const page = taskRows.rows.get(id)}
-            {#if page}
-                <span class="page-title"><span data-list-label>{page.title || t("shell.untitled")}</span></span>
-                {#if page.date !== null}
-                    {@const day = secondsToDay(page.date)}
-                    <time datetime={day} class="page-meta" class:overdue={day < today}>{day}</time>
-                {/if}
-            {/if}
-        {/snippet}
-    </VirtualList>
-{/snippet}
-{#snippet feedItems()}
-    <VirtualList bind:this={feedList} ids={unread} label={t("overview.unread")} empty={t("overview.noUnread")} pending={feedPending}
-        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)} onopen={id => openFeed({ kind: "item", id })}>
-        {#snippet row(id)}
-            {@const item = feedRows.rows.get(id)}
-            {#if item}<FeedRow {item} overview />{/if}
-        {/snippet}
-    </VirtualList>
-{/snippet}
-<Menu bind:open={menu} {anchor} items={entries} first onrestore={() => contextList?.focus()} />
-
-<style>
-    .overview { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); container-type: inline-size; }
-    .overview-actions { display: flex; align-items: center; flex: none; min-height: var(--ui-toolbar-height); gap: var(--ui-space-3); padding: var(--ui-space-4); border-bottom: var(--ui-stroke) solid var(--ui-divider); overflow-x: auto; }
-    .overview-actions :global(button) { flex: none; }
-    .overview-lists { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .panel + .panel { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
-    .panel header { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--ui-space-3); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 600; }
-    .page-title { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-font-body); line-height: 1.4; }
-    .page-meta { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; }
-    [data-list-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .overdue { color: var(--ui-warning); }
-    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); color: var(--ui-danger); }
-    @container (max-width: 760px) {
-        .overview-lists { display: flex; flex-direction: column; overflow: auto; }
-        .panel { flex: 0 0 clamp(12em, 40vh, 23em); }
-        .panel + .panel { border-inline-start: 0; border-block-start: var(--ui-stroke) solid var(--ui-divider); }
-    }
-</style>

@@ -1,3 +1,11 @@
+<div class="timed-cards" bind:this={root} onchange={check}></div>
+
+
+<style>
+    .timed-cards { display: contents; }
+</style>
+
+
 <script module lang="ts">
     import type { CalendarPage } from "../../../shared/workspace/calendar";
 
@@ -9,6 +17,7 @@
         toggle: (page: CalendarPage) => void;
     };
 </script>
+
 
 <script lang="ts">
     import { untrack } from "svelte";
@@ -138,9 +147,3 @@
         options.toggle(page);
     }
 </script>
-
-<div class="timed-cards" bind:this={root} onchange={check}></div>
-
-<style>
-    .timed-cards { display: contents; }
-</style>

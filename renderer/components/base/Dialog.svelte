@@ -1,3 +1,18 @@
+<Dialog.Root bind:open={() => open, setOpen}>
+    {#if trigger}<Dialog.Trigger child={trigger} />{/if}
+    {#if open}
+        <TopLayer>
+            <Dialog.Overlay class="ui-scrim" />
+            <Dialog.Content class="ui-popup ui-dialog" bind:ref={content} aria-describedby={undefined} onOpenAutoFocus={focusInput} onCloseAutoFocus={restore}
+                escapeKeydownBehavior={locked ? "ignore" : "close"} interactOutsideBehavior={locked ? "ignore" : "close"}>
+                <Dialog.Title class="ui-dialog-title">{title}</Dialog.Title>
+                {@render children()}
+            </Dialog.Content>
+        </TopLayer>
+    {/if}
+</Dialog.Root>
+
+
 <script lang="ts">
     import { Dialog } from "bits-ui";
     import { tick, type Snippet } from "svelte";
@@ -30,17 +45,3 @@
         void tick().then(() => restoreFocus?.()?.focus({ preventScroll: true }));
     }
 </script>
-
-<Dialog.Root bind:open={() => open, setOpen}>
-    {#if trigger}<Dialog.Trigger child={trigger} />{/if}
-    {#if open}
-        <TopLayer>
-            <Dialog.Overlay class="ui-scrim" />
-            <Dialog.Content class="ui-popup ui-dialog" bind:ref={content} aria-describedby={undefined} onOpenAutoFocus={focusInput} onCloseAutoFocus={restore}
-                escapeKeydownBehavior={locked ? "ignore" : "close"} interactOutsideBehavior={locked ? "ignore" : "close"}>
-                <Dialog.Title class="ui-dialog-title">{title}</Dialog.Title>
-                {@render children()}
-            </Dialog.Content>
-        </TopLayer>
-    {/if}
-</Dialog.Root>

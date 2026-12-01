@@ -1,6 +1,41 @@
+<div class="virtual-list" class:variable role="listbox" aria-label={label} tabindex={onopen ? 0 : -1} aria-busy={pending} aria-multiselectable={!!selectedItems}
+    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined} bind:this={viewport} bind:clientHeight={height}
+    onscroll={scrolled} onclick={click} onkeydown={keys} onkeyup={release} onblur={() => release()} oncontextmenu={context} onpointerover={inspect} onpointerleave={hideTip}
+    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}>
+    <div class="metric" aria-hidden="true" bind:offsetHeight={rowHeight}></div>
+    <div aria-hidden="true" style:height={offset(Math.min(start, ids.length)) + "px"}></div>
+    {#each visible as id, i (id)}
+        <div class="virtual-row" id={uid + id} data-list-row={id} role="option" aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
+            {@attach measureRow}
+            aria-setsize={ids.length} aria-posinset={start + i + 1}>
+            {@render row(id)}
+        </div>
+    {/each}
+    <div aria-hidden="true" style:height={Math.max(0, offset(ids.length) - offset(end)) + "px"}></div>
+    {#if !ids.length && empty}<div class="empty">{pending ? t("library.loading") : empty}</div>{/if}
+</div>
+{#if tip}<Tooltip text={tip.textContent ?? ""} anchor={tip} open />{/if}
+
+
+<style>
+    .virtual-list { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; isolation: isolate; overflow-anchor: none; background: var(--ui-surface-window); }
+    .virtual-list:focus { outline: none; }
+    .virtual-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: calc(-1 * var(--ui-focus-width)); }
+    .metric { position: absolute; pointer-events: none; visibility: hidden; height: var(--list-row-height); }
+    .virtual-row { display: flex; flex-direction: column; justify-content: center; padding-inline: var(--ui-space-3); height: var(--list-row-height); box-sizing: border-box; overflow: hidden; user-select: none; cursor: pointer; }
+    .virtual-row:hover { background: var(--ui-hover); }
+    .variable { background: var(--ui-surface-clear); }
+    .variable .virtual-row { height: auto; padding: 0; overflow: visible; min-height: var(--ui-row-height); background: var(--ui-surface-clear); }
+    .virtual-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
+    .virtual-list:focus .virtual-row[aria-selected="true"] { background: var(--ui-selected); }
+    .empty { color: var(--ui-text-secondary); padding: var(--ui-space-3); font-size: var(--ui-font-small); }
+</style>
+
+
 <script module lang="ts">
     export type ListPosition = { id?: string; index: number; offset: number };
 </script>
+
 
 <script lang="ts">
     import { onDestroy, tick, untrack, type Snippet } from "svelte";
@@ -211,35 +246,3 @@
         if (idle !== undefined) cancelIdleCallback(idle);
     });
 </script>
-
-<div class="virtual-list" class:variable role="listbox" aria-label={label} tabindex={onopen ? 0 : -1} aria-busy={pending} aria-multiselectable={!!selectedItems}
-    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined} bind:this={viewport} bind:clientHeight={height}
-    onscroll={scrolled} onclick={click} onkeydown={keys} onkeyup={release} onblur={() => release()} oncontextmenu={context} onpointerover={inspect} onpointerleave={hideTip}
-    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}>
-    <div class="metric" aria-hidden="true" bind:offsetHeight={rowHeight}></div>
-    <div aria-hidden="true" style:height={offset(Math.min(start, ids.length)) + "px"}></div>
-    {#each visible as id, i (id)}
-        <div class="virtual-row" id={uid + id} data-list-row={id} role="option" aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
-            {@attach measureRow}
-            aria-setsize={ids.length} aria-posinset={start + i + 1}>
-            {@render row(id)}
-        </div>
-    {/each}
-    <div aria-hidden="true" style:height={Math.max(0, offset(ids.length) - offset(end)) + "px"}></div>
-    {#if !ids.length && empty}<div class="empty">{pending ? t("library.loading") : empty}</div>{/if}
-</div>
-{#if tip}<Tooltip text={tip.textContent ?? ""} anchor={tip} open />{/if}
-
-<style>
-    .virtual-list { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; isolation: isolate; overflow-anchor: none; background: var(--ui-surface-window); }
-    .virtual-list:focus { outline: none; }
-    .virtual-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .metric { position: absolute; pointer-events: none; visibility: hidden; height: var(--list-row-height); }
-    .virtual-row { display: flex; flex-direction: column; justify-content: center; padding-inline: var(--ui-space-3); height: var(--list-row-height); box-sizing: border-box; overflow: hidden; user-select: none; cursor: pointer; }
-    .virtual-row:hover { background: var(--ui-hover); }
-    .variable { background: var(--ui-surface-clear); }
-    .variable .virtual-row { height: auto; padding: 0; overflow: visible; min-height: var(--ui-row-height); background: var(--ui-surface-clear); }
-    .virtual-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
-    .virtual-list:focus .virtual-row[aria-selected="true"] { background: var(--ui-selected); }
-    .empty { color: var(--ui-text-secondary); padding: var(--ui-space-3); font-size: var(--ui-font-small); }
-</style>

@@ -1,9 +1,17 @@
+<SearchList {options} {label} bind:query bind:input bind:selected {needle} {pending} error={message(error)}
+    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")} onchoose={choose} onmore={nextPage}
+    onbranch={onbrowse ? index => {
+        if (lookup.status === "ready" && pages[index]) onbrowse?.(pages[index]);
+    } : undefined} />
+
+
 <script module lang="ts">
     import { type PageMatch, type PageSummary, type PageSearchResult } from "../../../shared/types/content";
     import { type Command } from "../../../shared/content/commands";
     type PageOption = Pick<PageSummary, "id" | "title" | "kind"> & { match?: PageMatch; openedAt?: number };
     export type SearchChoice = { page: string; otherGroup: boolean } | { command: Command };
 </script>
+
 
 <script lang="ts">
     import { commands, menus } from "../../../shared/content/commands";
@@ -115,9 +123,3 @@
         onchoose?.("page" in choice ? { ...choice, otherGroup } : choice);
     }
 </script>
-
-<SearchList {options} {label} bind:query bind:input bind:selected {needle} {pending} error={message(error)}
-    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")} onchoose={choose} onmore={nextPage}
-    onbranch={onbrowse ? index => {
-        if (lookup.status === "ready" && pages[index]) onbrowse?.(pages[index]);
-    } : undefined} />

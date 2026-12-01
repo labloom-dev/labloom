@@ -1,3 +1,58 @@
+<Input {label} bind:input {value} {invalid} placeholder={hourOnly ? "HH:00" : "HH:mm"} {oninput}
+    onchange={text => {
+        if (!composing) onchange(text);
+    }}
+    inputProps={{
+        role: "combobox", "aria-expanded": open, "aria-haspopup": "dialog", "aria-controls": open ? id : undefined,
+        "aria-activedescendant": active, "aria-describedby": describedBy, autocomplete: "off",
+        onfocus: () => open = true, onclick: () => open = true, onkeydown: keydown,
+        oncompositionstart: () => composing = true, oncompositionend: () => composing = false
+    }} />
+<Popover {label} bind:open contentProps={{
+    class: "clock-popup", role: "dialog", customAnchor: input?.parentElement,
+    trapFocus: false, onOpenAutoFocus: event => event.preventDefault(), onCloseAutoFocus: event => event.preventDefault(),
+    onInteractOutside: event => {
+        if (input) onoutside(event, input, composing);
+    }
+}}>
+    <div {id} class="columns">
+        <div class="column" role="listbox" aria-label={t("attributeType.hour")} data-active={column === "hour"} bind:this={hours}>
+            {@render options("hour", hourLabels, hour)}
+        </div>
+        {#if !hourOnly}
+            <div class="column" role="listbox" aria-label={t("attributeType.minute")} data-active={column === "minute"} bind:this={minutes}>
+                {@render options("minute", minuteLabels, minute)}
+            </div>
+        {/if}
+    </div>
+</Popover>
+
+{#snippet options(part: "hour" | "minute", labels: string[], current: number)}
+    <div class="options">
+        {#each labels as text, index (index)}
+            <div role="option" id={id + "-" + part + "-" + index} aria-selected={index === current}>
+                <Button class="clock-option" variant={index === current ? "primary" : "text"} tabindex={-1}
+                    onpointerdown={event => {
+                        if (event.pointerType === "mouse") event.preventDefault();
+                    }}
+                    onclick={() => choose(part, index)}>{part === "hour" && !hourOnly ? text.slice(0, 2) : text}</Button>
+            </div>
+        {/each}
+    </div>
+{/snippet}
+
+
+<style>
+    :global(.clock-popup.ui-popover) { padding: var(--ui-space-1); width: var(--bits-popover-anchor-width); }
+    .columns { display: flex; gap: var(--ui-space-1); }
+    .column { flex: 1 1 0; min-width: 0; height: calc(7 * var(--ui-row-height)); overflow: auto; overscroll-behavior: contain; }
+    .column + .column { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
+    .column[data-active="true"] { background: var(--ui-surface-panel); }
+    .options { padding-block: calc(3 * var(--ui-row-height)); }
+    .options :global(.clock-option) { display: flex; width: 100%; height: var(--ui-row-height); }
+</style>
+
+
 <script lang="ts">
     import { clockInputShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { secondsToMinute } from "../../../shared/content/time";
@@ -65,56 +120,3 @@
         }
     }
 </script>
-
-<Input {label} bind:input {value} {invalid} placeholder={hourOnly ? "HH:00" : "HH:mm"} {oninput}
-    onchange={text => {
-        if (!composing) onchange(text);
-    }}
-    inputProps={{
-        role: "combobox", "aria-expanded": open, "aria-haspopup": "dialog", "aria-controls": open ? id : undefined,
-        "aria-activedescendant": active, "aria-describedby": describedBy, autocomplete: "off",
-        onfocus: () => open = true, onclick: () => open = true, onkeydown: keydown,
-        oncompositionstart: () => composing = true, oncompositionend: () => composing = false
-    }} />
-<Popover {label} bind:open contentProps={{
-    class: "clock-popup", role: "dialog", customAnchor: input?.parentElement,
-    trapFocus: false, onOpenAutoFocus: event => event.preventDefault(), onCloseAutoFocus: event => event.preventDefault(),
-    onInteractOutside: event => {
-        if (input) onoutside(event, input, composing);
-    }
-}}>
-    <div {id} class="columns">
-        <div class="column" role="listbox" aria-label={t("attributeType.hour")} data-active={column === "hour"} bind:this={hours}>
-            {@render options("hour", hourLabels, hour)}
-        </div>
-        {#if !hourOnly}
-            <div class="column" role="listbox" aria-label={t("attributeType.minute")} data-active={column === "minute"} bind:this={minutes}>
-                {@render options("minute", minuteLabels, minute)}
-            </div>
-        {/if}
-    </div>
-</Popover>
-
-{#snippet options(part: "hour" | "minute", labels: string[], current: number)}
-    <div class="options">
-        {#each labels as text, index (index)}
-            <div role="option" id={id + "-" + part + "-" + index} aria-selected={index === current}>
-                <Button class="clock-option" variant={index === current ? "primary" : "text"} tabindex={-1}
-                    onpointerdown={event => {
-                        if (event.pointerType === "mouse") event.preventDefault();
-                    }}
-                    onclick={() => choose(part, index)}>{part === "hour" && !hourOnly ? text.slice(0, 2) : text}</Button>
-            </div>
-        {/each}
-    </div>
-{/snippet}
-
-<style>
-    :global(.clock-popup.ui-popover) { padding: var(--ui-space-1); width: var(--bits-popover-anchor-width); }
-    .columns { display: flex; gap: var(--ui-space-1); }
-    .column { flex: 1 1 0; min-width: 0; height: calc(7 * var(--ui-row-height)); overflow: auto; overscroll-behavior: contain; }
-    .column + .column { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
-    .column[data-active="true"] { background: var(--ui-surface-panel); }
-    .options { padding-block: calc(3 * var(--ui-row-height)); }
-    .options :global(.clock-option) { display: flex; width: 100%; height: var(--ui-row-height); }
-</style>

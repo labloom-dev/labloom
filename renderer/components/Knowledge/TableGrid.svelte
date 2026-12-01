@@ -1,3 +1,109 @@
+{#snippet groupHeader(entry: TableGroup, clone = false)}
+    <Button class="group-header" variant="text" icon={entry.collapsed ? "chevron-right" : "chevron-down"} data-row-key={entry.key}
+        aria-expanded={!entry.collapsed} tabindex={clone ? -1 : 0} onclick={() => toggleGroup(entry)} onkeydown={event => {
+            if (isComposingKey(event)) {
+                if (event.key === "Enter" || event.key === " ") event.preventDefault();
+                return;
+            }
+            if (event.key === tableShortcuts.collapse || event.key === tableShortcuts.expand) {
+                event.preventDefault();
+                toggleGroup(entry, event.key === tableShortcuts.collapse);
+            }
+        }}>
+        <span>{groupLabel(entry.value)}</span>
+        <span class="group-count">{entry.count}</span>
+    </Button>
+{/snippet}
+
+<div class="library-grid" class:drop-zone={over !== null} ondragover={drag} ondrop={dropFiles} ondragleave={event => {
+    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) over = null;
+}} bind:this={grid} bind:clientHeight={height} role="grid" tabindex="0" aria-label={title}
+    aria-rowcount={layout.items.length + 1} aria-colcount={columns.length} aria-multiselectable="true" aria-busy={pending}
+    aria-activedescendant={cursor && visible.some(entry => entry.key === cursor) ? uid + layout.positions.get(cursor) : undefined}
+    style:--library-tracks={tracks} style:--library-min-width={minWidth + "px"}
+    onfocus={event => {
+        if (event.target === grid) focusGrid();
+    }} onkeydown={keys} onscroll={scrollWindow} onpointerover={inspect} onpointerleave={hideTip}>
+    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
+        oncompositionend={event => {
+            jump(event.data); event.currentTarget.value = "";
+        }}
+        oninput={event => {
+            if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
+        }} />
+    <div class="row-metric" aria-hidden="true" bind:offsetHeight={measured}></div>
+    <TableColumns {columns} {choices} {sort} {label} {onsort} onchange={oncolumns} {onreset} {readonly} onpreview={commitWidth ? value => preview = value : undefined} />
+    {#if sticky}<div class="sticky-group" aria-hidden="true" style:--group-offset={stickyOffset + "px"}>{@render groupHeader(sticky, true)}</div>{/if}
+    <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
+    {#each visible as entry, n (entry.key)}
+        {@const i = start + n}
+        {#if entry.kind === "group"}
+            <div class="group-row" class:cursor={cursor === entry.key} id={uid + i} role="row" aria-rowindex={i + 2}>
+                <div role="gridcell" aria-colspan={columns.length}>{@render groupHeader(entry)}</div>
+            </div>
+        {:else}
+            {@const id = entry.id}
+            {@const row = rows.get(id)}
+            <div class="library-row" class:drop-row={over === id} data-page-id={id} data-row-key={entry.key} data-kind={row?.kind} id={uid + i}
+                role="row" aria-rowindex={i + 2} aria-selected={selected.has(id)} tabindex="-1"
+                onclick={event => {
+                    const target = event.target as Element;
+                    if (target.closest("[data-cell-editor]")) return;
+                    const column = target.closest<HTMLElement>("[data-column]")?.dataset.column;
+                    const edit = column && selected.size === 1 && selected.has(id) && !event.shiftKey && !event.ctrlKey && event.detail < 2;
+                    focusGrid(); choose(i, event.shiftKey, event.ctrlKey);
+                    if (edit) onedit?.(entry, column);
+                }} onkeydown={keys} ondblclick={event => {
+                    if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
+                }} oncontextmenu={event => {
+                    if ((event.target as Element).closest("[data-cell-editor]")) return;
+                    event.preventDefault(); event.stopPropagation(); context(i, event.clientX, event.clientY);
+                }}>
+                {#each columns as column (column.id)}
+                    <div class="page-cell" data-column={column.id} role="gridcell">
+                        {#snippet contents()}
+                            {#if column.id === "title" && row}<Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />{/if}
+                            <span class="cell-label">{row ? cell(row, column.id) : column.id === "title" ? entry.title : ""}</span>
+                        {/snippet}
+                        {#if editor}{@render editor(entry, column.id, row, contents)}{:else}{@render contents()}{/if}
+                    </div>
+                {/each}
+            </div>
+        {/if}
+    {/each}
+    <div aria-hidden="true" style:height={Math.max(0, layout.items.length - end) * rowHeight + "px"}></div>
+    {#if !layout.ids.size && !pending}<div data-paragraph>{t("library.empty")}</div>{/if}
+</div>
+<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => {
+    if (!document.activeElement?.closest("[data-cell-editor]")) focusGrid();
+}} />
+{#if tip}<Tooltip text={tip.textContent ?? ""} anchor={tip} open />{/if}
+
+
+<style>
+    /* An opaque scrolling surface lets Chromium hit-test wheel input on the compositor. */
+    .library-grid { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-surface-window); overflow-anchor: none; isolation: isolate; position: relative; outline-offset: calc(-1 * var(--ui-focus-width)); }
+    .library-grid.drop-zone { outline: var(--ui-active-border) solid var(--ui-selected); outline-offset: calc(-1 * var(--ui-active-border)); }
+    .library-row.drop-row { background: var(--ui-selected); outline: var(--ui-stroke) dashed var(--ui-accent); outline-offset: calc(-1 * var(--ui-stroke)); }
+    .ime, .row-metric { position: absolute; pointer-events: none; width: 1px; }
+    .ime { opacity: 0; height: 1px; padding: 0; border: 0; }
+    .row-metric { visibility: hidden; height: var(--ui-row-height); }
+    .library-row { display: grid; grid-template-columns: var(--library-tracks); min-width: var(--library-min-width); width: 100%; height: var(--ui-row-height); font-size: var(--ui-font-small); cursor: default; user-select: none; }
+    .library-row:hover { background: var(--ui-hover); }
+    .library-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
+    .library-grid:focus-within .library-row[aria-selected="true"] { background: var(--ui-selected); }
+    .page-cell { display: flex; gap: var(--ui-space-2); align-items: center; padding-inline: var(--ui-space-3); min-width: 0; overflow: hidden; }
+    .cell-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .group-row { min-width: var(--library-min-width); height: var(--ui-row-height); background: var(--ui-surface-panel); }
+    .group-row.cursor { color: var(--ui-text-selected); background: var(--ui-selected); }
+    .sticky-group { position: sticky; top: var(--ui-row-height); z-index: 1; height: 0; min-width: var(--library-min-width); transform: translateY(var(--group-offset)); }
+    .sticky-group :global(button) { background: var(--ui-surface-panel); }
+    :global(button.group-header) { width: 100%; justify-content: flex-start; padding-inline: var(--ui-space-3); height: var(--ui-row-height); font-size: var(--ui-font-small); border-radius: 0; }
+    .group-count { color: var(--ui-text-secondary); }
+    :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+</style>
+
+
 <script lang="ts">
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
@@ -260,107 +366,3 @@
         if (queued !== undefined) cancelIdleCallback(queued);
     });
 </script>
-
-{#snippet groupHeader(entry: TableGroup, clone = false)}
-    <Button class="group-header" variant="text" icon={entry.collapsed ? "chevron-right" : "chevron-down"} data-row-key={entry.key}
-        aria-expanded={!entry.collapsed} tabindex={clone ? -1 : 0} onclick={() => toggleGroup(entry)} onkeydown={event => {
-            if (isComposingKey(event)) {
-                if (event.key === "Enter" || event.key === " ") event.preventDefault();
-                return;
-            }
-            if (event.key === tableShortcuts.collapse || event.key === tableShortcuts.expand) {
-                event.preventDefault();
-                toggleGroup(entry, event.key === tableShortcuts.collapse);
-            }
-        }}>
-        <span>{groupLabel(entry.value)}</span>
-        <span class="group-count">{entry.count}</span>
-    </Button>
-{/snippet}
-
-<div class="library-grid" class:drop-zone={over !== null} ondragover={drag} ondrop={dropFiles} ondragleave={event => {
-    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) over = null;
-}} bind:this={grid} bind:clientHeight={height} role="grid" tabindex="0" aria-label={title}
-    aria-rowcount={layout.items.length + 1} aria-colcount={columns.length} aria-multiselectable="true" aria-busy={pending}
-    aria-activedescendant={cursor && visible.some(entry => entry.key === cursor) ? uid + layout.positions.get(cursor) : undefined}
-    style:--library-tracks={tracks} style:--library-min-width={minWidth + "px"}
-    onfocus={event => {
-        if (event.target === grid) focusGrid();
-    }} onkeydown={keys} onscroll={scrollWindow} onpointerover={inspect} onpointerleave={hideTip}>
-    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
-        oncompositionend={event => {
-            jump(event.data); event.currentTarget.value = "";
-        }}
-        oninput={event => {
-            if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
-        }} />
-    <div class="row-metric" aria-hidden="true" bind:offsetHeight={measured}></div>
-    <TableColumns {columns} {choices} {sort} {label} {onsort} onchange={oncolumns} {onreset} {readonly} onpreview={commitWidth ? value => preview = value : undefined} />
-    {#if sticky}<div class="sticky-group" aria-hidden="true" style:--group-offset={stickyOffset + "px"}>{@render groupHeader(sticky, true)}</div>{/if}
-    <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
-    {#each visible as entry, n (entry.key)}
-        {@const i = start + n}
-        {#if entry.kind === "group"}
-            <div class="group-row" class:cursor={cursor === entry.key} id={uid + i} role="row" aria-rowindex={i + 2}>
-                <div role="gridcell" aria-colspan={columns.length}>{@render groupHeader(entry)}</div>
-            </div>
-        {:else}
-            {@const id = entry.id}
-            {@const row = rows.get(id)}
-            <div class="library-row" class:drop-row={over === id} data-page-id={id} data-row-key={entry.key} data-kind={row?.kind} id={uid + i}
-                role="row" aria-rowindex={i + 2} aria-selected={selected.has(id)} tabindex="-1"
-                onclick={event => {
-                    const target = event.target as Element;
-                    if (target.closest("[data-cell-editor]")) return;
-                    const column = target.closest<HTMLElement>("[data-column]")?.dataset.column;
-                    const edit = column && selected.size === 1 && selected.has(id) && !event.shiftKey && !event.ctrlKey && event.detail < 2;
-                    focusGrid(); choose(i, event.shiftKey, event.ctrlKey);
-                    if (edit) onedit?.(entry, column);
-                }} onkeydown={keys} ondblclick={event => {
-                    if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
-                }} oncontextmenu={event => {
-                    if ((event.target as Element).closest("[data-cell-editor]")) return;
-                    event.preventDefault(); event.stopPropagation(); context(i, event.clientX, event.clientY);
-                }}>
-                {#each columns as column (column.id)}
-                    <div class="page-cell" data-column={column.id} role="gridcell">
-                        {#snippet contents()}
-                            {#if column.id === "title" && row}<Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />{/if}
-                            <span class="cell-label">{row ? cell(row, column.id) : column.id === "title" ? entry.title : ""}</span>
-                        {/snippet}
-                        {#if editor}{@render editor(entry, column.id, row, contents)}{:else}{@render contents()}{/if}
-                    </div>
-                {/each}
-            </div>
-        {/if}
-    {/each}
-    <div aria-hidden="true" style:height={Math.max(0, layout.items.length - end) * rowHeight + "px"}></div>
-    {#if !layout.ids.size && !pending}<div data-paragraph>{t("library.empty")}</div>{/if}
-</div>
-<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => {
-    if (!document.activeElement?.closest("[data-cell-editor]")) focusGrid();
-}} />
-{#if tip}<Tooltip text={tip.textContent ?? ""} anchor={tip} open />{/if}
-
-<style>
-    /* An opaque scrolling surface lets Chromium hit-test wheel input on the compositor. */
-    .library-grid { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-surface-window); overflow-anchor: none; isolation: isolate; position: relative; outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .library-grid.drop-zone { outline: var(--ui-active-border) solid var(--ui-selected); outline-offset: calc(-1 * var(--ui-active-border)); }
-    .library-row.drop-row { background: var(--ui-selected); outline: var(--ui-stroke) dashed var(--ui-accent); outline-offset: calc(-1 * var(--ui-stroke)); }
-    .ime, .row-metric { position: absolute; pointer-events: none; width: 1px; }
-    .ime { opacity: 0; height: 1px; padding: 0; border: 0; }
-    .row-metric { visibility: hidden; height: var(--ui-row-height); }
-    .library-row { display: grid; grid-template-columns: var(--library-tracks); min-width: var(--library-min-width); width: 100%; height: var(--ui-row-height); font-size: var(--ui-font-small); cursor: default; user-select: none; }
-    .library-row:hover { background: var(--ui-hover); }
-    .library-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
-    .library-grid:focus-within .library-row[aria-selected="true"] { background: var(--ui-selected); }
-    .page-cell { display: flex; gap: var(--ui-space-2); align-items: center; padding-inline: var(--ui-space-3); min-width: 0; overflow: hidden; }
-    .cell-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .group-row { min-width: var(--library-min-width); height: var(--ui-row-height); background: var(--ui-surface-panel); }
-    .group-row.cursor { color: var(--ui-text-selected); background: var(--ui-selected); }
-    .sticky-group { position: sticky; top: var(--ui-row-height); z-index: 1; height: 0; min-width: var(--library-min-width); transform: translateY(var(--group-offset)); }
-    .sticky-group :global(button) { background: var(--ui-surface-panel); }
-    :global(button.group-header) { width: 100%; justify-content: flex-start; padding-inline: var(--ui-space-3); height: var(--ui-row-height); font-size: var(--ui-font-small); border-radius: 0; }
-    .group-count { color: var(--ui-text-secondary); }
-    :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-</style>

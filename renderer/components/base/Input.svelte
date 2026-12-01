@@ -1,31 +1,3 @@
-<script lang="ts">
-    import { type HTMLInputAttributes } from "svelte/elements";
-    import Icon from "../utils/Icon.svelte";
-    import "./controls.css";
-    import { fromPointer } from "./modality";
-
-    type Mode = { search: true; clearLabel: string } | { search?: false; clearLabel?: never };
-    let { label, value = $bindable(""), placeholder, disabled = false, invalid = false, search, clearLabel, input = $bindable(), inputProps, multiline, type = "text", oninput, onchange }: Mode & {
-        label: string;
-        value?: string;
-        placeholder?: string;
-        disabled?: boolean;
-        invalid?: boolean;
-        input?: HTMLInputElement;
-        multiline?: number;
-        inputProps?: HTMLInputAttributes;
-        type?: HTMLInputAttributes["type"];
-        onchange?: (value: string) => void;
-        oninput?: (value: string) => void;
-    } = $props();
-    let pointer = $state(false);
-    function clear(): void {
-        value = "";
-        oninput?.(value);
-        input?.focus();
-    }
-</script>
-
 <span class="ui-field" class:multiline={!!multiline}>
     {#if search}<Icon name="search" size="var(--ui-icon-normal)" />{/if}
     {#if multiline}
@@ -57,8 +29,38 @@
     {/if}
 </span>
 
+
 <style>
     .ui-field.multiline { height: auto; min-height: var(--ui-input-height); }
     .multiline textarea { resize: vertical; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); }
     .multiline:has(textarea:focus-visible:not([data-pointer])) { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: var(--ui-focus-offset); }
 </style>
+
+
+<script lang="ts">
+    import { type HTMLInputAttributes } from "svelte/elements";
+    import Icon from "../utils/Icon.svelte";
+    import "./controls.css";
+    import { fromPointer } from "./modality";
+
+    type Mode = { search: true; clearLabel: string } | { search?: false; clearLabel?: never };
+    let { label, value = $bindable(""), placeholder, disabled = false, invalid = false, search, clearLabel, input = $bindable(), inputProps, multiline, type = "text", oninput, onchange }: Mode & {
+        label: string;
+        value?: string;
+        placeholder?: string;
+        disabled?: boolean;
+        invalid?: boolean;
+        input?: HTMLInputElement;
+        multiline?: number;
+        inputProps?: HTMLInputAttributes;
+        type?: HTMLInputAttributes["type"];
+        onchange?: (value: string) => void;
+        oninput?: (value: string) => void;
+    } = $props();
+    let pointer = $state(false);
+    function clear(): void {
+        value = "";
+        oninput?.(value);
+        input?.focus();
+    }
+</script>

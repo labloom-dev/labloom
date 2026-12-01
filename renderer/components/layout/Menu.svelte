@@ -1,17 +1,3 @@
-<script lang="ts">
-    import { Menubar } from "bits-ui";
-    import { menus, commands, type Command } from "../../../shared/content/commands";
-    import { commandLabel, t } from "../../i18n.svelte";
-    import TopLayer from "../base/TopLayer.svelte";
-    import "../base/controls.css";
-
-    let { oncommand, disabled, onremember }: {
-        oncommand: (id: Command) => void;
-        disabled: (id: Command) => boolean;
-        onremember?: (origin: Element | null) => void;
-    } = $props();
-</script>
-
 <Menubar.Root class="menubar" aria-label={t("shell.menuBar")}>
     {#each menus as menu (menu.id)}
         <Menubar.Menu>
@@ -36,7 +22,23 @@
     {/each}
 </Menubar.Root>
 
+
 <style>
     :global(.menubar) { display: flex; flex: none; }
     :global(.menu-trigger[data-state="open"]) { background: var(--ui-hover); }
 </style>
+
+
+<script lang="ts">
+    import { Menubar } from "bits-ui";
+    import { menus, commands, type Command } from "../../../shared/content/commands";
+    import { commandLabel, t } from "../../i18n.svelte";
+    import TopLayer from "../base/TopLayer.svelte";
+    import "../base/controls.css";
+
+    let { oncommand, disabled, onremember }: {
+        oncommand: (id: Command) => void;
+        disabled: (id: Command) => boolean;
+        onremember?: (origin: Element | null) => void;
+    } = $props();
+</script>

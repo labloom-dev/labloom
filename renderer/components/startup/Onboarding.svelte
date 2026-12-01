@@ -1,31 +1,3 @@
-<script lang="ts">
-    import type { StartupState, WorkspaceAction } from "../../../shared/types/startup";
-    import { message, t } from "../../i18n.svelte";
-    import Button from "../base/Button.svelte";
-    import TextButton from "../base/TextButton.svelte";
-    import TitleBar from "../layout/TitleBar.svelte";
-    import icon from "../../assets/icon.png";
-
-    let { state: startup, pending, onchoose, onretry }: {
-        state: StartupState | null;
-        pending: boolean;
-        onchoose: (action: WorkspaceAction) => void;
-        onretry: () => void;
-    } = $props();
-
-    const detailsId = $props.id();
-    let details = $state(false);
-
-    function choose(action: WorkspaceAction): void {
-        details = false;
-        onchoose(action);
-    }
-    function retry(): void {
-        details = false;
-        onretry();
-    }
-</script>
-
 <TitleBar class="startup-titlebar">
     <img src={icon} alt="" draggable="false" />
     <span>{t("app.name")}</span>
@@ -67,6 +39,7 @@
     </div>
 </main>
 
+
 <style>
     :global(.startup-titlebar) { display: flex; gap: var(--ui-space-3); padding-inline-end: var(--system-controls); font-size: var(--ui-font-small); }
     img { width: var(--ui-icon-normal); height: var(--ui-icon-normal); }
@@ -84,3 +57,32 @@
     .path { color: var(--ui-text-secondary); }
     .diagnostic { white-space: pre-wrap; font-family: var(--ui-font-mono); }
 </style>
+
+
+<script lang="ts">
+    import type { StartupState, WorkspaceAction } from "../../../shared/types/startup";
+    import { message, t } from "../../i18n.svelte";
+    import Button from "../base/Button.svelte";
+    import TextButton from "../base/TextButton.svelte";
+    import TitleBar from "../layout/TitleBar.svelte";
+    import icon from "../../assets/icon.png";
+
+    let { state: startup, pending, onchoose, onretry }: {
+        state: StartupState | null;
+        pending: boolean;
+        onchoose: (action: WorkspaceAction) => void;
+        onretry: () => void;
+    } = $props();
+
+    const detailsId = $props.id();
+    let details = $state(false);
+
+    function choose(action: WorkspaceAction): void {
+        details = false;
+        onchoose(action);
+    }
+    function retry(): void {
+        details = false;
+        onretry();
+    }
+</script>

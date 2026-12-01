@@ -1,29 +1,3 @@
-<script module lang="ts">
-    export function nativeCheckbox(document: Document): HTMLInputElement {
-        const input = document.createElement("input");
-        input.className = "ui-check native-check";
-        input.type = "checkbox";
-        return input;
-    }
-</script>
-
-<script lang="ts">
-    import { Checkbox } from "bits-ui";
-    import Icon from "../utils/Icon.svelte";
-    import "./controls.css";
-
-    let { label, hideLabel = false, native = false, checked = $bindable(false), indeterminate = $bindable(false), disabled = false, onclick, onchange }: {
-        label: string; hideLabel?: boolean;
-        native?: boolean;
-        checked?: boolean;
-        indeterminate?: boolean;
-        disabled?: boolean;
-        onclick?: (event: MouseEvent) => void;
-        onchange?: (checked: boolean) => void;
-    } = $props();
-    let pointerFocus = $state(false);
-</script>
-
 {#if native && hideLabel && !indeterminate}
     <input class="ui-check native-check" type="checkbox" aria-label={label} {checked} {disabled} {onclick} onchange={event => {
         const value = event.currentTarget.checked;
@@ -41,3 +15,31 @@
         {#if !hideLabel}{label}{/if}
     </Checkbox.Root>
 {/if}
+
+
+<script module lang="ts">
+    export function nativeCheckbox(document: Document): HTMLInputElement {
+        const input = document.createElement("input");
+        input.className = "ui-check native-check";
+        input.type = "checkbox";
+        return input;
+    }
+</script>
+
+
+<script lang="ts">
+    import { Checkbox } from "bits-ui";
+    import Icon from "../utils/Icon.svelte";
+    import "./controls.css";
+
+    let { label, hideLabel = false, native = false, checked = $bindable(false), indeterminate = $bindable(false), disabled = false, onclick, onchange }: {
+        label: string; hideLabel?: boolean;
+        native?: boolean;
+        checked?: boolean;
+        indeterminate?: boolean;
+        disabled?: boolean;
+        onclick?: (event: MouseEvent) => void;
+        onchange?: (checked: boolean) => void;
+    } = $props();
+    let pointerFocus = $state(false);
+</script>

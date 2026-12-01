@@ -1,3 +1,71 @@
+{#snippet palette()}
+    <GSPopover bind:query {search} recent={async () => pages.map((page, i) => ({ ...page, openedAt: Date.UTC(2026, 10, 20, 6 - i) }))}
+        {disabled} formatTime={ms => secondsToMinute(ms / 1000)} onchoose={choose} />
+{/snippet}
+
+<div class="spec-shell">
+    <NavBar {collapsed} oncommand={command} {disabled}>
+        <Popover label={t("quickOpen.input")} bind:open={overlay} align="center" contentProps={{ class: "example-picker" }}>
+            {#snippet trigger({ props })}<SearchTrigger {...props} />{/snippet}
+            {@render palette()}
+        </Popover>
+    </NavBar>
+    <div class="workbench">
+        <ActivityBar active={activeDestination} onopen={openDestination} />
+        {#if !collapsed}
+            <SidePanel {width} bind:filter>
+                <PanelGroup groupKey="pinned" title={t("shell.pinned")} {expanded} ontoggle={() => expanded = !expanded}>
+                    {#each pages.filter(page => page.title.includes(filter)) as page (page.id)}
+                        <ListRow title={page.title} icon={page.kind === "paper" ? "book" : "edit"} selected={group.active === page.id}
+                            buttonProps={{ tabindex: -1, "data-panel-node": "page", "data-panel-key": page.id }} onclick={event => choose({ page: page.id, otherGroup: event.ctrlKey })} />
+                    {/each}
+                </PanelGroup>
+            </SidePanel>
+            <Resizer direction="vertical" label={t("shell.resizePanel")} origin={width} min={120} max={320} changeCB={value => width = value} />
+        {/if}
+        <div class="example-groups" class:stacked={!sideBySide}>
+            {#each groups as owner (owner.id)}
+                <div class="example-group" role="presentation" onfocusin={() => focused = owner.id} onpointerdowncapture={() => focused = owner.id}>
+                    <Tabs.Root bind:value={owner.active}>
+                        <TabBar focused={focused === owner.id} canMerge={groups.length > 1} hasTabs={!!owner.tabs.length} onsplit={split} onmerge={merge}
+                            oncloseall={() => {
+                                owner.tabs = []; owner.active = "";
+                            }} oncreate={() => command("newPage")}>
+                            {#each owner.tabs as tab (tab.id)}
+                                <TabItem {...tab} active={tab.id === owner.active} onactivate={() => owner.active = tab.id} onclose={() => close(owner, tab.id)}
+                                    menu={[{ label: t("shell.close"), onselect: () => close(owner, tab.id) }]} />
+                            {/each}
+                        </TabBar>
+                    </Tabs.Root>
+                </div>
+            {/each}
+        </div>
+    </div>
+</div>
+<h3>搜索面板</h3>
+<div class="mode-choice">
+    {#each [["页面结果", "材料"], ["命令", ">拆分"], ["最近打开", ""]] as [label, value] (label)}
+        <Button variant="text" aria-pressed={query === value} onclick={() => {
+            query = value; overlay = false;
+        }}>{label}</Button>
+    {/each}
+</div>
+<div class="ui-popup example-picker">{@render palette()}</div>
+
+
+<style>
+    .spec-shell { position: relative; border: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-window); margin-bottom: var(--ui-space-5); }
+    .workbench, .example-groups { display: flex; min-width: 0; }
+    .workbench { height: calc(6 * var(--ui-activity-item-height)); overflow: hidden; }
+    .example-groups, .example-group { flex: 1; min-width: 0; }
+    .example-group + .example-group { border-left: var(--ui-stroke) solid var(--ui-divider); }
+    .example-groups.stacked { flex-direction: column; }
+    .example-picker { width: min(100%, var(--ui-search-width)); }
+    :global(.ui-popover.example-picker) { width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3))); padding: 0; }
+    .mode-choice { display: flex; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
+</style>
+
+
 <script lang="ts">
     import { Tabs } from "bits-ui";
     import { type Command } from "../../../shared/content/commands";
@@ -89,69 +157,3 @@
     }
     const disabled = (id: Command): boolean => id === "mergeGroup" && groups.length === 1;
 </script>
-
-{#snippet palette()}
-    <GSPopover bind:query {search} recent={async () => pages.map((page, i) => ({ ...page, openedAt: Date.UTC(2026, 10, 20, 6 - i) }))}
-        {disabled} formatTime={ms => secondsToMinute(ms / 1000)} onchoose={choose} />
-{/snippet}
-
-<div class="spec-shell">
-    <NavBar {collapsed} oncommand={command} {disabled}>
-        <Popover label={t("quickOpen.input")} bind:open={overlay} align="center" contentProps={{ class: "example-picker" }}>
-            {#snippet trigger({ props })}<SearchTrigger {...props} />{/snippet}
-            {@render palette()}
-        </Popover>
-    </NavBar>
-    <div class="workbench">
-        <ActivityBar active={activeDestination} onopen={openDestination} />
-        {#if !collapsed}
-            <SidePanel {width} bind:filter>
-                <PanelGroup groupKey="pinned" title={t("shell.pinned")} {expanded} ontoggle={() => expanded = !expanded}>
-                    {#each pages.filter(page => page.title.includes(filter)) as page (page.id)}
-                        <ListRow title={page.title} icon={page.kind === "paper" ? "book" : "edit"} selected={group.active === page.id}
-                            buttonProps={{ tabindex: -1, "data-panel-node": "page", "data-panel-key": page.id }} onclick={event => choose({ page: page.id, otherGroup: event.ctrlKey })} />
-                    {/each}
-                </PanelGroup>
-            </SidePanel>
-            <Resizer direction="vertical" label={t("shell.resizePanel")} origin={width} min={120} max={320} changeCB={value => width = value} />
-        {/if}
-        <div class="example-groups" class:stacked={!sideBySide}>
-            {#each groups as owner (owner.id)}
-                <div class="example-group" role="presentation" onfocusin={() => focused = owner.id} onpointerdowncapture={() => focused = owner.id}>
-                    <Tabs.Root bind:value={owner.active}>
-                        <TabBar focused={focused === owner.id} canMerge={groups.length > 1} hasTabs={!!owner.tabs.length} onsplit={split} onmerge={merge}
-                            oncloseall={() => {
-                                owner.tabs = []; owner.active = "";
-                            }} oncreate={() => command("newPage")}>
-                            {#each owner.tabs as tab (tab.id)}
-                                <TabItem {...tab} active={tab.id === owner.active} onactivate={() => owner.active = tab.id} onclose={() => close(owner, tab.id)}
-                                    menu={[{ label: t("shell.close"), onselect: () => close(owner, tab.id) }]} />
-                            {/each}
-                        </TabBar>
-                    </Tabs.Root>
-                </div>
-            {/each}
-        </div>
-    </div>
-</div>
-<h3>搜索面板</h3>
-<div class="mode-choice">
-    {#each [["页面结果", "材料"], ["命令", ">拆分"], ["最近打开", ""]] as [label, value] (label)}
-        <Button variant="text" aria-pressed={query === value} onclick={() => {
-            query = value; overlay = false;
-        }}>{label}</Button>
-    {/each}
-</div>
-<div class="ui-popup example-picker">{@render palette()}</div>
-
-<style>
-    .spec-shell { position: relative; border: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-window); margin-bottom: var(--ui-space-5); }
-    .workbench, .example-groups { display: flex; min-width: 0; }
-    .workbench { height: calc(6 * var(--ui-activity-item-height)); overflow: hidden; }
-    .example-groups, .example-group { flex: 1; min-width: 0; }
-    .example-group + .example-group { border-left: var(--ui-stroke) solid var(--ui-divider); }
-    .example-groups.stacked { flex-direction: column; }
-    .example-picker { width: min(100%, var(--ui-search-width)); }
-    :global(.ui-popover.example-picker) { width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3))); padding: 0; }
-    .mode-choice { display: flex; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); }
-</style>

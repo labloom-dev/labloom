@@ -1,3 +1,40 @@
+<Popover.Root bind:open={() => shell.search, setOpen} onOpenChangeComplete={finishClose}>
+    <Popover.Trigger bind:ref={trigger}>
+        {#snippet child({ props })}
+            <SearchTrigger {...props} onmousedown={event => event.preventDefault()} />
+        {/snippet}
+    </Popover.Trigger>
+    <Popover.Content class="ui-popup search-popup" aria-label={t("quickOpen.input")} align="center" strategy="fixed"
+        sideOffset={-(trigger?.offsetHeight ?? 0)} collisionPadding={{ left: 8, right: 8 }} onOpenAutoFocus={opened} onCloseAutoFocus={event => event.preventDefault()}>
+        {#snippet child({ props, wrapperProps })}
+            <TopLayer props={wrapperProps}>
+                <div {...props}>
+                    {#if shell.search}
+                        <GSPopover bind:input bind:query={shell.query} {search}
+                            {recent} formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())} disabled={commandDisabled}
+                            onchoose={selected => {
+                                if (shell.search) {
+                                    choice = selected; shell.search = false;
+                                }
+                            }} />
+                    {/if}
+                </div>
+            </TopLayer>
+        {/snippet}
+    </Popover.Content>
+</Popover.Root>
+
+
+<style>
+    :global(.search-popup) {
+        -webkit-app-region: no-drag;
+        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
+        max-height: min(calc(100vh - var(--ui-space-5)), var(--bits-popover-content-available-height));
+        overflow: hidden;
+    }
+</style>
+
+
 <script lang="ts">
     import { Popover } from "bits-ui";
     import { tick } from "svelte";
@@ -43,38 +80,3 @@
         }
     }
 </script>
-
-<Popover.Root bind:open={() => shell.search, setOpen} onOpenChangeComplete={finishClose}>
-    <Popover.Trigger bind:ref={trigger}>
-        {#snippet child({ props })}
-            <SearchTrigger {...props} onmousedown={event => event.preventDefault()} />
-        {/snippet}
-    </Popover.Trigger>
-    <Popover.Content class="ui-popup search-popup" aria-label={t("quickOpen.input")} align="center" strategy="fixed"
-        sideOffset={-(trigger?.offsetHeight ?? 0)} collisionPadding={{ left: 8, right: 8 }} onOpenAutoFocus={opened} onCloseAutoFocus={event => event.preventDefault()}>
-        {#snippet child({ props, wrapperProps })}
-            <TopLayer props={wrapperProps}>
-                <div {...props}>
-                    {#if shell.search}
-                        <GSPopover bind:input bind:query={shell.query} {search}
-                            {recent} formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())} disabled={commandDisabled}
-                            onchoose={selected => {
-                                if (shell.search) {
-                                    choice = selected; shell.search = false;
-                                }
-                            }} />
-                    {/if}
-                </div>
-            </TopLayer>
-        {/snippet}
-    </Popover.Content>
-</Popover.Root>
-
-<style>
-    :global(.search-popup) {
-        -webkit-app-region: no-drag;
-        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
-        max-height: min(calc(100vh - var(--ui-space-5)), var(--bits-popover-content-available-height));
-        overflow: hidden;
-    }
-</style>

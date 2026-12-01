@@ -1,3 +1,19 @@
+<div {...attributes} class="virtual-rows" bind:this={viewport} bind:clientHeight={height} onscroll={event => scroll = event.currentTarget.scrollTop}>
+    <div class="metric" aria-hidden="true" bind:offsetHeight={measured}></div>
+    <div aria-hidden="true" style:height={start * size + "px"}></div>
+    {#each items.slice(start, end) as item, offset (itemKey ? itemKey(item) : start + offset)}
+        {@render row(item, start + offset)}
+    {/each}
+    <div aria-hidden="true" style:height={(items.length - end) * size + "px"}></div>
+</div>
+
+
+<style>
+    .virtual-rows { position: relative; min-height: 0; overflow: auto; overflow-anchor: none; }
+    .metric { position: absolute; visibility: hidden; height: var(--ui-row-height); }
+</style>
+
+
 <script lang="ts" generics="Item">
     import type { Snippet } from "svelte";
     import type { HTMLAttributes } from "svelte/elements";
@@ -29,17 +45,3 @@
         scroll = viewport.scrollTop;
     }
 </script>
-
-<div {...attributes} class="virtual-rows" bind:this={viewport} bind:clientHeight={height} onscroll={event => scroll = event.currentTarget.scrollTop}>
-    <div class="metric" aria-hidden="true" bind:offsetHeight={measured}></div>
-    <div aria-hidden="true" style:height={start * size + "px"}></div>
-    {#each items.slice(start, end) as item, offset (itemKey ? itemKey(item) : start + offset)}
-        {@render row(item, start + offset)}
-    {/each}
-    <div aria-hidden="true" style:height={(items.length - end) * size + "px"}></div>
-</div>
-
-<style>
-    .virtual-rows { position: relative; min-height: 0; overflow: auto; overflow-anchor: none; }
-    .metric { position: absolute; visibility: hidden; height: var(--ui-row-height); }
-</style>

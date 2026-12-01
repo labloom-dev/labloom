@@ -1,20 +1,3 @@
-<script lang="ts">
-    import { answer, confirmation } from "./confirmation.svelte";
-    import { knowledgeState, notify } from "./feedback.svelte";
-    import { message, t } from "../../i18n.svelte";
-    import ConfirmDialog from "../base/ConfirmDialog.svelte";
-    import IconButton from "../base/IconButton.svelte";
-    import TopLayer from "../base/TopLayer.svelte";
-    import VirtualRows from "../base/VirtualRows.svelte";
-
-    const request = $derived(confirmation.current);
-    const names = $derived(request?.names ?? []);
-    const clearError = (): void => {
-        knowledgeState.error = "";
-    };
-    const clearNotice = (): void => notify("");
-</script>
-
 {#if knowledgeState.error || knowledgeState.notice}
     {@const error = knowledgeState.error}
     {@const close = error ? clearError : clearNotice}
@@ -54,6 +37,7 @@
     {/key}
 {/if}
 
+
 <style>
     .toast {
         position: fixed;
@@ -80,3 +64,21 @@
     .names :global(.virtual-rows) { max-height: calc(10 * var(--ui-row-height)); }
     .page-name { display: flex; align-items: center; width: max-content; min-width: 100%; height: var(--ui-row-height); white-space: nowrap; }
 </style>
+
+
+<script lang="ts">
+    import { answer, confirmation } from "./confirmation.svelte";
+    import { knowledgeState, notify } from "./feedback.svelte";
+    import { message, t } from "../../i18n.svelte";
+    import ConfirmDialog from "../base/ConfirmDialog.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import TopLayer from "../base/TopLayer.svelte";
+    import VirtualRows from "../base/VirtualRows.svelte";
+
+    const request = $derived(confirmation.current);
+    const names = $derived(request?.names ?? []);
+    const clearError = (): void => {
+        knowledgeState.error = "";
+    };
+    const clearNotice = (): void => notify("");
+</script>

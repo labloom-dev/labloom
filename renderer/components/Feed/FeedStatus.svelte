@@ -1,38 +1,3 @@
-<script lang="ts">
-    import { isComposingKey } from "../../../shared/content/commands";
-    import type { FeedSource } from "../../../shared/types/feed";
-    import { message, t } from "../../i18n.svelte";
-    import Button from "../base/Button.svelte";
-    import IconButton from "../base/IconButton.svelte";
-    import Input from "../base/Input.svelte";
-    import Tooltip from "../base/Tooltip.svelte";
-    import { intervalLabel, formatDate } from "./labels";
-
-    let { source, followed, keywords, total, onkeywords, onretry }: {
-        source?: FeedSource; followed: boolean; keywords: string[]; total: number;
-        onkeywords: (words: string[]) => Promise<boolean>; onretry: (id: string) => void;
-    } = $props();
-    const uid = $props.id();
-    let word = $state(""), editing = $state(false), diagnostic = $state("");
-    const failed = $derived(source?.status === "enabled" ? source.error : null);
-    const open = $derived(!!failed?.diagnostic && diagnostic === source?.id + failed.diagnostic);
-    async function save(words: string[], added?: string): Promise<void> {
-        if (editing) return;
-        editing = true;
-        try {
-            if (await onkeywords(words) && word === added) word = "";
-        }
-        finally {
-            editing = false;
-        }
-    }
-    function keydown(event: KeyboardEvent): void {
-        if (event.key !== "Enter" || isComposingKey(event)) return;
-        event.preventDefault();
-        if (word.trim()) void save([...keywords, word.trim()], word);
-    }
-</script>
-
 {#if source || followed || total}
     <div class="feed-status">
         {#if source}
@@ -68,6 +33,7 @@
     {#if open}<div class="diagnostic" id={uid}>{failed?.diagnostic}</div>{/if}
 {/if}
 
+
 <style>
     .feed-status { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); min-height: var(--ui-toolbar-height); flex: none; min-width: 0; font-size: var(--ui-font-small); line-height: 1.3; color: var(--ui-text-secondary); }
     .feed-status :global(button) { font-size: inherit; flex: none; }
@@ -80,3 +46,39 @@
     .keyword { flex: none; display: inline-flex; align-items: center; border-radius: var(--ui-radius-control); background: var(--ui-surface-panel); padding-inline-start: var(--ui-space-2); white-space: nowrap; }
     .keyword :global(.ui-icon-button) { height: var(--ui-icon-large); width: var(--ui-icon-large); }
 </style>
+
+
+<script lang="ts">
+    import { isComposingKey } from "../../../shared/content/commands";
+    import type { FeedSource } from "../../../shared/types/feed";
+    import { message, t } from "../../i18n.svelte";
+    import Button from "../base/Button.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import Input from "../base/Input.svelte";
+    import Tooltip from "../base/Tooltip.svelte";
+    import { intervalLabel, formatDate } from "./labels";
+
+    let { source, followed, keywords, total, onkeywords, onretry }: {
+        source?: FeedSource; followed: boolean; keywords: string[]; total: number;
+        onkeywords: (words: string[]) => Promise<boolean>; onretry: (id: string) => void;
+    } = $props();
+    const uid = $props.id();
+    let word = $state(""), editing = $state(false), diagnostic = $state("");
+    const failed = $derived(source?.status === "enabled" ? source.error : null);
+    const open = $derived(!!failed?.diagnostic && diagnostic === source?.id + failed.diagnostic);
+    async function save(words: string[], added?: string): Promise<void> {
+        if (editing) return;
+        editing = true;
+        try {
+            if (await onkeywords(words) && word === added) word = "";
+        }
+        finally {
+            editing = false;
+        }
+    }
+    function keydown(event: KeyboardEvent): void {
+        if (event.key !== "Enter" || isComposingKey(event)) return;
+        event.preventDefault();
+        if (word.trim()) void save([...keywords, word.trim()], word);
+    }
+</script>

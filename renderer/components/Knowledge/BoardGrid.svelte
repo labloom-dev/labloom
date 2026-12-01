@@ -1,3 +1,88 @@
+<div class="board library-grid" role="grid" tabindex="0" aria-label={title} aria-colcount={groups.length}
+    aria-multiselectable="true" aria-busy={pending} bind:this={root} {@attach horizontalWheel}
+    onclick={click} ondblclick={openCard} oncontextmenu={menuAtPointer} onkeydown={keys}
+    onfocus={event => {
+        if (event.target === root) focusGrid();
+    }} onpointerdown={beginDrag} onscroll={onposition}
+    onlostpointercapture={cancelDrag}>
+    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
+        oncompositionend={event => {
+            jump(event.data); event.currentTarget.value = "";
+        }}
+        oninput={event => {
+            if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
+        }} />
+    {#each groups as group, i (group.key)}
+        {@const label = groupLabel(group.value)}
+        <div class="board-column" class:folded={group.collapsed} class:drop={drop === group.key}
+            data-board-group={group.key} {@attach element => {
+ targets.set(group.key, element); return () => targets.delete(group.key);
+}}>
+            <Button variant="text" class="board-heading" aria-expanded={!group.collapsed} disabled={!collapsible}
+                onclick={() => ongroup(group.value, !group.collapsed)} onkeydown={event => {
+                    if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+                }}><span class="board-group-name">{label}</span><span class="count">{group.count}</span></Button>
+            {#if !group.collapsed}
+                <VirtualList bind:this={() => lists.get(group.key), list => {
+                    if (list) lists.set(group.key, list); else lists.delete(group.key);
+                }} ids={entries[i]} variable selectedItems={selected} {label} empty="" {pending} {onposition}
+                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}>
+                    {#snippet row(id)}
+                        {@const entry = layout.items[layout.positions.get("p:" + JSON.stringify(group.value) + ":" + id)!] as TablePage}
+                        {@const page = rows.get(id)}
+                        <div class="board-card" class:chosen={selected.has(id)} class:dragged={dragged.has(id)}
+                            data-board-entry={entry.key} data-page-id={id} data-draggable={canDrag(page) || undefined}>
+                            {#snippet contents()}
+                                <div class="card-title">
+                                    {#if page}<Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" />{/if}
+                                    <span>{(page?.title ?? entry.title) || t("shell.untitled")}</span>
+                                </div>
+                            {/snippet}
+                            {@render editor(entry, "title", page, contents)}
+                            {#if page}
+                                {#each columns as column (column.id)}
+                                    {@const value = cell(page, column.id)}
+                                    {#if value}<div class="card-value">{value}</div>{/if}
+                                {/each}
+                            {/if}
+                        </div>
+                    {/snippet}
+                </VirtualList>
+            {/if}
+        </div>
+    {/each}
+    {#if !pending && !layout.ids.size}<div class="empty">{t("calendar.noPages")}</div>{/if}
+</div>
+<Menu items={menuItems} bind:open={menu} anchor={anchorRect} onrestore={focusGrid} first />
+
+
+<style>
+    .board { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; gap: var(--ui-space-3); padding: var(--ui-space-2);
+        overflow-x: auto; overflow-y: hidden; outline: none; overscroll-behavior: contain; }
+    .board:focus-within { box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider); }
+    .board-column { display: flex; flex-direction: column; flex: 0 0 var(--ui-board-column-width); min-height: 0;
+        background: var(--ui-surface-panel); border-radius: var(--ui-radius-control); }
+    .board-column.folded { flex-basis: var(--ui-toolbar-height); }
+    .board-column.drop { background: var(--ui-selected-inactive); }
+    .board-column :global(.board-heading) { flex: none; padding-inline: var(--ui-space-3); justify-content: space-between; }
+    .board-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .board-column.folded :global(.board-heading) { writing-mode: vertical-rl; height: auto; padding: var(--ui-space-3) var(--ui-space-1); }
+    .count, .card-value, .empty { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    .board-column :global(.virtual-list) { overscroll-behavior-y: contain; }
+    .board-card { padding: var(--ui-space-2); margin: var(--ui-space-1) var(--ui-space-2); border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-control); background: var(--ui-surface-window); font-size: var(--ui-font-small); overflow-wrap: anywhere; white-space: normal; }
+    .board-card:hover { border-color: var(--ui-text-secondary); }
+    .board-card[data-draggable] { touch-action: none; cursor: grab; }
+    .board-card.chosen { background: var(--ui-selected-inactive); }
+    .board:focus-within .board-card.chosen { background: var(--ui-selected); color: var(--ui-text-selected); }
+    .board-card.dragged { opacity: .4; }
+    .card-title { display: flex; align-items: start; gap: var(--ui-space-2); font-weight: 600; }
+    .card-value { padding-top: var(--ui-space-1); }
+    .empty { position: absolute; inset-block-start: var(--ui-toolbar-height); padding: var(--ui-space-3); pointer-events: none; }
+    .ime { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+
+
 <script lang="ts">
     import { onDestroy, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -317,86 +402,3 @@
     }
     onDestroy(cancelDrag);
 </script>
-
-<div class="board library-grid" role="grid" tabindex="0" aria-label={title} aria-colcount={groups.length}
-    aria-multiselectable="true" aria-busy={pending} bind:this={root} {@attach horizontalWheel}
-    onclick={click} ondblclick={openCard} oncontextmenu={menuAtPointer} onkeydown={keys}
-    onfocus={event => {
-        if (event.target === root) focusGrid();
-    }} onpointerdown={beginDrag} onscroll={onposition}
-    onlostpointercapture={cancelDrag}>
-    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
-        oncompositionend={event => {
-            jump(event.data); event.currentTarget.value = "";
-        }}
-        oninput={event => {
-            if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
-        }} />
-    {#each groups as group, i (group.key)}
-        {@const label = groupLabel(group.value)}
-        <div class="board-column" class:folded={group.collapsed} class:drop={drop === group.key}
-            data-board-group={group.key} {@attach element => {
- targets.set(group.key, element); return () => targets.delete(group.key);
-}}>
-            <Button variant="text" class="board-heading" aria-expanded={!group.collapsed} disabled={!collapsible}
-                onclick={() => ongroup(group.value, !group.collapsed)} onkeydown={event => {
-                    if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-                }}><span class="board-group-name">{label}</span><span class="count">{group.count}</span></Button>
-            {#if !group.collapsed}
-                <VirtualList bind:this={() => lists.get(group.key), list => {
-                    if (list) lists.set(group.key, list); else lists.delete(group.key);
-                }} ids={entries[i]} variable selectedItems={selected} {label} empty="" {pending} {onposition}
-                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}>
-                    {#snippet row(id)}
-                        {@const entry = layout.items[layout.positions.get("p:" + JSON.stringify(group.value) + ":" + id)!] as TablePage}
-                        {@const page = rows.get(id)}
-                        <div class="board-card" class:chosen={selected.has(id)} class:dragged={dragged.has(id)}
-                            data-board-entry={entry.key} data-page-id={id} data-draggable={canDrag(page) || undefined}>
-                            {#snippet contents()}
-                                <div class="card-title">
-                                    {#if page}<Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" />{/if}
-                                    <span>{(page?.title ?? entry.title) || t("shell.untitled")}</span>
-                                </div>
-                            {/snippet}
-                            {@render editor(entry, "title", page, contents)}
-                            {#if page}
-                                {#each columns as column (column.id)}
-                                    {@const value = cell(page, column.id)}
-                                    {#if value}<div class="card-value">{value}</div>{/if}
-                                {/each}
-                            {/if}
-                        </div>
-                    {/snippet}
-                </VirtualList>
-            {/if}
-        </div>
-    {/each}
-    {#if !pending && !layout.ids.size}<div class="empty">{t("calendar.noPages")}</div>{/if}
-</div>
-<Menu items={menuItems} bind:open={menu} anchor={anchorRect} onrestore={focusGrid} first />
-
-<style>
-    .board { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; gap: var(--ui-space-3); padding: var(--ui-space-2);
-        overflow-x: auto; overflow-y: hidden; outline: none; overscroll-behavior: contain; }
-    .board:focus-within { box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider); }
-    .board-column { display: flex; flex-direction: column; flex: 0 0 var(--ui-board-column-width); min-height: 0;
-        background: var(--ui-surface-panel); border-radius: var(--ui-radius-control); }
-    .board-column.folded { flex-basis: var(--ui-toolbar-height); }
-    .board-column.drop { background: var(--ui-selected-inactive); }
-    .board-column :global(.board-heading) { flex: none; padding-inline: var(--ui-space-3); justify-content: space-between; }
-    .board-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .board-column.folded :global(.board-heading) { writing-mode: vertical-rl; height: auto; padding: var(--ui-space-3) var(--ui-space-1); }
-    .count, .card-value, .empty { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .board-column :global(.virtual-list) { overscroll-behavior-y: contain; }
-    .board-card { padding: var(--ui-space-2); margin: var(--ui-space-1) var(--ui-space-2); border: var(--ui-stroke) solid var(--ui-divider);
-        border-radius: var(--ui-radius-control); background: var(--ui-surface-window); font-size: var(--ui-font-small); overflow-wrap: anywhere; white-space: normal; }
-    .board-card:hover { border-color: var(--ui-text-secondary); }
-    .board-card[data-draggable] { touch-action: none; cursor: grab; }
-    .board-card.chosen { background: var(--ui-selected-inactive); }
-    .board:focus-within .board-card.chosen { background: var(--ui-selected); color: var(--ui-text-selected); }
-    .board-card.dragged { opacity: .4; }
-    .card-title { display: flex; align-items: start; gap: var(--ui-space-2); font-weight: 600; }
-    .card-value { padding-top: var(--ui-space-1); }
-    .empty { position: absolute; inset-block-start: var(--ui-toolbar-height); padding: var(--ui-space-3); pointer-events: none; }
-    .ime { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-</style>

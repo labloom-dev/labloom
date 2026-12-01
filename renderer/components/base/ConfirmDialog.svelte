@@ -1,3 +1,32 @@
+<AlertDialog.Root bind:open={() => open, changeOpen}>
+    {#if trigger}<AlertDialog.Trigger child={trigger} />{/if}
+    {#if open}<TopLayer>
+        <AlertDialog.Overlay class="ui-scrim" />
+        <AlertDialog.Content class="ui-popup ui-dialog" bind:ref={content} onOpenAutoFocus={focusContent}
+            {preventScroll} onkeydown={defaultAction} interactOutsideBehavior={dismissOutside ? "close" : "ignore"}>
+            <AlertDialog.Title class="ui-dialog-title">{title}</AlertDialog.Title>
+            <AlertDialog.Description>
+                {#snippet child({ props })}<div {...props} class="ui-dialog-body">{body}</div>{/snippet}
+            </AlertDialog.Description>
+            {@render children?.()}
+            <div class="ui-dialog-actions">
+                <AlertDialog.Cancel>
+                    {#snippet child({ props })}<Button {...props}>{cancelLabel}</Button>{/snippet}
+                </AlertDialog.Cancel>
+                <AlertDialog.Action onclick={confirm}>
+                    {#snippet child({ props })}<Button {...props} variant={danger ? "danger" : "primary"}>{confirmLabel}</Button>{/snippet}
+                </AlertDialog.Action>
+            </div>
+        </AlertDialog.Content>
+    </TopLayer>{/if}
+</AlertDialog.Root>
+
+
+<style>
+    .ui-dialog-body { white-space: pre-line; overflow-wrap: anywhere; }
+</style>
+
+
 <script lang="ts">
     import { AlertDialog } from "bits-ui";
     import type { Snippet } from "svelte";
@@ -43,30 +72,3 @@
         confirm();
     }
 </script>
-
-<AlertDialog.Root bind:open={() => open, changeOpen}>
-    {#if trigger}<AlertDialog.Trigger child={trigger} />{/if}
-    {#if open}<TopLayer>
-        <AlertDialog.Overlay class="ui-scrim" />
-        <AlertDialog.Content class="ui-popup ui-dialog" bind:ref={content} onOpenAutoFocus={focusContent}
-            {preventScroll} onkeydown={defaultAction} interactOutsideBehavior={dismissOutside ? "close" : "ignore"}>
-            <AlertDialog.Title class="ui-dialog-title">{title}</AlertDialog.Title>
-            <AlertDialog.Description>
-                {#snippet child({ props })}<div {...props} class="ui-dialog-body">{body}</div>{/snippet}
-            </AlertDialog.Description>
-            {@render children?.()}
-            <div class="ui-dialog-actions">
-                <AlertDialog.Cancel>
-                    {#snippet child({ props })}<Button {...props}>{cancelLabel}</Button>{/snippet}
-                </AlertDialog.Cancel>
-                <AlertDialog.Action onclick={confirm}>
-                    {#snippet child({ props })}<Button {...props} variant={danger ? "danger" : "primary"}>{confirmLabel}</Button>{/snippet}
-                </AlertDialog.Action>
-            </div>
-        </AlertDialog.Content>
-    </TopLayer>{/if}
-</AlertDialog.Root>
-
-<style>
-    .ui-dialog-body { white-space: pre-line; overflow-wrap: anywhere; }
-</style>

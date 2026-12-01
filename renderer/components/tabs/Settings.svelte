@@ -1,68 +1,3 @@
-<script lang="ts">
-    import { onMount, type Snippet } from "svelte";
-    import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
-    import { resolveTimeZone } from "../../../shared/content/time";
-    import { type Workspace } from "../../../shared/types/startup";
-    import { readingSizes, type Appearance } from "../../../shared/types/appearance";
-    import { appearance, loadAppearance, preferences, savePreferences } from "../layout/preferences.svelte";
-    import { message, t, failure, type ErrorValue } from "../../i18n.svelte";
-    import Button from "../base/Button.svelte";
-    import Checkbox from "../base/Checkbox.svelte";
-    import Combobox from "../base/Combobox.svelte";
-    import Input from "../base/Input.svelte";
-    import Select from "../base/Select.svelte";
-
-    const languages = [{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }] as const;
-    const themes = ["light", "dark", "system"] as const;
-    const sizeOptions = readingSizes.map(size => ({ value: String(size), label: size + " px" }));
-    const supportedZones = Intl.supportedValuesOf("timeZone");
-    let systemZone = $state(resolveTimeZone("system"));
-    const zones = $derived([
-        { value: "system", label: t("settings.system"), detail: systemZone },
-        ...[...new Set(["UTC", ...supportedZones, appearance.timeZone])].filter(name => name !== "system").sort()
-            .map(name => ({ value: name, label: name }))
-    ]);
-
-    const limitErrorId = $props.id();
-    let limitText = $state<string | null>(null), invalidLimit = $state(false);
-    let workspace = $state<Workspace | null>(null);
-    let workspaceError = $state<ErrorValue>("");
-
-    onMount(() => {
-        const refreshZone = (): void => {
-            systemZone = resolveTimeZone("system");
-        };
-        window.addEventListener("focus", refreshZone);
-        void window.api.startup.getState().then(state => {
-            if (state.status === "ready") workspace = state.workspace;
-            else workspaceError = { kind: "workspace-not-ready" };
-        }).catch(error => {
-            workspaceError = failure(error);
-        });
-        return () => window.removeEventListener("focus", refreshZone);
-    });
-
-    function change<K extends keyof Appearance>(key: K, value: Appearance[K]): void {
-        void savePreferences({ appearance: { [key]: value } });
-    }
-
-    function applyLimit(): void {
-        if (limitText === null) return;
-        const text = limitText.trim(), limit = text ? Number(text) : null;
-        invalidLimit = limit !== null && (!/^\d+$/.test(text) || !Number.isSafeInteger(limit) || limit <= 0);
-        if (invalidLimit) return;
-        limitText = null;
-        if (limit !== preferences.historyLimit) void savePreferences({ history: { limit } });
-    }
-
-    function limitKeys(event: KeyboardEvent): void {
-        if (isComposingKey(event) || event.key !== settingsShortcuts.apply) return;
-        event.preventDefault();
-        event.stopPropagation();
-        applyLimit();
-    }
-</script>
-
 <div class="settings">
     <div class="content">
         {#if preferences.error}
@@ -142,6 +77,7 @@
     </div>
 {/snippet}
 
+
 <style>
     .settings { height: 100%; overflow: auto; background: var(--ui-surface-window); color: var(--ui-text); font-size: var(--ui-font-body); }
     .content { max-width: var(--ui-editor-content-width); padding: var(--ui-space-6); }
@@ -161,3 +97,69 @@
     .error { margin-top: var(--ui-space-2); }
     .save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-5); }
 </style>
+
+
+<script lang="ts">
+    import { onMount, type Snippet } from "svelte";
+    import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
+    import { resolveTimeZone } from "../../../shared/content/time";
+    import { type Workspace } from "../../../shared/types/startup";
+    import { readingSizes, type Appearance } from "../../../shared/types/appearance";
+    import { appearance, loadAppearance, preferences, savePreferences } from "../layout/preferences.svelte";
+    import { message, t, failure, type ErrorValue } from "../../i18n.svelte";
+    import Button from "../base/Button.svelte";
+    import Checkbox from "../base/Checkbox.svelte";
+    import Combobox from "../base/Combobox.svelte";
+    import Input from "../base/Input.svelte";
+    import Select from "../base/Select.svelte";
+
+    const languages = [{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }] as const;
+    const themes = ["light", "dark", "system"] as const;
+    const sizeOptions = readingSizes.map(size => ({ value: String(size), label: size + " px" }));
+    const supportedZones = Intl.supportedValuesOf("timeZone");
+    let systemZone = $state(resolveTimeZone("system"));
+    const zones = $derived([
+        { value: "system", label: t("settings.system"), detail: systemZone },
+        ...[...new Set(["UTC", ...supportedZones, appearance.timeZone])].filter(name => name !== "system").sort()
+            .map(name => ({ value: name, label: name }))
+    ]);
+
+    const limitErrorId = $props.id();
+    let limitText = $state<string | null>(null), invalidLimit = $state(false);
+    let workspace = $state<Workspace | null>(null);
+    let workspaceError = $state<ErrorValue>("");
+
+    onMount(() => {
+        const refreshZone = (): void => {
+            systemZone = resolveTimeZone("system");
+        };
+        window.addEventListener("focus", refreshZone);
+        void window.api.startup.getState().then(state => {
+            if (state.status === "ready") workspace = state.workspace;
+            else workspaceError = { kind: "workspace-not-ready" };
+        }).catch(error => {
+            workspaceError = failure(error);
+        });
+        return () => window.removeEventListener("focus", refreshZone);
+    });
+
+    function change<K extends keyof Appearance>(key: K, value: Appearance[K]): void {
+        void savePreferences({ appearance: { [key]: value } });
+    }
+
+    function applyLimit(): void {
+        if (limitText === null) return;
+        const text = limitText.trim(), limit = text ? Number(text) : null;
+        invalidLimit = limit !== null && (!/^\d+$/.test(text) || !Number.isSafeInteger(limit) || limit <= 0);
+        if (invalidLimit) return;
+        limitText = null;
+        if (limit !== preferences.historyLimit) void savePreferences({ history: { limit } });
+    }
+
+    function limitKeys(event: KeyboardEvent): void {
+        if (isComposingKey(event) || event.key !== settingsShortcuts.apply) return;
+        event.preventDefault();
+        event.stopPropagation();
+        applyLimit();
+    }
+</script>

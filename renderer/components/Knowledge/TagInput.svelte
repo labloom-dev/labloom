@@ -1,3 +1,24 @@
+<div class="tags-input">
+    {#each chosen as option (option.id)}<span class="capsule">{option.name}<IconButton icon="close" label={t("property.removeItem", { name: option.name })} disabled={disabled || busy} onclick={() => onchange(selected.filter(id => id !== option.id))} /></span>{/each}
+    <Popover label={t("attributeName.tags")} bind:open contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
+        event.preventDefault(); query = ""; void tick().then(() => input?.focus());
+    } }}>
+        {#snippet trigger({ props })}<IconButton {...props} icon="add" label={t("property.addTag")} {disabled} />{/snippet}
+        <SearchList bind:query bind:input options={rows} label={t("property.addTag")} onchoose={choose} />
+    </Popover>
+    {#if error}<span role="alert">{message(error)}</span>{/if}
+</div>
+
+
+<style>
+    .tags-input, .capsule { display: flex; align-items: center; gap: var(--ui-space-1); }
+    .tags-input { flex-wrap: wrap; }
+    .capsule { padding-left: var(--ui-space-2); border-radius: var(--ui-radius-control); background: var(--ui-selected-inactive); }
+    .capsule :global(.ui-icon-button) { width: var(--ui-icon-large); height: var(--ui-icon-large); }
+    [role="alert"] { color: var(--ui-danger); }
+</style>
+
+
 <script lang="ts">
     import { tick } from "svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
@@ -35,22 +56,3 @@
         }
     }
 </script>
-
-<div class="tags-input">
-    {#each chosen as option (option.id)}<span class="capsule">{option.name}<IconButton icon="close" label={t("property.removeItem", { name: option.name })} disabled={disabled || busy} onclick={() => onchange(selected.filter(id => id !== option.id))} /></span>{/each}
-    <Popover label={t("attributeName.tags")} bind:open contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
-        event.preventDefault(); query = ""; void tick().then(() => input?.focus());
-    } }}>
-        {#snippet trigger({ props })}<IconButton {...props} icon="add" label={t("property.addTag")} {disabled} />{/snippet}
-        <SearchList bind:query bind:input options={rows} label={t("property.addTag")} onchoose={choose} />
-    </Popover>
-    {#if error}<span role="alert">{message(error)}</span>{/if}
-</div>
-
-<style>
-    .tags-input, .capsule { display: flex; align-items: center; gap: var(--ui-space-1); }
-    .tags-input { flex-wrap: wrap; }
-    .capsule { padding-left: var(--ui-space-2); border-radius: var(--ui-radius-control); background: var(--ui-selected-inactive); }
-    .capsule :global(.ui-icon-button) { width: var(--ui-icon-large); height: var(--ui-icon-large); }
-    [role="alert"] { color: var(--ui-danger); }
-</style>

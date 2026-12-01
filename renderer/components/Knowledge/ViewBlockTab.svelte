@@ -17,6 +17,12 @@
     }} />{/if}
 {/if}
 
+
+<style>
+    .missing-page { display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-editor-gutter); color: var(--ui-text-secondary); }
+</style>
+
+
 <script lang="ts">
     import { fromStore } from "svelte/store";
     import type { BlockView } from "../../../shared/workspace/viewBlock";
@@ -81,7 +87,3 @@
         });
     }
 </script>
-
-<style>
-    .missing-page { display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-editor-gutter); color: var(--ui-text-secondary); }
-</style>

@@ -1,3 +1,73 @@
+<FeedLayout {params} fixed={!!sourcePageId} {reading} onwidth={change}>
+    {#snippet heading()}
+        {#if sourcePageId}
+            <div class="source-heading">
+                <h1>{sourceTitle || source?.name || t("shell.untitled")}</h1>
+                {@render belowTitle?.()}
+            </div>
+        {/if}
+    {/snippet}
+    {#snippet toolbar(showScope, compact)}
+        <FeedToolbar {scope} {choices} cancelled={cancelledChoices} {showScope} {compact} {pending} {refreshing} {canRefresh}
+            {read} {order} bind:keyword onscope={scope => change({ scope })} onread={read => change({ read })}
+            onorder={() => change({ order: order === "newest" ? "oldest" : "newest" })}
+            onrefresh={() => refresh()} onadd={event => openForm(undefined, event.currentTarget as HTMLElement)} />
+    {/snippet}
+    {#snippet sources()}
+        <FeedSources {scope} active={activeSources} cancelled={cancelledSources} {unread} {loaded} onscope={scope => change({ scope })}
+            actions={sourceActions} pageActions={row => window.api ? pageMenu({ id: row.id, attributes: { pinned: row.pinned } }, history, [row.id], true) : []} />
+    {/snippet}
+    {#snippet list()}
+        <FeedStatus {source} {followed} {keywords} total={ids.length} onkeywords={saveKeywords} onretry={refresh} />
+        {#if error}
+            <div class="feed-error" role="alert">{message(error)}
+                {#if retry}<Button onclick={() => retry?.()}>{t("dialog.retry")}</Button>
+                {:else}<Button variant="text" onclick={() => error = ""}>{t("dialog.close")}</Button>{/if}
+            </div>
+        {/if}
+        <VirtualList bind:this={itemList} {ids} {pending} {selected} label={t("feed.items")} empty={t("feed.noItems")}
+            onrange={range} onopen={choose} onmove={(id, holding) => choose(id, true, holding)}
+            onsettle={() => choose(selected, true)} oncontext={context}>
+            {#snippet row(id)}
+                {@const item = rowCache.rows.get(id)}
+                {#if item}<FeedRow {item} />{/if}
+            {/snippet}
+        </VirtualList>
+    {/snippet}
+    {#snippet reader(single)}
+        <FeedReader bind:this={articleReader} item={detail} {single} shown={!single || reading} {importing} downloading={!!detail && downloads.has(detail.id)}
+            previous={articleIndex > 0} next={articleIndex >= 0 && articleIndex < ids.length - 1}
+            onback={back} onnavigate={navigateReader} onoriginal={openOriginal} onread={setRead}
+            onimport={importItem} onpdf={fetchPDF} onpaper={openPaper}
+            onposition={(id, value) => void operate(() => write(() => api.setPosition(id, value)))} />
+    {/snippet}
+</FeedLayout>
+
+<Menu bind:open={menu} anchor={menuAnchor} first items={entries} onrestore={() => itemList?.focus()} />
+{#if confirmation}
+    <ConfirmDialog open={true} title={confirmation.title} body={confirmation.body} confirmLabel={confirmation.confirmLabel}
+        cancelLabel={confirmation.cancelLabel} danger={confirmation.danger} oncancel={() => confirmation = undefined}
+        onconfirm={() => {
+            const action = confirmation?.run;
+            confirmation = undefined;
+            action?.();
+        }} />
+{/if}
+<Dialog title={t(editing ? "feed.editSource" : "feed.addSource")} bind:open={formOpen} locked={saving} restoreFocus={restoreFormFocus}>
+    {#key editing?.id}
+        <SourceForm source={editing} pending={saving} error={formError} onsave={saveSource} oncancel={() => formOpen = false} />
+    {/key}
+</Dialog>
+
+
+<style>
+    .source-heading { padding: var(--ui-space-4) var(--ui-editor-gutter); }
+    .source-heading h1 { margin: 0; font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family); }
+    .feed-error { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-row-height); padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
+    .feed-error :global(button) { flex: none; }
+</style>
+
+
 <script lang="ts">
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -408,71 +478,3 @@
         };
     });
 </script>
-
-<FeedLayout {params} fixed={!!sourcePageId} {reading} onwidth={change}>
-    {#snippet heading()}
-        {#if sourcePageId}
-            <div class="source-heading">
-                <h1>{sourceTitle || source?.name || t("shell.untitled")}</h1>
-                {@render belowTitle?.()}
-            </div>
-        {/if}
-    {/snippet}
-    {#snippet toolbar(showScope, compact)}
-        <FeedToolbar {scope} {choices} cancelled={cancelledChoices} {showScope} {compact} {pending} {refreshing} {canRefresh}
-            {read} {order} bind:keyword onscope={scope => change({ scope })} onread={read => change({ read })}
-            onorder={() => change({ order: order === "newest" ? "oldest" : "newest" })}
-            onrefresh={() => refresh()} onadd={event => openForm(undefined, event.currentTarget as HTMLElement)} />
-    {/snippet}
-    {#snippet sources()}
-        <FeedSources {scope} active={activeSources} cancelled={cancelledSources} {unread} {loaded} onscope={scope => change({ scope })}
-            actions={sourceActions} pageActions={row => window.api ? pageMenu({ id: row.id, attributes: { pinned: row.pinned } }, history, [row.id], true) : []} />
-    {/snippet}
-    {#snippet list()}
-        <FeedStatus {source} {followed} {keywords} total={ids.length} onkeywords={saveKeywords} onretry={refresh} />
-        {#if error}
-            <div class="feed-error" role="alert">{message(error)}
-                {#if retry}<Button onclick={() => retry?.()}>{t("dialog.retry")}</Button>
-                {:else}<Button variant="text" onclick={() => error = ""}>{t("dialog.close")}</Button>{/if}
-            </div>
-        {/if}
-        <VirtualList bind:this={itemList} {ids} {pending} {selected} label={t("feed.items")} empty={t("feed.noItems")}
-            onrange={range} onopen={choose} onmove={(id, holding) => choose(id, true, holding)}
-            onsettle={() => choose(selected, true)} oncontext={context}>
-            {#snippet row(id)}
-                {@const item = rowCache.rows.get(id)}
-                {#if item}<FeedRow {item} />{/if}
-            {/snippet}
-        </VirtualList>
-    {/snippet}
-    {#snippet reader(single)}
-        <FeedReader bind:this={articleReader} item={detail} {single} shown={!single || reading} {importing} downloading={!!detail && downloads.has(detail.id)}
-            previous={articleIndex > 0} next={articleIndex >= 0 && articleIndex < ids.length - 1}
-            onback={back} onnavigate={navigateReader} onoriginal={openOriginal} onread={setRead}
-            onimport={importItem} onpdf={fetchPDF} onpaper={openPaper}
-            onposition={(id, value) => void operate(() => write(() => api.setPosition(id, value)))} />
-    {/snippet}
-</FeedLayout>
-
-<Menu bind:open={menu} anchor={menuAnchor} first items={entries} onrestore={() => itemList?.focus()} />
-{#if confirmation}
-    <ConfirmDialog open={true} title={confirmation.title} body={confirmation.body} confirmLabel={confirmation.confirmLabel}
-        cancelLabel={confirmation.cancelLabel} danger={confirmation.danger} oncancel={() => confirmation = undefined}
-        onconfirm={() => {
-            const action = confirmation?.run;
-            confirmation = undefined;
-            action?.();
-        }} />
-{/if}
-<Dialog title={t(editing ? "feed.editSource" : "feed.addSource")} bind:open={formOpen} locked={saving} restoreFocus={restoreFormFocus}>
-    {#key editing?.id}
-        <SourceForm source={editing} pending={saving} error={formError} onsave={saveSource} oncancel={() => formOpen = false} />
-    {/key}
-</Dialog>
-
-<style>
-    .source-heading { padding: var(--ui-space-4) var(--ui-editor-gutter); }
-    .source-heading h1 { margin: 0; font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family); }
-    .feed-error { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-row-height); padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
-    .feed-error :global(button) { flex: none; }
-</style>

@@ -1,3 +1,49 @@
+{#snippet row(value: FeedScope, label: string, count?: number, source?: FeedSource)}
+    <div class:paused={source?.status === "paused"} class="source-row">
+        <ListRow title={label} selected={scope === value} onclick={() => onscope(value)}
+            buttonProps={{ "data-scope": value, oncontextmenu: event => context(event, value) }}>
+            <span class="source-name">{label}</span>
+            {#if source?.refreshing}<span role="img" aria-label={t("feed.refreshing")}><Icon name="loading" size="var(--ui-icon-small)" /></span>{/if}
+            {#if source?.status === "paused"}<span role="img" aria-label={t("feed.paused")}><Icon name="debug-pause" size="var(--ui-icon-small)" /></span>{/if}
+            {#if source?.error}<span class="failed" role="img" aria-label={t("feed.refreshFailed")}><Icon name="warning" size="var(--ui-icon-small)" /></span>{/if}
+            {#if count !== undefined}<span class="unread">{count}</span>{/if}
+        </ListRow>
+    </div>
+{/snippet}
+
+<nav class="feed-sources" aria-label={t("feed.sources")} onkeydown={keys}>
+    {#if active.length || cancelled.length}
+        {@render row("all", t("feed.all"), unread)}
+        {@render row("followed", t("feed.followed"))}
+        {#each active as source (source.id)}{@render row(source.id, source.name || t("shell.untitled"), source.unreadCount, source)}{/each}
+        {#if cancelled.length}
+            <Button class="cancelled" variant="text" icon={expanded ? "chevron-down" : "chevron-right"} aria-expanded={expanded}
+                onclick={() => expanded = !expanded}>{t("feed.cancelledSources")}</Button>
+            {#if expanded}
+                {#each cancelled as source (source.id)}{@render row(source.id, source.name || t("shell.untitled"), source.unreadCount, source)}{/each}
+            {/if}
+        {/if}
+    {:else if loaded}
+        <div class="empty">{t("feed.noSources")}</div>
+    {/if}
+</nav>
+<Menu bind:open={menu} anchor={menuAnchor} first items={entries} onrestore={() => returnFocus?.focus({ preventScroll: true })} />
+
+
+<style>
+    .feed-sources { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--ui-space-2); }
+    .feed-sources :global(.ui-row) { display: flex; }
+    .source-row :global(.ui-row-main) { flex: 1; min-width: 0; }
+    .source-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .paused .source-name, .unread, .empty { color: var(--ui-text-secondary); }
+    .failed { color: var(--ui-warning); }
+    .unread, .empty { font-size: var(--ui-font-small); }
+    .unread { font-variant-numeric: tabular-nums; }
+    .empty { padding-inline: var(--ui-space-3); }
+    :global(button.cancelled) { max-width: 100%; font-size: var(--ui-font-small); }
+</style>
+
+
 <script lang="ts">
     import { tick } from "svelte";
     import { feedShortcuts, isComposingKey } from "../../../shared/content/commands";
@@ -76,47 +122,3 @@
         event.stopPropagation();
     }
 </script>
-
-{#snippet row(value: FeedScope, label: string, count?: number, source?: FeedSource)}
-    <div class:paused={source?.status === "paused"} class="source-row">
-        <ListRow title={label} selected={scope === value} onclick={() => onscope(value)}
-            buttonProps={{ "data-scope": value, oncontextmenu: event => context(event, value) }}>
-            <span class="source-name">{label}</span>
-            {#if source?.refreshing}<span role="img" aria-label={t("feed.refreshing")}><Icon name="loading" size="var(--ui-icon-small)" /></span>{/if}
-            {#if source?.status === "paused"}<span role="img" aria-label={t("feed.paused")}><Icon name="debug-pause" size="var(--ui-icon-small)" /></span>{/if}
-            {#if source?.error}<span class="failed" role="img" aria-label={t("feed.refreshFailed")}><Icon name="warning" size="var(--ui-icon-small)" /></span>{/if}
-            {#if count !== undefined}<span class="unread">{count}</span>{/if}
-        </ListRow>
-    </div>
-{/snippet}
-
-<nav class="feed-sources" aria-label={t("feed.sources")} onkeydown={keys}>
-    {#if active.length || cancelled.length}
-        {@render row("all", t("feed.all"), unread)}
-        {@render row("followed", t("feed.followed"))}
-        {#each active as source (source.id)}{@render row(source.id, source.name || t("shell.untitled"), source.unreadCount, source)}{/each}
-        {#if cancelled.length}
-            <Button class="cancelled" variant="text" icon={expanded ? "chevron-down" : "chevron-right"} aria-expanded={expanded}
-                onclick={() => expanded = !expanded}>{t("feed.cancelledSources")}</Button>
-            {#if expanded}
-                {#each cancelled as source (source.id)}{@render row(source.id, source.name || t("shell.untitled"), source.unreadCount, source)}{/each}
-            {/if}
-        {/if}
-    {:else if loaded}
-        <div class="empty">{t("feed.noSources")}</div>
-    {/if}
-</nav>
-<Menu bind:open={menu} anchor={menuAnchor} first items={entries} onrestore={() => returnFocus?.focus({ preventScroll: true })} />
-
-<style>
-    .feed-sources { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--ui-space-2); }
-    .feed-sources :global(.ui-row) { display: flex; }
-    .source-row :global(.ui-row-main) { flex: 1; min-width: 0; }
-    .source-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .paused .source-name, .unread, .empty { color: var(--ui-text-secondary); }
-    .failed { color: var(--ui-warning); }
-    .unread, .empty { font-size: var(--ui-font-small); }
-    .unread { font-variant-numeric: tabular-nums; }
-    .empty { padding-inline: var(--ui-space-3); }
-    :global(button.cancelled) { max-width: 100%; font-size: var(--ui-font-small); }
-</style>

@@ -1,55 +1,3 @@
-<script module lang="ts">
-    import type { IconName } from "../utils/Icon.svelte";
-    type MenuCommand = {
-        label: string;
-        icon?: IconName;
-        shortcut?: string;
-        disabled?: boolean;
-        checked?: boolean;
-        onselect: () => void;
-    };
-    type Submenu = { label: string; icon?: IconName; disabled?: boolean; items: MenuItem[] };
-    export type MenuItem = MenuCommand | Submenu | { separator: true };
-</script>
-
-<script lang="ts">
-    import { isComposingKey } from "../../../shared/content/commands";
-    import { tick } from "svelte";
-    import { ContextMenu, DropdownMenu } from "bits-ui";
-    import Icon from "../utils/Icon.svelte";
-    import TopLayer from "./TopLayer.svelte";
-    import "./controls.css";
-
-    let { items, trigger, context = false, anchor, align, first = false, onrestore, open = $bindable(false) }: {
-        items: MenuItem[];
-        trigger?: NonNullable<DropdownMenu.TriggerProps["child"]>;
-        context?: boolean; first?: boolean; onrestore?: () => void;
-        anchor?: DropdownMenu.ContentProps["customAnchor"];
-        align?: DropdownMenu.ContentProps["align"];
-        open?: boolean;
-    } = $props();
-
-    let content = $state<HTMLElement | null>(null);
-    function opened(event: Event): void {
-        if (!first) return;
-        event.preventDefault();
-        void tick().then(() => content?.querySelector<HTMLElement>("[role=\"menuitem\"]:not([data-disabled])")?.focus({ preventScroll: true }));
-    }
-    function closed(event: Event): void {
-        if (onrestore) {
-            event.preventDefault(); onrestore();
-        }
-    }
-    function contextKey(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event)) return;
-        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-        event.preventDefault();
-        const target = event.currentTarget as HTMLElement;
-        const rect = target.getBoundingClientRect();
-        target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left, clientY: rect.bottom }));
-    }
-</script>
-
 {#snippet caption(item: MenuCommand | Submenu)}
     <span class="ui-menu-leading">
         {#if item.icon}<Icon name={item.icon} size="var(--ui-icon-normal)" />
@@ -103,3 +51,57 @@
         </DropdownMenu.Content>
     </DropdownMenu.Root>
 {/if}
+
+
+<script module lang="ts">
+    import type { IconName } from "../utils/Icon.svelte";
+    type MenuCommand = {
+        label: string;
+        icon?: IconName;
+        shortcut?: string;
+        disabled?: boolean;
+        checked?: boolean;
+        onselect: () => void;
+    };
+    type Submenu = { label: string; icon?: IconName; disabled?: boolean; items: MenuItem[] };
+    export type MenuItem = MenuCommand | Submenu | { separator: true };
+</script>
+
+
+<script lang="ts">
+    import { isComposingKey } from "../../../shared/content/commands";
+    import { tick } from "svelte";
+    import { ContextMenu, DropdownMenu } from "bits-ui";
+    import Icon from "../utils/Icon.svelte";
+    import TopLayer from "./TopLayer.svelte";
+    import "./controls.css";
+
+    let { items, trigger, context = false, anchor, align, first = false, onrestore, open = $bindable(false) }: {
+        items: MenuItem[];
+        trigger?: NonNullable<DropdownMenu.TriggerProps["child"]>;
+        context?: boolean; first?: boolean; onrestore?: () => void;
+        anchor?: DropdownMenu.ContentProps["customAnchor"];
+        align?: DropdownMenu.ContentProps["align"];
+        open?: boolean;
+    } = $props();
+
+    let content = $state<HTMLElement | null>(null);
+    function opened(event: Event): void {
+        if (!first) return;
+        event.preventDefault();
+        void tick().then(() => content?.querySelector<HTMLElement>("[role=\"menuitem\"]:not([data-disabled])")?.focus({ preventScroll: true }));
+    }
+    function closed(event: Event): void {
+        if (onrestore) {
+            event.preventDefault(); onrestore();
+        }
+    }
+    function contextKey(event: KeyboardEvent): void {
+        if (event.defaultPrevented || isComposingKey(event)) return;
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        event.preventDefault();
+        const target = event.currentTarget as HTMLElement;
+        const rect = target.getBoundingClientRect();
+        target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left, clientY: rect.bottom }));
+    }
+</script>

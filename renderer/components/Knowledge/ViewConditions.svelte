@@ -1,3 +1,28 @@
+{#if conditions.length || total}
+    <div class="condition-strip">
+        {#each conditions as condition, i (i)}
+            <span class:incomplete={!conditionReady(condition)} data-table-filter-chip>
+                <Button variant="text" disabled={readonly} onkeydown={guard} onclick={() => onfocus(i)}>{conditionLabel(condition, definitions, label, zone, names)}</Button>
+                {#if !readonly}
+                    <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guard} onclick={() => onchange(conditions.filter((_, j) => i !== j))} />
+                {/if}
+            </span>
+        {/each}
+        {#if total}<span class="total">{t("library.count", { count: total })}</span>{/if}
+    </div>
+{/if}
+
+
+<style>
+    .condition-strip { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); overflow-x: auto; padding: var(--ui-space-1) var(--ui-space-2); }
+    .condition-strip > span { display: flex; flex: none; align-items: center; background: var(--ui-selected-inactive); border-radius: var(--ui-radius-control); }
+    .condition-strip > span.incomplete { background: var(--ui-surface-panel); color: var(--ui-text-secondary); }
+    .condition-strip > span.incomplete :global(button) { color: inherit; }
+    .condition-strip > .total { margin-inline-start: auto; background: none; color: var(--ui-text-secondary); font-size: var(--ui-font-small); white-space: nowrap; }
+    .condition-strip :global(button) { white-space: nowrap; height: var(--ui-row-height); font-size: var(--ui-font-small); }
+</style>
+
+
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
     import type { AttributeDefinition } from "../../../shared/types/attributes";
@@ -16,26 +41,3 @@
         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
     }
 </script>
-
-{#if conditions.length || total}
-    <div class="condition-strip">
-        {#each conditions as condition, i (i)}
-            <span class:incomplete={!conditionReady(condition)} data-table-filter-chip>
-                <Button variant="text" disabled={readonly} onkeydown={guard} onclick={() => onfocus(i)}>{conditionLabel(condition, definitions, label, zone, names)}</Button>
-                {#if !readonly}
-                    <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guard} onclick={() => onchange(conditions.filter((_, j) => i !== j))} />
-                {/if}
-            </span>
-        {/each}
-        {#if total}<span class="total">{t("library.count", { count: total })}</span>{/if}
-    </div>
-{/if}
-
-<style>
-    .condition-strip { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); overflow-x: auto; padding: var(--ui-space-1) var(--ui-space-2); }
-    .condition-strip > span { display: flex; flex: none; align-items: center; background: var(--ui-selected-inactive); border-radius: var(--ui-radius-control); }
-    .condition-strip > span.incomplete { background: var(--ui-surface-panel); color: var(--ui-text-secondary); }
-    .condition-strip > span.incomplete :global(button) { color: inherit; }
-    .condition-strip > .total { margin-inline-start: auto; background: none; color: var(--ui-text-secondary); font-size: var(--ui-font-small); white-space: nowrap; }
-    .condition-strip :global(button) { white-space: nowrap; height: var(--ui-row-height); font-size: var(--ui-font-small); }
-</style>

@@ -1,25 +1,3 @@
-<script lang="ts">
-    import { untrack, type Snippet } from "svelte";
-    import type { ViewQuery, ViewSort } from "../../../shared/workspace/query";
-    import { commands, isComposingKey } from "../../../shared/content/commands";
-    import { t } from "../../i18n.svelte";
-    import Input from "../base/Input.svelte";
-    import Button from "../base/Button.svelte";
-    import Popover from "../base/Popover.svelte";
-
-    let { query, sort = [], keyword = $bindable(""), filterOpen = $bindable(false), pending, busy = false, empty = false, filters, sorts, groups, head, actions, tail, readonly, addConditionFocus, oncreate, onimport, onempty }: {
-        keyword?: string; filterOpen?: boolean; query?: ViewQuery; busy?: boolean; pending: boolean; empty?: boolean;
-        sort?: ViewSort[];
-        filters?: Snippet; sorts?: Snippet; groups?: Snippet; head?: Snippet; actions?: Snippet; tail?: Snippet; readonly?: boolean; addConditionFocus?: string;
-        oncreate?: () => void; onimport?: () => void; onempty?: () => void;
-    } = $props();
-    let draft = $state(untrack(() => keyword)), composingSearch = false;
-
-    function composing(event: KeyboardEvent): void {
-        if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-    }
-</script>
-
 <header class="library-toolbar">
     {@render head?.()}
     <div class="search" class:pending><Input search clearLabel={t("shell.clearFilter")} label={t("library.search")} placeholder={t("library.search")}
@@ -62,6 +40,7 @@
     {@render tail?.()}
 </header>
 
+
 <style>
     .library-toolbar { display: flex; align-items: center; flex: none; gap: var(--ui-space-2); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-2); border-bottom: var(--ui-stroke) solid var(--ui-divider); overflow-x: auto; }
     .pending::after { content: ""; position: absolute; inset: auto 0 0; height: var(--ui-active-border); background: var(--ui-accent); animation: progress 1s ease-in-out infinite alternate; transform-origin: left; }
@@ -71,3 +50,26 @@
     header :global(button) { flex-shrink: 0; white-space: nowrap; }
     header :global([aria-pressed="true"]) { background: var(--ui-selected); color: var(--ui-text-selected); }
 </style>
+
+
+<script lang="ts">
+    import { untrack, type Snippet } from "svelte";
+    import type { ViewQuery, ViewSort } from "../../../shared/workspace/query";
+    import { commands, isComposingKey } from "../../../shared/content/commands";
+    import { t } from "../../i18n.svelte";
+    import Input from "../base/Input.svelte";
+    import Button from "../base/Button.svelte";
+    import Popover from "../base/Popover.svelte";
+
+    let { query, sort = [], keyword = $bindable(""), filterOpen = $bindable(false), pending, busy = false, empty = false, filters, sorts, groups, head, actions, tail, readonly, addConditionFocus, oncreate, onimport, onempty }: {
+        keyword?: string; filterOpen?: boolean; query?: ViewQuery; busy?: boolean; pending: boolean; empty?: boolean;
+        sort?: ViewSort[];
+        filters?: Snippet; sorts?: Snippet; groups?: Snippet; head?: Snippet; actions?: Snippet; tail?: Snippet; readonly?: boolean; addConditionFocus?: string;
+        oncreate?: () => void; onimport?: () => void; onempty?: () => void;
+    } = $props();
+    let draft = $state(untrack(() => keyword)), composingSearch = false;
+
+    function composing(event: KeyboardEvent): void {
+        if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+    }
+</script>

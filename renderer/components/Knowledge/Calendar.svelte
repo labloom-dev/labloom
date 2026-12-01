@@ -1,3 +1,141 @@
+<section class="calendar" bind:this={root} aria-label={commandLabel("calendar")} aria-busy={pending} data-calendar-layout={layout} data-history-page={user?.pageId}
+    onpointerdown={beginDrag} onclickcapture={cancelClick} onkeydowncapture={guard} onkeydown={sectionKeys}>
+    <TableToolbar {query} bind:keyword {pending} {readonly} bind:filterOpen={() => filterOpen, value => {
+        filterOpen = value;
+        if (!value) {
+ filterFocus = undefined; addFocus = false;
+}
+    }} addConditionFocus={addFocus ? filterId : undefined}>
+        {#snippet head()}
+            {#if user}
+                {#if naming}
+                    <Input label={t("viewBlock.name")} placeholder={t("viewBlock.calendar")} value={user.block.name ?? ""}
+                        inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
+                            if (isComposingKey(event)) return;
+                            if (event.key === "Enter") event.currentTarget.blur();
+                            if (event.key === keys.cancel) {
+                                event.preventDefault(); event.stopPropagation(); naming = false; focusView();
+                            }
+                        } }} onchange={name => updateSettings({}, { name: name.trim() || undefined })} />
+                {:else}
+                    <Button variant="text" class="calendar-name" disabled={readonly} onclick={() => {
+                        naming = true; void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                    }}>{user.block.name || t("viewBlock.calendar")}</Button>
+                {/if}
+            {/if}
+            <IconButton icon="chevron-left" label={t(layout === "month" ? "calendar.previousMonth" : "calendar.previousWeek")} shortcut={keys.previousPage} onclick={() => shift(-1)} />
+            <IconButton icon="chevron-right" label={t(layout === "month" ? "calendar.nextMonth" : "calendar.nextWeek")} shortcut={keys.nextPage} onclick={() => shift(1)} />
+            <Button aria-keyshortcuts={keys.today} onclick={goToday}>{t(layout === "month" ? "calendar.today" : "datePicker.now")}</Button>
+            <h2 id={uid + "-heading"}>{heading}</h2>
+        {/snippet}
+        {#snippet filters()}
+            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} focus={filterFocus}
+                addConditionId={filterId} currentPage={!!user} onchange={changeConditions} />
+        {/snippet}
+        {#snippet actions()}
+            {#if layout !== "timeline"}
+                <Button aria-pressed={layout === "month"} disabled={readonly} onclick={() => changeLayout("month")}>{t("calendar.month")}</Button>
+                <Button aria-pressed={layout === "week"} disabled={readonly} onclick={() => changeLayout("week")}>{t("calendar.week")}</Button>
+            {/if}
+            <Button class="calendar-create" data-calendar-create aria-keyshortcuts={commands.newPage.shortcut} variant="primary" icon="add"
+                disabled={readonly || !fields.date || !!fields.date.readonly || pending || busy || !!draft} onclick={newPage}>{commandLabel("newPage")}</Button>
+        {/snippet}
+        {#snippet tail()}
+            {#if user}
+                {#if user.onexpand}<IconButton icon="link-external" label={t("viewBlock.openTab")} onclick={user.onexpand} />{/if}
+                <Menu items={[
+                    ...readonly ? [] : viewBlockTypeItems("calendar", type => {
+                        if (user && !readonly) user.onsettings(switchBlockView({ ...user.block, query: { ...user.block.query, conditions: query.conditions } }, type, defs.values()));
+                    }),
+                    ...header(),
+                    ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                ]}>
+                    {#snippet trigger({ props })}<IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} />{/snippet}
+                </Menu>
+            {/if}
+        {/snippet}
+    </TableToolbar>
+    <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} onchange={changeConditions}
+        onfocus={index => {
+            filterFocus = { index }; filterOpen = true;
+        }} />
+    {#if error}<div class="calendar-error" role="alert">{message(error)} <Button onclick={() => refresh?.()}>{t("dialog.retry")}</Button></div>{/if}
+    {#if layout === "month"}
+        <CalendarMonth bind:this={month} month={displayed} selected={selectedDay ?? today} {today} pages={byDay} dropDay={drop?.day}
+            agendaWidth={settings.agendaWidth} {readonly} {pending} selectedPages={selected} labelId={uid + "-heading"} row={monthRow}
+            onday={selectDay} onkeydown={gridKeys} onopen={open} onmove={id => selected = new Set([id])} oncontext={context}
+            onwidth={agendaWidth => updateSettings({ agendaWidth })} />
+    {:else}
+        <CalendarWeek bind:this={week} days={weekDays} {columns} {today} nowMinute={clock.minute} timed={layout === "timeline"} {timedOptions}
+            {selected} dragged={draggedId} {step} {selectedDay}
+            selectedMinute={minute} {drop} active={active || selected.size ? entryId(active ?? [...selected].at(-1)!, selectedDay) : undefined}
+            editing={draft} labelId={uid + "-heading"} {scrollPosition} {scrollRevision} card={weekCard}
+            onkeydown={gridKeys} onclick={clickWeek} oncontextmenu={contextWeek} onposition={value => scrollPosition = value} />
+    {/if}
+</section>
+
+<Menu bind:open={menu} anchor={menuAnchor} items={menuItems} first onrestore={() => layout === "month" ? month?.focus(fromAgenda) : week?.focus()} />
+
+{#snippet monthRow(page: CalendarPage, mode: "month" | "agenda", date: number)}
+    {@render pageRow(page, mode, date, mode === "agenda" && page.start !== null ? calendarPoint(page.start, zone).minute : null)}
+{/snippet}
+{#snippet weekCard(entry: WeekEntry)}
+    {@render pageRow(entry.page, layout === "timeline" ? "timeline" : "week", entry.day, entry.time)}
+{/snippet}
+{#snippet pageRow(page: CalendarPage, mode: "month" | "agenda" | "week" | "timeline", date: number, time: number | null)}
+    <div class="calendar-entry {mode}" class:completed={done(page)} class:chosen={selected.has(page.id)} class:drag-source={page.id === draggedId}
+        id={entryId(page.id, date) + (mode === "agenda" ? "-agenda" : "")} data-calendar-page={page.id} data-draggable={canDrag(page) || undefined}
+        role={mode === "week" || mode === "timeline" ? "option" : undefined} aria-selected={mode === "week" || mode === "timeline" ? selected.has(page.id) : undefined}>
+        {#if draft?.id === page.id && draft.day === date}
+            <TableCellEditor label={t("quickOpen.title")} value={draft.value} onstage={() => false}
+                onchange={value => {
+                    if (draft) draft.value = String(value);
+                }} onfinish={(save, focus) => void finishTitle(save, focus)}>
+                {#snippet contents()}{/snippet}
+            </TableCellEditor>
+        {:else}
+            {#if page.hasStatus}
+                <Checkbox label={toggleLabel(page)} hideLabel native={mode === "week"}
+                    bind:checked={() => done(page), () => {}} disabled={!canToggle(page)}
+                    onclick={event => event.stopPropagation()} onchange={() => toggle(page)} />
+            {/if}
+            {#if time !== null && mode !== "agenda"}<span class="page-time">{calendarClock(time)}</span>{/if}
+            {#if mode === "month"}
+                <Button variant="text" class="calendar-page"><span class="page-title">{page.title || t("shell.untitled")}</span></Button>
+            {:else}
+                <span class="page-title" data-list-label={mode === "agenda" || undefined} title={page.title}>{page.title || t("shell.untitled")}</span>
+            {/if}
+            {#if time !== null && mode === "agenda"}<span class="page-time">{calendarClock(time)}</span>{/if}
+        {/if}
+    </div>
+{/snippet}
+
+
+<style>
+    .calendar { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size;
+        background: var(--ui-surface-window); color: var(--ui-text); user-select: none; }
+    .calendar :global(.library-toolbar > .ui-control) { flex: none; }
+    .calendar :global(.library-toolbar > .search) { min-width: calc(4 * var(--ui-row-height)); }
+    .calendar :global(.calendar-name) { max-width: var(--ui-tab-max-width); }
+    .calendar :global(.calendar-create) { margin-inline-start: auto; }
+    h2 { margin: 0; font-size: var(--ui-font-body); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .calendar-error { padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-text-danger); }
+    .calendar-entry { display: flex; align-items: center; gap: var(--ui-space-1); height: var(--ui-row-height); min-width: 0;
+        padding-inline: var(--ui-space-1); overflow: hidden; }
+    .calendar-entry[data-draggable] { touch-action: none; }
+    .calendar-entry.week { cursor: default; border-radius: var(--ui-radius-small); }
+    .calendar-entry.week:hover { background: var(--ui-hover); }
+    .calendar-entry.chosen.week { background: var(--ui-selected); color: var(--ui-text-selected); }
+    .calendar-entry :global(.ui-check) { flex: none; height: var(--ui-row-height); }
+    .calendar-entry :global(.native-check) { height: var(--ui-icon-normal); }
+    .calendar-entry .page-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .calendar-entry .page-time { color: var(--ui-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--ui-font-small); }
+    .calendar-entry.completed .page-title { color: var(--ui-text-secondary); text-decoration: line-through; }
+    .calendar-entry.drag-source { opacity: .4; }
+    .calendar-entry :global(.calendar-page) { flex: 1; height: var(--ui-row-height); min-width: 0; justify-content: flex-start; padding-inline: var(--ui-space-1); }
+</style>
+
+
 <script module lang="ts">
     import type { HistorySource } from "../../../shared/history/ipc";
     import type { AttributeDefinition } from "../../../shared/types/attributes";
@@ -11,6 +149,7 @@
         initialLocation?: CalendarLocation; onlocation?: (location: CalendarLocation) => void;
     };
 </script>
+
 
 <script lang="ts">
     import { onMount, tick, untrack } from "svelte";
@@ -657,139 +796,3 @@
         event.preventDefault(); event.stopPropagation();
     }
 </script>
-
-<section class="calendar" bind:this={root} aria-label={commandLabel("calendar")} aria-busy={pending} data-calendar-layout={layout} data-history-page={user?.pageId}
-    onpointerdown={beginDrag} onclickcapture={cancelClick} onkeydowncapture={guard} onkeydown={sectionKeys}>
-    <TableToolbar {query} bind:keyword {pending} {readonly} bind:filterOpen={() => filterOpen, value => {
-        filterOpen = value;
-        if (!value) {
- filterFocus = undefined; addFocus = false;
-}
-    }} addConditionFocus={addFocus ? filterId : undefined}>
-        {#snippet head()}
-            {#if user}
-                {#if naming}
-                    <Input label={t("viewBlock.name")} placeholder={t("viewBlock.calendar")} value={user.block.name ?? ""}
-                        inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
-                            if (isComposingKey(event)) return;
-                            if (event.key === "Enter") event.currentTarget.blur();
-                            if (event.key === keys.cancel) {
-                                event.preventDefault(); event.stopPropagation(); naming = false; focusView();
-                            }
-                        } }} onchange={name => updateSettings({}, { name: name.trim() || undefined })} />
-                {:else}
-                    <Button variant="text" class="calendar-name" disabled={readonly} onclick={() => {
-                        naming = true; void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
-                    }}>{user.block.name || t("viewBlock.calendar")}</Button>
-                {/if}
-            {/if}
-            <IconButton icon="chevron-left" label={t(layout === "month" ? "calendar.previousMonth" : "calendar.previousWeek")} shortcut={keys.previousPage} onclick={() => shift(-1)} />
-            <IconButton icon="chevron-right" label={t(layout === "month" ? "calendar.nextMonth" : "calendar.nextWeek")} shortcut={keys.nextPage} onclick={() => shift(1)} />
-            <Button aria-keyshortcuts={keys.today} onclick={goToday}>{t(layout === "month" ? "calendar.today" : "datePicker.now")}</Button>
-            <h2 id={uid + "-heading"}>{heading}</h2>
-        {/snippet}
-        {#snippet filters()}
-            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} focus={filterFocus}
-                addConditionId={filterId} currentPage={!!user} onchange={changeConditions} />
-        {/snippet}
-        {#snippet actions()}
-            {#if layout !== "timeline"}
-                <Button aria-pressed={layout === "month"} disabled={readonly} onclick={() => changeLayout("month")}>{t("calendar.month")}</Button>
-                <Button aria-pressed={layout === "week"} disabled={readonly} onclick={() => changeLayout("week")}>{t("calendar.week")}</Button>
-            {/if}
-            <Button class="calendar-create" data-calendar-create aria-keyshortcuts={commands.newPage.shortcut} variant="primary" icon="add"
-                disabled={readonly || !fields.date || !!fields.date.readonly || pending || busy || !!draft} onclick={newPage}>{commandLabel("newPage")}</Button>
-        {/snippet}
-        {#snippet tail()}
-            {#if user}
-                {#if user.onexpand}<IconButton icon="link-external" label={t("viewBlock.openTab")} onclick={user.onexpand} />{/if}
-                <Menu items={[
-                    ...readonly ? [] : viewBlockTypeItems("calendar", type => {
-                        if (user && !readonly) user.onsettings(switchBlockView({ ...user.block, query: { ...user.block.query, conditions: query.conditions } }, type, defs.values()));
-                    }),
-                    ...header(),
-                    ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
-                ]}>
-                    {#snippet trigger({ props })}<IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} />{/snippet}
-                </Menu>
-            {/if}
-        {/snippet}
-    </TableToolbar>
-    <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} onchange={changeConditions}
-        onfocus={index => {
-            filterFocus = { index }; filterOpen = true;
-        }} />
-    {#if error}<div class="calendar-error" role="alert">{message(error)} <Button onclick={() => refresh?.()}>{t("dialog.retry")}</Button></div>{/if}
-    {#if layout === "month"}
-        <CalendarMonth bind:this={month} month={displayed} selected={selectedDay ?? today} {today} pages={byDay} dropDay={drop?.day}
-            agendaWidth={settings.agendaWidth} {readonly} {pending} selectedPages={selected} labelId={uid + "-heading"} row={monthRow}
-            onday={selectDay} onkeydown={gridKeys} onopen={open} onmove={id => selected = new Set([id])} oncontext={context}
-            onwidth={agendaWidth => updateSettings({ agendaWidth })} />
-    {:else}
-        <CalendarWeek bind:this={week} days={weekDays} {columns} {today} nowMinute={clock.minute} timed={layout === "timeline"} {timedOptions}
-            {selected} dragged={draggedId} {step} {selectedDay}
-            selectedMinute={minute} {drop} active={active || selected.size ? entryId(active ?? [...selected].at(-1)!, selectedDay) : undefined}
-            editing={draft} labelId={uid + "-heading"} {scrollPosition} {scrollRevision} card={weekCard}
-            onkeydown={gridKeys} onclick={clickWeek} oncontextmenu={contextWeek} onposition={value => scrollPosition = value} />
-    {/if}
-</section>
-
-<Menu bind:open={menu} anchor={menuAnchor} items={menuItems} first onrestore={() => layout === "month" ? month?.focus(fromAgenda) : week?.focus()} />
-
-{#snippet monthRow(page: CalendarPage, mode: "month" | "agenda", date: number)}
-    {@render pageRow(page, mode, date, mode === "agenda" && page.start !== null ? calendarPoint(page.start, zone).minute : null)}
-{/snippet}
-{#snippet weekCard(entry: WeekEntry)}
-    {@render pageRow(entry.page, layout === "timeline" ? "timeline" : "week", entry.day, entry.time)}
-{/snippet}
-{#snippet pageRow(page: CalendarPage, mode: "month" | "agenda" | "week" | "timeline", date: number, time: number | null)}
-    <div class="calendar-entry {mode}" class:completed={done(page)} class:chosen={selected.has(page.id)} class:drag-source={page.id === draggedId}
-        id={entryId(page.id, date) + (mode === "agenda" ? "-agenda" : "")} data-calendar-page={page.id} data-draggable={canDrag(page) || undefined}
-        role={mode === "week" || mode === "timeline" ? "option" : undefined} aria-selected={mode === "week" || mode === "timeline" ? selected.has(page.id) : undefined}>
-        {#if draft?.id === page.id && draft.day === date}
-            <TableCellEditor label={t("quickOpen.title")} value={draft.value} onstage={() => false}
-                onchange={value => {
-                    if (draft) draft.value = String(value);
-                }} onfinish={(save, focus) => void finishTitle(save, focus)}>
-                {#snippet contents()}{/snippet}
-            </TableCellEditor>
-        {:else}
-            {#if page.hasStatus}
-                <Checkbox label={toggleLabel(page)} hideLabel native={mode === "week"}
-                    bind:checked={() => done(page), () => {}} disabled={!canToggle(page)}
-                    onclick={event => event.stopPropagation()} onchange={() => toggle(page)} />
-            {/if}
-            {#if time !== null && mode !== "agenda"}<span class="page-time">{calendarClock(time)}</span>{/if}
-            {#if mode === "month"}
-                <Button variant="text" class="calendar-page"><span class="page-title">{page.title || t("shell.untitled")}</span></Button>
-            {:else}
-                <span class="page-title" data-list-label={mode === "agenda" || undefined} title={page.title}>{page.title || t("shell.untitled")}</span>
-            {/if}
-            {#if time !== null && mode === "agenda"}<span class="page-time">{calendarClock(time)}</span>{/if}
-        {/if}
-    </div>
-{/snippet}
-
-<style>
-    .calendar { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size;
-        background: var(--ui-surface-window); color: var(--ui-text); user-select: none; }
-    .calendar :global(.library-toolbar > .ui-control) { flex: none; }
-    .calendar :global(.library-toolbar > .search) { min-width: calc(4 * var(--ui-row-height)); }
-    .calendar :global(.calendar-name) { max-width: var(--ui-tab-max-width); }
-    .calendar :global(.calendar-create) { margin-inline-start: auto; }
-    h2 { margin: 0; font-size: var(--ui-font-body); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .calendar-error { padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-text-danger); }
-    .calendar-entry { display: flex; align-items: center; gap: var(--ui-space-1); height: var(--ui-row-height); min-width: 0;
-        padding-inline: var(--ui-space-1); overflow: hidden; }
-    .calendar-entry[data-draggable] { touch-action: none; }
-    .calendar-entry.week { cursor: default; border-radius: var(--ui-radius-small); }
-    .calendar-entry.week:hover { background: var(--ui-hover); }
-    .calendar-entry.chosen.week { background: var(--ui-selected); color: var(--ui-text-selected); }
-    .calendar-entry :global(.ui-check) { flex: none; height: var(--ui-row-height); }
-    .calendar-entry :global(.native-check) { height: var(--ui-icon-normal); }
-    .calendar-entry .page-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .calendar-entry .page-time { color: var(--ui-text-secondary); font-variant-numeric: tabular-nums; font-size: var(--ui-font-small); }
-    .calendar-entry.completed .page-title { color: var(--ui-text-secondary); text-decoration: line-through; }
-    .calendar-entry.drag-source { opacity: .4; }
-    .calendar-entry :global(.calendar-page) { flex: 1; height: var(--ui-row-height); min-width: 0; justify-content: flex-start; padding-inline: var(--ui-space-1); }
-</style>

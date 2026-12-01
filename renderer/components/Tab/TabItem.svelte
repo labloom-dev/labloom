@@ -1,17 +1,3 @@
-<script lang="ts">
-    import { Tabs } from "bits-ui";
-    import { t } from "../../i18n.svelte";
-    import Icon, { type IconName } from "../utils/Icon.svelte";
-    import IconButton from "../base/IconButton.svelte";
-    import Menu, { type MenuItem } from "../base/Menu.svelte";
-
-    let { id, title, icon, active, dirty = false, syncing = false, menu, onactivate, onclose, ondragstart, ondrop }: {
-        id: string; title: string; icon: IconName; active: boolean; dirty?: boolean; syncing?: boolean;
-        menu: MenuItem[]; onactivate: () => void; onclose: () => void;
-        ondragstart?: (event: DragEvent) => void; ondrop?: (event: DragEvent) => void;
-    } = $props();
-</script>
-
 <Menu context items={menu}>
     {#snippet trigger({ props })}
         <div {...props} tabindex={-1} class="tab" class:active class:dirty draggable="true" role="presentation"
@@ -35,6 +21,7 @@
     {/snippet}
 </Menu>
 
+
 <style>
     .tab { position: relative; display: flex; align-items: center; flex: none; min-width: var(--ui-tab-min-width); max-width: var(--ui-tab-max-width); border-right: var(--ui-stroke) solid var(--ui-divider); color: var(--ui-text-secondary); }
     .tab.active { background: var(--ui-surface-window); box-shadow: inset 0 var(--ui-active-border) var(--ui-divider); }
@@ -48,3 +35,18 @@
     .tab:is(:hover, :focus-within) :global(.close-tab), .tab.active:not(.dirty) :global(.close-tab) { opacity: 1; }
     .tab:is(:hover, :focus-within) .dirty-dot { visibility: hidden; }
 </style>
+
+
+<script lang="ts">
+    import { Tabs } from "bits-ui";
+    import { t } from "../../i18n.svelte";
+    import Icon, { type IconName } from "../utils/Icon.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import Menu, { type MenuItem } from "../base/Menu.svelte";
+
+    let { id, title, icon, active, dirty = false, syncing = false, menu, onactivate, onclose, ondragstart, ondrop }: {
+        id: string; title: string; icon: IconName; active: boolean; dirty?: boolean; syncing?: boolean;
+        menu: MenuItem[]; onactivate: () => void; onclose: () => void;
+        ondragstart?: (event: DragEvent) => void; ondrop?: (event: DragEvent) => void;
+    } = $props();
+</script>

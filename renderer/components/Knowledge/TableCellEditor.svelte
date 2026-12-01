@@ -1,3 +1,47 @@
+<svelte:document onkeydowncapture={capture} onkeydown={apply} />
+{#if direct}
+    <div class="cell-input" data-cell-editor bind:this={anchor}>
+        <Input {label} bind:input value={value == null ? "" : String(value)} type={definition?.type === "number" ? "number" : "text"}
+            oninput={change} inputProps={{ step: definition?.type === "number" ? "any" : undefined, onblur: blur,
+                oncompositionstart: () => composing = true,
+                oncompositionend: event => {
+                    composing = false; change((event.currentTarget as HTMLInputElement).value);
+                } }} />
+    </div>
+{:else if definition}
+    <span class="cell-anchor" data-cell-editor bind:this={anchor}>{@render contents()}</span>
+    <Popover {label} bind:open={() => true, open => {
+ if (!open) close(true, false);
+}}
+        contentProps={{ customAnchor: virtual, class: "table-cell-popup", onOpenAutoFocus: event => {
+            event.preventDefault(); void tick().then(() => {
+                if (popup && !popup.contains(document.activeElement) && !document.activeElement?.closest(":popover-open")) {
+                    popup.querySelector<HTMLElement>("input,button:not([disabled])")?.focus({ preventScroll: true });
+                }
+            });
+        }, onCloseAutoFocus: event => event.preventDefault() }}>
+        <div data-cell-editor bind:this={popup}>
+            <AttributeInput {definition} {value} onchange={value => {
+                revision++; onchange(value);
+            }} initiallyOpen
+                onstage={definition.type === "file" || definition.type === "files" ? ids => {
+                    const accepted = onstage(ids);
+                    if (accepted) revision++;
+                    return accepted;
+                } : undefined} />
+        </div>
+    </Popover>
+{/if}
+
+
+<style>
+    .cell-input { width: 100%; min-width: 0; }
+    .cell-input :global(.ui-field) { width: 100%; height: var(--ui-row-height); }
+    .cell-anchor { display: flex; align-items: center; min-width: 0; height: 100%; width: 100%; gap: var(--ui-space-2); }
+    :global(.table-cell-popup) { min-width: var(--bits-popover-anchor-width); max-width: var(--ui-properties-width); }
+</style>
+
+
 <script lang="ts">
     import { onMount, tick, type Snippet } from "svelte";
     import type { AttributeDefinition, AttributeValue } from "../../../shared/types/attributes";
@@ -68,45 +112,3 @@
         }
     }
 </script>
-
-<svelte:document onkeydowncapture={capture} onkeydown={apply} />
-{#if direct}
-    <div class="cell-input" data-cell-editor bind:this={anchor}>
-        <Input {label} bind:input value={value == null ? "" : String(value)} type={definition?.type === "number" ? "number" : "text"}
-            oninput={change} inputProps={{ step: definition?.type === "number" ? "any" : undefined, onblur: blur,
-                oncompositionstart: () => composing = true,
-                oncompositionend: event => {
-                    composing = false; change((event.currentTarget as HTMLInputElement).value);
-                } }} />
-    </div>
-{:else if definition}
-    <span class="cell-anchor" data-cell-editor bind:this={anchor}>{@render contents()}</span>
-    <Popover {label} bind:open={() => true, open => {
- if (!open) close(true, false);
-}}
-        contentProps={{ customAnchor: virtual, class: "table-cell-popup", onOpenAutoFocus: event => {
-            event.preventDefault(); void tick().then(() => {
-                if (popup && !popup.contains(document.activeElement) && !document.activeElement?.closest(":popover-open")) {
-                    popup.querySelector<HTMLElement>("input,button:not([disabled])")?.focus({ preventScroll: true });
-                }
-            });
-        }, onCloseAutoFocus: event => event.preventDefault() }}>
-        <div data-cell-editor bind:this={popup}>
-            <AttributeInput {definition} {value} onchange={value => {
-                revision++; onchange(value);
-            }} initiallyOpen
-                onstage={definition.type === "file" || definition.type === "files" ? ids => {
-                    const accepted = onstage(ids);
-                    if (accepted) revision++;
-                    return accepted;
-                } : undefined} />
-        </div>
-    </Popover>
-{/if}
-
-<style>
-    .cell-input { width: 100%; min-width: 0; }
-    .cell-input :global(.ui-field) { width: 100%; height: var(--ui-row-height); }
-    .cell-anchor { display: flex; align-items: center; min-width: 0; height: 100%; width: 100%; gap: var(--ui-space-2); }
-    :global(.table-cell-popup) { min-width: var(--bits-popover-anchor-width); max-width: var(--ui-properties-width); }
-</style>

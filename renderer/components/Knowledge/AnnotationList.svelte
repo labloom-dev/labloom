@@ -1,3 +1,52 @@
+<div class="annotation-list" role="listbox" tabindex={rows.length ? 0 : -1} aria-label={t("reader.annotations")}
+    aria-activedescendant={selectedIndex >= start && selectedIndex < end ? uid + selectedId : undefined}
+    bind:this={list} bind:clientHeight={height} onscroll={event => {
+        if (visible) scroll = event.currentTarget.scrollTop;
+    }} onkeydown={keys}>
+    {#if rows.length}
+        <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
+        {#each rows.slice(start, end) as item, index (item.id)}
+            <div role="option" tabindex="-1" id={uid + item.id} data-annotation-id={item.id} data-page-number={item.pageNumber}
+                aria-posinset={start + index + 1} aria-setsize={rows.length} aria-selected={item.id === selectedId}
+                class="annotation-row" style:height={rowHeight + "px"} onclick={() => {
+                    list.focus({ preventScroll: true });
+                    onselect(item);
+                }} ondblclick={() => edit(item)} oncontextmenu={event => {
+                    event.preventDefault();
+                    context(item, event.clientX, event.clientY);
+                }}>
+                <span class="annotation-page"><span class="swatch" style:background={annotationColors[item.color].value}
+                    aria-label={t(`color.${item.color}`)} role="img"></span>
+                    {t("reader.annotationPage", { page: item.pageNumber })}</span>
+                <span class="annotation-quote">{item.quote}</span>
+                {#if item.hasText}<span class="annotation-excerpt">{item.excerpt}</span>{/if}
+            </div>
+        {/each}
+        <div aria-hidden="true" style:height={(rows.length - end) * rowHeight + "px"}></div>
+    {:else}<div data-paragraph>{t("reader.noAnnotations")}</div>{/if}
+</div>
+{#if visible}<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => list?.focus({ preventScroll: true })} />{/if}
+
+
+<style>
+    .annotation-list {
+        flex: 1; min-height: 0; min-width: 0; overflow: auto; overflow-anchor: none; isolation: isolate;
+        background: var(--ui-surface-window); outline-offset: calc(-1 * var(--ui-focus-width));
+        font-size: var(--ui-font-small); color: var(--ui-text-secondary);
+    }
+    .annotation-list :where([data-paragraph]) { margin: var(--ui-space-3); }
+    .annotation-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); }
+    .annotation-row { padding: var(--ui-space-3) var(--ui-space-4); cursor: default; overflow: hidden; border-bottom: var(--ui-stroke) solid var(--ui-divider); }
+    .annotation-row:hover { background: var(--ui-hover); }
+    .annotation-row[aria-selected="true"] { background: var(--ui-selected-inactive); }
+    .annotation-list:focus-within .annotation-row[aria-selected="true"] { background: var(--ui-selected); }
+    .annotation-page { display: flex; align-items: center; gap: var(--ui-space-3); line-height: 16px; margin-bottom: var(--ui-space-2); }
+    .swatch { width: var(--ui-icon-small); height: var(--ui-icon-small); border-radius: 50%; border: var(--ui-stroke) solid var(--ui-border); }
+    .annotation-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 16px; color: var(--ui-text); }
+    .annotation-excerpt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
+</style>
+
+
 <script lang="ts">
     import { tick, untrack } from "svelte";
     import { annotationColors } from "../../../shared/content/annotations";
@@ -117,50 +166,3 @@
         event.stopPropagation();
     }
 </script>
-
-<div class="annotation-list" role="listbox" tabindex={rows.length ? 0 : -1} aria-label={t("reader.annotations")}
-    aria-activedescendant={selectedIndex >= start && selectedIndex < end ? uid + selectedId : undefined}
-    bind:this={list} bind:clientHeight={height} onscroll={event => {
-        if (visible) scroll = event.currentTarget.scrollTop;
-    }} onkeydown={keys}>
-    {#if rows.length}
-        <div aria-hidden="true" style:height={start * rowHeight + "px"}></div>
-        {#each rows.slice(start, end) as item, index (item.id)}
-            <div role="option" tabindex="-1" id={uid + item.id} data-annotation-id={item.id} data-page-number={item.pageNumber}
-                aria-posinset={start + index + 1} aria-setsize={rows.length} aria-selected={item.id === selectedId}
-                class="annotation-row" style:height={rowHeight + "px"} onclick={() => {
-                    list.focus({ preventScroll: true });
-                    onselect(item);
-                }} ondblclick={() => edit(item)} oncontextmenu={event => {
-                    event.preventDefault();
-                    context(item, event.clientX, event.clientY);
-                }}>
-                <span class="annotation-page"><span class="swatch" style:background={annotationColors[item.color].value}
-                    aria-label={t(`color.${item.color}`)} role="img"></span>
-                    {t("reader.annotationPage", { page: item.pageNumber })}</span>
-                <span class="annotation-quote">{item.quote}</span>
-                {#if item.hasText}<span class="annotation-excerpt">{item.excerpt}</span>{/if}
-            </div>
-        {/each}
-        <div aria-hidden="true" style:height={(rows.length - end) * rowHeight + "px"}></div>
-    {:else}<div data-paragraph>{t("reader.noAnnotations")}</div>{/if}
-</div>
-{#if visible}<Menu bind:open={menu} items={menuItems} anchor={menuAnchor} first onrestore={() => list?.focus({ preventScroll: true })} />{/if}
-
-<style>
-    .annotation-list {
-        flex: 1; min-height: 0; min-width: 0; overflow: auto; overflow-anchor: none; isolation: isolate;
-        background: var(--ui-surface-window); outline-offset: calc(-1 * var(--ui-focus-width));
-        font-size: var(--ui-font-small); color: var(--ui-text-secondary);
-    }
-    .annotation-list :where([data-paragraph]) { margin: var(--ui-space-3); }
-    .annotation-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); }
-    .annotation-row { padding: var(--ui-space-3) var(--ui-space-4); cursor: default; overflow: hidden; border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    .annotation-row:hover { background: var(--ui-hover); }
-    .annotation-row[aria-selected="true"] { background: var(--ui-selected-inactive); }
-    .annotation-list:focus-within .annotation-row[aria-selected="true"] { background: var(--ui-selected); }
-    .annotation-page { display: flex; align-items: center; gap: var(--ui-space-3); line-height: 16px; margin-bottom: var(--ui-space-2); }
-    .swatch { width: var(--ui-icon-small); height: var(--ui-icon-small); border-radius: 50%; border: var(--ui-stroke) solid var(--ui-border); }
-    .annotation-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 16px; color: var(--ui-text); }
-    .annotation-excerpt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
-</style>

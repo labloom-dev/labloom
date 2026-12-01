@@ -1,10 +1,5 @@
-<script lang="ts">
-    import type { Snippet } from "svelte";
-
-    let { children, class: className }: { children: Snippet; class?: string } = $props();
-</script>
-
 <header class={["titlebar", className]}>{@render children()}</header>
+
 
 <style>
     .titlebar {
@@ -19,3 +14,10 @@
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
     }
 </style>
+
+
+<script lang="ts">
+    import type { Snippet } from "svelte";
+
+    let { children, class: className }: { children: Snippet; class?: string } = $props();
+</script>

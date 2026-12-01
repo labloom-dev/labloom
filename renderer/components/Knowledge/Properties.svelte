@@ -1,3 +1,61 @@
+<section class="properties">
+    {#if page.kind === "annotation"}
+        <div class="property"><span class="property-label">{t("property.sourcePaper")}</span>
+            <div class="value">
+                {#if paper}
+                    <TextButton text={paper.title || t("shell.untitled")} suffix={paper.recycled ? t("editor.recycledSuffix") : ""} onclick={() => services.open(paper!.id)} />
+                {:else if paper === null}
+                    {t("property.sourcePaperDeleted")}
+                {/if}
+            </div>
+        </div>
+    {/if}
+    {#each visible as definition (definition.id)}
+        {@const label = propertyName(definition)}
+        <div class="property">
+            <Tooltip text={label} canOpen={element => element.scrollWidth > element.clientWidth}>
+                {#snippet trigger({ props })}<span {...props} class="property-label">{label}</span>{/snippet}
+            </Tooltip>
+            <div class="value">
+                <div class="value-input">{#if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
+                {:else}<AttributeInput {definition} {session} value={page.attributes[definition.id]} disabled={locked} onchange={value => onattr(definition.id, value)} />{/if}</div>
+                {#if isTimeType(definition.type)}<TimerMenu pageId={page.id} {definition} disabled={locked} />{/if}
+                {#if !definition.readonly}
+                    <div class="property-actions">
+                        {#if nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}<IconButton icon="close" label={t("property.clear", { name: label })} disabled={locked} onclick={() => onattr(definition.id, emptyValue(definition.type))} />{/if}
+                        {#if !isBuiltin(definition.id)}<IconButton icon="dash" label={t("property.remove", { name: label })} disabled={locked} onclick={() => ondetach(definition.id)} />{/if}
+                    </div>
+                {/if}
+            </div>
+        </div>
+    {/each}
+    <Popover label={t("property.add")} bind:open={() => adding, toggle} contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
+        event.preventDefault(); void tick().then(() => input?.focus());
+    } }}>
+        {#snippet trigger({ props })}<Button {...props} variant="text" icon="add" disabled={locked}>{t("property.add")}</Button>{/snippet}
+        <SearchList bind:query bind:input bind:selected {options} label={name || t("property.search")} onchoose={index => options[index]?.run()}
+            onback={name ? () => {
+                query = name; name = ""; selected = 0;
+            } : undefined} />
+    </Popover>
+    {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
+</section>
+
+
+<style>
+    .properties { padding: var(--ui-space-3); color: var(--ui-text); background: var(--ui-surface-window); font-size: var(--ui-font-small); }
+    .property { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); gap: var(--ui-space-2); border-bottom: var(--ui-stroke) solid var(--ui-divider); }
+    .property-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); }
+    .value, .property-actions { display: flex; align-items: center; min-width: 0; }
+    .value-input { flex: 1; min-width: 0; }
+    .property-actions { width: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+    .property:is(:hover, :focus-within) .property-actions { width: auto; overflow: visible; opacity: 1; pointer-events: auto; }
+    .property-actions :global(.ui-icon-button) { width: var(--ui-icon-large); }
+    :global(.ui-popover.property-picker) { padding: 0; width: min(var(--ui-properties-width), calc(100vw - var(--ui-space-5))); }
+    :where([data-paragraph]) { color: var(--ui-danger); }
+</style>
+
+
 <script lang="ts">
     import { tick } from "svelte";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
@@ -96,59 +154,3 @@
         }
     }
 </script>
-
-<section class="properties">
-    {#if page.kind === "annotation"}
-        <div class="property"><span class="property-label">{t("property.sourcePaper")}</span>
-            <div class="value">
-                {#if paper}
-                    <TextButton text={paper.title || t("shell.untitled")} suffix={paper.recycled ? t("editor.recycledSuffix") : ""} onclick={() => services.open(paper!.id)} />
-                {:else if paper === null}
-                    {t("property.sourcePaperDeleted")}
-                {/if}
-            </div>
-        </div>
-    {/if}
-    {#each visible as definition (definition.id)}
-        {@const label = propertyName(definition)}
-        <div class="property">
-            <Tooltip text={label} canOpen={element => element.scrollWidth > element.clientWidth}>
-                {#snippet trigger({ props })}<span {...props} class="property-label">{label}</span>{/snippet}
-            </Tooltip>
-            <div class="value">
-                <div class="value-input">{#if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
-                {:else}<AttributeInput {definition} {session} value={page.attributes[definition.id]} disabled={locked} onchange={value => onattr(definition.id, value)} />{/if}</div>
-                {#if isTimeType(definition.type)}<TimerMenu pageId={page.id} {definition} disabled={locked} />{/if}
-                {#if !definition.readonly}
-                    <div class="property-actions">
-                        {#if nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}<IconButton icon="close" label={t("property.clear", { name: label })} disabled={locked} onclick={() => onattr(definition.id, emptyValue(definition.type))} />{/if}
-                        {#if !isBuiltin(definition.id)}<IconButton icon="dash" label={t("property.remove", { name: label })} disabled={locked} onclick={() => ondetach(definition.id)} />{/if}
-                    </div>
-                {/if}
-            </div>
-        </div>
-    {/each}
-    <Popover label={t("property.add")} bind:open={() => adding, toggle} contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
-        event.preventDefault(); void tick().then(() => input?.focus());
-    } }}>
-        {#snippet trigger({ props })}<Button {...props} variant="text" icon="add" disabled={locked}>{t("property.add")}</Button>{/snippet}
-        <SearchList bind:query bind:input bind:selected {options} label={name || t("property.search")} onchoose={index => options[index]?.run()}
-            onback={name ? () => {
-                query = name; name = ""; selected = 0;
-            } : undefined} />
-    </Popover>
-    {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
-</section>
-
-<style>
-    .properties { padding: var(--ui-space-3); color: var(--ui-text); background: var(--ui-surface-window); font-size: var(--ui-font-small); }
-    .property { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); gap: var(--ui-space-2); border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    .property-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); }
-    .value, .property-actions { display: flex; align-items: center; min-width: 0; }
-    .value-input { flex: 1; min-width: 0; }
-    .property-actions { width: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-    .property:is(:hover, :focus-within) .property-actions { width: auto; overflow: visible; opacity: 1; pointer-events: auto; }
-    .property-actions :global(.ui-icon-button) { width: var(--ui-icon-large); }
-    :global(.ui-popover.property-picker) { padding: 0; width: min(var(--ui-properties-width), calc(100vw - var(--ui-space-5))); }
-    :where([data-paragraph]) { color: var(--ui-danger); }
-</style>
