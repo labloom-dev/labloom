@@ -6,6 +6,7 @@ import css from "@eslint/css";
 import json from "@eslint/json";
 import yml from "eslint-plugin-yml";
 import local from "./css.js";
+import style from "./style.js";
 
 export default defineConfig(
     { ignores: ["**/node_modules", "**/dist", "**/build", "**/.local", "pnpm-lock.yaml"] },
@@ -15,15 +16,36 @@ export default defineConfig(
             tseslint.configs.recommended,
             eslintPluginSvelte.configs["flat/recommended"]
         ],
-        plugins: { "@stylistic": stylistic },
+        plugins: { "@stylistic": stylistic, style },
         rules: {
-            "no-unused-vars": "off",
+            "style/svelte-module-import": "error",
+            "no-unused-vars": "warn",
             "@typescript-eslint/no-unused-vars": "off",
+            "no-restricted-syntax": ["warn", {
+                selector: "ImportDeclaration[importKind='type']",
+                message: "Put type inside the import braces."
+            }, {
+                selector: "Property[kind=/^(get|set)$/], MethodDefinition[kind=/^(get|set)$/], AccessorProperty",
+                message: "Use ordinary functions for reads and writes."
+            }],
             "@stylistic/quotes": ["warn", "double", { avoidEscape: false, allowTemplateLiterals: "always" }],
             "@stylistic/semi": ["warn", "always"],
             "@stylistic/comma-dangle": ["warn", "never"],
             "@stylistic/arrow-spacing": ["warn", { before: true, after: true }],
             "@stylistic/brace-style": ["warn", "stroustrup"]
+        }
+    },
+    {
+        files: ["**/*.{ts,mts,cts,tsx,svelte}"],
+        rules: {
+            "no-unused-vars": "off",
+            "@typescript-eslint/no-unused-vars": "warn"
+        }
+    },
+    {
+        files: ["**/*.{ts,mts,cts,tsx}"],
+        rules: {
+            "@stylistic/indent": ["warn", 4]
         }
     },
     {
@@ -35,7 +57,12 @@ export default defineConfig(
     {
         files: ["**/*.svelte"],
         rules: {
-            "svelte/indent": ["warn", { indent: 4 }]
+            "svelte/indent": ["warn", { indent: 4 }],
+            "style/component-order": "warn",
+            "svelte/no-restricted-html-elements": ["error", {
+                elements: ["p"],
+                message: "Use a div for UI text or a semantic element for a page region."
+            }]
         },
         languageOptions: {
             parserOptions: { parser: tseslint.parser }

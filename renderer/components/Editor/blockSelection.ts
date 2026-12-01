@@ -14,6 +14,7 @@ function bookmark(anchor: number, head: number): SelectionBookmark {
         resolve: doc => selectable(doc, anchor) && selectable(doc, head) ? new BlockSelection(doc, anchor, head) : Selection.near(doc.resolve(Math.min(anchor, doc.content.size)))
     };
 }
+// ProseMirror registers custom selection subclasses for history and JSON restoration.
 export class BlockSelection extends Selection {
     constructor(doc: DocNode, readonly first: number, readonly last: number) {
         const lo = Math.min(first, last), hi = Math.max(first, last);
