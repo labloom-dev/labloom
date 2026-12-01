@@ -1,0 +1,26 @@
+% 从依赖方指向接口提供方，数据库句柄与表映射合并为 P05-TBL。
+\begin{tikzpicture}[font=\small]
+  \node[cls=3.7cm] (lck) at (-5,0) {\umlname{module}{P05-LCK 工作区锁}\nodepart{second}
+    取得目录独占锁\\释放锁连接};
+  \node[cls=4.0cm,line width=1pt] (wsp) at (0,0) {\umlname{module}{P05-WSP 工作区存储}\nodepart{second}
+    创建与打开工作区\\校验身份并关闭连接};
+  \node[cls=3.7cm] (mig) at (5,0) {\umlname{module}{P05-MIG 基线}\nodepart{second}
+    新建基线\\核对版本与结构};
+  \node[cls=3.7cm] (bia) at (-5,-3.2) {\umlname{module}{P05-BIA 内置属性}\nodepart{second}
+    初始化属性定义\\核对内置项};
+  \node[cls=4.0cm] (tbl) at (0,-3.2) {\umlname{schema}{P05-TBL 表与句柄}\nodepart{second}
+    映射原生连接\\提供十个表定义};
+  \node[cls=3.7cm] (rul) at (5,-3.2) {\umlname{sql}{P05-RUL 规则脚本}\nodepart{second}
+    派生同步位置\\维护时间与来源反查};
+  \node[extcls=4cm] (cli) at (-3,-5.7) {主进程启动入口、附件服务\\与附件读取模块};
+  \node[cls1=4.4cm] (fil) at (3,-5.7) {P05-FIL 受管路径\\开发配置目录、附件路径};
+
+  \draw[dep] (wsp) -- (lck);
+  \draw[dep] (wsp) -- (mig);
+  \draw[dep] (wsp.south west) -- (bia.north east);
+  \draw[dep] (wsp) -- (tbl);
+  \draw[dep] (bia) -- (tbl);
+  \draw[dep] (mig) -- node[lab]{基线包含触发器} (rul);
+  \draw[dep] (rul) -- (tbl);
+  \draw[dep] (cli) -- (fil);
+\end{tikzpicture}

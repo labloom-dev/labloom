@@ -1,0 +1,44 @@
+% 界面表示包类结构：按组列出类；组内与组间的协作见正文和3.7节顺序图
+\begin{tikzpicture}[font=\small,
+  c/.style={cls1=2.95cm, minimum height=0.6cm, inner sep=2.5pt, font=\footnotesize}]
+  % 第一行
+  \foreach \id/\name [count=\i] in {APP/应用外壳, SHL/外壳状态与偏好, CMD/命令与导航, SBR/侧栏, GSR/全局搜索}
+    \node[c] (\id) at (0, -1.18*\i) {\name\\ \scriptsize P01-\id};
+  \foreach \id/\name [count=\i] in {VRG/视图注册表, TAB/标签布局, VIS/标签读取闸门}
+    \node[c] (\id) at (3.9, -1.18*\i) {\name\\ \scriptsize P01-\id};
+  \foreach \id/\name [count=\i] in {PSR/会话注册与写入协调, PSS/页面会话, PWB/写入缓冲与回执, CNF/确认与反馈}
+    \node[c] (\id) at (7.8, -1.18*\i) {\name\\ \scriptsize P01-\id};
+  \foreach \id/\name [count=\i] in {PGV/页面视图, EDT/编辑器, DOC/文档映射, EXT/块扩展与节点视图, MED/媒体插入}
+    \node[c] (\id) at (11.7, -1.18*\i) {\name\\ \scriptsize P01-\id};
+  % 第二行
+  \foreach \id/\name [count=\i] in {TBL/表格与看板视图, VBK/视图块标签, CAL/日历视图, OVW/总览}
+    \node[c] (\id) at (0, -6.95-1.18*\i) {\name\\ \scriptsize P01-\id};
+  \foreach \id/\name [count=\i] in {ATR/属性管理, NTC/通知与提醒, STG/设置与关于}
+    \node[c] (\id) at (3.9, -6.95-1.18*\i) {\name\\ \scriptsize P01-\id};
+  \foreach \id/\name [count=\i] in {PAP/文献面板, RDR/PDF阅读器, FEED/订阅视图}
+    \node[c] (\id) at (7.8, -6.95-1.18*\i) {\name\\ \scriptsize P01-\id};
+  \node[c] (BAS) at (11.7, -8.13) {基础组件与样式\\ \scriptsize P01-BAS};
+
+  \node[group, fit=(APP)(GSR)] (g1) {};  \node[grouplabel] at (g1.north west) {外壳与导航};
+  \node[group, fit=(VRG)(VIS)] (g2) {};  \node[grouplabel] at (g2.north west) {标签与视图};
+  \node[group, fit=(PSR)(CNF)] (g3) {};  \node[grouplabel] at (g3.north west) {页面会话与写入};
+  \node[group, fit=(PGV)(MED)] (g4) {};  \node[grouplabel] at (g4.north west) {页面与编辑器};
+  \node[group, fit=(TBL)(OVW)(STG)] (g5) {}; \node[grouplabel] at (g5.north west) {视图};
+  \node[group, fit=(PAP)(FEED)] (g6) {}; \node[grouplabel] at (g6.north west) {文献与订阅};
+  \node[group, fit=(BAS)] (g7) {};       \node[grouplabel] at (g7.north west) {基础};
+
+  % 组间主要依赖（组内依赖从略）
+  \draw[dep] (TAB.east) -- (PSR.west);
+  \draw[dep] (VIS.east) -- (PSS.west);
+  \draw[dep] (EDT.west) -- (PSS.east);
+  \draw[dep] (g5.north east) -- node[lab, pos=0.5]{\code{write()}} (g3.south west);
+  \draw[dep] (g6.north) -- node[lab, pos=0.5]{\code{write()}} (g3.south);
+  \draw[dep] (g4.south west) -- (g6.north east);
+
+  % 外部
+  \node[extcls=5.2cm] (api) at (5.85, -13.30) {LB-P02 \code{window.api}（\code{AppAPI}的十一组接口）};
+  \node[extcls=3.6cm] (dom) at (11.7, -13.30) {LB-P04 领域类型与规则};
+  \draw[dep] (g5.south) -- (api.north west);
+  \draw[dep] (g6.south) -- (api.north east);
+  \draw[dep] (g7.south) -- (dom.north);
+\end{tikzpicture}

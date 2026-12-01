@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\small]
+  \node[cls=3.2cm] (edt) at (0,0) {\umlname{module}{编辑服务}\nodepart{second}\code{commitEdit}\\\code{deleteBlock}、\code{place}};
+  \node[cls=3.2cm] (cmt) at (5,0) {\umlname{module}{统一提交}\nodepart{second}\code{run}、\code{edit}\\\code{finish}};
+  \node[cls=3.2cm] (ret) at (10,0) {\umlname{module}{保留与定时}\nodepart{second}\code{project}、\code{apply}\\\code{recalculate}};
+  \node[cls=3.2cm] (chg) at (0,-2.8) {\umlname{class}{编辑草稿}\nodepart{second}\code{EditChanges}\\前像、后像与引用};
+  \node[cls=3.2cm] (his) at (5,-2.8) {\umlname{module}{历史状态}\nodepart{second}\code{finish}\\记录、来源与游标};
+  \node[cls=3.2cm] (evt) at (10,-2.8) {\umlname{module}{变更通知}\nodepart{second}\code{expand}、\code{publish}\\页面、块与写入编号};
+  \draw[dep] (edt) -- node[lab,above]{提交} (cmt);
+  \draw[dep] (edt) -- node[lab,left]{组装} (chg);
+  \draw[dep] (cmt) -- node[lab,above,sloped]{持久化草稿} (chg);
+  \draw[dep] (cmt) -- node[lab,above]{投影与重算} (ret);
+  \draw[dep] (cmt) -- node[lab,left]{提交后登记} (his);
+  \draw[dep] (cmt) -- node[lab,above,sloped]{提交后发布} (evt);
+\end{tikzpicture}

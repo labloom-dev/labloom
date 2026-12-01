@@ -1,0 +1,66 @@
+\section{领域模型包的 CSC 设计}\label{sec:c-p04}
+
+本包的调用者在各自的进程中使用同一份类型与规则。需要依赖现有页面、工作区时区或语言的运算，由调用方提供对象、参数或翻译函数。除错误实例、翻译实例外，下列单元主要由类型、规则表和函数组成。它们的临时集合只在一次调用中有效。
+
+\subsection{领域类型（P04-TYP）}
+\file{shared/types/} 定义页面、属性、订阅、文献和通知的交换结构。编辑器读取的 \code{PageRecord} 含标题块标识、顶层子块序列和按标识索引的块集合。两个位置引用同一块标识时，共用一份块内容。订阅列表项只带展示所需字段，打开条目时再取含正文和阅读位置的 \code{FeedItemDetail}。
+
+编辑提交 \code{EditCommit} 携带页面标识、批次和改动的块。\code{CommitResult} 由状态字段区分两种返回值。收到 \code{saved} 后，调用方采用返回的批次和已变更对象。收到 \code{confirmation} 后，界面展示影响预览，应用服务负责处理确认。撤销来源 \code{HistorySource} 由共享历史接口声明，取值为具体页面或整个工作区。
+
+\subsection{块与引用（P04-BLK）}
+\file{shared/content/blocks.ts} 在编辑提交和记录读入时检查块的局部结构。候选块传入 \code{validateBlock} 后，模块依次检查块标识、子块标识、载荷版本、内联节点及按块类型限制的字段。标题含子块、代码块语言无效或视图块参数损坏时，函数抛出携带具体原因的 \code{LabloomError}。
+
+块通过校验后，\code{references} 从块级目标、内联引用和媒体附件生成引用列表。容器的使用数由 \code{changedUses} 计算，该函数对前后两个子块序列逐次计数并输出非零差额。例如，互换两个子块的位置不改变使用数，同一标识由两处减为一处时返回差额 $-1$。应用服务用差额更新位置关系。
+
+概要设计 6.5 的 \code{assertAcyclic} 对应跨块的包含环检查，当前实现入口为应用服务草稿的 \code{EditChanges.verifyContainment}。服务掌握本次草稿中的容器和已有子块，从新增子块向下遍历，遇到来源块则终止提交并报告 \code{block-cycle}。页面间的普通引用可以成环，引用展开须按已访问标识结束遍历。
+
+\subsection{属性值规则（P04-ATV）}
+\file{shared/attrs/values.ts} 根据属性定义解释候选值。布尔默认值为假，多值属性以空数组表示空值，数值与单选可取空值。单选值使用选项标识，多选还检查标识唯一性。页面和附件属性检查标识的格式，目标在工作区中的存在性由应用服务处理。
+
+写入记录时，\code{encodeValue} 先校验值，布尔编码为零或一，多值和 JSON 对象序列化为文本。读出时，\code{decodeValue} 解析存储值，再按定义校验。非法布尔编码、损坏的 JSON 或已不匹配的选项使读入失败。变更属性类型时，\file{shared/attrs/convert.ts} 的 \code{convertValue} 用同一个转换规则计算预览与确认写入结果，无法转换的值回退为目标类型默认值。
+
+\subsection{内置属性（P04-BIA）}
+\file{shared/attrs/builtins.ts} 按固定标识发布内置属性的类型、名称、权限和选项，并列出各页面类型适用的属性。文献页使用附件和书目信息，批注页用文件、位置、颜色与原文关联文献，订阅源页用地址、状态和刷新间隔驱动获取任务。
+
+读取定义时，\file{shared/attrs/definitions.ts} 的 \code{resolveAttributeDefinition} 按固定标识合并程序内定义与存储行。标签等允许编辑元数据的内置属性可读取存储的选项，其余内置定义要求存储行只含规定的信息。若行内类型与内置定义冲突，返回相应的存储错误。自定义属性沿用存储行的名称、类型和元数据，并经过统一校验。
+
+\subsection{属性格式化（P04-ATF）}
+\file{shared/attrs/format.ts} 向属性面板、搜索服务和文献表格提供文本表示。输入为定义、已经解码的值，以及按用途传入的时区、名称查找函数或翻译函数。\code{display} 先判断空值，再解析选项名称或调用对应类型的格式函数。\code{search} 可为同一值返回不同的文本，例如创建时间和修改时间的内置搜索格式返回空串。
+
+文献表格调用 \code{libraryText} 生成显示文本及排序文本。它使用调用方提供的名称表解析附件或关联页，用翻译函数处理布尔值与预设选项。这样界面显示名称的变化无需改写原始属性标识。
+
+\subsection{时间与到期（P04-TIM）}
+\file{shared/content/time.ts} 将输入文本按精度转换为秒。分钟和小时按指定时区解释，日、月、年分别以 UTC 的日期起点、月初和年初表示。\code{wallToSeconds} 检查当地时间能否唯一对应一个时刻，遇夏令时跳过的时间或重复的时间时抛出相应错误，供界面提示用户调整输入。
+
+\file{shared/content/timers.ts} 的 \code{reminderDue} 接收精度、可空时间、提前秒数和时区，输出绝对到期秒数。分钟或小时直接使用时刻，日及更粗精度使用所存日期在该时区的上午九时，然后减去提前量。空日期得到空值。\code{recurrenceMinutes} 将周期量换算成分钟供调度方使用。
+
+\subsection{PDF 文本与锚点（P04-PDF）}
+\file{shared/content/pdfText.ts} 与 \file{shared/content/anchors.ts} 在阅读器和文献服务间统一选区的坐标和原文。字符单元与选区矩形均使用页面未旋转的 PDF 用户坐标。界面将屏幕点转换到该坐标系，再通过 \code{hitTest} 取得字符下标，超出命中半径时返回 $-1$。\code{selectionRectangles} 把选中字符组合为可保存的矩形。
+
+\code{extractText} 按提取顺序遍历字符，只要字符矩形中心落在任一选区矩形内，就追加一次该字符。重叠选区因此不会重复计入同一字符。\code{rectangleWithinPage} 用页面边界检查矩形的有限数值、正尺寸和范围。字符提取依赖 PDF 工作线程返回的逐字符数据，非空文本缺少该数据时报告提取器异常。
+
+\subsection{视图与查询模型（P04-VQM）}
+\file{shared/workspace/query.ts} 定义条件、字段、排序和分组。读取保存的视图时，\code{repairViewQuery} 以当前属性定义过滤已失效的字段、运算符和选项，修复排序及分组。对引用页面的筛选，调用方另传缺失页面集合给 \code{repairFilterPages}。相对日期由 \file{shared/workspace/queryTime.ts} 的 \code{dateBounds} 根据当前时间、精度和时区转换成左闭右开的范围，同一时刻的界面预览和服务查询可使用相同边界。
+
+\file{shared/workspace/viewBlock.ts} 定义表格、看板和日历视图块。保存配置需要先检查其结构，\code{validBlockView} 逐项检查类型、列和视图特有的设置，例如表格必须包含标题列。读取显示时 \code{readBlockView} 对无效配置按可识别的视图类型生成默认配置。标签视图类型与相应参数的配对关系由 \file{shared/workspace/View.ts} 定义。
+
+\subsection{设置模型（P04-SETM）}
+\file{shared/settings/} 提供应用设置、设置补丁、快照和工作区导航类型。设置文件读取者以 \code{validSettings} 检查版本和完整结构。界面修改单项时，服务用 \code{validPatch} 将各分区的候选字段与基准设置组合后校验。空补丁、未知字段、越界窗口尺寸或无效历史上限均返回假。
+
+校验通过后，\code{mergeSettings} 返回新的设置对象，按分区继承未修改的字段。设置服务持有修订号并负责落盘，界面读取的快照中同时给出保存进度与错误。
+
+\subsection{订阅规则（P04-FEEDM）}
+\file{shared/utils/feed.ts} 和 \file{shared/utils/url.ts} 提供订阅地址处理。添加订阅源时，\code{feedURL} 校验 HTTP 或 HTTPS 地址，拒绝带账号密码的输入并去除片段。\code{arxivURL} 将分类和关键词组合成可请求地址，分类不合法、查询为空或关键词含不支持的字符时给出具体失败原因。
+
+归并条目时使用单独的 \code{normalizeURL}。它统一协议、去掉跟踪参数和片段、整理查询参数顺序，返回比对键。无可用地址时返回空值，服务仍可依据条目的其他身份信息进行匹配。\file{shared/types/feed.ts} 向表单与服务提供刷新间隔的最小值、最大值和默认值，单位为分钟。
+
+\subsection{命令与快捷键（P04-CMD）}
+\file{shared/content/commands.ts} 以命令标识索引菜单项、全局快捷键和组件局部按键。\code{shortcutCommand} 读取按键与修饰键并返回匹配的命令标识。输入法正在组字、事件已被处理或没有匹配项时，函数返回空结果。窗口的命令分发器根据当前视图和选择执行动作，领域规则只返回识别结果。
+
+\subsection{语言与文案（P04-I18N）}
+\file{shared/locale.ts} 定义受支持的语言。\file{shared/i18n.ts} 的 \code{createI18n} 用调用方选择的语言创建翻译实例，装入 \file{locales/} 中的中英文资源，缺项时使用简体中文回退。实例由调用方持有，主进程通知和界面可分别取得翻译函数。文件或接口上传递的枚举与标识始终使用领域值。
+
+\subsection{失败信息（P04-ERR）}
+\file{shared/failure.ts} 定义 \code{LabloomError} 和用于传递的 \code{FailureInfo}。每个错误实例公开 \code{failure} 字段，包含稳定的错误种类、该种类所需的参数，以及可选的原始诊断文本。
+
+在操作边界，\code{toFailureInfo} 保留已分类的业务错误，并把文件不存在、磁盘已满、数据库只读或 PDF 密码错误等底层异常映射为相应种类。未知异常归入 \code{unexpected} 并附诊断。界面随后调用 \code{failureText}，根据错误种类选取当前语言的模板并插入参数。测试可直接检查错误种类，覆盖同一失败在不同语言下的表现。

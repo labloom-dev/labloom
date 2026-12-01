@@ -1,0 +1,68 @@
+\section{数据持久化包的设计单元}\label{sec:c-p05}
+
+本包在主进程内使用同步 SQLite 连接。会话持有连接，应用服务决定业务事务的范围。表约束、触发器和业务写入共用同一连接，事务回滚时，原始记录、派生位置和相应的修改时间一并恢复。下面按工作区生命周期和数据维护职责说明七个单元。各单元以模块函数、表映射或 SQL 规则实现，均无继承成员。
+
+\subsection{工作区存储（P05-WSP）}
+\blk{接口和环境}
+\file{main/storage/workspace.ts}向会话模块提供创建、打开和关闭操作。会话接收的公开结构\code{OpenWorkspace}包含工作区身份与根路径\code{info}、原生连接\code{database}、其 Drizzle 映射\code{db}及锁句柄\code{lock}。连接仅在会话存续期间有效。
+
+\blk{设计规格与方法}
+\begin{enumerate}
+  \item \code{createWorkspace(path)}要求目录已存在且为空。取得目录真实路径和会话锁后，以排他方式预留数据库文件，再创建附件目录。在一个事务内写入应用标识、基线、属性定义和唯一的工作区身份记录，初始名称取目录名，创建及修改时间取同一毫秒值。外键检查通过后返回句柄。
+  \item \code{openWorkspace(path, expectedId?)}先确认数据库文件存在并取锁，用只读连接校验应用标识、基线、唯一身份记录、附件目录和内置属性。收到预期标识时还要核对身份，可防止“最近工作区”指向同路径下另一个工作区。通过后关闭只读连接，用可写连接重复校验并启用外键。
+  \item \code{closeWorkspace(workspace, failed?)}在主连接关闭后释放锁。打开失败时也关闭已建连接。创建操作以两个私有标志分别记录本次新建的数据库文件和附件目录，异常时只撤销已完成的创建步骤。原有工作区校验失败时由会话报告错误。
+\end{enumerate}
+应用标识不符时报\code{workspace-not-workspace}，身份记录格式异常时报\code{workspace-corrupt}，预期标识不符时报\code{workspace-changed}。附件目录缺失或无法访问时报\code{workspace-attachments-unavailable}。这些结果均在会话向上层交付可写句柄之前产生。
+
+\subsection{工作区锁（P05-LCK）}
+\blk{接口和环境}
+\file{main/storage/workspaceLock.ts}为每个工作区提供一个独立的锁连接。公开结构\code{WorkspaceLock}记录连接、锁文件路径及该文件是否由本次申请创建。正常关闭后锁文件留在目录中，可供下一次申请复用。
+
+\blk{设计规格与方法}
+\code{acquire(root)}尝试排他创建\file{workspace.lock}，遇到同名文件则复用。以零等待时间打开锁连接，设置内存日志和独占锁定模式，再写入锁库版本以取得实际锁。若另一连接已经持锁，立即返回\code{workspace-in-use}，并保留竞争者正在使用的文件。主数据库仍使用普通锁定模式。\code{release(lock, failed?)}关闭锁连接，失败清理仅删除本次新建的锁文件。验收时，在会话 A 存续期间从会话 B 打开同一路径应得到占用错误，A 关闭后 B 可复用锁文件打开工作区。
+
+\subsection{表定义与数据库句柄（P05-TBL）}
+\blk{接口和环境}
+\file{main/storage/tables.ts}导出十个表映射，\file{main/storage/database.ts}的\code{createWorkspaceDatabase(database)}用这些映射包装传入的原生连接。会话向查询、编辑、订阅、附件和提醒服务传递同一个\code{WorkspaceDatabase}，服务可在同一事务中混用类型化查询与原生 SQL。
+
+\blk{数据结构与约束}
+\begin{description}
+  \item[工作区与内容] \code{workspace_meta}存身份、时间和设置。\code{pages}记录页种类、标题块和有序子块数组，\code{blocks}存块正文与子块。标题块无子项，文献页和订阅源页的正文列表为空。
+  \item[属性与提醒] \code{attrs_meta}存属性定义，\code{page_attrs}以页面和属性标识为联合主键。一行代表页面拥有该属性，即使该行的值为空。\code{value}采用严格表的 ANY 类型以保留标量的存储类型。\code{timers}以页面、属性及提前秒数区分提醒，父属性删除时级联删除对应提醒。
+  \item[引用与资源] \code{sync_refs}按容器、槽位、位置记录每次块使用，同一块可在多个位置出现。\code{link_refs}按来源字段与目标建立软链接反查。\code{feed_items}保存订阅条目，按来源和非空外部标识约束唯一性。\code{attachments}存受管名、原名、媒体类型与大小，文件内容存于附件目录。
+\end{description}
+\file{main/storage/table-options.json}列出采用严格类型检查的表。同步位置指向块的外键在提交时检查，因此同一事务可以先记录容器，再插入其引用的块。如果提交时仍缺少目标，整项写入回滚。
+
+\subsection{规则脚本（P05-RUL）}
+\blk{接口和环境}
+\file{main/storage/rules.sql}随基线安装到 SQLite。调用入口是业务表上的插入、更新和删除。触发器的输入为数据库提供的新旧行，输出为同一事务中的反查行或修改时间。
+
+\blk{设计规格与方法}
+页或块写入子块数组时，触发器检查元素均为字符串，并按数组下标写入同步位置。页面的标题块另存于标题槽位的第零位。容器标识或列表变更时先清除旧容器的位置再重建，删除容器时清除该容器的全部位置。块被两页共享时，移除其中一页的使用位置仍保留另一页的记录。
+
+应用服务在正文和属性值变化时解析内容并重建相应的链接来源。SQL 触发器在来源块或来源属性删除时清掉对应的\code{link_refs}行，允许其他内容继续引用已经消失的目标。另一些触发器在页、块、属性定义、属性值或工作区名称与设置发生指定变更时更新工作区修改时间。具体列由触发器的条件声明，读取数据不会推进该时间。
+
+\subsection{基线（P05-MIG）}
+\blk{接口和环境}
+\file{main/storage/migrations/runner.ts}读取构建期间生成的基线 SQL 和版本号。其私有状态是一份按对象类型和名称排序的参考结构，首次校验时在内存数据库中生成，供同进程后续打开工作区复用。
+
+\blk{设计规格与方法}
+\code{createBaseline(database)}的前置条件是空库且用户版本为零。它在事务内执行基线、写入版本并检查外键。\code{validateBaseline(database)}先核对用户版本，再逐项比较表、索引和触发器的 SQL 定义。即使版本号相同，缺少触发器或约束也会产生\code{workspace-incompatible}。上层向用户报告不兼容，保留原库供恢复。
+
+\subsection{内置属性落库（P05-BIA）}
+\blk{接口和环境}
+\file{main/storage/builtinAttrs.ts}从领域模型读取系统内置属性定义，并维护新工作区使用的任务、日程起始预设。两类定义均写入\code{attrs_meta}。
+
+\blk{设计规格与方法}
+\code{initializeWorkspaceAttrs(db)}在工作区创建事务内插入内置行，名称存空值，显示名称由领域定义提供。可编辑元数据按定义初始化，其余内置行存空对象。随后插入状态、优先级、日期、开始和结束时间五个普通属性预设。这五项供用户后续调整。
+
+\code{validateBuiltinAttrs(db)}按内置标识逐项查找。缺失行或类型不符产生\code{attribute-builtin-missing}，存在的行交给领域模型校验名称和元数据。打开工作区时只对系统内置项实施这一完整性检查，允许普通预设随用户配置而变化。
+
+\subsection{受管路径（P05-FIL）}
+\blk{接口和环境}
+\file{main/storage/files.ts}供文献、附件与文件读取模块定位受管文件。\file{main/storage/app.ts}为开发启动入口选择本地配置目录。两个函数均无可变模块状态。
+
+\blk{设计规格与方法}
+\code{attachmentPath(root, storedName)}接收会话根目录和附件表记录的受管名，校验名称为合法的单个文件名后，返回附件目录中的路径。名称含路径分隔符、控制字符或结尾的点、空格时报\code{attachment-invalid-name}。文件写入和撤销由发起操作的服务执行。例如导入文件时，附件服务记录本次移入的文件；后续入库失败时，按这份清单撤销文件写入。
+
+\code{developmentDataPath(projectPath, profile)}将开发配置解析为项目下的独立配置目录，默认配置名为\code{default}。配置名须以字母或数字开头，长度为 1 至 64 个字符，并避开系统保留名。错误的开发配置在启动时报告。

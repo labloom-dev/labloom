@@ -1,0 +1,52 @@
+\section{领域模型包（LB-P04）}\label{sec:p04}
+
+\subsection{领域模型包详细结构}
+\subsubsection{领域模型包类结构}
+领域模型包是主进程与渲染进程共用的纯规则与类型，不访问数据库、文件或网络，也不持有会话状态。它定义块、页面、属性、订阅、文献、视图参数和设置的数据形状，提供校验、编码、格式化、时间换算和PDF文本提取等函数。调用方读取数据、调用规则并负责提交。
+
+各包通过\code{FailureInfo}交换错误种类与参数。\code{LabloomError}封装业务错误，错误种类取自\file{locales/zh-CN.json}的\code{failure}节。图\ref{fig:p04-classes}显示主要调用方向。块载荷另依赖视图块模型\code{BlockView}。
+
+\begin{figure}[H]
+  \centering
+  \input{figures/p04-classes}
+  \caption{领域模型包类结构图}\label{fig:p04-classes}
+\end{figure}
+
+\begin{dtable}{领域模型包类-需求分配表}{|P{0.16}|C{0.12}|P{0.44}|P{0.28}|}{名称 & 唯一标识符 & 功能 & 需求分配}
+  领域类型 & P04-TYP & 页面、块、引用、属性、订阅、文献、通知、启动状态和外观的数据类型 & 跨包共享类型（按使用处追踪） \\ \hline
+  失败信息 & P04-ERR & 错误种类与结构化参数；原生异常分类；按当前语言生成错误文案 & LB-SRS-8-6；概要设计第11章 \\ \hline
+  块与引用 & P04-BLK & 块形状校验、块文本、块内引用目标、子块变化计数、媒体与剪贴文本规则 & LB-SRS-3-2、4-1～4-6 \\ \hline
+  属性值规则 & P04-ATV & 属性定义与值的校验、编码、解码、空值、默认值和类型转换 & LB-SRS-3-3、3-4 \\ \hline
+  属性格式化 & P04-ATF & 按属性类型和时区生成显示值、搜索值和库视图文字 & LB-SRS-3-3、7-4、2-7 \\ \hline
+  内置属性 & P04-BIA & 内置属性定义、各页面类型的内置属性、不可搜索的内置值 & LB-SRS-6-1、6-2、1-1、2-5 \\ \hline
+  时间与到期 & P04-TIM & 秒与墙上时间、日、月、年的换算，提醒到期时刻，重复间隔 & LB-SRS-6-4、6-5、6-7、7-10 \\ \hline
+  PDF文本与锚点 & P04-PDF & 由pdf.js文本内容生成字符序列，按矩形提取原文，命中测试与选区矩形 & LB-SRS-5-1、5-3 \\ \hline
+  视图与查询模型 & P04-VQM & 视图参数、查询条件、排序与分组、相对日期、表格列、视图块、日历与总览参数、标签布局类型 & LB-SRS-2-7、3-6、6-1、6-2、7-3、7-5 \\ \hline
+  设置模型 & P04-SETM & 应用设置结构、默认值、补丁校验与合并、工作区导航类型 & LB-SRS-7-10 \\ \hline
+  订阅规则 & P04-FEEDM & 订阅地址规范化、arXiv查询地址、HTTP地址校验、刷新间隔范围 & LB-SRS-1-1、1-2、1-7 \\ \hline
+  命令与快捷键 & P04-CMD & 编辑器、表格、订阅、日历、阅读器等的命令与快捷键表 & LB-SRS-3-2、7-4 \\ \hline
+  语言与文案 & P04-I18N & 语言列表、i18next实例创建、中英文资源 & LB-SRS-7-10 \\
+\end{dtable}
+
+\subsection{领域模型包接口关系}
+界面和应用服务调用相同的规则函数，接口控制包复用其类型和错误结构，持久化与平台适配代码按这些约定读写数据。表\ref{tab:p04-ext}列出主要调用契约。
+
+\begin{dtable}{领域模型包外部接口分配表}{|P{0.29}|P{0.22}|P{0.49}|}{接口（所属单元） & 调用方 & 输入、结果与使用场景}\label{tab:p04-ext}
+  \code{validateBlock}、\code{references}（BLK） & 编辑服务、变更草稿 & 前者对候选值作块类型断言。后者从已通过校验的块提取页面、块或文件目标。 \\ \hline
+  \code{validateValue}、\code{encodeValue}（ATV） & 属性编辑与记录模块 & 给定属性定义与候选值，先检验类型和取值范围，再编码为文本、数字或空值。 \\ \hline
+  \code{display}、\code{search}（ATF） & 属性面板、搜索服务 & 输入定义、已解码值及格式化上下文，返回展示或检索文本。 \\ \hline
+  \code{reminderDue}（TIM） & 提醒服务 & 将精度、时间值、提前秒数、时区换算为到期秒数，日期值为空时返回空值。 \\ \hline
+  \code{extractText}（PDF） & 阅读器、文献服务 & 从同一页的字符序列和矩形数组提取原文。 \\ \hline
+  \code{repairViewQuery}（VQM） & 表格视图、查询服务 & 按现行属性定义修复查询条件、排序和分组，返回可用的查询配置。 \\ \hline
+  \code{validSettings}、\code{validPatch}（SETM） & 设置文件、应用设置服务 & 校验完整设置，或结合基准设置校验局部修改，返回布尔值。 \\ \hline
+  \code{normalizeURL}（FEEDM） & 订阅服务 & 输入原文地址，输出比对归并用的地址，无法解析时返回空值。 \\ \hline
+  \code{toFailureInfo}、\code{failureText}（ERR） & 主进程路由、界面 & 前者将异常分类，后者将失败结构与翻译函数组合成提示文本。 \\
+\end{dtable}
+
+\subsection{领域模型包内部接口}
+\begin{dtable}{领域模型包内部接口分配表}{|P{0.25}|P{0.31}|P{0.44}|}{调用方 & 提供方与接口 & 数据流与约束}
+  属性格式化（ATF） & ATV 的 \code{isEmpty}，BIA 的 \code{builtinValueFormats} & 显示或搜索前先识别空值，然后按属性标识选择内置格式。 \\ \hline
+  属性值规则（ATV） & TIM 的 \code{validTimeSeconds}、\code{timeToSeconds} & 校验日期精度，或按目标类型把日期文本转换为秒数。 \\ \hline
+  查询条件与视图创建（VQM） & 同单元的 \code{fieldType}、\code{dateBounds} & 前者按字段和定义表确定类型，后者按精度、当前时间与时区求日期区间。 \\ \hline
+  块与引用（BLK） & VQM 的 \code{validBlockView} & 页面写入前检查嵌入的视图配置，失败时按块校验错误返回。 \\
+\end{dtable}
