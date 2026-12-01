@@ -52,7 +52,7 @@ export function secondsToHour(seconds: number, zone?: string): string {
     return secondsToSecond(seconds, zone).slice(0, -6) + ":00";
 }
 
-export function secondsToWall(seconds: number, zone?: string): string {
+function secondsToWall(seconds: number, zone?: string): string {
     return secondsToMinute(seconds, zone).replace(" ", "T");
 }
 

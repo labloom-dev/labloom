@@ -1,5 +1,4 @@
 import { pageHistory, workspaceHistory } from "./support/history";
-import { watchKnowledge } from "./support/session";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
@@ -226,7 +225,7 @@ test("reference cycles lose retention together and only after the complete previ
 test("a reference to a shared block does not retain every page using that block", t => {
     const { service } = fixture(t);
     const root = service.create("editable", "Root"), child = service.create("editable", "Non-root", { independent: false }, root.id);
-    const blockId = child.children[0], current = service.get(root.id);
+    const blockId = child.children[0];
     const reference = { id: randomUUID(), type: "blocked_reference" as const, payload: { ...payload("blocked_reference"), target: { kind: "block" as const, id: blockId } }, children: [] };
     const input: EditCommit = { pageId: root.id, batch: 1, pageChildren: [reference.id], blocks: [reference] };
     const result = service.commitEdit(input, pageHistory(input.pageId));
@@ -275,7 +274,7 @@ test("removing a retaining property previews both its owners and dependent pages
 });
 
 test("a new edit after undo replaces the old redo step", t => {
-    const { service, history, database, info } = fixture(t);
+    const { service, history, info } = fixture(t);
     let page = service.create();
     const a = page.blocks[page.children[0]], b = { id: randomUUID(), type: "paragraph" as const, payload: payload("paragraph", "B"), children: [] };
     edit(service, page, [b], [a.id, b.id]);
@@ -298,7 +297,7 @@ test("a new edit after undo replaces the old redo step", t => {
     history.apply(pageHistory(page.id), "redo");
     assert.equal(blockText(service.get(page.id).blocks[b.id]), "B alternate");
     session.close();
-    const reopened = openWorkspace(info.path);
+    openWorkspace(info.path);
     t.after(() => session.close());
     const restoredHistory = historyServices();
     assert.equal(restoredHistory.state(pageHistory(page.id)).canUndo, false);

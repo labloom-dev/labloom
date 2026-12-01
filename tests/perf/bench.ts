@@ -95,7 +95,7 @@ function workspaceScale(): void {
 
 function largePage(): void {
     const data = fixture();
-    const { sql, service } = data;
+    const { service } = data;
     try {
         const large = seedLargePage(data);
         measure("B | read 10000-block page", 300, () => () => assert.equal(service.get(large.id).children.length, 9999));

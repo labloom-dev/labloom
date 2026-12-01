@@ -111,7 +111,7 @@ test("submitted metadata must match the destination type when creating or retypi
 });
 
 test("editable tag options persist, rename searchable values and never store the builtin name", t => {
-    const { service, database, info } = fixture(t), page = service.create("editable", "A"), tags = service.attributes.definition("tags");
+    const { service, info } = fixture(t), page = service.create("editable", "A"), tags = service.attributes.definition("tags");
     tags.metadata.options = [{ id: "paper", name: "论文" }];
     service.setDefinition("tags", tags);
     service.commitEdit({ pageId: page.id, batch: 1, blocks: [], attributes: { tags: ["paper"] } }, pageHistory(page.id));

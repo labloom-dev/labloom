@@ -14,7 +14,7 @@ import { display, libraryText, search } from "../shared/attrs/format";
 import { createI18n } from "../shared/i18n";
 import { languages } from "../shared/locale";
 import { defaultValue, encodeValue, validateDefinition, validateValue } from "../shared/attrs/values";
-import { dayToSeconds, monthToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToSecond, secondsToWall, secondsToYear, timeToSeconds, timeTypes, wallToSeconds, yearToSeconds } from "../shared/content/time";
+import { dayToSeconds, monthToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToSecond, secondsToYear, timeToSeconds, timeTypes, wallToSeconds, yearToSeconds } from "../shared/content/time";
 import { type AttributeDefinition, type AttributeType, type AttributeValue } from "../shared/types/attributes";
 
 const definition = (type: AttributeType, id = "custom:" + randomUUID()): AttributeDefinition => ({ name: "属性", id, type, metadata: {} });
@@ -200,7 +200,7 @@ test("calendar search and grouping stay on the same day after changing zones and
         assert.ok(rows.every(row => secondsToDay(row.date) === "2026-11-11"));
     }
     session.close();
-    const reopened = openWorkspace(info.path, undefined, { timeZone: () => "America/New_York" });
+    openWorkspace(info.path, undefined, { timeZone: () => "America/New_York" });
     t.after(() => session.close());
     const next = knowledgeServices();
     assert.equal(next.get(event.id).attributes.schedule_date, day);

@@ -9,7 +9,6 @@ import Database from "better-sqlite3";
 import { rebuildSyncRefs } from "./support/sync-refs";
 import { baselineVersion } from "../main/storage/migrations/generated";
 import { createWorkspace, openWorkspace, type OpenWorkspace } from "./support/session";
-import { createWorkspaceDatabase } from "../main/storage/database";
 import { defaultSettings } from "../shared/settings/defaults";
 
 const testRoot = process.env.LABLOOM_TEST_ROOT;

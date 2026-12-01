@@ -1,4 +1,4 @@
-import { historyServices, purgeServices, startupServices, session } from "../support/session";
+import { purgeServices, startupServices, session } from "../support/session";
 import { type Editor } from "@tiptap/core";
 import { app, BrowserWindow } from "electron";
 import { randomUUID } from "node:crypto";
@@ -177,7 +177,7 @@ app.setPath("userData", join(root, "chromium-compact"));
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-background-timer-throttling");
 app.on("window-all-closed", () => { });
-const f = fixture(), path = dirname(f.sql.name), history = historyServices(), purge = purgeServices();
+const f = fixture(), path = dirname(f.sql.name), purge = purgeServices();
 f.sql.transaction(() => {
     for (let i = 0; i < 10000; i++) {
         const page = f.makePage(10, "Research " + String(i).padStart(5, "0"));

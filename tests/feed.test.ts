@@ -7,10 +7,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
-import Database from "better-sqlite3";
 import { type FeedResult } from "../main/feed/parser";
-import { createWorkspaceDatabase } from "../main/storage/database";
-import { initializeBuiltinAttrs } from "../main/storage/builtinAttrs";
 import { payload } from "../shared/content/blocks";
 import { createWorkspace, openTest } from "./support/session";
 import * as feed from "../main/feed/service";
@@ -245,7 +242,7 @@ test("recycled feeds keep their deadline and refresh on restoration only when du
 
 test("permanently deleting a source cascades its entries without deleting imported paper pages", async t => {
     const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-purge-")), { loadFeed: async request => ({ title: "", url: request.url, entries: [entry({ externalId: "A", title: "A" })], etag: null, lastModified: null }) }); t.after(() => session.close());
-    const knowledge = knowledgeServices(), history = historyServices(), papers = paperServices();
+    const knowledge = knowledgeServices(), papers = paperServices();
     const feed = feedServices();
     const source = await feed.saveSource({ name: "A", url: "https://example.org/feed" }), paper = feed.importItem(feed.getState({}).items[0].id);
     const removal = knowledge.trash([source], workspaceHistory); if (removal.status === "confirmation") knowledge.trash([source], workspaceHistory, removal.preview.token);

@@ -158,7 +158,7 @@ test("arbitrary attachments retain their suffix and names while PDF operations r
 });
 
 test("clearing an attachment leaves bytes available for undo, but reopening removes unreferenced files", async t => {
-    const { service, papers, history, info, database } = fixture(t), path = join(info.path, "A.pdf");
+    const { service, papers, history, info } = fixture(t), path = join(info.path, "A.pdf");
     writeFileSync(path, knownCoordinatePdf());
     const pageId = (await papers.importFile(path, undefined, workspaceHistory)).pageId, file = papers.files()[0];
     const stored = papers.externalPath(file.id);
@@ -177,7 +177,7 @@ test("clearing an attachment leaves bytes available for undo, but reopening remo
 });
 
 test("a recycled page's custom property protects its independently imported file until the page is permanently deleted", async t => {
-    const { service, papers, purge, info, database } = fixture(t), path = join(info.path, "A.pdf"), item = definition(service, "file");
+    const { service, papers, purge, info } = fixture(t), path = join(info.path, "A.pdf"), item = definition(service, "file");
     writeFileSync(path, knownCoordinatePdf());
     const paperId = (await papers.importFile(path)).pageId, file = papers.files()[0], other = service.create("editable", "B");
     const [owned] = await papers.attachFiles([path], other.id, item.id, pageHistory(other.id));
@@ -188,10 +188,10 @@ test("a recycled page's custom property protects its independently imported file
     assert.equal(existsSync(original), false);
     assert.equal(existsSync(stored), true); assert.deepEqual(attachments.unreferencedFiles(service.db), []);
     session.close();
-    const reopened = openWorkspace(info.path);
+    openWorkspace(info.path);
     t.after(() => session.close());
     assert.equal(existsSync(stored), true, "opening retains references from recycled pages too");
-    const next = knowledgeServices(), history = historyServices(), cleanup = purgeServices();
+    const next = knowledgeServices(), cleanup = purgeServices();
     erase(cleanup, other.id);
     assert.equal(existsSync(stored), false);
     assert.equal(paperServices().hasPDF(paperId), false, "dangling subscription paper IDs still report no PDF after purge");

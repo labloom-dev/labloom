@@ -1,13 +1,10 @@
 import { feedServices, session } from "./support/session";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import Database from "better-sqlite3";
 import { and, eq } from "drizzle-orm";
-import { createWorkspaceDatabase } from "../main/storage/database";
-import { attrsMeta, blocks, syncRefs, feedItems, pageAttrs, pages, workspaceMeta } from "../main/storage/tables";
+import { attrsMeta, blocks, syncRefs, pageAttrs, pages, workspaceMeta } from "../main/storage/tables";
 import { createWorkspace, openWorkspace, type OpenWorkspace } from "./support/session";
 import { type FeedEntry } from "../shared/types/feed";
 
@@ -71,7 +68,7 @@ test("Drizzle transactions roll back rows, trigger-maintained references, and mo
 });
 
 test("Feed writes remain atomic when an entry fails halfway through a batch", async t => {
-    const { db } = track(t, createWorkspace(directory(), { loadFeed: async request => ({ entries, title: "", url: request.url, etag: null, lastModified: null }) }));
+    track(t, createWorkspace(directory(), { loadFeed: async request => ({ entries, title: "", url: request.url, etag: null, lastModified: null }) }));
     let entries = [entry("original")];
     const service = feedServices();
     const id = await service.saveSource({ name: "Feed", url: "https://example.org/feed" });

@@ -22,7 +22,7 @@ export function knownCoordinatePdf(embedded = true, stream = [
     if (pages > 1) {
         const next = Array.from({ length: pages - 1 }, (_, index) => `${index + 8} 0 R`);
         objects[1] = `<< /Type /Pages /Kids [3 0 R ${next.join(" ")}] /Count ${pages} >>`;
-        for (const _page of next) objects.push(objects[2]);
+        for (let index = 0; index < next.length; index++) objects.push(objects[2]);
     }
     let text = "%PDF-1.7\n";
     const offsets = [0];

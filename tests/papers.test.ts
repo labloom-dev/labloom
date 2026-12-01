@@ -195,7 +195,7 @@ test("extractor refresh updates cache attributes without history or modification
 });
 
 test("encrypted PDF passwords stay transient and repeated selections produce independent annotation pages", async t => {
-    const { knowledge, papers, info, database } = fixture(t), path = join(info.path, "encrypted.pdf");
+    const { knowledge, papers, info } = fixture(t), path = join(info.path, "encrypted.pdf");
     writeFileSync(path, readFileSync(join(process.cwd(), "tests/fixtures/protected.pdf")));
     const paperId = (await papers.importFile(path)).pageId, fileId = (await papers.resources(paperId)).files[0].id;
     await assert.rejects(papers.annotate(paperId, selection(fileId), pageHistory(paperId)), hasFailure("pdf-password-required"));
@@ -288,7 +288,7 @@ test("annotation rectangles stay in PDF user space including non-zero and negati
 });
 
 test("annotation file references retain detached files and permanently deleted annotations are excluded from resources", async t => {
-    const { knowledge, papers, info, history } = fixture(t), path = join(info.path, "A.pdf"), paperId = await importPDF(papers, path);
+    const { knowledge, papers, info } = fixture(t), path = join(info.path, "A.pdf"), paperId = await importPDF(papers, path);
     const file = (await papers.resources(paperId)).files[0], id = await papers.annotate(paperId, selection(file.id), pageHistory(paperId));
     knowledge.commitEdit({ pageId: paperId, batch: 0, blocks: [], attributes: { paper_files: [] } }, pageHistory(paperId));
     assert.deepEqual(attachments.unreferencedFiles(knowledge.db), []);

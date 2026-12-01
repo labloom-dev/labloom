@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, existsSync, rmSync, writeFileSync } from "node:fs";
-import { EventEmitter } from "node:events";
+import { mkdirSync, mkdtempSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
-import { runInNewContext } from "node:vm";
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { build as bundle } from "esbuild";
-import Database from "better-sqlite3";
 
 // Compile the tested modules with the existing compiler; no test framework is needed.
 const root = resolve(import.meta.dirname, "..");
@@ -25,7 +22,7 @@ const require = createRequire(import.meta.url);
 const hasFailure = (...kinds) => error => kinds.includes(error?.failure?.kind);
 const {
     session, createWorkspace, openWorkspace, openTest, feedServices, knowledgeServices, paperServices, purgeServices,
-    watchFeed, events, attachments, parseFeed, parseJSONFeed, fetchFeed, discoverFeeds, retryAfter, FeedError,
+    watchFeed, attachments, parseFeed, parseJSONFeed, fetchFeed, discoverFeeds, retryAfter, FeedError,
     arxivURL, feedURL, normalizeURL
 } = require(join(output, "modules.cjs"));
 after(() => session.close());
@@ -392,7 +389,7 @@ test("arXiv requests are serialized and spaced at least three seconds apart", as
 
 test("entries and read state survive refreshes and reopening the workspace; cancelling keeps the history", async () => {
     const folder = mkdtempSync(join(output, "workspace-"));
-    const workspace = createWorkspace(folder, { loadFeed: request => loaderOf(entries)(request) });
+    createWorkspace(folder, { loadFeed: request => loaderOf(entries)(request) });
     const { entries } = await parseFeed(atom, "https://rss.arxiv.org/atom/cs.AI");
     const service = feedServices();
     const id = await service.saveSource({ name: "arXiv", url: "https://rss.arxiv.org/atom/cs.AI" });
@@ -415,7 +412,7 @@ test("entries and read state survive refreshes and reopening the workspace; canc
     assert.throws(() => service.getState({ order: "unknown" }));
     assert.throws(() => service.getState({ read: "some" }));
     session.close();
-    const reopened = openWorkspace(folder, undefined, { loadFeed: request => loaderOf(entries)(request) });
+    openWorkspace(folder, undefined, { loadFeed: request => loaderOf(entries)(request) });
     try {
         const restored = feedServices();
         const saved = restored.getItem(item.id);
@@ -535,7 +532,7 @@ test("only sources that are due, enabled and automatic are refreshed in the back
         requested.push(new URL(request.url).pathname);
         return fetched([entry({ externalId: request.url, title: request.url })], { url: request.url });
     });
-    const quick = await service.saveSource({ name: "Quick", url: "https://example.org/quick", intervalMinutes: 15 });
+    await service.saveSource({ name: "Quick", url: "https://example.org/quick", intervalMinutes: 15 });
     const hourly = await service.saveSource({ name: "Hourly", url: "https://example.org/hourly" });
     const manual = await service.saveSource({ name: "Manual", url: "https://example.org/manual", autoRefresh: false });
     const paused = await service.saveSource({ name: "Paused", url: "https://example.org/paused", intervalMinutes: 15 });

@@ -8,15 +8,15 @@ import { createWorkspace, openWorkspace } from "./support/session";
 
 test("attribute and timer timestamps use seconds while workspace and published item times retain milliseconds", async t => {
     const workspace = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "timestamps-")), {
-        timeZone: () => "UTC", clock: () => now, loadFeed: async request => ({
-            title: "", url: request.url, etag: null, lastModified: null,
-            entries: [{ externalId: "item", title: "B", url: null, pdfURL: null, authors: "", summary: "", content: "", fullContent: false, publishedAt: first }]
-        })
-    }), { database: sql, db, info } = workspace;
+            timeZone: () => "UTC", clock: () => now, loadFeed: async request => ({
+                title: "", url: request.url, etag: null, lastModified: null,
+                entries: [{ externalId: "item", title: "B", url: null, pdfURL: null, authors: "", summary: "", content: "", fullContent: false, publishedAt: first }]
+            })
+        }), { database: sql, info } = workspace;
     t.after(() => {
         if (sql.open) session.close();
     });
-    const first = Date.parse("2026-11-07T17:12:56.210Z"), later = Date.parse("2026-11-07T17:32:56.208Z"), seconds = Math.floor(first / 1000), due = Math.floor(later / 1000);
+    const first = Date.parse("2026-11-07T17:12:56.210Z"), later = Date.parse("2026-11-07T17:32:56.208Z"), due = Math.floor(later / 1000);
     let now = first;
     const service = knowledgeServices(), history = historyServices(), page = service.create("editable", "A");
     service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { schedule_start: due } }, pageHistory(page.id));

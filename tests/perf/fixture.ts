@@ -1,4 +1,4 @@
-import { knowledgeServices, historyServices, session, type Knowledge } from "../support/session";
+import { knowledgeServices, historyServices, type Knowledge } from "../support/session";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";

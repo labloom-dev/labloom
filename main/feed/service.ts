@@ -20,9 +20,7 @@ import { feedItems } from "../storage/tables";
 import * as workspace from "../workspaceState";
 import * as workspaceSettings from "../workspaceSettings";
 import { type WorkspaceState } from "../workspaceState";
-import { FeedError, type FeedRequest, type FeedResult } from "./parser";
-
-export type FeedLoader = (request: FeedRequest) => Promise<FeedResult>;
+import { FeedError, type FeedResult } from "./parser";
 
 type SourceRow = Omit<FeedSource, "unreadCount" | "refreshing"> & { failures: number; etag: string | null; lastModified: string | null; deleted: boolean };
 type Shared = { resolutions: Map<string, { input: FeedSourceInput; feed: FeedResult | null }>; pending: Map<string, Promise<void>>; pdfDownloads: Map<string, Promise<FeedDownload | null>>; pdfFailures: Map<string, FailureInfo>; active: number; waiting: (() => void)[] };
