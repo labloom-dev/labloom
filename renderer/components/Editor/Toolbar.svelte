@@ -217,7 +217,8 @@
             const target = event.target as Node;
             if (!dom.contains(target) && !menu.contains(target) && !colorElement?.contains(target)) return;
             if (event.altKey && !event.ctrlKey && event.key === "F10" && dom.contains(target) && menu.matches(":popover-open")) {
-                event.preventDefault(); event.stopPropagation();
+                event.preventDefault();
+                event.stopPropagation();
                 menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
                 return;
             }

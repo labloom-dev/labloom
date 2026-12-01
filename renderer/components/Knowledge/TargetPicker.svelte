@@ -2,7 +2,8 @@
     {#if page}
         <SearchList bind:query={filter} bind:input bind:selected options={rows} label={t("editor.blocks", { title: page.title || t("shell.untitled") })}
             empty={t("editor.noBlocks")} onback={back} onchoose={index => {
-                const row = rows[index]; if (row) finish({ kind: "block", id: row.blockId }, row.title);
+                const row = rows[index];
+                if (row) finish({ kind: "block", id: row.blockId }, row.title);
             }} />
     {:else}
         <GSPopover bind:input bind:query={pageQuery} search={source.search} recent={source.recent} formatTime={() => ""} label={t("editor.pages")}
@@ -66,7 +67,9 @@
     const rows = $derived(needle ? ordered.filter(row => row.searchText.includes(needle)) : ordered);
     const opened = $derived(!!page);
     $effect(() => {
-        void opened; const field = input; if (field) field.focus({ preventScroll: true });
+        void opened;
+        const field = input;
+        if (field) field.focus({ preventScroll: true });
     });
     onDestroy(() => {
         generation++;
@@ -77,11 +80,14 @@
     async function browse(item: Pick<PageSummary, "id">): Promise<void> {
         const request = ++generation;
         browsing = item.id;
-        loading = true; error = "";
+        loading = true;
+        error = "";
         try {
             const result = await source.blockList(item.id);
             if (request !== generation) return;
-            filter = ""; selected = 0; page = result;
+            filter = "";
+            selected = 0;
+            page = result;
         }
         catch (problem) {
             if (generation === request) error = failure(problem);
@@ -91,7 +97,13 @@
         }
     }
     function back(): void {
-        generation++; browsing = undefined; page = null; filter = ""; selected = 0; loading = false; error = "";
+        generation++;
+        browsing = undefined;
+        page = null;
+        filter = "";
+        selected = 0;
+        loading = false;
+        error = "";
     }
     function finish(target?: Target, title = ""): void {
         generation++;
@@ -100,14 +112,16 @@
     }
     let open = $state(true);
     function toggle(value: boolean): void {
-        open = value; if (!value) finish();
+        open = value;
+        if (!value) finish();
     }
     const content = $derived({
         class: position ? "target-picker inline-picker" : "target-picker title-picker", customAnchor: anchor,
         style: position ? `max-width: min(calc(100vw - 2 * var(--ui-space-3)), ${position.right - position.left}px)` : undefined,
         sideOffset: position ? 4 : 0, collisionPadding: { left: 8, right: 8, bottom: 8 }, trapFocus: true,
         onOpenAutoFocus: (event: Event) => {
-            event.preventDefault(); void tick().then(() => input?.focus({ preventScroll: true }));
+            event.preventDefault();
+            void tick().then(() => input?.focus({ preventScroll: true }));
         },
         onCloseAutoFocus: (event: Event) => {
             event.preventDefault();

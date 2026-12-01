@@ -2,9 +2,11 @@
     <h3>{t("editor.controls")}</h3>
     <div class="controls-row">
         <Menu items={blockItems({ kind, shared, folded, children: true }, value => {
-            kind = value; status = t(`block.${value}`);
+            kind = value;
+            status = t(`block.${value}`);
         }, action => {
-            if (action === "fold") folded = !folded; else if (action === "unsync") shared = false; status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
+            if (action === "fold") folded = !folded; else if (action === "unsync") shared = false;
+            status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
         }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}>
             {#snippet trigger({ props })}<Button {...props} icon="gripper">{t("command.blockMenu")}</Button>{/snippet}
         </Menu>
@@ -26,7 +28,9 @@
         </TabBar>
     </Tabs.Root>
     <PageStatus recycled={exampleInTrash || recycled} onrestore={() => {
-        exampleInTrash = false; recycled = false; status = t("pageAction.restore");
+        exampleInTrash = false;
+        recycled = false;
+        status = t("pageAction.restore");
     }} />
     <PageStatus error={t("failure.database-readonly")} onrestore={() => {}} />
     {#if show}
@@ -39,7 +43,8 @@
 </div>
 {#if picker}<TargetPicker {source} mode={picker === "sync" ? "sync" : "reference"} position={picker === "inline" ? position : undefined}
     onselect={choose} onclose={() => {
-        if (picker === "inline") void tick().then(() => editor.view.focus()); picker = null;
+        if (picker === "inline") void tick().then(() => editor.view.focus());
+        picker = null;
     }} />{/if}
 
 
@@ -108,13 +113,15 @@
     providePropertyControls({
         picker: source, manage: () => status = t("property.manage"), open: id => status = pages.find(page => page.id === id)?.title ?? id,
         saveDefinition: async value => {
-            definitions = [...definitions.filter(item => item.id !== value.id), value]; return true;
+            definitions = [...definitions.filter(item => item.id !== value.id), value];
+            return true;
         },
         files: async ids => files.filter(file => !ids || ids.includes(file.id)), openFile: async () => {
             status = files[0].originalName;
         },
         reminders: async () => offsets, setReminder: async (_page, attr, seconds, enabled) => {
-            const old = offsets[attr] ?? []; offsets = { ...offsets, [attr]: enabled ? [...old, seconds] : old.filter(s => s !== seconds) };
+            const old = offsets[attr] ?? [];
+            offsets = { ...offsets, [attr]: enabled ? [...old, seconds] : old.filter(s => s !== seconds) };
         }
     });
     const header = $derived(pageActions(show, recycled, false, () => show = !show, () => recycled = !recycled));
@@ -129,7 +136,8 @@
             const dom = editor.view.dom, at = dom.querySelector<HTMLElement>("[data-kind=callout] [data-body]")!;
             at.scrollIntoView({ block: "center" });
             const pos = editor.view.posAtDOM(at, 0);
-            editor.commands.setTextSelection(pos); editor.view.focus();
+            editor.commands.setTextSelection(pos);
+            editor.view.focus();
             const rect = editor.view.coordsAtPos(pos), bounds = dom.getBoundingClientRect();
             position = { x: rect.left, y: rect.bottom, left: bounds.left, right: bounds.right, bottom: window.innerHeight };
         }
@@ -137,6 +145,7 @@
     }
     function choose(target: Target, label: string): void {
         if (picker === "inline") editor.chain().focus().insertContent({ type: "inlineReference", attrs: { target, label } }).run();
-        status = label; picker = null;
+        status = label;
+        picker = null;
     }
 </script>

@@ -31,7 +31,8 @@ function decode(value: unknown): WorkspaceSettings {
     const input = value as Record<string, unknown>;
     if (input.tabs !== undefined && input.tabs !== null) {
         try {
-            checkStoredLayout(input.tabs); result.tabs = input.tabs;
+            checkStoredLayout(input.tabs);
+            result.tabs = input.tabs;
         }
         catch (error) {
             console.warn("Invalid workspace tab layout; using defaults", error);
@@ -56,7 +57,8 @@ function read(): WorkspaceSettings {
         return decode(JSON.parse(text));
     }
     catch (error) {
-        console.warn("Invalid workspace settings JSON; using defaults", error); return { tabs: null, feedKeywords: [] };
+        console.warn("Invalid workspace settings JSON; using defaults", error);
+        return { tabs: null, feedKeywords: [] };
     }
 }
 export function initialize(): void {

@@ -24,8 +24,10 @@ export function panelNavigation(list: HTMLElement): () => void {
         const header = target.closest("section")?.querySelector<HTMLButtonElement>("[data-panel-node=group]");
         const nodes = buttons(), index = nodes.indexOf(target);
         switch (event.key) {
-            case "ArrowUp": nodes[Math.max(0, index - 1)]?.focus(); break;
-            case "ArrowDown": nodes[Math.min(nodes.length - 1, index + 1)]?.focus(); break;
+            case "ArrowUp": nodes[Math.max(0, index - 1)]?.focus();
+                break;
+            case "ArrowDown": nodes[Math.min(nodes.length - 1, index + 1)]?.focus();
+                break;
             case "ArrowRight":
                 if (target === header && header.ariaExpanded === "false") header.click();
                 break;

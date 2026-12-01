@@ -1,7 +1,8 @@
 <Popover label={t("editor.colors")} bind:open={() => open, setOpen} align={attached ? "end" : "start"}
     contentProps={{ class: "editor-colors", customAnchor: attached ? anchor : caretAnchor, onOpenAutoFocus: openColors,
         onCloseAutoFocus: event => {
-            event.preventDefault(); if (!editor?.isDestroyed) restoreFocus();
+            event.preventDefault();
+            if (!editor?.isDestroyed) restoreFocus();
         } }}>
     {#snippet trigger({ props })}
         <Toolbar.Button disabled={colorState.every(format => format.disabled)}>
@@ -205,7 +206,8 @@
                 const index = choices.indexOf(document.activeElement as HTMLButtonElement);
                 const delta = event.key === "ArrowDown" ? 7 : event.key === "ArrowUp" ? -7 : event.key === "ArrowLeft" ? -1 : 1;
                 choices[event.key === "Home" ? 0 : event.key === "End" ? choices.length - 1 : Math.max(0, Math.min(choices.length - 1, index + delta))]?.focus();
-                consume(event); return;
+                consume(event);
+                return;
             }
             const color = keyColors.get(event.code);
             if (!color) return;

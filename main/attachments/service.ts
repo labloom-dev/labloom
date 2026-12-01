@@ -256,7 +256,8 @@ export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: 
                 if (handedOut.has(file.id)) continue;
                 const from = attachmentPath(root, file.storedName), to = from + ".purge-" + randomUUID();
                 if (existsSync(from)) {
-                    renameSync(from, to); moved.push({ from, to });
+                    renameSync(from, to);
+                    moved.push({ from, to });
                 }
                 db.$client.prepare("DELETE FROM link_refs WHERE target_kind='file' AND target_id=?").run(file.id);
                 db.$client.prepare("DELETE FROM attachments WHERE id=?").run(file.id);

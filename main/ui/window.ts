@@ -118,6 +118,7 @@ export function show(applicationLog: LogFile | null): BrowserWindow {
     if (!mainWindowRef || mainWindowRef.isDestroyed()) createWindow(applicationLog);
     const window = mainWindowRef!;
     if (window.isMinimized()) window.restore();
-    window.show(); window.focus();
+    window.show();
+    window.focus();
     return window;
 }

@@ -195,9 +195,9 @@ test("last-reference cancellation rolls back just the deletion; confirmation com
             current = current.apply(undo);
             assert.equal(current.doc.lastChild!.firstChild!.lastChild!.type.name, "inlineReference");
         },
-            () => {
-                current = current.apply(replay(current, redo, new Mapping()));
-            });
+        () => {
+            current = current.apply(replay(current, redo, new Mapping()));
+        });
         assert.equal(asks, 1);
         assert.equal(commits, 1 + Number(consent));
         const edit = documentEdit(consent ? remove.doc : s.doc, current.doc);

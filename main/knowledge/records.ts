@@ -321,7 +321,8 @@ function listFilter(query: Omit<PageQuery, "sort">, bindings: Record<string, str
         params.push(JSON.stringify(query.ids));
     }
     if (query.kind) {
-        where.push("p.kind = ?"); params.push(query.kind);
+        where.push("p.kind = ?");
+        params.push(query.kind);
     }
     if (query.pinned !== undefined) {
         where.push("p.id IN (SELECT page_id FROM page_attrs WHERE attr_id='pinned' AND value=?)");

@@ -10,7 +10,8 @@
     <TableToolbar query={trash ? undefined : query} {sort} bind:keyword bind:filterOpen={() => filterOpen, open => {
         filterOpen = open;
         if (!open) {
- focusFilter = undefined; focusAdd = false;
+ focusFilter = undefined;
+ focusAdd = false;
 }
     }} busy={busy || !!user && resultsPending} {readonly} addConditionFocus={focusAdd ? addConditionId : undefined} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
@@ -23,12 +24,16 @@
                             if (isComposingKey(event)) return;
                             if (event.key === "Enter") event.currentTarget.blur();
                             if (event.key === "Escape") {
-                                event.preventDefault(); event.stopPropagation(); naming = false; focusView();
+                                event.preventDefault();
+                                event.stopPropagation();
+                                naming = false;
+                                focusView();
                             }
                         } }} onchange={name => updateBlock({ name: name.trim() || undefined })} />
                 {:else}
                     <Button class="view-name" variant="text" disabled={readonly} onclick={() => {
-                        naming = true; void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                        naming = true;
+                        void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
                     }} onkeydown={guardButton}><span class:unnamed={!user.block.name}>{title}</span></Button>
                 {/if}
             {/if}
@@ -61,7 +66,8 @@
     {/if}
     <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} total={layout.ids.size} onchange={changeConditions}
         onfocus={index => {
-            focusFilter = { index }; filterOpen = true;
+            focusFilter = { index };
+            filterOpen = true;
         }} />
     {#if error}<div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>{/if}
     <div class="library-body" bind:clientWidth={bodyWidth}>
@@ -461,7 +467,8 @@
             if (!alive || key !== lookupKey) return;
             if (user && (missing?.length || missingPages.size)) missingPages = new Set(missing);
             if (user) {
-                criteria = criteriaKey; reset = criteria !== lastCriteria;
+                criteria = criteriaKey;
+                reset = criteria !== lastCriteria;
             }
             if (!reset && grid) at = grid.position();
             if (next.names) names = { ...names, ...next.names };
@@ -490,7 +497,10 @@
             if (!alive || key !== lookupKey) return;
             index = next;
             if ([...selected].some(id => !nextLayout.ids.has(id))) selected = new SvelteSet([...selected].filter(id => nextLayout.ids.has(id)));
-            lastCriteria = criteria; lastLookup = key; lastColumns = fields.join("\n"); lastLabels = labels;
+            lastCriteria = criteria;
+            lastLookup = key;
+            lastColumns = fields.join("\n");
+            lastLabels = labels;
             await tick();
             if (grid && (reset || at && grid.position().key !== at.key)) grid.restorePosition(first, at?.offset);
             if (boardGrid) boardGrid.restorePosition(boardAt);
@@ -584,12 +594,15 @@
             saveLocation();
             root.removeEventListener("keydown", viewKeys);
             window.removeEventListener("workspace-flush", flush);
-            alive = false; subscriptions?.(); offEditing();
+            alive = false;
+            subscriptions?.();
+            offEditing();
             void window.api.pages.releaseView(session).catch(() => {});
         };
     });
     $effect(() => {
-        void lookupKey; void columnKey;
+        void lookupKey;
+        void columnKey;
         untrack(() => {
             subscriptions?.refresh();
             refreshVisibleSplit();
@@ -606,7 +619,8 @@
         if (busy) return;
         busy = true;
         try {
-            await action(); error = "";
+            await action();
+            error = "";
         }
         catch (problem) {
             error = failure(problem);
@@ -749,7 +763,8 @@
                     await window.api.attachments.releaseHandoffs(handoffs);
                 }
                 catch (problem) {
-                    error = failure(problem); saved = false;
+                    error = failure(problem);
+                    saved = false;
                 }
             }
         }
@@ -770,11 +785,13 @@
     function viewKeys(event: KeyboardEvent): void {
         if (!user || event.defaultPrevented || isComposingKey(event)) return;
         if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "z") {
-            event.preventDefault(); event.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
             if (!readonly) user.onundo(event.shiftKey ? "redo" : "undo");
         }
         else if (event.key === "Escape" && !hasOpenLayer() && !editing && !naming && user.onexit) {
-            event.preventDefault(); event.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
             user.onexit();
         }
     }

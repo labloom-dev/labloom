@@ -118,7 +118,8 @@
                 return await closeSession(id);
             }
             catch (error) {
-                knowledgeState.error = failure(error); return false;
+                knowledgeState.error = failure(error);
+                return false;
             }
         };
         const stopChanges = window.api.pages.onChanged(change => {
@@ -143,19 +144,26 @@
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
             await finishPreferences();
             if (!await saveAll()) {
-                knowledgeState.error = { kind: "workspace-close-unsaved" }; return true;
+                knowledgeState.error = { kind: "workspace-close-unsaved" };
+                return true;
             }
             try {
-                await persistTabs(); return false;
+                await persistTabs();
+                return false;
             }
             catch (error) {
-                knowledgeState.error = failure(error); return true;
+                knowledgeState.error = failure(error);
+                return true;
             }
         });
         void run(() => window.api.startup.getState());
         return () => {
             window.removeEventListener("keydown", keyboard);
-            stopAppearance(); stopChanges(); stopReminders(); stopClose(); tabLifecycle.close = undefined;
+            stopAppearance();
+            stopChanges();
+            stopReminders();
+            stopClose();
+            tabLifecycle.close = undefined;
             window.removeEventListener("blur", blur);
             window.removeEventListener("focus", focus);
         };

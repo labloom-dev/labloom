@@ -39,14 +39,17 @@
         window.addEventListener("resize", position);
         return () => {
             hide();
-            window.removeEventListener("scroll", position, true); window.removeEventListener("resize", position);
+            window.removeEventListener("scroll", position, true);
+            window.removeEventListener("resize", position);
         };
     });
     $effect(() => {
-        void items; const row = selected;
+        void items;
+        const row = selected;
         void tick().then(() => {
             if (!element?.isConnected) return;
-            position(); element.querySelectorAll("button")[row]?.scrollIntoView({ block: "nearest" });
+            position();
+            element.querySelectorAll("button")[row]?.scrollIntoView({ block: "nearest" });
         });
     });
 </script>

@@ -7,7 +7,8 @@
     onlostpointercapture={cancelDrag}>
     <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
         oncompositionend={event => {
-            jump(event.data); event.currentTarget.value = "";
+            jump(event.data);
+            event.currentTarget.value = "";
         }}
         oninput={event => {
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
@@ -16,7 +17,8 @@
         {@const label = groupLabel(group.value)}
         <div class="board-column" class:folded={group.collapsed} class:drop={drop === group.key}
             data-board-group={group.key} {@attach element => {
- targets.set(group.key, element); return () => targets.delete(group.key);
+ targets.set(group.key, element);
+ return () => targets.delete(group.key);
 }}>
             <Button variant="text" class="board-heading" aria-expanded={!group.collapsed} disabled={!collapsible}
                 onclick={() => ongroup(group.value, !group.collapsed)} onkeydown={event => {
@@ -154,7 +156,8 @@
                 next.add(entry.id);
                 origins.set(entry.id, entry.group ?? null);
             }
-            selected = next; anchor = entry.key;
+            selected = next;
+            anchor = entry.key;
         }
         cursor = entry.key;
         if (reveal) {
@@ -215,7 +218,8 @@
     }
     function click(event: MouseEvent): void {
         if (suppressClick) {
-            suppressClick = false; return;
+            suppressClick = false;
+            return;
         }
         if ((event.target as Element).closest("[data-cell-editor]")) return;
         const i = entryAt(event);
@@ -261,7 +265,8 @@
             const at = (start + i) % layout.items.length, entry = layout.items[at];
             if (entry.kind === "page" && !groupOf(entry)?.collapsed &&
                 ((rows.get(entry.id)?.title ?? entry.title) || t("shell.untitled")).toLocaleLowerCase().startsWith(prefix)) {
-                select(at, false, false, true); return;
+                select(at, false, false, true);
+                return;
             }
         }
     }
@@ -277,14 +282,19 @@
         const entry = layout.items[i];
         if (entry?.kind !== "page" || !rows.has(entry.id)) return;
         if (!selected.has(entry.id)) select(i);
-        cursor = entry.key; contextEntry = entry; point = { x, y }; menu = true;
+        cursor = entry.key;
+        contextEntry = entry;
+        point = { x, y };
+        menu = true;
     }
     function menuAtPointer(event: MouseEvent): void {
         if ((event.target as Element).closest("[data-cell-editor]")) return;
         const i = entryAt(event);
         if (i === undefined) return;
-        event.preventDefault(); event.stopPropagation();
-        focusGrid(); context(i, event.clientX, event.clientY);
+        event.preventDefault();
+        event.stopPropagation();
+        focusGrid();
+        context(i, event.clientX, event.clientY);
     }
     function keys(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event) || event.altKey || event.metaKey || event.target !== ime && event.target !== root) return;
@@ -306,7 +316,8 @@
         else if (key.startsWith("Arrow")) moveFocus(i, key, shiftKey);
         else if (Array.from(key).length === 1) jump(key);
         else return;
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
     }
 
     type Drag = { entry: TablePage; card: HTMLElement; id: number; x: number; y: number; point: { x: number; y: number }; events: AbortController;
@@ -327,7 +338,9 @@
         window.addEventListener("blur", cancelDrag, options);
         window.addEventListener("keydown", event => {
             if (event.key !== tableShortcuts.cancel || isComposingKey(event) || !drag?.preview) return;
-            event.preventDefault(); event.stopImmediatePropagation(); cancelDrag();
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            cancelDrag();
         }, { ...options, capture: true });
     }
     function moveDrag(event: PointerEvent): void {
@@ -337,7 +350,8 @@
         if (!state.preview) {
             if (Math.hypot(state.point.x - state.x, state.point.y - state.y) < 5) return;
             if (!state.card.isConnected) {
-                cancelDrag(); return;
+                cancelDrag();
+                return;
             }
             const source = groupOf(state.entry), sourceValue = state.entry.group ?? null;
             const ids = selected.has(state.entry.id) && !event.ctrlKey && !event.shiftKey ? selected : new Set([state.entry.id]);
@@ -354,7 +368,8 @@
                 .filter(card => visual.has(card.dataset.pageId!));
             const box = state.card.getBoundingClientRect();
             state.preview = dragPreview(siblings.length ? siblings : [state.card], state.card, { x: state.x - box.left, y: state.y - box.top });
-            dragged = visual; suppressClick = true;
+            dragged = visual;
+            suppressClick = true;
             root.setPointerCapture(state.id);
         }
         if (state.frame === undefined) state.frame = requestAnimationFrame(() => dragFrame(state));
@@ -398,7 +413,8 @@
         if (state.frame !== undefined) cancelAnimationFrame(state.frame);
         if (root.hasPointerCapture(state.id)) root.releasePointerCapture(state.id);
         state.preview?.close();
-        dragged = new Set(); drop = undefined;
+        dragged = new Set();
+        drop = undefined;
     }
     onDestroy(cancelDrag);
 </script>

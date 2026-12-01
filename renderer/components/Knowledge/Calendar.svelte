@@ -3,7 +3,8 @@
     <TableToolbar {query} bind:keyword {pending} {readonly} bind:filterOpen={() => filterOpen, value => {
         filterOpen = value;
         if (!value) {
- filterFocus = undefined; addFocus = false;
+ filterFocus = undefined;
+ addFocus = false;
 }
     }} addConditionFocus={addFocus ? filterId : undefined}>
         {#snippet head()}
@@ -14,12 +15,16 @@
                             if (isComposingKey(event)) return;
                             if (event.key === "Enter") event.currentTarget.blur();
                             if (event.key === keys.cancel) {
-                                event.preventDefault(); event.stopPropagation(); naming = false; focusView();
+                                event.preventDefault();
+                                event.stopPropagation();
+                                naming = false;
+                                focusView();
                             }
                         } }} onchange={name => updateSettings({}, { name: name.trim() || undefined })} />
                 {:else}
                     <Button variant="text" class="calendar-name" disabled={readonly} onclick={() => {
-                        naming = true; void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                        naming = true;
+                        void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
                     }}>{user.block.name || t("viewBlock.calendar")}</Button>
                 {/if}
             {/if}
@@ -57,7 +62,8 @@
     </TableToolbar>
     <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} onchange={changeConditions}
         onfocus={index => {
-            filterFocus = { index }; filterOpen = true;
+            filterFocus = { index };
+            filterOpen = true;
         }} />
     {#if error}<div class="calendar-error" role="alert">{message(error)} <Button onclick={() => refresh?.()}>{t("dialog.retry")}</Button></div>{/if}
     {#if layout === "month"}
@@ -338,7 +344,9 @@
             const items = options(type, fields.date?.id, def => {
                 if (layout === "month" && def.type !== "day") anchor = selectedDay ?? period;
                 if (fields.date?.id !== def.id) {
-                    minute = undefined; scrollPosition = undefined; scrollRevision++;
+                    minute = undefined;
+                    scrollPosition = undefined;
+                    scrollRevision++;
                     updateSettings({ date: calendarField(def) });
                 }
             });
@@ -431,7 +439,9 @@
             refresh = undefined;
             clearTimeout(timer);
             window.removeEventListener("workspace-flush", flush);
-            changed(); menu?.(); editing?.();
+            changed();
+            menu?.();
+            editing?.();
             cancelDrag();
             void window.api.pages.releaseView(session).catch(() => {});
         };
@@ -459,7 +469,9 @@
         else {
             anchor = clampPickerDay(period + amount * 7 * secondsPerDay);
             day = minute = undefined;
-            active = undefined; selected = new Set(); scrollPosition = undefined;
+            active = undefined;
+            selected = new Set();
+            scrollPosition = undefined;
         }
     }
     function goToday(): void {
@@ -556,11 +568,14 @@
         if (event.defaultPrevented || isComposingKey(event)) return;
         if (user && event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "z" &&
             !(event.target as Element).closest("input, textarea")) {
-            event.preventDefault(); event.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
             if (!readonly) user.onundo(event.shiftKey ? "redo" : "undo");
         }
         else if (user?.onexit && event.key === keys.cancel && !hasOpenLayer() && !draft && !naming) {
-            event.preventDefault(); event.stopPropagation(); user.onexit();
+            event.preventDefault();
+            event.stopPropagation();
+            user.onexit();
         }
         else if (event.key === keys.trash && (event.target as Element).closest(".agenda .virtual-list") && selected.size && !readonly)
             removePages([...selected]);
@@ -568,7 +583,8 @@
     function guard(event: KeyboardEvent): void {
         if (!isComposingKey(event) || event.key !== "Enter" && event.key !== " ") return;
         if ((event.target as Element).closest("button, input[type=checkbox]")) {
-            event.preventDefault(); event.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
         }
     }
 
@@ -593,12 +609,15 @@
             const request = write(() => window.api.pages.create(props.source, "", copyData(initial), undefined, kind, { id, writeId: crypto.randomUUID() }));
             try {
                 if (layout === "month") {
-                    await request; open(id);
+                    await request;
+                    open(id);
                 }
                 else {
                     if (!weekDays.includes(point.day)) anchor = point.day;
-                    day = point.day; minute = precision === "day" ? undefined : Math.floor(point.minute / step) * step;
-                    active = id; selected = new Set([id]);
+                    day = point.day;
+                    minute = precision === "day" ? undefined : Math.floor(point.minute / step) * step;
+                    active = id;
+                    selected = new Set([id]);
                     const number = (def?: AttributeDefinition): number | null => def && typeof initial[def.id] === "number" ? initial[def.id] as number : null;
                     retained = { id, title: "", date: initial[date.id] as number, start: number(start), end: number(end),
                         status: status && typeof initial[status.id] === "string" ? initial[status.id] as string : null, hasStatus: !!status, pinned: !!initial.pinned };
@@ -679,8 +698,11 @@
         const page = pageIndex.get(id);
         if (!page) return;
         if (!selected.has(id)) selected = new Set([id]);
-        active = id; fromAgenda = agenda;
-        target = page; point = { x, y }; menu = true;
+        active = id;
+        fromAgenda = agenda;
+        target = page;
+        point = { x, y };
+        menu = true;
     }
     function contextWeek(event: MouseEvent): void {
         const hit = event.target as Element;
@@ -756,13 +778,15 @@
         if (!state.preview) {
             if (Math.hypot(event.clientX - state.origin.x, event.clientY - state.origin.y) < 5) return;
             if (!state.row.isConnected) {
-                cancelDrag(); return;
+                cancelDrag();
+                return;
             }
             const box = state.row.getBoundingClientRect();
             root.setPointerCapture(state.pointer);
             root.addEventListener("lostpointercapture", cancelDrag, { signal: state.events.signal });
             state.preview = dragPreview([state.row], state.row, { x: state.origin.x - box.left, y: state.origin.y - box.top });
-            draggedId = state.page.id; suppressClick = true;
+            draggedId = state.page.id;
+            suppressClick = true;
         }
         state.frame ??= requestAnimationFrame(() => drawDrag(state));
     }
@@ -774,7 +798,8 @@
         if (state.frame !== undefined) cancelAnimationFrame(state.frame);
         if (root.hasPointerCapture(state.pointer)) root.releasePointerCapture(state.pointer);
         state.preview?.close();
-        draggedId = undefined; drop = undefined;
+        draggedId = undefined;
+        drop = undefined;
     }
     function cancelWithEscape(event: KeyboardEvent): void {
         if (event.key !== keys.cancel || isComposingKey(event)) return;
@@ -793,6 +818,7 @@
     function cancelClick(event: MouseEvent): void {
         if (!suppressClick || !event.detail) return;
         suppressClick = false;
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
     }
 </script>

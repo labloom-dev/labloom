@@ -10,8 +10,8 @@ import { createVisits, type TabVisits, type TabView } from "../renderer/componen
 function latch(): { wait: Promise<void>; release: () => void } {
     let release!: () => void;
     const wait = new Promise<void>(resolve => {
- release = resolve;
-});
+        release = resolve;
+    });
     return { wait, release };
 }
 type TestPage = (id: string, visible: string[], options?: Partial<TabView>) => Promise<string[][]>;
@@ -25,8 +25,8 @@ function harness(): { visits: TabVisits; locks: Set<string>; errors: unknown[]; 
         visits.register(id, {
             changed: change => [...change.pages, ...change.blocks].filter(object => visible.includes(object)),
             read: async (ids, initial) => {
- if (!initial) reads.push(ids);
-},
+                if (!initial) reads.push(ids);
+            },
             pending: () => false, flush: async () => true, ...options
         });
         assert.equal(await visits.settled(id), true);
@@ -65,8 +65,8 @@ test("leaving flushes immediately; an entering pane waits for the acknowledgemen
     let saves = 0;
     await page("left", ["A", "X"], { pending: () => true,
         flush: async () => {
- saves++; await ack.wait; return true;
-} });
+            saves++; await ack.wait; return true;
+        } });
     const reads: string[][] = [];
     await page("right", ["B", "X"], { read: async (ids, initial) => {
         if (initial) return;
@@ -127,8 +127,8 @@ test("rapid visits commit the middle tab's buffered input before the next tab re
         return true;
     } });
     await page("c", ["X"], { read: async (_ids, initial) => {
- if (!initial) order.push("read c");
-} });
+        if (!initial) order.push("read c");
+    } });
     order.length = 0;
     visits.focus("a"); visits.focus("b"); visits.focus("c");
     wait.release();

@@ -291,8 +291,8 @@ async function run(): Promise<void> {
             .reduce((total, metric) => total + (metric.cpu.cumulativeCPUUsage ?? 0), 0);
         const initialCPU = cpu();
         const track = (name: string, value: number): void => {
- (samples[name] ??= []).push(value);
-};
+            (samples[name] ??= []).push(value);
+        };
         const mouse = (type: "mousePressed" | "mouseMoved" | "mouseReleased", point: Point): Promise<unknown> => wc.debugger.sendCommand("Input.dispatchMouseEvent", {
             type, x: point.x, y: point.y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1
         });

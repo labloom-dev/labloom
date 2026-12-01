@@ -164,7 +164,8 @@
     }
     function fail(cause: unknown, again?: () => void): void {
         if (!alive) return;
-        error = failure(cause); retry = again;
+        error = failure(cause);
+        retry = again;
     }
     function withPaperState<T extends FeedItem>(item: T): T {
         const state = item.paperId && paperStates.get(item.paperId);
@@ -192,7 +193,10 @@
         articleReader?.savePosition();
         clearTimeout(openTimer);
         opening++;
-        detail = undefined; selected = ""; reading = false; kept = "";
+        detail = undefined;
+        selected = "";
+        reading = false;
+        kept = "";
     }
     async function reload(background = false): Promise<void> {
         const key = queryKey, version = ++loads, reset = key !== previousQuery, filter = query;
@@ -207,7 +211,9 @@
                 next = await api.getState(filter, around);
                 if (!alive || version !== loads || key !== queryKey) return;
             }
-            sources = next.sources; keywords = next.keywords; unread = next.unreadCount;
+            sources = next.sources;
+            keywords = next.keywords;
+            unread = next.unreadCount;
             if (!sourcePageId && filter.sourceId && !next.sources.some(row => row.id === filter.sourceId)) {
                 change({ scope: "all" });
                 return;
@@ -217,9 +223,11 @@
             ids = next.ids;
             if (selected && !ids.includes(selected)) forgetItem();
             if (reset) kept = "";
-            previousQuery = key; loaded = true;
+            previousQuery = key;
+            loaded = true;
             if (retry) {
-                error = ""; retry = undefined;
+                error = "";
+                retry = undefined;
             }
             await tick();
             if (!alive || version !== loads || key !== queryKey) return;
@@ -267,8 +275,10 @@
             if (!alive || request !== opening || key !== queryKey || !ids.includes(id)) return;
             const old = kept;
             if (detail?.id !== id) articleReader?.savePosition();
-            kept = id; pinnedQuery = key;
-            reading = true; detail = withPaperState(next);
+            kept = id;
+            pinnedQuery = key;
+            reading = true;
+            detail = withPaperState(next);
             if (!next.isRead) await setRead(id, true);
             else if (old && old !== id && (query.read !== "all" || query.keyword || query.followed)) queueReload();
         }
@@ -314,7 +324,9 @@
     function openForm(target?: FeedSource, opener?: HTMLElement): void {
         if (formOpen) return;
         formOpener = opener;
-        editing = target; formError = ""; formOpen = true;
+        editing = target;
+        formError = "";
+        formOpen = true;
     }
     function activeTab(): HTMLElement | null {
         return tabId ? document.querySelector(`[data-tabs-content][data-value="${CSS.escape(tabId)}"]`) : document.querySelector(".feed-view");
@@ -323,7 +335,8 @@
         return formOpener?.isConnected ? formOpener : activeTab()?.querySelector("[data-feed-add]");
     }
     async function saveSource(input: FeedSourceInput): Promise<void> {
-        saving = true; formError = "";
+        saving = true;
+        formError = "";
         try {
             const id = await saveSubscription(api, input, write);
             if (!id) return;
@@ -422,7 +435,9 @@
     const entries = $derived(menu ? itemActions(rowCache.rows.get(menuId)) : []);
     function context(id: string, x: number, y: number): void {
         if (!rowCache.rows.has(id)) return;
-        menuId = id; point = { x, y }; menu = true;
+        menuId = id;
+        point = { x, y };
+        menu = true;
     }
     function itemActions(row?: FeedItem): MenuItem[] {
         if (!row) return [];
@@ -472,8 +487,12 @@
         const off = api.onChanged(queueReload);
         const offPages = window.api?.pages.onChanged(updateLinkedPapers);
         return () => {
-            alive = false; off(); offPages?.(); offMenu?.();
-            clearTimeout(reloadTimer); clearTimeout(openTimer);
+            alive = false;
+            off();
+            offPages?.();
+            offMenu?.();
+            clearTimeout(reloadTimer);
+            clearTimeout(openTimer);
             rowCache.start([], true);
         };
     });

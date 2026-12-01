@@ -1,9 +1,11 @@
 <TabBar {focused} {header} canMerge={tabState.groups.length > 1} hasTabs={!!group.tabs.length}
     onsplit={down => void split(down ? "vertical" : "horizontal")} onmerge={() => {
-        focusGroup(group.id); runCommand("mergeGroup");
+        focusGroup(group.id);
+        runCommand("mergeGroup");
     }}
     oncloseall={() => closeTabs(group.tabs)} oncreate={() => {
-        focusGroup(group.id); createPage();
+        focusGroup(group.id);
+        createPage();
     }}
     ondragover={acceptTabDrop} ondrop={event => void dropTab(event, group.id)}>
     {#each group.tabs as tab (tab.id)}
@@ -13,7 +15,8 @@
         <TabItem id={tab.id} title={title.current} icon={kind ? kindIcons[kind.current] : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
             active={tab.id === group.activeTabId} dirty={tabDirty(tab.id)} syncing={slowTabs.has(tab.id)} menu={tabMenu(tab.id)}
             onactivate={() => {
-                activateTab(tab.id); if (tab.view.type === "page") void focusEditor(tab.id);
+                activateTab(tab.id);
+                if (tab.view.type === "page") void focusEditor(tab.id);
             }}
             onclose={() => removeTab(tab.id)} ondragstart={event => startDrag(event, tab.id)} ondrop={event => dropOnTab(event, tab.id)} />
     {/each}
@@ -65,7 +68,8 @@
     }
     function startDrag(event: DragEvent, id: TabID): void {
         if (event.dataTransfer) {
-            event.dataTransfer.setData(tabDragType, id); event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData(tabDragType, id);
+            event.dataTransfer.effectAllowed = "move";
         }
     }
     function dropOnTab(event: DragEvent, id: TabID): void {
@@ -76,7 +80,8 @@
         if (tabId) activateTab(tabId);
         const id = splitCurrent(group.id, direction);
         if (id) {
-            await tick(); focusTabGroup(id);
+            await tick();
+            focusTabGroup(id);
         }
     }
     function closeTabs(tabs: Tab[]): void {

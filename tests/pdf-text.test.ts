@@ -78,8 +78,8 @@ test("patched pdf.js extracts actual glyph advances and pdf.js whitespace/EOL me
         assert.ok(PDF_EXTRACTOR_VERSION.includes("6.3.289"));
     }
     finally {
- await task.destroy();
-}
+        await task.destroy();
+    }
 });
 
 test("PDF 3000-character extraction and selection updates stay below 100ms P95", () => {

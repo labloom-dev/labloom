@@ -31,7 +31,8 @@ export function start(): void {
     if (data.statement("SELECT 1 FROM timers WHERE due_at IS NOT NULL LIMIT 1").get()) dispatch();
 }
 export function stop(): void {
-    clearInterval(interval); interval = undefined;
+    clearInterval(interval);
+    interval = undefined;
     unsubscribe?.();
     unsubscribe = undefined;
 }

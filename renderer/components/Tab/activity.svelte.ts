@@ -25,5 +25,5 @@ export const { register: registerView, changed: notifyViews, refresh: refreshVie
         readingTabs.delete(id);
     }
 }, problem => {
- feedback.knowledgeState.error = i18n.failure(problem);
+    feedback.knowledgeState.error = i18n.failure(problem);
 }, clearIndicator);

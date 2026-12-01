@@ -51,8 +51,9 @@ export function hitTest(characters: readonly PdfCharacter[], x: number, y: numbe
         const current = dx * dx + dy * dy;
         if (!current && !character.synthetic) return index;
         if (current < distance) {
- closest = index; distance = current;
-}
+            closest = index;
+            distance = current;
+        }
     }
     return distance <= radius * radius ? closest : -1;
 }
@@ -88,8 +89,9 @@ export function wordRange(characters: readonly PdfCharacter[], index: number): C
         const next = position + characters[i].text.length;
         if (position <= word.index && next > word.index) start = i;
         if (position < word.index + word.segment.length && next >= word.index + word.segment.length) {
- end = i; break;
-}
+            end = i;
+            break;
+        }
         position = next;
     }
     return [start, end];
@@ -109,8 +111,9 @@ export function selectionRectangles(characters: readonly PdfCharacter[], start: 
         if (character.eol || character.rectangle.width <= 0 || character.rectangle.height <= 0) continue;
         let line = lines.find(candidate => sameBaseline(candidate.seed, character));
         if (!line) {
- line = { seed: character, cells: [] }; lines.push(line);
-}
+            line = { seed: character, cells: [] };
+            lines.push(line);
+        }
         line.cells.push(character);
     }
     return lines.flatMap(({ seed, cells }) => {

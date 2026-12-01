@@ -29,7 +29,8 @@
                     <Tabs.Root bind:value={owner.active}>
                         <TabBar focused={focused === owner.id} canMerge={groups.length > 1} hasTabs={!!owner.tabs.length} onsplit={split} onmerge={merge}
                             oncloseall={() => {
-                                owner.tabs = []; owner.active = "";
+                                owner.tabs = [];
+                                owner.active = "";
                             }} oncreate={() => command("newPage")}>
                             {#each owner.tabs as tab (tab.id)}
                                 <TabItem {...tab} active={tab.id === owner.active} onactivate={() => owner.active = tab.id} onclose={() => close(owner, tab.id)}
@@ -46,7 +47,8 @@
 <div class="mode-choice">
     {#each [["页面结果", "材料"], ["命令", ">拆分"], ["最近打开", ""]] as [label, value] (label)}
         <Button variant="text" aria-pressed={query === value} onclick={() => {
-            query = value; overlay = false;
+            query = value;
+            overlay = false;
         }}>{label}</Button>
     {/each}
 </div>
@@ -106,13 +108,15 @@
         group.active = tab.id;
     }
     function openDestination(id: Destination): void {
-        activeDestination = id; add({ id, title: commandLabel(id), icon: destinationIcons[id] });
+        activeDestination = id;
+        add({ id, title: commandLabel(id), icon: destinationIcons[id] });
     }
     function split(down: boolean): void {
         const current = group.tabs.find(tab => tab.id === group.active);
         const id = nextId++;
         groups.push({ id, active: current?.id ?? "", tabs: current ? [{ ...current }] : [] });
-        focused = id; sideBySide = !down;
+        focused = id;
+        sideBySide = !down;
     }
     function merge(): void {
         if (groups.length < 2) return;

@@ -6,7 +6,8 @@
             }}
             onauxclick={event => {
                 if (event.button === 1) {
-                    event.preventDefault(); onclose();
+                    event.preventDefault();
+                    onclose();
                 }
             }}>
             <Tabs.Trigger value={id} class="ui-control tab-trigger" onclick={onactivate}>
@@ -15,7 +16,8 @@
                 {#if dirty}<span class="dirty-dot" role="img" aria-label={t("shell.unsaved")}><Icon name="circle-small-filled" size="var(--ui-icon-normal)" /></span>{/if}
             </Tabs.Trigger>
             <IconButton class="close-tab" icon="close" size="var(--ui-icon-small)" label={t("shell.closeNamed", { title })} onclick={event => {
-                event.stopPropagation(); onclose();
+                event.stopPropagation();
+                onclose();
             }} />
         </div>
     {/snippet}

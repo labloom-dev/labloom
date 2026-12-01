@@ -8,7 +8,8 @@
         <SidebarGroup groupKey="independent" title={t("shell.independent")} query={{ attributes: { independent: true } }} keyword={applied} {currentPage} />
     </SidePanel>
     <Resizer direction="vertical" label={t("shell.resizePanel")} origin={shell.width} min={minPanelWidth} max={maxPanelWidth} changeCB={value => {
-        shell.width = value; persistPanel();
+        shell.width = value;
+        persistPanel();
     }} />
 {/if}
 <script lang="ts">
@@ -32,7 +33,9 @@
     const activeDestination = $derived(isTableView(activeView?.type) || activeView?.type === "trash" || activeView?.type === "calendar" ? activeView.type
         : (Object.keys(destinationViews) as Destination[]).find(id => sameView(activeView, destinationViews[id])));
     $effect(() => {
-        const value = filter; const timer = setTimeout(() => applied = value, 200); return () => clearTimeout(timer);
+        const value = filter;
+        const timer = setTimeout(() => applied = value, 200);
+        return () => clearTimeout(timer);
     });
     onMount(() => {
         let live = true;
@@ -46,7 +49,8 @@
             if (change.definition === "tags") load();
         });
         return () => {
-            live = false; off();
+            live = false;
+            off();
         };
     });
 </script>

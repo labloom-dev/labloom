@@ -62,13 +62,16 @@
     }
     $effect(() => {
         const current = lookup, commandsOnly = commandMode;
-        more = false; error = ""; pending = !commandsOnly;
+        more = false;
+        error = "";
+        pending = !commandsOnly;
         if (commandsOnly) {
             selected = 0;
         }
         const timer = commandsOnly ? undefined : setTimeout(() => void load(current, false), current.keyword ? 120 : 0);
         return () => {
-            current.status = "cancelled"; clearTimeout(timer);
+            current.status = "cancelled";
+            clearTimeout(timer);
         };
     });
 
@@ -86,11 +89,13 @@
                 pages = [...pages, ...result.items.filter(page => !existing.has(page.id))];
             }
             else {
-                pages = result.items; selected = 0;
+                pages = result.items;
+                selected = 0;
             }
             offset = (append ? offset : 0) + result.items.length;
             more = !!result.items.length && offset < result.total;
-            shown = keyword; error = "";
+            shown = keyword;
+            error = "";
             if (!append) {
                 current.status = "ready";
                 if (current.enter && result.items.length) choose(0, current.enter.otherGroup);
@@ -99,7 +104,8 @@
         catch (problem) {
             if (isCurrent(current)) {
                 if (!append) current.status = "failed";
-                error = failure(problem); more = false;
+                error = failure(problem);
+                more = false;
             }
         }
         finally {
@@ -118,7 +124,8 @@
         if (!option || option.disabled || (!commandMode && lookup.status !== "ready")) return;
         const choice = option.choice;
         if ("page" in choice && onpage) {
-            onpage(pages[index]); return;
+            onpage(pages[index]);
+            return;
         }
         onchoose?.("page" in choice ? { ...choice, otherGroup } : choice);
     }

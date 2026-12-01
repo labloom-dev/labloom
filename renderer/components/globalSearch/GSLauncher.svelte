@@ -14,7 +14,8 @@
                             {recent} formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())} disabled={commandDisabled}
                             onchoose={selected => {
                                 if (shell.search) {
-                                    choice = selected; shell.search = false;
+                                    choice = selected;
+                                    shell.search = false;
                                 }
                             }} />
                     {/if}
@@ -54,7 +55,8 @@
 
     function setOpen(value: boolean): void {
         if (value) {
-            prepareCommands(); showSearch(false);
+            prepareCommands();
+            showSearch(false);
         }
         else shell.search = false;
     }
@@ -76,7 +78,8 @@
         if (!selected) return;
         if ("page" in selected) openPage(selected.page, { currentGroup: true, otherGroup: selected.otherGroup });
         else {
-            rememberFocus(); runCommand(selected.command);
+            rememberFocus();
+            runCommand(selected.command);
         }
     }
 </script>

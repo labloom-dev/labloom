@@ -173,15 +173,18 @@
             anchorFrame = 0;
             const current = anchor, view = current && pdf?.viewer.getPageView(current.pageNumber - 1);
             if (!current || !view || !container.clientWidth || status.kind !== "ready" || !current.rectangles.length) {
-                onAnchorChange?.(null); return;
+                onAnchorChange?.(null);
+                return;
             }
             const page = view.div.getBoundingClientRect(), bounds = container.getBoundingClientRect();
             let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
             for (const rect of current.rectangles) {
                 const [x, y] = view.viewport.convertToViewportPoint(rect.x, rect.y);
                 const [r, b] = view.viewport.convertToViewportPoint(rect.x + rect.width, rect.y + rect.height);
-                left = Math.min(left, x, r); right = Math.max(right, x, r);
-                top = Math.min(top, y, b); bottom = Math.max(bottom, y, b);
+                left = Math.min(left, x, r);
+                right = Math.max(right, x, r);
+                top = Math.min(top, y, b);
+                bottom = Math.max(bottom, y, b);
             }
             onAnchorChange?.({
                 anchor: current,
@@ -192,7 +195,8 @@
     }
     $effect(() => {
         const current = anchor;
-        void pdf; void status.kind;
+        void pdf;
+        void status.kind;
         if (current) untrack(refreshAnchor); else untrack(() => onAnchorChange?.(null));
     });
 
@@ -333,13 +337,15 @@
         const at = point(event);
         clearSelection();
         if (!at) {
-            clicks.time = -Infinity; return;
+            clicks.time = -Infinity;
+            return;
         }
         const repeated = event.timeStamp - clicks.time < 500 && nearClick(event.clientX, event.clientY);
         const chars = characters.get(at.page);
         const index = chars ? hitTest(chars, at.x, at.y, selectionHitRadius) : -1;
         if (chars && index < 0) {
-            clicks.time = -Infinity; return;
+            clicks.time = -Infinity;
+            return;
         }
         event.preventDefault();
         window.getSelection()?.removeAllRanges();
@@ -358,7 +364,8 @@
                 const loaded = characters.get(at.page);
                 const start = loaded ? hitTest(loaded, at.x, at.y, selectionHitRadius) : -1;
                 if (!loaded || start < 0) {
-                    clearSelection(); return;
+                    clearSelection();
+                    return;
                 }
                 beginRange(next, loaded, start);
                 if (next.active && next.pendingMove) extendRange(loaded, next.pendingMove);
@@ -553,7 +560,8 @@
                         await onPasswordAccepted(acceptedPassword);
                     }
                     catch (error) {
-                        fail(toReaderError(error)); return;
+                        fail(toReaderError(error));
+                        return;
                     }
                     finally {
                         acceptedPassword = "";

@@ -94,7 +94,9 @@ export function openPage(id: string, options: { duplicate?: boolean; fileId?: st
 export async function openTarget(target: { kind: "page" | "block"; id: string }, otherGroup = false): Promise<void> {
     const resolved = await window.api.pages.resolve(target);
     if (!resolved || resolved.status === "deleted") {
-        const { notify } = await import("../Knowledge/feedback.svelte"); notify(i18n.t("shell.targetDeleted")); return;
+        const { notify } = await import("../Knowledge/feedback.svelte");
+        notify(i18n.t("shell.targetDeleted"));
+        return;
     }
     if (target.kind === "page") openPage(target.id, { otherGroup });
     else if (resolved.ownerId) openPage(resolved.ownerId, { otherGroup, anchorId: target.id });

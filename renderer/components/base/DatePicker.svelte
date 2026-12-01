@@ -14,7 +14,8 @@
                 onkeydown: event => withEnter(event, commitDate),
                 oncompositionstart: () => composingDate = true, oncompositionend: () => composingDate = false }}
             oninput={raw => {
-                draft = raw; dateError = "";
+                draft = raw;
+                dateError = "";
             }} onchange={commitDate} />
         {#if dateError}
             <div id={errorId} class="error" role="alert">{dateError === "format" ? t("datePicker.format", { format: formats[precision].text }) : message(dateError)}</div>
@@ -57,7 +58,8 @@
             <div class="clock">
                 <ClockInput hourOnly={precision === "hour"} value={clockDraft ?? clock} selected={clock} invalid={!!clockError}
                     describedBy={clockError ? clockErrorId : undefined} oninput={raw => {
-                        clockDraft = raw; clockError = "";
+                        clockDraft = raw;
+                        clockError = "";
                     }} onchange={commitClock} onoutside={dismissClockOutside} />
                 {#if clockError}
                     <div id={clockErrorId} class="error" role="alert">{clockError === "format" ? t("datePicker.format", { format: clockFormat }) : message(clockError)}</div>
@@ -254,13 +256,20 @@
     function gridKeydown(event: KeyboardEvent): void {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isComposingKey(event)) return;
         switch (event.key) {
-            case keys.left: cursor = movePickerDay(precision, cursor, -1); break;
-            case keys.right: cursor = movePickerDay(precision, cursor, 1); break;
-            case keys.up: cursor = movePickerDay(precision, cursor, days ? -7 : -3); break;
-            case keys.down: cursor = movePickerDay(precision, cursor, days ? 7 : 3); break;
-            case keys.previousPage: if (pickerPageStart(precision, previous) !== page) cursor = previous; break;
-            case keys.nextPage: if (pickerPageStart(precision, next) !== page) cursor = next; break;
-            case keys.today: goToToday(); break;
+            case keys.left: cursor = movePickerDay(precision, cursor, -1);
+                break;
+            case keys.right: cursor = movePickerDay(precision, cursor, 1);
+                break;
+            case keys.up: cursor = movePickerDay(precision, cursor, days ? -7 : -3);
+                break;
+            case keys.down: cursor = movePickerDay(precision, cursor, days ? 7 : 3);
+                break;
+            case keys.previousPage: if (pickerPageStart(precision, previous) !== page) cursor = previous;
+                break;
+            case keys.nextPage: if (pickerPageStart(precision, next) !== page) cursor = next;
+                break;
+            case keys.today: goToToday();
+                break;
             case keys.select:
                 event.preventDefault();
                 if (!event.repeat) pick(cursor);

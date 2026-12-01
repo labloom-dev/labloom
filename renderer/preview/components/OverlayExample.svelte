@@ -24,7 +24,8 @@
         <div class="popover-example">
             <Input label="批注内容" placeholder="批注内容" />
             <Button onclick={() => {
-                open = false; report("已关闭批注");
+                open = false;
+                report("已关闭批注");
             }}>完成</Button>
         </div>
     </Popover>
@@ -68,7 +69,8 @@
         ] },
         { separator: true },
         { label: "显示说明", checked, onselect: () => {
-            checked = !checked; report(checked ? "已显示说明" : "已隐藏说明");
+            checked = !checked;
+            report(checked ? "已显示说明" : "已隐藏说明");
         } },
         { label: "删除", icon: "trash", disabled: true, onselect: () => {} }
     ]);

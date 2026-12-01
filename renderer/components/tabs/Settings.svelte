@@ -47,7 +47,8 @@
                     <Input label={t("settings.historyLimit")} placeholder={t("settings.unlimited")} invalid={invalidLimit} disabled={!preferences.loaded}
                         value={limitText ?? String(preferences.historyLimit ?? "")}
                         oninput={value => {
-                            limitText = value; invalidLimit = false;
+                            limitText = value;
+                            invalidLimit = false;
                         }}
                         inputProps={{ inputmode: "numeric", onblur: applyLimit, onkeydown: limitKeys,
                             "aria-describedby": invalidLimit ? limitErrorId : undefined }} />

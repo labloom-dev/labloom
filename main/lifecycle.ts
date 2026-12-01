@@ -16,7 +16,9 @@ let previousApp: Runtime["app"] | undefined;
 export function initialize(options: Partial<Runtime> = {}): void {
     previousApp?.removeListener("before-quit", beforeQuit);
     binding?.pending?.finish(true);
-    binding = null; allowQuit = quitRequested = false; operation = null;
+    binding = null;
+    allowQuit = quitRequested = false;
+    operation = null;
     runtime = { app, dialog, platform: process.platform, ...options };
     previousApp = runtime.app;
     runtime.app.on("before-quit", beforeQuit);
@@ -30,7 +32,8 @@ function beforeQuit(event: { preventDefault(): void }): void {
 function reveal(current: Binding | null): void {
     if (!current || current.window.isDestroyed()) return;
     if (current.window.isMinimized()) current.window.restore();
-    current.window.show(); current.window.focus();
+    current.window.show();
+    current.window.focus();
     if (!current.window.webContents.isDestroyed()) current.window.webContents.focus();
 }
 function requestSave(current: Binding | null): Promise<boolean> {
@@ -53,13 +56,15 @@ function requestSave(current: Binding | null): Promise<boolean> {
     };
     const timer = setTimeout(() => {
         if (window.isDestroyed()) {
-            pending.finish(true); return;
+            pending.finish(true);
+            return;
         }
         void runtime.dialog.showMessageBox(window, {
             type: "warning", message: t("dialog.closeTimeout"), detail: t("dialog.closeTimeoutDetail"),
             buttons: [t("dialog.stay"), t("dialog.closeAnyway")], defaultId: 0, cancelId: 0
         }).then(({ response }) => pending.finish(response !== 1), error => {
-            console.error(error); pending.finish(true);
+            console.error(error);
+            pending.finish(true);
         });
     }, 15000);
     current.pending = pending;
@@ -67,7 +72,8 @@ function requestSave(current: Binding | null): Promise<boolean> {
         contents.send(beforeQuitChannel, id);
     }
     catch (error) {
-        console.error(error); pending.finish(true);
+        console.error(error);
+        pending.finish(true);
     }
     return result;
 }
@@ -76,7 +82,8 @@ function attempt(): void {
     const current = binding;
     operation = requestSave(current).then(async blocked => {
         if (blocked) {
-            reveal(current); return;
+            reveal(current);
+            return;
         }
         if (current && !current.window.isDestroyed()) current.window.hide();
         try {
@@ -99,12 +106,15 @@ function attempt(): void {
             }
         }
         catch (error) {
-            reveal(current); console.error("Could not prepare application exit", error);
+            reveal(current);
+            console.error("Could not prepare application exit", error);
         }
     }).catch(error => {
-        reveal(current); console.error(error);
+        reveal(current);
+        console.error(error);
     }).finally(() => {
-        operation = null; quitRequested = false;
+        operation = null;
+        quitRequested = false;
     });
 }
 export function editorStarted(contents: WebContents): void {

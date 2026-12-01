@@ -743,6 +743,6 @@ test("in-place creation writes inferred attributes and one undo, with cell edits
 
     const ambiguous = viewCreation({ conditions: [condition(columnField("kind"), "in", "editable", "paper"), condition(columnField(text), "equals", "A"),
         condition(columnField(text), "equals", "B"), condition(columnField(date), "before", absolute("day", expectedDate))], sort: [] },
-        definitions(), "UTC", now);
+    definitions(), "UTC", now);
     assert.deepEqual(ambiguous, { kind: "editable", initial: {} } satisfies { kind: string; initial: Record<string, AttributeValue> });
 });

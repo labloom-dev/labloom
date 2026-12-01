@@ -25,17 +25,17 @@ export class PendingInput {
     private readonly queue: Input[] = [];
     private editor?: Editor;
     isWaiting(): boolean {
- return !!this.queue.length;
-}
+        return !!this.queue.length;
+    }
     attach(editor: Editor): () => void {
         this.editor = editor;
         return () => {
- if (this.editor === editor) this.editor = undefined;
-};
+            if (this.editor === editor) this.editor = undefined;
+        };
     }
     text(value: string): void {
- this.queue.push({ text: value });
-}
+        this.queue.push({ text: value });
+    }
     key(event: Pick<KeyboardEvent, "key" | "keyCode" | "isComposing" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey" | "getModifierState">): void {
         if (event.isComposing || event.keyCode === 229 || event.key === "Dead" || event.key === "Process") return;
         if ((event.ctrlKey || event.altKey || event.metaKey) && !event.getModifierState("AltGraph")) return;

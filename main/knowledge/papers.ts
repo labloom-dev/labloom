@@ -97,7 +97,8 @@ export async function unlockPDF(fileId: string, password: string): Promise<void>
     requirePDF(fileId);
     const session = workspace.requireWorkspace();
     const document = await loadPDF(read(fileId), password).catch(error => {
-        if (workspace.isCurrent(session)) throw error; return null;
+        if (workspace.isCurrent(session)) throw error;
+        return null;
     });
     if (!document) return;
     const existing = await documents.get(fileId)?.catch(() => null);
@@ -251,7 +252,8 @@ async function getAnnotation(id: string): Promise<PaperAnnotation> {
     const annotation = annotationData(id, page.attributes, page.excerpt);
     if (annotation.extractorVersion === PDF_EXTRACTOR_VERSION) return annotation;
     const extracted = await pageText(annotation.fileId, annotation.pageNumber).catch(error => {
-        if (workspace.isCurrent(session)) throw error; return null;
+        if (workspace.isCurrent(session)) throw error;
+        return null;
     });
     if (!extracted || !workspace.isCurrent(session)) return annotation;
     const { characters } = extracted;

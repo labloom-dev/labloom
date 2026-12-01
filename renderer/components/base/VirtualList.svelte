@@ -120,7 +120,8 @@
     let tip = $state<HTMLElement>(), hover: HTMLElement | undefined, timer: ReturnType<typeof setTimeout> | undefined;
     function hideTip(): void {
         clearTimeout(timer);
-        hover = undefined; tip = undefined;
+        hover = undefined;
+        tip = undefined;
     }
     function inspect(event: PointerEvent): void {
         const text = (event.target as Element).closest<HTMLElement>("[data-list-label]");
@@ -200,7 +201,8 @@
     function click(event: MouseEvent): void {
         const id = target(event);
         if (id && !pending && onopen) {
-            focus(); open(id);
+            focus();
+            open(id);
         }
     }
     function context(event: MouseEvent): void {

@@ -1,6 +1,8 @@
 <Popover label={t("table.value")} bind:open contentProps={{ class: "table-filter-choices", onOpenAutoFocus: event => {
     event.preventDefault();
-    search = ""; highlighted = 0; void tick().then(() => input?.focus());
+    search = "";
+    highlighted = 0;
+    void tick().then(() => input?.focus());
 } }}>
     {#snippet trigger({ props })}
         <Button {...props} class="choices" aria-label={t("table.value")} onkeydown={event => {
@@ -12,7 +14,8 @@
     {/snippet}
     <Input search label={t("table.searchOptions")} clearLabel={t("shell.clearFilter")} bind:value={search} bind:input
         oninput={() => {
-            highlighted = 0; list?.reset();
+            highlighted = 0;
+            list?.reset();
         }}
         inputProps={{ role: "combobox", "aria-expanded": open, "aria-controls": uid, "aria-activedescendant": list?.shows(highlighted) ? activeId(highlighted) : undefined, onkeydown: keys }} />
     <VirtualRows items={found} id={uid} role="listbox" aria-label={t("table.value")} aria-multiselectable="true" itemKey={option => option.value} bind:this={list}>
@@ -69,6 +72,7 @@
         }
         else if (event.key === "Enter" && found[highlighted] && !event.repeat) choose(found[highlighted].value);
         else return;
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
     }
 </script>

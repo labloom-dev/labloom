@@ -156,8 +156,11 @@
             if (!alive || version !== pagesVersion) return;
             const taskAnchor = pagesLoaded ? taskList?.position() : location.tasks, openedAnchor = pagesLoaded ? recentList?.position() : location.recent;
             taskRows.start(next.tasks);
-            recent = next.recent; tasks = next.taskIds; missingStatus = next.missingStatus;
-            pagesLoaded = true; pageError = "";
+            recent = next.recent;
+            tasks = next.taskIds;
+            missingStatus = next.missingStatus;
+            pagesLoaded = true;
+            pageError = "";
             await tick();
             if (alive && version === pagesVersion) {
                 taskList?.restorePosition(taskAnchor);
@@ -179,7 +182,9 @@
             if (!alive || version !== feedVersion) return;
             const anchor = feedLoaded ? feedList?.position() : location.feed;
             feedRows.start(result.items);
-            unread = result.ids; feedLoaded = true; feedError = "";
+            unread = result.ids;
+            feedLoaded = true;
+            feedError = "";
             await tick();
             if (alive && version === feedVersion) feedList?.restorePosition(anchor);
         }
@@ -204,7 +209,9 @@
         }
     }
     $effect(() => {
-        void status.id; void date.id; void history;
+        void status.id;
+        void date.id;
+        void history;
         untrack(() => void loadPages());
     });
     function header(): MenuItem[] {
@@ -243,9 +250,14 @@
             }
             if (feedLoaded) location.feed = feedList?.position();
             alive = false;
-            offMenu(); offPages(); offFeed();
-            clearTimeout(pagesTimer); clearTimeout(feedTimer); clearInterval(clock);
-            taskRows.start([], true); feedRows.start([], true);
+            offMenu();
+            offPages();
+            offFeed();
+            clearTimeout(pagesTimer);
+            clearTimeout(feedTimer);
+            clearInterval(clock);
+            taskRows.start([], true);
+            feedRows.start([], true);
         };
     });
 
@@ -256,7 +268,10 @@
         .map(item => ({ label: item.label, shortcut: item.id === "open" ? item.shortcut : undefined, onselect: item.run })) : []);
     function context(page: OverviewPage | undefined, list: VirtualList, x: number, y: number): void {
         if (!page) return;
-        contextList = list; target = page; point = { x, y }; menu = true;
+        contextList = list;
+        target = page;
+        point = { x, y };
+        menu = true;
     }
     function retry(): void {
         if (pageError) void loadPages();

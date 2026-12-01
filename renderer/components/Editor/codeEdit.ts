@@ -23,7 +23,8 @@ export function codeKeys(view: EditorView, event: KeyboardEvent): boolean {
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
     const tr = state.tr;
     if (event.key === "Enter") {
-        tr.deleteSelection(); tr.split(tr.selection.from);
+        tr.deleteSelection();
+        tr.split(tr.selection.from);
     }
     else if (event.key === "Tab") {
         if (!event.shiftKey && state.selection.empty) tr.replaceSelectionWith(state.schema.text("    "), false);

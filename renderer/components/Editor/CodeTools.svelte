@@ -10,15 +10,18 @@
 {#if open}
     <Popover label={t("editor.language")} bind:open align="end" contentProps={{ class: "code-language-picker", customAnchor: trigger, trapFocus: true,
         onOpenAutoFocus: e => {
-            e.preventDefault(); void tick().then(() => input?.focus());
+            e.preventDefault();
+            void tick().then(() => input?.focus());
         },
         onCloseAutoFocus: e => {
-            e.preventDefault(); restore();
+            e.preventDefault();
+            restore();
         } }}>
         <SearchList bind:query bind:input bind:selected {options} label={t("editor.language")} onchoose={index => {
             const row = options[index];
             if (row) {
-                choose(row.id === "plain" ? null : row.id); open = false;
+                choose(row.id === "plain" ? null : row.id);
+                open = false;
             }
         }} />
     </Popover>
@@ -54,6 +57,8 @@
     function toggle(event: MouseEvent): void {
         if (!writable()) return;
         trigger = event.currentTarget as HTMLButtonElement;
-        query = ""; selected = 0; open = !open;
+        query = "";
+        selected = 0;
+        open = !open;
     }
 </script>

@@ -20,7 +20,8 @@ let delayTimer: ReturnType<typeof setTimeout> | undefined, maxWaitTimer: ReturnT
 let snapshot: SettingsSnapshot | undefined;
 const listeners = new Set<(snapshot: SettingsSnapshot) => void>();
 function cancelTimers(): void {
-    clearTimeout(delayTimer); clearTimeout(maxWaitTimer);
+    clearTimeout(delayTimer);
+    clearTimeout(maxWaitTimer);
     delayTimer = maxWaitTimer = undefined;
 }
 export function initialize(root: string): Pick<LoadResult, "notice"> {
@@ -29,13 +30,19 @@ export function initialize(root: string): Pick<LoadResult, "notice"> {
     path = join(root, "settings.json");
     loaded = false;
     settings = structuredClone(defaultSettings);
-    currentText = JSON.stringify(settings); savedText = null;
-    revision = settingsRevision = pendingSaves = 0; savedRevision = -1;
-    writes = Promise.resolve(); error = null; snapshot = undefined;
+    currentText = JSON.stringify(settings);
+    savedText = null;
+    revision = settingsRevision = pendingSaves = 0;
+    savedRevision = -1;
+    writes = Promise.resolve();
+    error = null;
+    snapshot = undefined;
     try {
         const result = readSettings(path);
-        settings = structuredClone(result.settings); currentText = JSON.stringify(settings);
-        savedText = result.savedText; savedRevision = currentText === savedText ? settingsRevision : -1;
+        settings = structuredClone(result.settings);
+        currentText = JSON.stringify(settings);
+        savedText = result.savedText;
+        savedRevision = currentText === savedText ? settingsRevision : -1;
         loaded = true;
         notify();
         return { notice: result.notice };
@@ -73,7 +80,8 @@ function notify(): void {
 }
 function scheduleSave(): void {
     if (currentText === savedText && pendingSaves === 0) {
-        cancelTimers(); return;
+        cancelTimers();
+        return;
     }
     const persist = (): void => {
         void flush(settingsRevision);
@@ -81,7 +89,8 @@ function scheduleSave(): void {
     clearTimeout(delayTimer);
     delayTimer = setTimeout(persist, saveDelayMs);
     maxWaitTimer ??= setTimeout(persist, saveMaxWaitMs);
-    delayTimer.unref(); maxWaitTimer.unref();
+    delayTimer.unref();
+    maxWaitTimer.unref();
 }
 export function update(value: unknown): SettingsResult {
     try {
@@ -89,8 +98,11 @@ export function update(value: unknown): SettingsResult {
         const patch = validatePatch(value, settings);
         const next = mergeSettings(settings, structuredClone(patch)), text = JSON.stringify(next);
         if (text !== currentText) {
-            settings = next; currentText = text; settingsRevision++;
-            notify(); scheduleSave();
+            settings = next;
+            currentText = text;
+            settingsRevision++;
+            notify();
+            scheduleSave();
         }
         return { success: true, snapshot: get() };
     }
@@ -104,13 +116,16 @@ export function flush(target: number): Promise<SettingsResult> {
     if (!Number.isSafeInteger(target) || target < 0 || target > settingsRevision) return Promise.resolve({ success: false, error: { kind: "settings-invalid-update" }, snapshot: get() });
     cancelTimers();
     const captured = structuredClone(settings), text = currentText, version = settingsRevision, destination = path, run = generation;
-    pendingSaves++; notify();
+    pendingSaves++;
+    notify();
     const operation = writes.then(async (): Promise<SettingsResult> => {
         let failure: FailureInfo | null = null;
         try {
             if (text !== savedText || run !== generation) await writeSettings(destination, JSON.stringify(captured, null, 4));
             if (run === generation) {
-                savedText = text; savedRevision = version; error = null;
+                savedText = text;
+                savedRevision = version;
+                error = null;
             }
         }
         catch (cause) {
@@ -120,7 +135,8 @@ export function flush(target: number): Promise<SettingsResult> {
         }
         finally {
             if (run === generation) {
-                pendingSaves--; notify();
+                pendingSaves--;
+                notify();
             }
         }
         return failure ? { success: false, error: failure, snapshot: get() } : { success: true, snapshot: get() };

@@ -42,7 +42,8 @@
     let rows = $state<PageSummary[]>([]), pending = $state(false), more = $state(false), error = $state<ErrorValue>("");
     let offset = 0, generation = 0;
     $effect(() => {
-        void query; void keyword;
+        void query;
+        void keyword;
         if (expanded) untrack(() => void load(true));
         return () => {
             generation++;
@@ -73,7 +74,9 @@
         const token = generation;
         try {
             while (changedIds.size && token === generation) {
-                const changed = new Set(changedIds), blockIds = [...changedBlockIds]; changedIds.clear(); changedBlockIds.clear();
+                const changed = new Set(changedIds), blockIds = [...changedBlockIds];
+                changedIds.clear();
+                changedBlockIds.clear();
                 const filter = keyword.trim().toLocaleLowerCase();
                 if (filter) {
                     const matched: PageSummary[] = [];
@@ -107,10 +110,13 @@
                         const unchanged = rows.slice(i, i + 200).filter(page => !changed.has(page.id) || unchangedTitles.has(page.id)).map(page => page.id);
                         const result = await window.api.pages.listUpdates({ ...JSON.parse(JSON.stringify(query)), offset: i, limit: Math.min(200, count - i) }, unchanged);
                         if (token !== generation) return;
-                        order.push(...result.order); total = result.total;
+                        order.push(...result.order);
+                        total = result.total;
                         for (const page of result.items) cache.set(page.id, page);
                     }
-                    rows = order.map(id => cache.get(id)!); offset = order.length; more = offset < total;
+                    rows = order.map(id => cache.get(id)!);
+                    offset = order.length;
+                    more = offset < total;
                 }
             }
         }
@@ -118,13 +124,15 @@
             if (token === generation) error = failure(problem);
         }
         finally {
-            refreshing = false; if (changedIds.size) void refreshRows();
+            refreshing = false;
+            if (changedIds.size) void refreshRows();
         }
     }
     async function load(reset: boolean): Promise<void> {
         const current = ++generation, filter = keyword.trim().toLocaleLowerCase();
         if (reset) {
-            offset = 0; rows = [];
+            offset = 0;
+            rows = [];
         }
         pending = true;
         try {
@@ -136,7 +144,8 @@
                 found = [...found, ...result.items.filter(page => !filter || page.title.toLocaleLowerCase().includes(filter))];
                 more = offset < result.total && !!result.items.length;
             } while (filter && found.length < 40 && more);
-            rows = [...rows, ...found]; error = "";
+            rows = [...rows, ...found];
+            error = "";
         }
         catch (problem) {
             if (current === generation) error = failure(problem);

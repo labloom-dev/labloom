@@ -78,7 +78,8 @@
     $effect(() => {
         const current = [...ids];
         if (!current.length) {
-            files = []; return;
+            files = [];
+            return;
         }
         let active = true;
         void services.files(current).then(result => {
@@ -124,7 +125,8 @@
             else await services.openFile(file.id);
         }
         catch (problem) {
-            error = failure(problem); expanded = true;
+            error = failure(problem);
+            expanded = true;
         }
     }
     async function add(): Promise<void> {

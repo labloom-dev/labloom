@@ -4,15 +4,18 @@
         <textarea class="ui-field-input" rows={multiline} aria-label={label} aria-invalid={invalid} {placeholder} {disabled} {value}
             data-pointer={pointer || undefined} onfocus={() => pointer = fromPointer()} onblur={() => pointer = false}
             oninput={event => {
-                value = event.currentTarget.value; oninput?.(value);
+                value = event.currentTarget.value;
+                oninput?.(value);
             }} onchange={event => onchange?.(event.currentTarget.value)}></textarea>
     {:else}
         <input {...inputProps} class="ui-field-input" type={search ? "search" : type} aria-label={label} aria-invalid={invalid}
             {placeholder} {disabled} {value} bind:this={input} data-pointer={pointer || undefined}
             onfocus={event => {
-                pointer = fromPointer(); inputProps?.onfocus?.(event);
+                pointer = fromPointer();
+                inputProps?.onfocus?.(event);
             }} onblur={event => {
-                pointer = false; inputProps?.onblur?.(event);
+                pointer = false;
+                inputProps?.onblur?.(event);
             }} onchange={event => {
                 inputProps?.onchange?.(event);
                 onchange?.(event.currentTarget.value);

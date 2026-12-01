@@ -5,7 +5,8 @@
             oninput={change} inputProps={{ step: definition?.type === "number" ? "any" : undefined, onblur: blur,
                 oncompositionstart: () => composing = true,
                 oncompositionend: event => {
-                    composing = false; change((event.currentTarget as HTMLInputElement).value);
+                    composing = false;
+                    change((event.currentTarget as HTMLInputElement).value);
                 } }} />
     </div>
 {:else if definition}
@@ -14,7 +15,8 @@
  if (!open) close(true, false);
 }}
         contentProps={{ customAnchor: virtual, class: "table-cell-popup", onOpenAutoFocus: event => {
-            event.preventDefault(); void tick().then(() => {
+            event.preventDefault();
+            void tick().then(() => {
                 if (popup && !popup.contains(document.activeElement) && !document.activeElement?.closest(":popover-open")) {
                     popup.querySelector<HTMLElement>("input,button:not([disabled])")?.focus({ preventScroll: true });
                 }
@@ -22,7 +24,8 @@
         }, onCloseAutoFocus: event => event.preventDefault() }}>
         <div data-cell-editor bind:this={popup}>
             <AttributeInput {definition} {value} onchange={value => {
-                revision++; onchange(value);
+                revision++;
+                onchange(value);
             }} initiallyOpen
                 onstage={definition.type === "file" || definition.type === "files" ? ids => {
                     const accepted = onstage(ids);
@@ -67,7 +70,8 @@
     });
     function close(save: boolean, focus: boolean, step?: number): void {
         if (active) {
-            active = false; onfinish(save, focus, step);
+            active = false;
+            onfinish(save, focus, step);
         }
     }
     function change(raw: string): void {
@@ -102,12 +106,14 @@
             });
             return;
         }
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
         close(save, true, step);
     }
     function apply(event: KeyboardEvent): void {
         if (active && !direct && inEditor(event) && !isComposingKey(event) && !event.defaultPrevented && event.key === tableShortcuts.apply) {
-            event.preventDefault(); event.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
             close(true, true);
         }
     }

@@ -60,14 +60,16 @@ export function prepareCommands(origin: Element | null = document.activeElement)
     }).catch(console.error);
 }
 export function registerEditing(element: HTMLElement, run: (command: EditingCommand) => void): () => void {
-    editors.set(element, run); return () => editors.delete(element);
+    editors.set(element, run);
+    return () => editors.delete(element);
 }
 function editCommand(command: EditingCommand): void {
     const group = document.querySelector(`[data-group-id="${CSS.escape(state.tabState.focusedGroupId)}"]`);
     const active = lastFocus?.isConnected ? lastFocus : null;
     const inInspector = active?.closest("[data-history-page]");
     if (inInspector && (command === "undo" || command === "redo") && active?.matches("input,textarea")) {
-        active.blur(); active.focus({ preventScroll: true });
+        active.blur();
+        active.focus({ preventScroll: true });
     }
     else if (active?.matches("input:not([data-library-keyboard]),textarea")) {
         active.focus({ preventScroll: true });
@@ -78,7 +80,8 @@ function editCommand(command: EditingCommand): void {
         const editor = active?.closest<HTMLElement>(".tiptap");
         const run = editor && editors.get(editor);
         if (run) {
-            run(command); return;
+            run(command);
+            return;
         }
         const source = historySource(active);
         void feedback.perform(async () => {
@@ -94,7 +97,8 @@ function editCommand(command: EditingCommand): void {
     const area = active?.closest<HTMLElement>(".tiptap,.library") ?? group?.querySelector<HTMLElement>("[data-tabs-content]:not([hidden]) .tiptap, [data-tabs-content]:not([hidden]) .library");
     const run = area && editors.get(area);
     if (run) {
-        run(command); return;
+        run(command);
+        return;
     }
     active?.focus({ preventScroll: true });
     if (command !== "inlineReference") document.execCommand(command);
@@ -160,7 +164,9 @@ export function runCommand(id: Command): void {
     else if (id === "nextTab" || id === "previousTab") {
         const index = group.tabs.findIndex(tab => tab.id === group.activeTabId), count = group.tabs.length;
         if (count) {
-            const tab = group.tabs[(index + (id === "nextTab" ? 1 : count - 1)) % count]; activateTab(tab.id); void focusActive(tab.id);
+            const tab = group.tabs[(index + (id === "nextTab" ? 1 : count - 1)) % count];
+            activateTab(tab.id);
+            void focusActive(tab.id);
         }
     }
     else if (id === "group1" || id === "group2" || id === "group3") {

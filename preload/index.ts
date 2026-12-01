@@ -23,7 +23,8 @@ const api: BridgeAPI<AppAPI> = {
             const listener = (_event: unknown, id: string): void => {
                 Promise.resolve().then(check).then(block => ipcRenderer.send(beforeQuitResult, id, block !== false))
                     .catch(error => {
-                        console.error(error); ipcRenderer.send(beforeQuitResult, id, true);
+                        console.error(error);
+                        ipcRenderer.send(beforeQuitResult, id, true);
                     });
             };
             ipcRenderer.on(beforeQuit, listener);

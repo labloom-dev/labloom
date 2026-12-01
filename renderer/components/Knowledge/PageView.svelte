@@ -74,7 +74,8 @@
     const missing = $derived(!!current.state.error && current.state.error.kind === "page-unavailable");
     $effect(() => {
         if (knowledgeState.change.purged?.includes(pageId)) {
-            gone = true; current.release();
+            gone = true;
+            current.release();
         }
     });
 </script>

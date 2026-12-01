@@ -6,7 +6,8 @@
         }} inputProps={{
             oncompositionstart: () => composingSearch = true,
             oncompositionend: () => {
-                composingSearch = false; keyword = draft;
+                composingSearch = false;
+                keyword = draft;
             }
         }} /></div>
     {#if query && filters && !readonly}
@@ -16,7 +17,8 @@
             if (!addConditionFocus) return;
             const button = document.getElementById(addConditionFocus);
             if (button) {
-                event.preventDefault(); button.focus();
+                event.preventDefault();
+                button.focus();
             }
         } }}>
             {#snippet trigger({ props })}<Button {...props} data-table-filters aria-pressed={!!query.conditions.length} onkeydown={composing}>{t("library.filter")}</Button>{/snippet}

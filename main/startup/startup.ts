@@ -11,7 +11,8 @@ let settingsLoaded = false;
 let notice: Extract<StartupState, { status: "needs-workspace" }>["notice"];
 export function initialize(value: string): void {
     root = value;
-    settingsLoaded = false; notice = undefined;
+    settingsLoaded = false;
+    notice = undefined;
     state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
 }
 export function restore(): StartupState {

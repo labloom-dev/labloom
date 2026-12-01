@@ -15,5 +15,6 @@ export function initialize(): void {
     });
 }
 export function release(): void {
-    unsubscribe?.(); unsubscribe = undefined;
+    unsubscribe?.();
+    unsubscribe = undefined;
 }

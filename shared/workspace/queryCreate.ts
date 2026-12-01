@@ -59,8 +59,9 @@ export function viewCreation(query: ViewQuery, definitions: ReadonlyMap<string, 
         if (Array.isArray(value) && Array.isArray(before)) chosen.set(id, [...new Set([...before, ...value])]);
         else if (before === undefined || before === value) chosen.set(id, value);
         else {
- chosen.delete(id); ambiguous.add(id);
-}
+            chosen.delete(id);
+            ambiguous.add(id);
+        }
     }
     if (group !== undefined && query.group?.field.kind === "attribute") {
         const { id } = query.group.field, def = writable(id);

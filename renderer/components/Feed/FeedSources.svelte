@@ -81,7 +81,9 @@
         if (value === "followed") return;
         button.focus({ preventScroll: true });
         returnFocus = button;
-        target = value; point = { x, y }; menu = true;
+        target = value;
+        point = { x, y };
+        menu = true;
     }
     function context(event: MouseEvent, value: FeedScope): void {
         if (value === "followed") return;

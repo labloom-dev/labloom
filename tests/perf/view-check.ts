@@ -51,8 +51,8 @@ export async function checkView(params: TableParams, groupFields: [string, strin
             return performance.now() - start;
         }
         finally {
- observer.disconnect();
-}
+            observer.disconnect();
+        }
     }
 
     await until(() => find(".activity [data-icon=library]"), "renderer startup");

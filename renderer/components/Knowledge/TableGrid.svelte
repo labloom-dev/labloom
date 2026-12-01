@@ -26,7 +26,8 @@
     }} onkeydown={keys} onscroll={scrollWindow} onpointerover={inspect} onpointerleave={hideTip}>
     <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
         oncompositionend={event => {
-            jump(event.data); event.currentTarget.value = "";
+            jump(event.data);
+            event.currentTarget.value = "";
         }}
         oninput={event => {
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
@@ -51,13 +52,16 @@
                     if (target.closest("[data-cell-editor]")) return;
                     const column = target.closest<HTMLElement>("[data-column]")?.dataset.column;
                     const edit = column && selected.size === 1 && selected.has(id) && !event.shiftKey && !event.ctrlKey && event.detail < 2;
-                    focusGrid(); choose(i, event.shiftKey, event.ctrlKey);
+                    focusGrid();
+                    choose(i, event.shiftKey, event.ctrlKey);
                     if (edit) onedit?.(entry, column);
                 }} onkeydown={keys} ondblclick={event => {
                     if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
                 }} oncontextmenu={event => {
                     if ((event.target as Element).closest("[data-cell-editor]")) return;
-                    event.preventDefault(); event.stopPropagation(); context(i, event.clientX, event.clientY);
+                    event.preventDefault();
+                    event.stopPropagation();
+                    context(i, event.clientX, event.clientY);
                 }}>
                 {#each columns as column (column.id)}
                     <div class="page-cell" data-column={column.id} role="gridcell">
@@ -256,12 +260,14 @@
     function jump(text: string): void {
         if (!text) return;
         const now = performance.now(), continuing = now - typedAt < 1000 && !!prefix;
-        prefix = (continuing ? prefix : "") + text.toLocaleLowerCase(); typedAt = now;
+        prefix = (continuing ? prefix : "") + text.toLocaleLowerCase();
+        typedAt = now;
         const pos = Math.max(0, focusedIndex() + (continuing ? 0 : 1)), items = layout.items;
         for (let i = 0; i < items.length; i++) {
             const at = (pos + i) % items.length, row = items[at];
             if (row.kind === "page" && ((rows.get(row.id)?.title ?? row.title) || t("shell.untitled")).toLocaleLowerCase().startsWith(prefix)) {
-                move(at); return;
+                move(at);
+                return;
             }
         }
     }
@@ -277,7 +283,11 @@
         const row = rows.get(entry.id);
         if (!row) return;
         if (!selected.has(row.id)) choose(i);
-        cursor = entry.key; contextEntry = entry; contextRow = row; point = { x, y }; menu = true;
+        cursor = entry.key;
+        contextEntry = entry;
+        contextRow = row;
+        point = { x, y };
+        menu = true;
     }
     function toggleGroup(group: TableGroup, collapsed = !group.collapsed): void {
         cursor = group.key;
@@ -317,18 +327,22 @@
         }
         else if (Array.from(key).length === 1) jump(key);
         else return;
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
     }
     let tip = $state<HTMLElement>(), hover: HTMLElement | undefined, timer: ReturnType<typeof setTimeout>;
     function hideTip(): void {
-        clearTimeout(timer); hover = undefined; tip = undefined;
+        clearTimeout(timer);
+        hover = undefined;
+        tip = undefined;
     }
     function inspect(event: PointerEvent): void {
         const el = (event.target as Element).closest<HTMLElement>("[role=gridcell] .cell-label");
         if (el === hover) return;
         hideTip();
         if (el && el.scrollWidth > el.clientWidth) {
-            hover = el; timer = setTimeout(() => {
+            hover = el;
+            timer = setTimeout(() => {
                 if (el.isConnected) tip = el;
             }, 450);
         }
@@ -348,13 +362,17 @@
     }
     function drag(event: DragEvent): void {
         if (!event.dataTransfer?.types.includes("Files")) return;
-        event.preventDefault(); event.stopPropagation(); over = target(event);
+        event.preventDefault();
+        event.stopPropagation();
+        over = target(event);
         event.dataTransfer.dropEffect = over === null ? "none" : "copy";
     }
     function dropFiles(event: DragEvent): void {
         if (!event.dataTransfer?.types.includes("Files")) return;
-        event.preventDefault(); event.stopPropagation();
-        const where = target(event); over = null;
+        event.preventDefault();
+        event.stopPropagation();
+        const where = target(event);
+        over = null;
         if (where === null) return;
         const key = (event.target as Element).closest<HTMLElement>("[data-row-key]")?.dataset.rowKey;
         const entry = key ? layout.items[layout.positions.get(key) ?? -1] : undefined;

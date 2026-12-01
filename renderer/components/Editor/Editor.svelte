@@ -35,7 +35,9 @@
                     if (!event.detail) setBlockMenu(true);
                 }}
                 oncontextmenu={event => {
-                    event.preventDefault(); event.stopPropagation(); setBlockMenu(true);
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setBlockMenu(true);
                 }} />
             {#if handle.children}
                 <IconButton icon={handle.folded ? "chevron-right" : "chevron-down"} aria-expanded={!handle.folded}
@@ -270,16 +272,19 @@
     function editingCommand(command: EditingCommand): void {
         if (!editor) return;
         if (command === "blockMenu") {
-            keyboardBlock(); return;
+            keyboardBlock();
+            return;
         }
         if (menuOrigin) restoreBookmark(menuOrigin);
         if (command === "inlineReference") {
-            pick("inline"); return;
+            pick("inline");
+            return;
         }
         menuOrigin = null;
         editor.view.focus();
         if (command === "undo" || command === "redo") {
-            void session.undo(command); return;
+            void session.undo(command);
+            return;
         }
         if (command === "selectAll") editor.commands.selectAll();
         else document.execCommand(command);
@@ -287,7 +292,9 @@
     function context(event: MouseEvent): void {
         if (!editor || !(event.target instanceof Element) || event.target.closest(".handle,.view-block")) return;
         if (editor.view.composing || event.target.closest(".editor-backlinks")) {
-            event.preventDefault(); event.stopPropagation(); return;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
         }
         if (event.target !== host) {
             const pos = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
@@ -331,11 +338,13 @@
     }
     function cancelPicker(): void {
         if (caret) restoreBookmark(caret);
-        close(); void tick().then(restoreEditor);
+        close();
+        void tick().then(restoreEditor);
     }
     function cancelPaste(): void {
         const saved = pasteChoice?.bookmark;
-        pasteChoice = null; pendingPaste = null;
+        pasteChoice = null;
+        pendingPaste = null;
         if (saved) restoreBookmark(saved);
         void tick().then(restoreEditor);
     }
@@ -347,7 +356,8 @@
         if (!loc || loc.node.type.name === "pageTitle") return false;
         const element = editor.view.nodeDOM(loc.pos);
         if (!(element instanceof HTMLElement)) return false;
-        placeHandle(element, loc); setBlockMenu(true);
+        placeHandle(element, loc);
+        setBlockMenu(true);
         return true;
     }
     async function offerPaste(clipboard: BlockClipboard): Promise<void> {
@@ -389,7 +399,8 @@
     async function paste(synced: boolean): Promise<void> {
         const choice = pasteChoice, instance = editor;
         if (!choice || !instance || instance.isDestroyed) return;
-        pasteChoice = null; pasting = true;
+        pasteChoice = null;
+        pasting = true;
         try {
             if (!await session.flush() || instance.isDestroyed) return;
             const current = synced ? await window.api.pages.syncBlocks(choice.clipboard.workspaceId, choice.clipboard.ids) : undefined;
@@ -414,7 +425,9 @@
         }
     }
     function clearPreview(): void {
-        clearTimeout(previewTimer); hoveredReference = null; preview = null;
+        clearTimeout(previewTimer);
+        hoveredReference = null;
+        preview = null;
     }
     function hoverReference(event: PointerEvent): void {
         const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".inline-reference") : null;
@@ -453,7 +466,8 @@
         if (event.shiftKey && selected && block && block.dataset.kind !== "title") {
             event.preventDefault();
             instance.view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, selected.first, blockPosition(instance.view, block))));
-            instance.view.focus(); return;
+            instance.view.focus();
+            return;
         }
         if (!inMargin(instance.view, root, event)) return;
         const origin = root.getBoundingClientRect();
@@ -475,7 +489,8 @@
                     instance.view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, a, b)));
             },
             end(dragged, cancelled, point) {
-                gesture = null; marquee = null;
+                gesture = null;
+                marquee = null;
                 if (cancelled) {
                     if (instance.state.doc === initial.$from.doc) instance.view.dispatch(instance.state.tr.setSelection(initial));
                 }
@@ -499,7 +514,10 @@
             const offset = instance.state.selection.head - places[0].pos;
             if (offset > 0 && offset < places[0].node.nodeSize) selectionIn(moved.tr, moved.start + offset);
         }
-        session.checkpoint(); instance.view.dispatch(moved.tr.scrollIntoView()); session.checkpoint(); instance.view.focus();
+        session.checkpoint();
+        instance.view.dispatch(moved.tr.scrollIntoView());
+        session.checkpoint();
+        instance.view.focus();
         return true;
     }
     function move(direction: -1 | 1): void {
@@ -622,7 +640,8 @@
             if (!locked && !instance.view.composing && (data.types.includes("text/html") || data.types.includes("text/uri-list"))) event.preventDefault();
             return;
         }
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
         const next = !locked && !instance.view.composing ? dropPosition(instance, event) : null;
         data.dropEffect = next ? "copy" : "none";
         showDropLine(next);
@@ -639,7 +658,8 @@
         const parts = (web && webParts(instance.schema, web)) ?? (!web?.hasText && base && isImageURL(base) ? [{ url: base }] : undefined);
         const files = !parts && !web?.hasText ? [...data.files] : [];
         if (!parts && !files.length) return;
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
         if (locked || instance.view.composing) return;
         const target = dropPosition(instance, event);
         if (!target) return;
@@ -687,7 +707,8 @@
                 if (next) {
                     const at = doc.resolve(next.pos);
                     for (let d = at.depth; d > 0; d--) if (ids.has(at.node(d).attrs.blockId)) {
-                        indicator = null; return;
+                        indicator = null;
+                        return;
                     }
                 }
                 const bounds = root.getBoundingClientRect();
@@ -699,10 +720,12 @@
                 ghost?.close();
                 if (ghost && !instance.isDestroyed && doc === instance.state.doc)
                     instance.view.dispatch(instance.state.tr.setMeta(movingBlocks, []));
-                const next = indicator; indicator = null;
+                const next = indicator;
+                indicator = null;
                 if (cancelled || locked || doc !== instance.state.doc) return;
                 if (!dragged) {
-                    setBlockMenu(!menu); return;
+                    setBlockMenu(!menu);
+                    return;
                 }
                 if (next) relocate(places, next.pos, !!wholeSelection(instance.state.selection));
                 handle = null;
@@ -814,7 +837,8 @@
     function act(action: "delete" | "fold" | "unsync" | "row" | "column" | "caption"): void {
         if (action === "fold") {
             toggleFold(groupFold ? !groupFold.folded : undefined);
-            close(); return;
+            close();
+            return;
         }
         const loc = target(), instance = editor;
         const places = loc ? selectedBlocks(loc) : [];
@@ -827,7 +851,8 @@
             return;
         }
         if (places.length > 1) {
-            instance.view.focus(); return;
+            instance.view.focus();
+            return;
         }
         if (action === "caption") instance.view.dispatch(selectionIn(instance.state.tr, pos + 2).scrollIntoView());
         else if (action === "row" || action === "column") {
@@ -893,17 +918,20 @@
                     if (literal && event.key === "Backspace" && !locked && literal.after.doc === instance.state.doc && literal.after.selection.eq(instance.state.selection)) {
                         const previous = literal.before;
                         literal = null;
-                        instance.view.dispatch(restoreLiteral(instance.state, previous)); session.checkpoint();
+                        instance.view.dispatch(restoreLiteral(instance.state, previous));
+                        session.checkpoint();
                         return true;
                     }
                     if (codeKeys(_view, event) || suggestionKey(event)) return true;
                     if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === "/") {
                         if (keyboardBlock()) {
-                            event.preventDefault(); return true;
+                            event.preventDefault();
+                            return true;
                         }
                     }
                     if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
-                        event.preventDefault(); event.stopPropagation();
+                        event.preventDefault();
+                        event.stopPropagation();
                         if (wholeSelection(instance.state.selection) && keyboardBlock()) return true;
                         const rect = instance.view.coordsAtPos(instance.state.selection.head);
                         host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left, clientY: rect.bottom }));
@@ -949,10 +977,12 @@
                     if (selected) {
                         if (event.ctrlKey && event.key.toLowerCase() === "a" && instance.state.doc.childCount > 1) {
                             const doc = instance.state.doc;
-                            _view.dispatch(instance.state.tr.setSelection(new BlockSelection(doc, doc.firstChild!.nodeSize, doc.content.size - doc.lastChild!.nodeSize))); return true;
+                            _view.dispatch(instance.state.tr.setSelection(new BlockSelection(doc, doc.firstChild!.nodeSize, doc.content.size - doc.lastChild!.nodeSize)));
+                            return true;
                         }
                         if (event.key === "Escape") {
-                            _view.dispatch(selectionIn(instance.state.tr, selected.first + 1)); return true;
+                            _view.dispatch(selectionIn(instance.state.tr, selected.first + 1));
+                            return true;
                         }
                         if (event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
                             const dir = event.key === "ArrowUp" ? -1 : 1;
@@ -966,7 +996,8 @@
                             return true;
                         }
                         if (!locked && (event.key === "Delete" || event.key === "Backspace")) {
-                            _view.dispatch(instance.state.tr.setSelection(selected).deleteSelection().scrollIntoView()); return true;
+                            _view.dispatch(instance.state.tr.setSelection(selected).deleteSelection().scrollIntoView());
+                            return true;
                         }
                         if (!event.ctrlKey && !event.metaKey && !event.altKey && (event.key.length === 1 || event.key === "Enter")) {
                             _view.dispatch(selectionIn(instance.state.tr, selected.first + 2));
@@ -975,14 +1006,17 @@
                     }
                     if (locked) return false;
                     if (event.altKey && !event.ctrlKey && ["ArrowUp", "ArrowDown"].includes(event.key)) {
-                        handle = null; move(event.key === "ArrowUp" ? -1 : 1); return true;
+                        handle = null;
+                        move(event.key === "ArrowUp" ? -1 : 1);
+                        return true;
                     }
                     const key = event.code.replace("Digit", "");
                     const kind = event.ctrlKey && event.altKey && !event.shiftKey ? ({ "0": "paragraph", "1": "heading_1", "2": "heading_2", "3": "heading_3" } as const)[key as "0"] : event.ctrlKey && event.shiftKey && !event.altKey ? ({ "7": "ordered_list", "8": "unordered_list" } as const)[key as "7"] : undefined;
                     const loc = located(instance.state);
                     if (!kind || !loc || loc.node.type.name === "pageTitle") return false;
                     handle = { id: loc.node.attrs.blockId, pos: loc.pos, top: 0, left: 0, kind: kindOf(loc.node), shared: false, folded: false, children: false };
-                    convert(kind); return true;
+                    convert(kind);
+                    return true;
                 },
                 handleTextInput(view, from, to, text) {
                     if (locked || view.composing) return false;
@@ -1006,7 +1040,8 @@
                     if (internal) {
                         const clipboard = readClipboard(view.state.schema, internal);
                         if (clipboard) {
-                            void perform(() => offerPaste(clipboard)); return true;
+                            void perform(() => offerPaste(clipboard));
+                            return true;
                         }
                     }
                     if (linkedText) return false;
@@ -1185,7 +1220,8 @@
         return () => {
             for (const job of mediaInsertions.jobs.keys()) if (!job.committing) job.cancel.abort();
             off();
-            geometry.disconnect(); gesture?.();
+            geometry.disconnect();
+            gesture?.();
             offEditing();
             offTextSelection();
             clearPreview();
@@ -1217,7 +1253,9 @@
             if (loc) {
                 const instance = editor, tr = reveal(instance.state.tr, loc.pos);
                 if (tr.docChanged && !locked) {
-                    session.checkpoint(); instance.view.dispatch(tr); session.checkpoint();
+                    session.checkpoint();
+                    instance.view.dispatch(tr);
+                    session.checkpoint();
                 }
                 (instance.view.nodeDOM(loc.pos) as HTMLElement | null)?.scrollIntoView({ block: "center" });
             }

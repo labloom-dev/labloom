@@ -39,14 +39,17 @@ function observe(id: string): Readable<Heading> {
             }
         }
         watched.set(id, { store, publish: title => {
-            edits++; update(current => ({ ...current, title }));
+            edits++;
+            update(current => ({ ...current, title }));
         } });
         const off = window.api.pages.onChanged(change => {
             if (change.titlePages?.includes(id) || change.purged?.includes(id) || change.kinds?.[id]) void refresh();
         });
         void refresh();
         return () => {
-            revision++; off(); watched.delete(id);
+            revision++;
+            off();
+            watched.delete(id);
         };
     });
     return store;

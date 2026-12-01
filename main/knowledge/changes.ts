@@ -170,7 +170,8 @@ export class EditChanges {
         if (id === "paper_annotations") this.highlightPages.add(pageId);
         if (isTimeType(def.type) || def.type === "status" || ["feed_url", "feed_status", "feed_refresh"].includes(id)) {
             const fields = this.schedules.get(pageId) ?? new Set<string>();
-            fields.add(id); this.schedules.set(pageId, fields);
+            fields.add(id);
+            this.schedules.set(pageId, fields);
         }
         const prev = this.pageChanges("before", pageId), next = this.pageChanges("after", pageId);
         prev.values ??= {};

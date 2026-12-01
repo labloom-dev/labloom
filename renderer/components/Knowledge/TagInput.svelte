@@ -1,7 +1,9 @@
 <div class="tags-input">
     {#each chosen as option (option.id)}<span class="capsule">{option.name}<IconButton icon="close" label={t("property.removeItem", { name: option.name })} disabled={disabled || busy} onclick={() => onchange(selected.filter(id => id !== option.id))} /></span>{/each}
     <Popover label={t("attributeName.tags")} bind:open contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
-        event.preventDefault(); query = ""; void tick().then(() => input?.focus());
+        event.preventDefault();
+        query = "";
+        void tick().then(() => input?.focus());
     } }}>
         {#snippet trigger({ props })}<IconButton {...props} icon="add" label={t("property.addTag")} {disabled} />{/snippet}
         <SearchList bind:query bind:input options={rows} label={t("property.addTag")} onchoose={choose} />
@@ -46,7 +48,9 @@
         try {
             const tag = row.create ? { id: crypto.randomUUID(), name: query.trim() } : row;
             if (row.create && !await services.saveDefinition({ ...copyData(definition), metadata: { ...copyData(definition.metadata), options: [...copyData(options), { id: tag.id, name: query.trim() }] } })) return;
-            onchange([...selected, tag.id]); open = false; error = "";
+            onchange([...selected, tag.id]);
+            open = false;
+            error = "";
         }
         catch (problem) {
             error = failure(problem);

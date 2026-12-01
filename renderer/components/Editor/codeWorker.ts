@@ -115,7 +115,8 @@ async function tokens(request: HighlightRequest): Promise<Token[]> {
 self.onmessage = async (event: MessageEvent<HighlightRequest | { id: number; close: true }>) => {
     const data = event.data;
     if ("close" in data) {
-        cache.delete(data.id); return;
+        cache.delete(data.id);
+        return;
     }
     const result: HighlightResult = { id: data.id, version: data.version, tokens: await tokens(data) };
     self.postMessage(result);

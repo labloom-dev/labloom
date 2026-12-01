@@ -35,7 +35,8 @@
                                 step: type === "number" ? "any" : undefined,
                                 oncompositionstart: () => composing = true,
                                 oncompositionend: event => {
-                                    composing = false; text(i, (event.currentTarget as HTMLInputElement).value);
+                                    composing = false;
+                                    text(i, (event.currentTarget as HTMLInputElement).value);
                                 }
                             }} />
                     {/if}

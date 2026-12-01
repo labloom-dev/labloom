@@ -38,7 +38,8 @@ export async function writeSettings(path: string, text: string): Promise<void> {
     try {
         const file = await open(temporary, "wx");
         try {
-            await file.writeFile(text, "utf8"); await file.sync();
+            await file.writeFile(text, "utf8");
+            await file.sync();
         }
         finally {
             await file.close();

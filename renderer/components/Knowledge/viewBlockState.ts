@@ -59,8 +59,10 @@ export function observeViewBlock(pageId: string, blockId: string): Readable<Cont
             });
             void refresh();
             return () => {
- revision++; off(); observed.delete(key);
-};
+                revision++;
+                off();
+                observed.delete(key);
+            };
         });
         return store.subscribe(run);
     } };

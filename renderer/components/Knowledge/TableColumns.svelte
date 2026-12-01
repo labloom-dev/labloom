@@ -7,7 +7,8 @@
                         if (dragging) event.preventDefault();
                     }} ondrop={event => drop(event, column.id)}>
                     <Button icon="gripper" variant="text" draggable="true" ondragstart={event => {
-                        dragging = column.id; event.dataTransfer?.setData("application/x-labloom-column", column.id);
+                        dragging = column.id;
+                        event.dataTransfer?.setData("application/x-labloom-column", column.id);
                     }} ondragend={() => dragging = ""} onkeydown={guard} onclick={() => toggle(column.id)}>{label(column.id)}</Button>
                     <IconButton icon="arrow-up" label={t("editor.up")} disabled={index === 0} onkeydown={guard} onclick={() => reorder(column.id, index - 1)} />
                     <IconButton icon="arrow-down" label={t("editor.down")} disabled={index === columns.length - 1} onkeydown={guard} onclick={() => reorder(column.id, index + 1)} />
@@ -32,7 +33,8 @@
                         if (dragging) event.preventDefault();
                     }} ondrop={event => drop(event, id)}>
                     <button class="column-sort" draggable={!readonly} disabled={readonly} ondragstart={event => {
-                        dragging = id; event.dataTransfer?.setData("application/x-labloom-column", id);
+                        dragging = id;
+                        event.dataTransfer?.setData("application/x-labloom-column", id);
                     }} ondragend={() => dragging = ""} onclick={event => onsort?.(id, event.shiftKey)} onkeydown={event => {
                         if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
                     }}>
@@ -45,7 +47,8 @@
                     {#if !readonly}<div class="column-sash" role="separator" aria-orientation="vertical" tabindex="0" aria-label={t("library.width", { name: label(id) })}
                         aria-valuenow={column.width} onpointerdown={event => {
                             if (event.button !== 0) return;
-                            event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
+                            event.preventDefault();
+                            event.currentTarget.setPointerCapture(event.pointerId);
                             resize = { id, x: event.clientX, width: event.currentTarget.parentElement!.offsetWidth };
                         }} onpointermove={event => {
                             if (resize?.id !== id || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -55,10 +58,13 @@
                         }} onpointerup={event => {
                             if (onpreview && resize?.id === id && event.clientX !== resize.x) width(id, resize.width + event.clientX - resize.x);
                         }} onlostpointercapture={() => {
-                            resize = undefined; onpreview?.();
+                            resize = undefined;
+                            onpreview?.();
                         }} ondblclick={() => fit(id)} onkeydown={event => {
                             if (isComposingKey(event) || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-                            event.preventDefault(); event.stopPropagation(); width(id, event.currentTarget.parentElement!.offsetWidth + (event.key === "ArrowLeft" ? -1 : 1));
+                            event.preventDefault();
+                            event.stopPropagation();
+                            width(id, event.currentTarget.parentElement!.offsetWidth + (event.key === "ArrowLeft" ? -1 : 1));
                         }}></div>{/if}
                 </div>
             {/each}

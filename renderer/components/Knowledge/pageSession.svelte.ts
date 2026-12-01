@@ -399,7 +399,10 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     });
     return {
         tabId, source, input, release() {
-            clearTimeout(timer); stopHistory(); release(); unregister();
+            clearTimeout(timer);
+            stopHistory();
+            release();
+            unregister();
         }, state, refresh, reread, objects, flush, checkpoint: () => writes.checkpoint(), stage, review, undo, composition, watchObject,
         action: commit => write(() => applyAction(commit)),
         attr: (id: string, value: AttributeValue) => stage({ blocks: [], attributes: { [id]: copyData(value) } }),

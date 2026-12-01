@@ -45,6 +45,7 @@
     const splitId = $derived(alt ? "splitDown" : "splitRight");
     function wheel(event: WheelEvent): void {
         if (!list || list.scrollWidth <= list.clientWidth) return;
-        event.preventDefault(); list.scrollLeft += event.deltaY || event.deltaX;
+        event.preventDefault();
+        list.scrollLeft += event.deltaY || event.deltaX;
     }
 </script>

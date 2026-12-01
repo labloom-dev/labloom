@@ -185,11 +185,11 @@ export const viewBlock = ExtensionNode.create<{ nodeView: NodeViewRenderer | nul
         return ["div", domAttrs(node), view.name || zhCN.viewBlock[view.type]];
     },
     addNodeView() {
- return this.options.nodeView;
-}
+        return this.options.nodeView;
+    }
 });
 export const documentExtensions = [Document.extend({ content: "pageTitle workspaceBlock*" }), title, block, body, codeLine, codeBlock, table,
-Table.configure({ resizable: false }), TableRow, TableCell.extend({ content: "paragraph+" }), TableHeader.extend({ content: "paragraph+" }),
+    Table.configure({ resizable: false }), TableRow, TableCell.extend({ content: "paragraph+" }), TableHeader.extend({ content: "paragraph+" }),
     cellParagraph, atom("hr"), referenceBlock, mediaBlock, viewBlock, inlineReference, Text, HardBreak, bold, italic, underline, strike, code, fgColor, bgColor, webLink];
 export const blankTable = (): RichNode => ({ type: "table", content: Array.from({ length: 2 }, () => ({ type: "tableRow", content: Array.from({ length: 2 }, () => ({ type: "tableCell", content: [{ type: "paragraph", content: [] }] })) })) });
 

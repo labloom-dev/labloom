@@ -47,14 +47,17 @@ export function trackPointer(root: HTMLElement, down: PointerEvent, kind: "drag"
     }
     function up(event: PointerEvent): void {
         if (event.pointerId !== id) return;
-        move(event); finish(false);
+        move(event);
+        finish(false);
     }
     function cancel(): void {
         finish(true);
     }
     function key(event: KeyboardEvent): void {
         if (event.key === "Escape" && !isComposingKey(event)) {
-            event.preventDefault(); event.stopPropagation(); cancel();
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
         }
     }
     down.preventDefault();

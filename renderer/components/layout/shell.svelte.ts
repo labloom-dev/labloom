@@ -6,7 +6,8 @@ let pending = 0, sequence = 0, revision = -1;
 let saved: Settings["layout"] = defaultSettings.layout;
 export function applyPanel(value: Settings["layout"], nextRevision: number): void {
     if (nextRevision < revision) return;
-    revision = nextRevision; saved = { ...value };
+    revision = nextRevision;
+    saved = { ...value };
     if (!pending) Object.assign(shell, saved);
 }
 export function persistPanel(): void {
@@ -17,12 +18,14 @@ export function persistPanel(): void {
         if (!result.success) console.error(result.error);
     }).catch(console.error).finally(() => {
         if (pending === id) {
-            pending = 0; Object.assign(shell, saved);
+            pending = 0;
+            Object.assign(shell, saved);
         }
     });
 }
 export function togglePanel(): void {
-    shell.collapsed = !shell.collapsed; persistPanel();
+    shell.collapsed = !shell.collapsed;
+    persistPanel();
 }
 
 let searchOrigin: HTMLElement | null = null;

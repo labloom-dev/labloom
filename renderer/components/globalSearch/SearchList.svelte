@@ -119,16 +119,26 @@
     function keys(event: KeyboardEvent): void {
         if (isComposingKey(event)) return;
         switch (event.key) {
-            case "ArrowDown": move(selected + 1); break;
-            case "ArrowUp": move(selected - 1); break;
-            case "PageDown": move(screen(1)); break;
-            case "PageUp": move(screen(-1)); break;
-            case "Enter": onchoose(selected, event.ctrlKey, true); break;
-            case "ArrowRight": if (!onbranch) return; onbranch(selected); break;
+            case "ArrowDown": move(selected + 1);
+                break;
+            case "ArrowUp": move(selected - 1);
+                break;
+            case "PageDown": move(screen(1));
+                break;
+            case "PageUp": move(screen(-1));
+                break;
+            case "Enter": onchoose(selected, event.ctrlKey, true);
+                break;
+            case "ArrowRight": if (!onbranch) return;
+                onbranch(selected);
+                break;
             case "Backspace":
-            case "ArrowLeft": if (query || !onback) return; onback(); break;
+            case "ArrowLeft": if (query || !onback) return;
+                onback();
+                break;
             default: return;
         }
-        event.preventDefault(); event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
     }
 </script>

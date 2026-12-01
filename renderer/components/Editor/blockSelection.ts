@@ -62,7 +62,8 @@ export class BlockSelection extends Selection {
             let pos = $from.pos;
             for (let i = $from.index(); pos < $to.pos; i++) {
                 const node = $from.parent.child(i);
-                result.push({ pos, node }); pos += node.nodeSize;
+                result.push({ pos, node });
+                pos += node.nodeSize;
             }
         }
         return result;
@@ -80,7 +81,8 @@ export function adjacent(doc: DocNode, pos: number, direction: number, descend =
         if (!previous || !isBlock(previous) || previous.type.name === "pageTitle") return at.depth ? at.before() : null;
         let end = pos, candidate = previous;
         while (descend && !candidate.attrs.collapsed && candidate.type.name === "pageBlock" && candidate.childCount > 1) {
-            end--; candidate = candidate.lastChild!;
+            end--;
+            candidate = candidate.lastChild!;
         }
         return end - candidate.nodeSize;
     }

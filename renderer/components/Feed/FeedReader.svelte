@@ -126,7 +126,8 @@
         }
         if (!shown || id === restored) return;
         restored = id;
-        restoring = true; moved = false;
+        restoring = true;
+        moved = false;
         viewport.scrollTop = untrack(() => (item?.readingPosition?.progress ?? 0) * Math.max(0, viewport.scrollHeight - viewport.clientHeight));
         const frame = requestAnimationFrame(() => restoring = false);
         return () => {

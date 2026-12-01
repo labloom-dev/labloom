@@ -28,7 +28,8 @@
         <div class="options">
             {#each definition.metadata.options ?? [] as option (option.id)}
                 <Checkbox label={propertyOption(definition, option)} checked={Array.isArray(value) && value.includes(option.id)} onchange={checked => {
-                    const current = Array.isArray(value) ? value : []; onchange(checked ? [...current, option.id] : current.filter(id => id !== option.id));
+                    const current = Array.isArray(value) ? value : [];
+                    onchange(checked ? [...current, option.id] : current.filter(id => id !== option.id));
                 }} />
             {:else}<span class="readonly">{t("property.noOptions")}</span>{/each}
         </div>
@@ -42,7 +43,8 @@
         </div>
         {#if picker}
             <TargetPicker mode="page" position={pickerPosition} source={services.picker} onclose={() => picker = false} onselect={target => {
-                onchange(definition.type === "page-link" ? target.id : [...new Set([...(Array.isArray(value) ? value : []), target.id])]); picker = false;
+                onchange(definition.type === "page-link" ? target.id : [...new Set([...(Array.isArray(value) ? value : []), target.id])]);
+                picker = false;
             }} />
         {/if}
     {:else if definition.type === "json"}

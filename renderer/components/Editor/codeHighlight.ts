@@ -35,7 +35,8 @@ export function tokenizer(receive: (value: HighlightResult) => void): { send: (i
             listeners.delete(id);
             if (listeners.size) worker?.postMessage({ id, close: true });
             else {
-                worker?.terminate(); worker = undefined;
+                worker?.terminate();
+                worker = undefined;
             }
         }
     };

@@ -139,7 +139,8 @@ export function run<T>(options: Options, action: (context: Context) => T): T {
     let result: T;
     try {
         result = options.cleanup ? attachments.withFileCleanup(session.db, session.info.path, collect => {
-            cleanup = () => collect(retention.orphanBlocks()); return write();
+            cleanup = () => collect(retention.orphanBlocks());
+            return write();
         }) : write();
     }
     catch (error) {

@@ -30,12 +30,15 @@
         </div>
     {/each}
     <Popover label={t("property.add")} bind:open={() => adding, toggle} contentProps={{ class: "property-picker", onOpenAutoFocus: event => {
-        event.preventDefault(); void tick().then(() => input?.focus());
+        event.preventDefault();
+        void tick().then(() => input?.focus());
     } }}>
         {#snippet trigger({ props })}<Button {...props} variant="text" icon="add" disabled={locked}>{t("property.add")}</Button>{/snippet}
         <SearchList bind:query bind:input bind:selected {options} label={name || t("property.search")} onchoose={index => options[index]?.run()}
             onback={name ? () => {
-                query = name; name = ""; selected = 0;
+                query = name;
+                name = "";
+                selected = 0;
             } : undefined} />
     </Popover>
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
@@ -129,20 +132,28 @@
         const rows: Option[] = definitions.filter(item => !isBuiltin(item.id) && !Object.hasOwn(page.attributes, item.id) && propertyName(item).toLocaleLowerCase().includes(needle))
             .map(item => ({ id: item.id, title: propertyName(item), run: () => attach(item) }));
         if (needle && !definitions.some(item => propertyName(item) === query.trim())) rows.push({ id: "create", title: t("property.create", { name: query.trim() }), run: () => {
-            name = query.trim(); query = ""; selected = 0; input?.focus();
+            name = query.trim();
+            query = "";
+            selected = 0;
+            input?.focus();
         } });
         rows.push({ id: "manage", title: t("property.manage"), run: () => {
-            adding = false; services.manage();
+            adding = false;
+            services.manage();
         } });
         return rows;
     });
     function toggle(value: boolean): void {
-        adding = value; if (value) {
-            query = ""; name = ""; selected = 0;
+        adding = value;
+        if (value) {
+            query = "";
+            name = "";
+            selected = 0;
         }
     }
     function attach(item: AttributeDefinition): void {
-        onattr(item.id, defaultValue(item.type)); adding = false;
+        onattr(item.id, defaultValue(item.type));
+        adding = false;
     }
     async function create(type: AttributeType): Promise<void> {
         const definition: AttributeDefinition = { id: `custom:${crypto.randomUUID()}`, type, name, metadata: defaultMetadata(type) };

@@ -8,8 +8,8 @@ import { createVisits, type TabView } from "../renderer/components/Tab/visits";
 function latch(): { wait: Promise<void>; release: () => void } {
     let release!: () => void;
     const wait = new Promise<void>(resolve => {
- release = resolve;
-});
+        release = resolve;
+    });
     return { wait, release };
 }
 
@@ -84,13 +84,13 @@ test("a page save failure stops later flushes and blocks entering another affect
         saved.push("annotation"); return valid;
     } }));
     views.add(view({ flush: async () => {
- saved.push("later page"); return true;
-} }));
+        saved.push("later page"); return true;
+    } }));
     assert.equal(await views.flush(), false);
     assert.deepEqual(saved, ["paper", "annotation"]);
     const visits = createVisits((id, on) => {
- if (on) locks.add(id); else locks.delete(id);
-}, error => errors.push(error));
+        if (on) locks.add(id); else locks.delete(id);
+    }, error => errors.push(error));
     visits.register("paper-tab", views);
     visits.register("destination", view({ changed: change => change.pages.filter(id => id === "annotation") }));
     assert.equal(await visits.settled("paper-tab"), true);
@@ -117,8 +117,8 @@ test("adding an annotation initializes it once without rebuilding the already op
     } }));
     await views.read();
     const off = views.add(view({ changed: change => change.blocks, read: async (_ids, initial) => {
- popupReads.push(initial);
-} }));
+        popupReads.push(initial);
+    } }));
     await views.read();
     views.changed({ pages: [], blocks: ["annotation-block"] });
     await views.read();
@@ -136,8 +136,8 @@ test("adding an annotation initializes it once without rebuilding the already op
 test("a failed initial annotation read retries initialization without reinitializing the parent", async () => {
     const views = new SessionViews(), parentReads: boolean[] = [], popupReads: boolean[] = [];
     views.add(view({ read: async (_ids, initial) => {
- parentReads.push(initial);
-} }));
+        parentReads.push(initial);
+    } }));
     await views.read();
     let fail = true;
     views.add(view({ read: async (_ids, initial) => {
@@ -154,8 +154,8 @@ test("a failed initial annotation read retries initialization without reinitiali
 test("closing an annotation while its initial read is pending never resurrects the closed view", async () => {
     const views = new SessionViews(), reading = latch(), started = latch();
     const off = views.add(view({ read: async () => {
- started.release(); await reading.wait;
-} }));
+        started.release(); await reading.wait;
+    } }));
     const opening = views.read();
     await started.wait;
     off();

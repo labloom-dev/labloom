@@ -93,7 +93,8 @@
     }
     function closed(event: Event): void {
         if (onrestore) {
-            event.preventDefault(); onrestore();
+            event.preventDefault();
+            onrestore();
         }
     }
     function contextKey(event: KeyboardEvent): void {
