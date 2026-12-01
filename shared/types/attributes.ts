@@ -5,7 +5,14 @@ type AttributeOption = { id: string; name: string; group?: "incomplete" | "compl
 export type AttributeMetadata = {
     options?: AttributeOption[];
 };
-export type AttributeDefinition = { id: string; type: AttributeType; name: string; metadata: AttributeMetadata; hidden?: boolean; readonly?: boolean };
+export type AttributeDefinition = {
+    id: string;
+    type: AttributeType;
+    name: string;
+    metadata: AttributeMetadata;
+    hidden?: boolean;
+    readonly?: boolean;
+};
 export type AttributeImpact = { token: string; pages: { id: string; title: string }[]; recycled?: { id: string; title: string }[] };
 
 export type AttributeFormat = (definition: AttributeDefinition, value: AttributeValue, context: { zone?: string; fileName?: (id: string) => string | undefined }) => string;

@@ -1,24 +1,47 @@
 <div class="paper-panel" bind:clientWidth={width}>
-    <div class="pdf-area" class:dropping role="region" aria-label={t("reader.pdf")}
-        ondragover={dragOver} ondrop={dropFiles} ondragleave={event => {
+    <div
+        class="pdf-area"
+        class:dropping
+        role="region"
+        aria-label={t("reader.pdf")}
+        ondragover={dragOver}
+        ondrop={dropFiles}
+        ondragleave={event => {
             if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) dropping = false;
-        }}>
+        }}
+    >
         {#if pdfs.length}
-            <Reader bind:this={reader} {source} {fileId} {viewState} {annotations} highlightId={selectedId}
-                {anchor} onAnchorChange={value => measuredAnchor = value} {focusSelectionTools} onSelection={selectText} onHighlight={selectHighlight}
-                onViewStateChange={savePosition} onPasswordAccepted={unlock}
-                error={fileError || undefined} onretry={() => void openFile(fileId)}>
+            <Reader
+                bind:this={reader}
+                {source}
+                {fileId}
+                {viewState}
+                {annotations}
+                highlightId={selectedId}
+                {anchor}
+                onAnchorChange={value => measuredAnchor = value}
+                {focusSelectionTools}
+                onSelection={selectText}
+                onHighlight={selectHighlight}
+                onViewStateChange={savePosition}
+                onPasswordAccepted={unlock}
+                error={fileError || undefined}
+                onretry={() => void openFile(fileId)}
+            >
                 {#snippet toolbarExtra()}
                     {#if pdfs.length > 1}
                         <div class="pdf-select">
-                            <Select label={t("reader.pdfFile")} value={fileId}
+                            <Select
+                                label={t("reader.pdfFile")}
+                                value={fileId}
                                 options={pdfs.map(file => ({ value: file.id, label: file.originalName }))}
                                 onchange={id => {
                                     if (id && id !== fileId) {
                                         onparams({ ...params, fileId: id });
                                         void openFile(id);
                                     }
-                                }} />
+                                }}
+                            />
                         </div>
                     {/if}
                 {/snippet}
@@ -28,21 +51,37 @@
         {:else}
             <div class="empty-pdf">
                 <div data-paragraph>{t(loadingFiles ? "reader.loading" : "reader.noPdf")}</div>
-                {#if !loadingFiles && !locked}<Button icon="add" disabled={busy} onclick={() => void attach()}>{t("reader.addPdf")}</Button>{/if}
+                {#if !loadingFiles && !locked}
+                    <Button icon="add" disabled={busy} onclick={() => void attach()}>{t("reader.addPdf")}</Button>
+                {/if}
             </div>
         {/if}
     </div>
     {#if sidebar}
         <div class="paper-sash">
-            <Resizer direction="vertical" label={t("library.panelWidth")} origin={width - paneWidth} min={364} max={Math.max(364, width - 240)}
-                changeCB={position => onparams({ ...params, infoWidth: Math.round(width - position) })} overflowMargin={20}
-                onMaxExceeded={() => onparams({ ...params, showProperties: false })} />
+            <Resizer
+                direction="vertical"
+                label={t("library.panelWidth")}
+                origin={width - paneWidth}
+                min={364}
+                max={Math.max(364, width - 240)}
+                changeCB={position => onparams({ ...params, infoWidth: Math.round(width - position) })}
+                overflowMargin={20}
+                onMaxExceeded={() => onparams({ ...params, showProperties: false })}
+            />
         </div>
-        <aside class="paper-sidebar" style:--paper-sidebar-width={params.infoWidth === undefined ? "calc(100% / 3)" : params.infoWidth + "px"}
-            aria-label={t("editor.properties")}>
-            <Tabs.Root class="paper-sidebar-tabs" value={sidebarTab} onValueChange={value => {
-                if (value === "info" || value === "annotations") onparams({ ...params, paperSidebar: value });
-            }}>
+        <aside
+            class="paper-sidebar"
+            style:--paper-sidebar-width={params.infoWidth === undefined ? "calc(100% / 3)" : params.infoWidth + "px"}
+            aria-label={t("editor.properties")}
+        >
+            <Tabs.Root
+                class="paper-sidebar-tabs"
+                value={sidebarTab}
+                onValueChange={value => {
+                    if (value === "info" || value === "annotations") onparams({ ...params, paperSidebar: value });
+                }}
+            >
                 <Tabs.List class="paper-sidebar-tabs-list" aria-label={t("editor.properties")}>
                     <Tabs.Trigger class="ui-control" value="info">{t("reader.info")}</Tabs.Trigger>
                     <Tabs.Trigger class="ui-control" value="annotations">{t("reader.annotations")}</Tabs.Trigger>
@@ -51,10 +90,20 @@
                     <PageInformation {tabId} pageId={page.id} />
                 </Tabs.Content>
                 <Tabs.Content class="paper-sidebar-content annotations" value="annotations">
-                    {#if annotationError}<div data-paragraph class="annotation-error" role="alert">{message(annotationError)}
-                        <Button onclick={() => void loadAnnotations(fileId)}>{t("dialog.retry")}</Button></div>{/if}
-                    <AnnotationList items={annotations} {selectedId} readOnly={locked} visible={visible && sidebarTab === "annotations"}
-                        onselect={selectFromList} oncolor={recolor} onremove={remove} onopen={id => openPage(id, { currentGroup: true })} />
+                    {#if annotationError}
+                        <div data-paragraph class="annotation-error" role="alert">{message(annotationError)}
+                            <Button onclick={() => void loadAnnotations(fileId)}>{t("dialog.retry")}</Button></div>
+                    {/if}
+                    <AnnotationList
+                        items={annotations}
+                        {selectedId}
+                        readOnly={locked}
+                        visible={visible && sidebarTab === "annotations"}
+                        onselect={selectFromList}
+                        oncolor={recolor}
+                        onremove={remove}
+                        onopen={id => openPage(id, { currentGroup: true })}
+                    />
                 </Tabs.Content>
             </Tabs.Root>
         </aside>
@@ -66,8 +115,15 @@
         {#each colors as [id, color] (id)}
             <Tooltip text={t(`color.${id}`)}>
                 {#snippet trigger({ props })}
-                    <Button {...props} class="swatch-button" variant="text" aria-label={t("reader.highlightColor", { color: t(`color.${id}`) })}
-                        {disabled} onkeydown={navigateHighlightTools} onclick={() => choose(id)}>
+                    <Button
+                        {...props}
+                        class="swatch-button"
+                        variant="text"
+                        aria-label={t("reader.highlightColor", { color: t(`color.${id}`) })}
+                        {disabled}
+                        onkeydown={navigateHighlightTools}
+                        onclick={() => choose(id)}
+                    >
                         <span class="color-swatch" class:active={active === id} style:background={color.value}></span>
                     </Button>
                 {/snippet}
@@ -77,26 +133,52 @@
 {/snippet}
 
 {#if visible && !locked && toolsOpen && selection && !editorId}
-    <div class="highlight-tools ui-popup ui-popover" role="dialog" aria-label={t("reader.highlightActions")}
-        bind:this={highlightTools} bind:offsetWidth={paletteWidth} bind:offsetHeight={paletteHeight}
-        style:left={palette && palette.x + "px"} style:top={palette && palette.y + "px"}
-        style:clip-path={palette?.clip} style:visibility={palette?.visible ? "visible" : "hidden"}
-        inert={!palette?.visible} popover="manual" {@attach mountPalette}>
+    <div
+        class="highlight-tools ui-popup ui-popover"
+        role="dialog"
+        aria-label={t("reader.highlightActions")}
+        bind:this={highlightTools}
+        bind:offsetWidth={paletteWidth}
+        bind:offsetHeight={paletteHeight}
+        style:left={palette && palette.x + "px"}
+        style:top={palette && palette.y + "px"}
+        style:clip-path={palette?.clip}
+        style:visibility={palette?.visible ? "visible" : "hidden"}
+        inert={!palette?.visible}
+        popover="manual"
+        {@attach mountPalette}
+    >
         {@render swatches(undefined, color => void annotate(color), busy)}
     </div>
 {/if}
 {#if opened}
     {#key opened}
         {@const note = opened}
-        <AnnotationPopover bind:this={annotationPopup} source={session.source} pageId={note.id} {tabId} {geometry} position={note.position}
-            {visible} readOnly={locked} retain={() => retainAnnotation(note)} onmove={position => note.position = position}
+        <AnnotationPopover
+            bind:this={annotationPopup}
+            source={session.source}
+            pageId={note.id}
+            {tabId}
+            {geometry}
+            position={note.position}
+            {visible}
+            readOnly={locked}
+            retain={() => retainAnnotation(note)}
+            onmove={position => note.position = position}
             focusOnOpen={tabState.groups.some(group => group.id === tabState.focusedGroupId && group.activeTabId === tabId)}
-            restoreFocus={() => reader?.focusViewer()} onclose={() => {
+            restoreFocus={() => reader?.focusViewer()}
+            onclose={() => {
                 if (opened === note) forgetAnnotation();
-            }}>
+            }}
+        >
             {#snippet actions(readOnly)}
                 {@render swatches(annotations.find(item => item.id === note.id)?.color, color => recolor(note.id, color), readOnly || busy)}
-                <IconButton icon="trash" label={t("reader.deleteAnnotation")} disabled={readOnly || busy} onclick={() => remove(note.id)} />
+                <IconButton
+                    icon="trash"
+                    label={t("reader.deleteAnnotation")}
+                    disabled={readOnly || busy}
+                    onclick={() => remove(note.id)}
+                />
             {/snippet}
         </AnnotationPopover>
     {/key}
@@ -104,39 +186,135 @@
 
 
 <style>
-    .paper-panel { display: flex; flex: 1; min-height: 0; min-width: 0; }
-    .pdf-area { display: flex; position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--ui-surface-panel); }
-    .pdf-area.dropping::after { content: ""; position: absolute; inset: 0; border: var(--ui-active-border) solid var(--ui-accent); pointer-events: none; }
-    .pdf-select { min-width: 0; max-width: 220px; }
-    .pdf-select :global(.ui-select) { max-width: 100%; }
-    .empty-pdf { margin: auto; display: grid; justify-items: center; gap: var(--ui-space-3); padding: var(--ui-space-4); color: var(--ui-text-secondary); }
-    .empty-pdf :where([data-paragraph]) { margin: 0; }
-    .paper-sash { display: flex; flex: none; }
+    .paper-panel {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+    }
+    .pdf-area {
+        display: flex;
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        background: var(--ui-surface-panel);
+    }
+    .pdf-area.dropping::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: var(--ui-active-border) solid var(--ui-accent);
+        pointer-events: none;
+    }
+    .pdf-select {
+        min-width: 0;
+        max-width: 220px;
+    }
+    .pdf-select :global(.ui-select) {
+        max-width: 100%;
+    }
+    .empty-pdf {
+        margin: auto;
+        display: grid;
+        justify-items: center;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        color: var(--ui-text-secondary);
+    }
+    .empty-pdf :where([data-paragraph]) {
+        margin: 0;
+    }
+    .paper-sash {
+        display: flex;
+        flex: none;
+    }
     .paper-sidebar {
-        display: flex; flex: none; width: max(240px, min(calc(100% - 364px), var(--paper-sidebar-width)));
-        min-height: 0; background: var(--ui-surface-window);
+        display: flex;
+        flex: none;
+        width: max(240px, min(calc(100% - 364px), var(--paper-sidebar-width)));
+        min-height: 0;
+        background: var(--ui-surface-window);
     }
-    .paper-sidebar :global(.paper-sidebar-tabs) { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .paper-sidebar :global(.paper-sidebar-tabs) {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+    }
     .paper-sidebar :global(.paper-sidebar-tabs-list) {
-        display: flex; flex: none; min-height: var(--ui-toolbar-height); align-items: center; padding-inline: var(--ui-space-2);
-        gap: var(--ui-space-1); border-bottom: var(--ui-stroke) solid var(--ui-divider); background: var(--ui-surface-panel);
+        display: flex;
+        flex: none;
+        min-height: var(--ui-toolbar-height);
+        align-items: center;
+        padding-inline: var(--ui-space-2);
+        gap: var(--ui-space-1);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        background: var(--ui-surface-panel);
     }
-    .paper-sidebar :global([data-tabs-trigger][data-state="active"]) { background: var(--ui-selected); }
-    .paper-sidebar :global(.paper-sidebar-content) { flex: 1; min-height: 0; min-width: 0; overflow: auto; outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .paper-sidebar :global(.paper-sidebar-content:focus-visible) { outline: var(--ui-focus-width) solid var(--ui-focus); }
-    .paper-sidebar :global(.paper-sidebar-content.annotations:not([hidden])) { display: flex; flex-direction: column; overflow: hidden; }
-    .annotation-error { color: var(--ui-danger); margin: var(--ui-space-3); }
-    .highlight-tools { position: fixed; inset: auto; margin: 0; padding: var(--ui-space-1); }
-    .annotation-swatches { display: flex; align-items: center; gap: var(--ui-space-1); }
+    .paper-sidebar :global([data-tabs-trigger][data-state="active"]) {
+        background: var(--ui-selected);
+    }
+    .paper-sidebar :global(.paper-sidebar-content) {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .paper-sidebar :global(.paper-sidebar-content:focus-visible) {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+    }
+    .paper-sidebar :global(.paper-sidebar-content.annotations:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .annotation-error {
+        color: var(--ui-danger);
+        margin: var(--ui-space-3);
+    }
+    .highlight-tools {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: var(--ui-space-1);
+    }
+    .annotation-swatches {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+    }
     .annotation-swatches :global(.swatch-button) {
-        width: var(--ui-row-height); height: var(--ui-row-height); padding: 0; border: 0; border-radius: 50%;
+        width: var(--ui-row-height);
+        height: var(--ui-row-height);
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
     }
-    .color-swatch { width: var(--ui-icon-small); height: var(--ui-icon-small); border-radius: 50%; }
-    .color-swatch.active { outline: var(--ui-stroke) solid var(--ui-text-secondary); outline-offset: var(--ui-stroke); }
+    .color-swatch {
+        width: var(--ui-icon-small);
+        height: var(--ui-icon-small);
+        border-radius: 50%;
+    }
+    .color-swatch.active {
+        outline: var(--ui-stroke) solid var(--ui-text-secondary);
+        outline-offset: var(--ui-stroke);
+    }
     @container (max-width: 639px) {
-        .paper-panel { flex-direction: column; }
-        .paper-sidebar { width: 100%; height: 40%; min-height: var(--ui-toolbar-height); border-top: var(--ui-stroke) solid var(--ui-divider); }
-        .paper-sash { display: none; }
+        .paper-panel {
+            flex-direction: column;
+        }
+        .paper-sidebar {
+            width: 100%;
+            height: 40%;
+            min-height: var(--ui-toolbar-height);
+            border-top: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .paper-sash {
+            display: none;
+        }
     }
 </style>
 
@@ -146,7 +324,12 @@
     import { type PageSession } from "./pageSession.svelte";
 
     type Point = { x: number; y: number };
-    type OpenAnnotation = { id: string; fileId: string; anchor: ReaderAnchor; position: Point | null };
+    type OpenAnnotation = {
+        id: string;
+        fileId: string;
+        anchor: ReaderAnchor;
+        position: Point | null;
+    };
     type AnnotationSlot = { note: OpenAnnotation | null };
     // A split can rebuild the group while its tab and page session survive.
     const annotationSlots = new WeakMap<PageSession, AnnotationSlot>();
@@ -190,24 +373,41 @@
     import PageInformation from "./PageInformation.svelte";
 
     type Params = ViewParams["page"];
-    let { page, session, tabId, params, onparams, syncing }: {
-        page: PageRecord; session: PageSession; tabId: string; params: Params;
-        onparams: (params: Params) => void; syncing: boolean;
-    } = $props();
 
-    let pdfs = $state.raw<Attachment[]>([]), annotations = $state.raw<PaperAnnotation[]>([]);
-    let fileId = $state(""), source = $state.raw<ReaderSource | null>(null), viewState = $state.raw<ReaderViewState>();
-    let reader = $state<Reader>(), selection = $state.raw<AnnotationInput | null>(null), selectedId = $state<string | null>(null);
+    type Props = {
+        page: PageRecord;
+        session: PageSession;
+        tabId: string;
+        params: Params;
+        onparams: (params: Params) => void;
+        syncing: boolean;
+    };
+
+    let { page, session, tabId, params, onparams, syncing }: Props = $props();
+
+    let pdfs = $state.raw<Attachment[]>([]);
+    let annotations = $state.raw<PaperAnnotation[]>([]);
+    let fileId = $state("");
+    let source = $state.raw<ReaderSource | null>(null);
+    let viewState = $state.raw<ReaderViewState>();
+    let reader = $state<Reader>();
+    let selection = $state.raw<AnnotationInput | null>(null);
+    let selectedId = $state<string | null>(null);
     const annotationSlot = untrack(() => slotFor(session));
     let toolsOpen = $state(false);
     let annotationPopup = $state<AnnotationPopover>();
     let highlightTools = $state<HTMLDivElement>();
-    let paletteWidth = $state(0), paletteHeight = $state(0);
+    let paletteWidth = $state(0);
+    let paletteHeight = $state(0);
     let placement = $state.raw(new AnchorLayout());
     let measuredAnchor = $state.raw<ReaderAnchorGeometry | null>(null);
-    let busy = $state(false), dropping = $state(false), loadingFiles = $state(true);
-    let fileError = $state<ErrorValue>(""), annotationError = $state<ErrorValue>("");
-    let width = $state(0), infoPanel = $state<HTMLElement | null>(null);
+    let busy = $state(false);
+    let dropping = $state(false);
+    let loadingFiles = $state(true);
+    let fileError = $state<ErrorValue>("");
+    let annotationError = $state<ErrorValue>("");
+    let width = $state(0);
+    let infoPanel = $state<HTMLElement | null>(null);
     let fileRequest = 0, openRequest = 0, annotationRequest = 0;
     const sourceFiles = new WeakMap<ReaderSource, string>();
     // Position is read only when reopening that file.

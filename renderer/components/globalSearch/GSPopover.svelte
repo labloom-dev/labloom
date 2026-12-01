@@ -1,8 +1,19 @@
-<SearchList {options} {label} bind:query bind:input bind:selected {needle} {pending} error={message(error)}
-    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")} onchoose={choose} onmore={nextPage}
+<SearchList
+    {options}
+    {label}
+    bind:query
+    bind:input
+    bind:selected
+    {needle}
+    {pending}
+    error={message(error)}
+    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")}
+    onchoose={choose}
+    onmore={nextPage}
     onbranch={onbrowse ? index => {
         if (lookup.status === "ready" && pages[index]) onbrowse?.(pages[index]);
-    } : undefined} />
+    } : undefined}
+/>
 
 
 <script module lang="ts">
@@ -21,17 +32,44 @@
     import { kindIcons } from "../Knowledge/labels";
     import SearchList from "./SearchList.svelte";
 
-    type Lookup = { keyword: string; status: "waiting" | "ready" | "failed" | "cancelled"; enter?: { otherGroup: boolean } };
-    let { query = $bindable(""), input = $bindable(), search, recent, formatTime, disabled = () => false, onchoose, onpage, onbrowse, label = t("quickOpen.input") }: {
-        query?: string; input?: HTMLInputElement;
+    type Lookup = {
+        keyword: string;
+        status: "waiting" | "ready" | "failed" | "cancelled";
+        enter?: { otherGroup: boolean };
+    };
+
+    type Props = {
+        query?: string;
+        input?: HTMLInputElement;
         search: (keyword: string, offset: number) => Promise<{ items: PageSearchResult[]; total: number }>;
-        recent: () => Promise<PageOption[]>; formatTime: (ms: number) => string;
-        disabled?: (id: Command) => boolean; onchoose?: (choice: SearchChoice) => void; label?: string;
-        onpage?: (page: PageOption) => void; onbrowse?: (page: PageOption) => void;
-    } = $props();
+        recent: () => Promise<PageOption[]>;
+        formatTime: (ms: number) => string;
+        disabled?: (id: Command) => boolean;
+        onchoose?: (choice: SearchChoice) => void;
+        label?: string;
+        onpage?: (page: PageOption) => void;
+        onbrowse?: (page: PageOption) => void;
+    };
+
+    let {
+        query = $bindable(""),
+        input = $bindable(),
+        search,
+        recent,
+        formatTime,
+        disabled = () => false,
+        onchoose,
+        onpage,
+        onbrowse,
+        label = t("quickOpen.input")
+    }: Props = $props();
     const commandIds: Command[] = menus.flatMap<Command>(menu => [...menu.items]);
-    let pages = $state.raw<PageOption[]>([]), selected = $state(0), shown = $state("");
-    let pending = $state(false), more = $state(false), error = $state<ErrorValue>("");
+    let pages = $state.raw<PageOption[]>([]);
+    let selected = $state(0);
+    let shown = $state("");
+    let pending = $state(false);
+    let more = $state(false);
+    let error = $state<ErrorValue>("");
     let offset = 0;
     let recycleRevision = $state(0);
     const lookup = $derived.by((): Lookup => {

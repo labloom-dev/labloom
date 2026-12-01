@@ -8,7 +8,14 @@ import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import * as data from "./records";
 
-type TimerRow = { pageId: string; attrId: string; leadSeconds: number; dueAt: number | null; firedAt: number | null; seen: number };
+type TimerRow = {
+    pageId: string;
+    attrId: string;
+    leadSeconds: number;
+    dueAt: number | null;
+    firedAt: number | null;
+    seen: number;
+};
 const columns = "page_id AS pageId,attr_id AS attrId,lead_seconds AS leadSeconds,due_at AS dueAt,fired_at AS firedAt,seen";
 function now(): number {
     return Math.floor(workspace.clock() / 1000);

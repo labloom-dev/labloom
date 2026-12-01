@@ -116,7 +116,8 @@ for (const failed of [false, true]) {
         let resolveRequest!: (result: FeedResult) => void, rejectRequest!: (reason: Error) => void;
         open(t, {
             loadFeed: () => new Promise((resolve, reject) => {
-                resolveRequest = resolve; rejectRequest = reject;
+                resolveRequest = resolve;
+                rejectRequest = reject;
             })
         });
         const pending = saveFeed({ name: "A", url: "https://example.org/a" });
@@ -142,7 +143,8 @@ test("closing cancels queued refreshes and ignores in-flight successes and failu
             if (!delayed) return Promise.resolve(result(request.url));
             signals.push(request.signal!);
             return new Promise((resolve, reject) => {
-                releases.push(resolve); failures.push(reject);
+                releases.push(resolve);
+                failures.push(reject);
             });
         }
     });
@@ -168,7 +170,8 @@ test("a PDF download cannot attach to B after its original session closes", asyn
     open(t, {
         loadFeed: request => Promise.resolve(result(request.url, [entry("A", "https://example.org/a.pdf")])),
         fetchAttachment: async (_input, init) => {
-            signal = init?.signal ?? undefined; return new Promise(resolve => release = resolve);
+            signal = init?.signal ?? undefined;
+            return new Promise(resolve => release = resolve);
         }
     });
     await saveFeed({ name: "A", url: "https://example.org/a" });
@@ -296,7 +299,8 @@ test("create rules apply to service calls and rolled-back writes publish no even
     const page = edits.createPage(), changed: events.Event[] = [];
     t.after(events.subscribe(event => changed.push(event)));
     assert.throws(() => commit.run({}, () => {
-        edit(page, "rollback"); throw new Error("rollback");
+        edit(page, "rollback");
+        throw new Error("rollback");
     }), /rollback/);
     assert.equal(changed.length, 0);
     assert.equal(history.state(pageHistory(page.id)).canUndo, false);

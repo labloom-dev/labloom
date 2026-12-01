@@ -8,26 +8,61 @@
         {/if}
     {/snippet}
     {#snippet toolbar(showScope, compact)}
-        <FeedToolbar {scope} {choices} cancelled={cancelledChoices} {showScope} {compact} {pending} {refreshing} {canRefresh}
-            {read} {order} bind:keyword onscope={scope => change({ scope })} onread={read => change({ read })}
+        <FeedToolbar
+            {scope}
+            {choices}
+            cancelled={cancelledChoices}
+            {showScope}
+            {compact}
+            {pending}
+            {refreshing}
+            {canRefresh}
+            {read}
+            {order}
+            bind:keyword
+            onscope={scope => change({ scope })}
+            onread={read => change({ read })}
             onorder={() => change({ order: order === "newest" ? "oldest" : "newest" })}
-            onrefresh={() => refresh()} onadd={event => openForm(undefined, event.currentTarget as HTMLElement)} />
+            onrefresh={() => refresh()}
+            onadd={event => openForm(undefined, event.currentTarget as HTMLElement)}
+        />
     {/snippet}
     {#snippet sources()}
-        <FeedSources {scope} active={activeSources} cancelled={cancelledSources} {unread} {loaded} onscope={scope => change({ scope })}
-            actions={sourceActions} pageActions={row => window.api ? pageMenu({ id: row.id, attributes: { pinned: row.pinned } }, history, [row.id], true) : []} />
+        <FeedSources
+            {scope}
+            active={activeSources}
+            cancelled={cancelledSources}
+            {unread}
+            {loaded}
+            onscope={scope => change({ scope })}
+            actions={sourceActions}
+            pageActions={row => window.api ? pageMenu({ id: row.id, attributes: { pinned: row.pinned } }, history, [row.id], true) : []}
+        />
     {/snippet}
     {#snippet list()}
         <FeedStatus {source} {followed} {keywords} total={ids.length} onkeywords={saveKeywords} onretry={refresh} />
         {#if error}
             <div class="feed-error" role="alert">{message(error)}
-                {#if retry}<Button onclick={() => retry?.()}>{t("dialog.retry")}</Button>
-                {:else}<Button variant="text" onclick={() => error = ""}>{t("dialog.close")}</Button>{/if}
+                {#if retry}
+                    <Button onclick={() => retry?.()}>{t("dialog.retry")}</Button>
+                {:else}
+                    <Button variant="text" onclick={() => error = ""}>{t("dialog.close")}</Button>
+                {/if}
             </div>
         {/if}
-        <VirtualList bind:this={itemList} {ids} {pending} {selected} label={t("feed.items")} empty={t("feed.noItems")}
-            onrange={range} onopen={choose} onmove={(id, holding) => choose(id, true, holding)}
-            onsettle={() => choose(selected, true)} oncontext={context}>
+        <VirtualList
+            bind:this={itemList}
+            {ids}
+            {pending}
+            {selected}
+            label={t("feed.items")}
+            empty={t("feed.noItems")}
+            onrange={range}
+            onopen={choose}
+            onmove={(id, holding) => choose(id, true, holding)}
+            onsettle={() => choose(selected, true)}
+            oncontext={context}
+        >
             {#snippet row(id)}
                 {@const item = rowCache.rows.get(id)}
                 {#if item}<FeedRow {item} />{/if}
@@ -35,25 +70,50 @@
         </VirtualList>
     {/snippet}
     {#snippet reader(single)}
-        <FeedReader bind:this={articleReader} item={detail} {single} shown={!single || reading} {importing} downloading={!!detail && downloads.has(detail.id)}
-            previous={articleIndex > 0} next={articleIndex >= 0 && articleIndex < ids.length - 1}
-            onback={back} onnavigate={navigateReader} onoriginal={openOriginal} onread={setRead}
-            onimport={importItem} onpdf={fetchPDF} onpaper={openPaper}
-            onposition={(id, value) => void operate(() => write(() => api.setPosition(id, value)))} />
+        <FeedReader
+            bind:this={articleReader}
+            item={detail}
+            {single}
+            shown={!single || reading}
+            {importing}
+            downloading={!!detail && downloads.has(detail.id)}
+            previous={articleIndex > 0}
+            next={articleIndex >= 0 && articleIndex < ids.length - 1}
+            onback={back}
+            onnavigate={navigateReader}
+            onoriginal={openOriginal}
+            onread={setRead}
+            onimport={importItem}
+            onpdf={fetchPDF}
+            onpaper={openPaper}
+            onposition={(id, value) => void operate(() => write(() => api.setPosition(id, value)))}
+        />
     {/snippet}
 </FeedLayout>
 
 <Menu bind:open={menu} anchor={menuAnchor} first items={entries} onrestore={() => itemList?.focus()} />
 {#if confirmation}
-    <ConfirmDialog open={true} title={confirmation.title} body={confirmation.body} confirmLabel={confirmation.confirmLabel}
-        cancelLabel={confirmation.cancelLabel} danger={confirmation.danger} oncancel={() => confirmation = undefined}
+    <ConfirmDialog
+        open={true}
+        title={confirmation.title}
+        body={confirmation.body}
+        confirmLabel={confirmation.confirmLabel}
+        cancelLabel={confirmation.cancelLabel}
+        danger={confirmation.danger}
+        oncancel={() => confirmation = undefined}
         onconfirm={() => {
             const action = confirmation?.run;
             confirmation = undefined;
             action?.();
-        }} />
+        }}
+    />
 {/if}
-<Dialog title={t(editing ? "feed.editSource" : "feed.addSource")} bind:open={formOpen} locked={saving} restoreFocus={restoreFormFocus}>
+<Dialog
+    title={t(editing ? "feed.editSource" : "feed.addSource")}
+    bind:open={formOpen}
+    locked={saving}
+    restoreFocus={restoreFormFocus}
+>
     {#key editing?.id}
         <SourceForm source={editing} pending={saving} error={formError} onsave={saveSource} oncancel={() => formOpen = false} />
     {/key}
@@ -61,10 +121,25 @@
 
 
 <style>
-    .source-heading { padding: var(--ui-space-4) var(--ui-editor-gutter); }
-    .source-heading h1 { margin: 0; font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family); }
-    .feed-error { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-row-height); padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
-    .feed-error :global(button) { flex: none; }
+    .source-heading {
+        padding: var(--ui-space-4) var(--ui-editor-gutter);
+    }
+    .source-heading h1 {
+        margin: 0;
+        font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family);
+    }
+    .feed-error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-height: var(--ui-row-height);
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+        font-size: var(--ui-font-small);
+    }
+    .feed-error :global(button) {
+        flex: none;
+    }
 </style>
 
 
@@ -100,18 +175,36 @@
     import { sourceMenu } from "./sourceMenu";
     import SourceForm from "./SourceForm.svelte";
 
-    let { tabId, params: tabParams, onparams, source: history = workspaceHistory, api = window.api.feed, sourcePageId, sourceTitle, belowTitle,
+    type Props = Partial<ViewProps<"feed">> & {
+        sourcePageId?: string;
+        sourceTitle?: string;
+        belowTitle?: Snippet;
+        api?: FeedAPI;
+        attachPDF?: (pageId: string, fileId: string) => Promise<void>;
+        openPaper?: (id: string) => void;
+    };
+
+    let {
+        tabId,
+        params: tabParams,
+        onparams,
+        source: history = workspaceHistory,
+        api = window.api.feed,
+        sourcePageId,
+        sourceTitle,
+        belowTitle,
         attachPDF = (pageId, fileId) => window.api.papers.attachFile(pageId, "paper_files", fileId, workspaceHistory),
-        openPaper = window.api ? openPage : undefined }: Partial<ViewProps<"feed">> & {
-        sourcePageId?: string; sourceTitle?: string; belowTitle?: Snippet; api?: FeedAPI;
-        attachPDF?: (pageId: string, fileId: string) => Promise<void>; openPaper?: (id: string) => void;
-    } = $props();
+        openPaper = window.api ? openPage : undefined
+    }: Props = $props();
 
     let localParams = $state<FeedParams>({});
     const params = $derived(sourcePageId ? localParams : tabParams ?? localParams);
     const scope: FeedScope = $derived(sourcePageId ?? params.scope ?? "all");
-    const read = $derived(params.read ?? "all"), order = $derived(params.order ?? "newest"), followed = $derived(scope === "followed");
-    let keyword = $state(""), applied = $state("");
+    const read = $derived(params.read ?? "all");
+    const order = $derived(params.order ?? "newest");
+    const followed = $derived(scope === "followed");
+    let keyword = $state("");
+    let applied = $state("");
     const query = $derived<FeedQuery>({ sourceId: scope === "all" || followed ? undefined : scope, followed, keyword: applied.trim(), read, order });
     const queryKey = $derived(JSON.stringify(query));
     function change(patch: FeedParams): void {
@@ -124,12 +217,19 @@
         return () => clearTimeout(wait);
     });
 
-    let loaded = $state(false), pending = $state(true), refreshRequests = $state(0);
+    let loaded = $state(false);
+    let pending = $state(true);
+    let refreshRequests = $state(0);
     let error = $state<ErrorValue>("");
     let retry = $state.raw<(() => void) | undefined>();
-    let ids = $state.raw<string[]>([]), sources = $state.raw<FeedSource[]>([]), keywords = $state.raw<string[]>([]), unread = $state(0);
+    let ids = $state.raw<string[]>([]);
+    let sources = $state.raw<FeedSource[]>([]);
+    let keywords = $state.raw<string[]>([]);
+    let unread = $state(0);
     let itemList: VirtualList, articleReader: FeedReader;
-    let detail = $state.raw<FeedItemDetail>(), selected = $state(""), reading = $state(false);
+    let detail = $state.raw<FeedItemDetail>();
+    let selected = $state("");
+    let reading = $state(false);
     let want = "";
     const paperStates = new SvelteMap<string, FeedPaperState>();
     const rowCache = new WindowRows<FeedItem>(async ids => (await api.getRows(ids)).map(withPaperState), cause => fail(cause, () => void reload()));
@@ -148,12 +248,22 @@
 
     let alive = true, loads = 0, opening = 0, previousQuery = "", kept = "", pinnedQuery = "";
     let reloadTimer: ReturnType<typeof setTimeout> | undefined, openTimer: ReturnType<typeof setTimeout> | undefined;
-    let formOpen = $state(false), editing = $state.raw<FeedSource>(), saving = $state(false), formError = $state<ErrorValue>("");
+    let formOpen = $state(false);
+    let editing = $state.raw<FeedSource>();
+    let saving = $state(false);
+    let formError = $state<ErrorValue>("");
     let formOpener: HTMLElement | undefined;
     let importing = $state(false);
     const downloads = new SvelteSet<string>();
 
-    type Decision = { title: string; body: string; confirmLabel: string; cancelLabel: string; danger?: boolean; run: () => void };
+    type Decision = {
+        title: string;
+        body: string;
+        confirmLabel: string;
+        cancelLabel: string;
+        danger?: boolean;
+        run: () => void;
+    };
     let confirmation = $state.raw<Decision>();
 
     function sourceOption(row: FeedSource): SelectOption {
@@ -430,7 +540,9 @@
         void operate(() => api.openItem(id));
     }
 
-    let menu = $state(false), menuId = $state(""), point = $state({ x: 0, y: 0 });
+    let menu = $state(false);
+    let menuId = $state("");
+    let point = $state({ x: 0, y: 0 });
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived(menu ? itemActions(rowCache.rows.get(menuId)) : []);
     function context(id: string, x: number, y: number): void {

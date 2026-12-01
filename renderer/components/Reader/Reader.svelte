@@ -20,15 +20,29 @@
         {clearFind}
     />
     <div class="body">
-        <div class="viewer" class:selecting role="region" aria-label={t("reader.pdf")} tabindex="0" bind:this={container} {onwheel}
-            onscroll={refreshAnchor} onpointerdown={startSelection} onpointermove={moveSelection} onpointerup={finishSelection}
-            onpointercancel={cancelDrag} onlostpointercapture={cancelDrag}>
+        <div
+            class="viewer"
+            class:selecting
+            role="region"
+            aria-label={t("reader.pdf")}
+            tabindex="0"
+            bind:this={container}
+            {onwheel}
+            onscroll={refreshAnchor}
+            onpointerdown={startSelection}
+            onpointermove={moveSelection}
+            onpointerup={finishSelection}
+            onpointercancel={cancelDrag}
+            onlostpointercapture={cancelDrag}
+        >
             <div class="pdfViewer"></div>
         </div>
         {#if problem}
             <div class="overlay">
                 <div data-paragraph class="error" role="alert">{message(problem)}</div>
-                {#if problem.diagnostic}<details><summary>{t("dialog.details")}</summary><div data-paragraph>{problem.diagnostic}</div></details>{/if}
+                {#if problem.diagnostic}
+                    <details><summary>{t("dialog.details")}</summary><div data-paragraph>{problem.diagnostic}</div></details>
+                {/if}
                 <Button onclick={onretry ?? (() => retry++)}>{t("dialog.retry")}</Button>
             </div>
         {:else if status.kind === "empty" || status.kind === "loading"}
@@ -38,8 +52,13 @@
                 <div data-paragraph class:error={status.incorrect}>
                     {t(status.incorrect ? "failure.pdf-password-incorrect" : "failure.pdf-password-required")}
                 </div>
-                <Input label={t("dialog.pdfPassword")} type="password" bind:value={password} bind:input={passwordInput}
-                    inputProps={{ autocomplete: "off" }} />
+                <Input
+                    label={t("dialog.pdfPassword")}
+                    type="password"
+                    bind:value={password}
+                    bind:input={passwordInput}
+                    inputProps={{ autocomplete: "off" }}
+                />
                 <div class="actions">
                     <Button type="submit" variant="primary" disabled={!password}>{t("dialog.open")}</Button>
                     <Button onclick={cancelPassword}>{t("dialog.cancel")}</Button>
@@ -49,29 +68,97 @@
     </div>
 </div>
 
+
 <style>
-    .reader { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; }
-    .body { position: relative; flex: 1; min-height: 0; }
-    .viewer { position: absolute; inset: 0; overflow: auto; background: var(--ui-surface-panel); }
-    .viewer.selecting { cursor: text; }
-    .viewer:focus-visible { outline: none; }
-    .viewer :global(.textLayer) { user-select: none; }
-    /* pdf.js sizes its canvas to the page content box. */
-    .viewer :global(.page) { box-sizing: content-box; }
-    .viewer :global(.knowledge-highlights) { position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
-    .viewer :global(.knowledge-selection) { position: absolute; inset: 0; pointer-events: none; z-index: 4; mix-blend-mode: multiply; opacity: .7; }
-    .viewer :global(.knowledge-highlight) { pointer-events: auto; cursor: pointer; opacity: .45; }
-    .viewer :global(.knowledge-highlight[data-selected]) { outline: var(--ui-active-border) solid var(--ui-accent); opacity: 1; }
-    .overlay {
-        position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: var(--ui-space-3); padding: var(--ui-space-4); margin: 0; overflow: auto;
-        background: var(--ui-surface-panel); color: var(--ui-text-secondary); font-size: var(--ui-font-small);
+    .reader {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
     }
-    .overlay :where([data-paragraph]) { margin: 0; max-width: 80%; text-align: center; overflow-wrap: anywhere; }
-    .overlay details { max-width: 80%; }
-    .error { color: var(--ui-danger); }
-    .actions { display: flex; gap: var(--ui-space-3); }
+    .body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+    }
+    .viewer {
+        position: absolute;
+        inset: 0;
+        overflow: auto;
+        background: var(--ui-surface-panel);
+    }
+    .viewer.selecting {
+        cursor: text;
+    }
+    .viewer:focus-visible {
+        outline: none;
+    }
+    .viewer :global(.textLayer) {
+        user-select: none;
+    }
+    /* pdf.js sizes its canvas to the page content box. */
+    .viewer :global(.page) {
+        box-sizing: content-box;
+    }
+    .viewer :global(.knowledge-highlights) {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+        mix-blend-mode: multiply;
+    }
+    .viewer :global(.knowledge-selection) {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        mix-blend-mode: multiply;
+        opacity: .7;
+    }
+    .viewer :global(.knowledge-highlight) {
+        pointer-events: auto;
+        cursor: pointer;
+        opacity: .45;
+    }
+    .viewer :global(.knowledge-highlight[data-selected]) {
+        outline: var(--ui-active-border) solid var(--ui-accent);
+        opacity: 1;
+    }
+    .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        margin: 0;
+        overflow: auto;
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .overlay :where([data-paragraph]) {
+        margin: 0;
+        max-width: 80%;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+    .overlay details {
+        max-width: 80%;
+    }
+    .error {
+        color: var(--ui-danger);
+    }
+    .actions {
+        display: flex;
+        gap: var(--ui-space-3);
+    }
 </style>
+
 
 <script lang="ts">
     import { type FailureInfo } from "../../../shared/failure";
@@ -118,8 +205,24 @@
         | { kind: "ready" }
         | { kind: "error"; error: FailureInfo };
 
-    const { source, viewState, onViewStateChange, onError, onPasswordAccepted, fileId, annotations = [], highlightId,
-        anchor, onAnchorChange, focusSelectionTools, onSelection, onHighlight, toolbarExtra, error, onretry }: Props = $props();
+    const {
+        source,
+        viewState,
+        onViewStateChange,
+        onError,
+        onPasswordAccepted,
+        fileId,
+        annotations = [],
+        highlightId,
+        anchor,
+        onAnchorChange,
+        focusSelectionTools,
+        onSelection,
+        onHighlight,
+        toolbarExtra,
+        error,
+        onretry
+    }: Props = $props();
 
     const viewStateReportDelay = 250;
     const zoomDrawingDelay = 400;
@@ -149,7 +252,8 @@
         for (const item of annotations) {
             if (item.fileId !== fileId) continue;
             const group = pages.get(item.pageNumber);
-            if (group) group.push(item); else pages.set(item.pageNumber, [item]);
+            if (group) group.push(item);
+            else pages.set(item.pageNumber, [item]);
         }
         return pages;
     });
@@ -197,7 +301,8 @@
         const current = anchor;
         void pdf;
         void status.kind;
-        if (current) untrack(refreshAnchor); else untrack(() => onAnchorChange?.(null));
+        if (current) untrack(refreshAnchor);
+        else untrack(() => onAnchorChange?.(null));
     });
 
     onMount(() => {
@@ -284,9 +389,14 @@
     type Point = { x: number; y: number };
     type PagePoint = Point & { page: number };
     type SelectionDrag = {
-        at: PagePoint; origin: Point; pointer: number; unit: number; active: boolean;
+        at: PagePoint;
+        origin: Point;
+        pointer: number;
+        unit: number;
+        active: boolean;
         range?: { start: number; end: number; initial: [number, number] };
-        pendingMove?: Point; released?: boolean;
+        pendingMove?: Point;
+        released?: boolean;
     };
     let drag: SelectionDrag | null = null;
     let selecting = $state(false);

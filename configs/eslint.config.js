@@ -27,10 +27,17 @@ export default defineConfig(
             }, {
                 selector: "Property[kind=/^(get|set)$/], MethodDefinition[kind=/^(get|set)$/], AccessorProperty",
                 message: "Use ordinary functions for reads and writes."
+            }, {
+                selector: "VariableDeclaration[declarations.length>1] > VariableDeclarator > CallExpression.init:matches([callee.name=/^\\$(state|derived)$/], [callee.object.name='$state'][callee.property.name='raw'], [callee.object.name='$derived'][callee.property.name='by'])",
+                message: "Declare each reactive binding separately."
+            }, {
+                selector: "VariableDeclarator[init.callee.name='$props'] > ObjectPattern[properties.length>=4] > TSTypeAnnotation > :matches(TSTypeLiteral, TSIntersectionType, TSUnionType)",
+                message: "Give complex component props a named type."
             }],
             "@stylistic/quotes": ["warn", "double", { avoidEscape: false, allowTemplateLiterals: "always" }],
             "@stylistic/semi": ["warn", "always"],
             "@stylistic/comma-dangle": ["warn", "never"],
+            "@stylistic/max-statements-per-line": "warn",
             "@stylistic/arrow-spacing": ["warn", { before: true, after: true }],
             "@stylistic/brace-style": ["warn", "stroustrup"]
         }
@@ -59,6 +66,8 @@ export default defineConfig(
         rules: {
             "svelte/indent": ["warn", { indent: 4 }],
             "style/component-order": "warn",
+            "style/attribute-lines": "warn",
+            "style/binding-indent": "warn",
             "svelte/no-restricted-html-elements": ["error", {
                 elements: ["p"],
                 message: "Use a div for UI text or a semantic element for a page region."
@@ -88,6 +97,7 @@ export default defineConfig(
         plugins: { local },
         rules: {
             "local/css-quotes": "warn",
+            "local/css-block-layout": "warn",
             "local/css-semi": "warn"
         }
     },

@@ -99,7 +99,15 @@ async function annotationTiming(): Promise<{ tabs: number[]; jump: number; page:
     return { tabs: durations, jump, page };
 }
 
-type Trace = { pid: number; tid: number; name: string; ph: string; ts: number; dur?: number; args?: { data?: { type?: string } } };
+type Trace = {
+    pid: number;
+    tid: number;
+    name: string;
+    ph: string;
+    ts: number;
+    dur?: number;
+    args?: { data?: { type?: string } };
+};
 async function scrollInput(selector: string): Promise<{ intervals: number[]; wheels: number; distance: number; geometry: number[] }> {
     const region = document.querySelector<HTMLElement>(selector);
     if (!region) throw Error("Missing scroll region " + selector);

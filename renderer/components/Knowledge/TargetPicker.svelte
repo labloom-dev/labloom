@@ -1,25 +1,63 @@
-<Popover label={t("editor.choosePage")} bind:open={() => open, toggle} align={position ? "start" : "center"} contentProps={content}>
+<Popover
+    label={t("editor.choosePage")}
+    bind:open={() => open, toggle}
+    align={position ? "start" : "center"}
+    contentProps={content}
+>
     {#if page}
-        <SearchList bind:query={filter} bind:input bind:selected options={rows} label={t("editor.blocks", { title: page.title || t("shell.untitled") })}
-            empty={t("editor.noBlocks")} onback={back} onchoose={index => {
+        <SearchList
+            bind:query={filter}
+            bind:input
+            bind:selected
+            options={rows}
+            label={t("editor.blocks", { title: page.title || t("shell.untitled") })}
+            empty={t("editor.noBlocks")}
+            onback={back}
+            onchoose={index => {
                 const row = rows[index];
                 if (row) finish({ kind: "block", id: row.blockId }, row.title);
-            }} />
+            }}
+        />
     {:else}
-        <GSPopover bind:input bind:query={pageQuery} search={source.search} recent={source.recent} formatTime={() => ""} label={t("editor.pages")}
-            onbrowse={mode === "page" ? undefined : browse} onpage={item => mode === "sync" ? browse(item) : finish({ kind: "page", id: item.id }, item.title || t("shell.untitled"))} />
+        <GSPopover
+            bind:input
+            bind:query={pageQuery}
+            search={source.search}
+            recent={source.recent}
+            formatTime={() => ""}
+            label={t("editor.pages")}
+            onbrowse={mode === "page" ? undefined : browse}
+            onpage={item => mode === "sync" ? browse(item) : finish({ kind: "page", id: item.id }, item.title || t("shell.untitled"))}
+        />
     {/if}
-    {#if loading}<div class="progress" role="progressbar" aria-label={t("editor.loadingReference")}></div>{/if}
+    {#if loading}
+        <div class="progress" role="progressbar" aria-label={t("editor.loadingReference")}></div>
+    {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </Popover>
 
 
 <style>
-    :global(.ui-popover.target-picker) { -webkit-app-region: no-drag; padding: 0; overflow: hidden; }
-    :global(.title-picker) { width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3))); }
-    :global(.inline-picker) { width: var(--ui-editor-preview-width); }
-    .progress { height: var(--ui-active-border); background: var(--ui-accent); }
-    :where([data-paragraph]) { margin: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-danger); }
+    :global(.ui-popover.target-picker) {
+        -webkit-app-region: no-drag;
+        padding: 0;
+        overflow: hidden;
+    }
+    :global(.title-picker) {
+        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
+    }
+    :global(.inline-picker) {
+        width: var(--ui-editor-preview-width);
+    }
+    .progress {
+        height: var(--ui-active-border);
+        background: var(--ui-accent);
+    }
+    :where([data-paragraph]) {
+        margin: var(--ui-space-2) var(--ui-space-3);
+        font-size: var(--ui-font-small);
+        color: var(--ui-danger);
+    }
 </style>
 
 
@@ -33,16 +71,33 @@
     import { search, recent, blockList } from "../globalSearch/pageSearch";
     import { blockIcons } from "./labels";
 
-    type Location = { x: number; y: number; left: number; right: number; bottom: number };
+    type Location = {
+        x: number;
+        y: number;
+        left: number;
+        right: number;
+        bottom: number;
+    };
     const pageSearch = { search, recent, blockList };
     type Source = typeof pageSearch;
-    let { mode = "reference", position, source = pageSearch, onselect, onclose }: {
-        mode?: "reference" | "sync" | "page"; position?: Location; source?: Source;
-        onselect: (target: Target, label: string) => void; onclose: () => void;
-    } = $props();
+
+    type Props = {
+        mode?: "reference" | "sync" | "page";
+        position?: Location;
+        source?: Source;
+        onselect: (target: Target, label: string) => void;
+        onclose: () => void;
+    };
+
+    let { mode = "reference", position, source = pageSearch, onselect, onclose }: Props = $props();
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    let page = $state.raw<PageBlockList | null>(null), pageQuery = $state(""), filter = $state(""), selected = $state(0);
-    let input = $state<HTMLInputElement>(), loading = $state(false), error = $state<ErrorValue>("");
+    let page = $state.raw<PageBlockList | null>(null);
+    let pageQuery = $state("");
+    let filter = $state("");
+    let selected = $state(0);
+    let input = $state<HTMLInputElement>();
+    let loading = $state(false);
+    let error = $state<ErrorValue>("");
     let generation = 0;
     let browsing: string | undefined;
     const anchor = {

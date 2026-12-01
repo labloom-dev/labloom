@@ -34,7 +34,8 @@ export async function checkLibrary(papers: boolean): Promise<Record<string, numb
         });
         observer.observe(grid(), { attributes: true, attributeFilter: ["aria-busy"], attributeOldValue: true });
         try {
-            const start = performance.now(); action();
+            const start = performance.now();
+            action();
             await until(() => (waiting || seen) && grid()?.getAttribute("aria-busy") === "false", "query update");
             await paint();
             return performance.now() - start;
@@ -58,7 +59,8 @@ export async function checkLibrary(papers: boolean): Promise<Record<string, numb
     for (let i = 0; i < 20; i++) sorts.push(await update(() => find(active + "[role=columnheader][data-column=\"" + columns[i % columns.length] + "\"] button")!.click()));
     const input = find<HTMLInputElement>(active + ".library-toolbar input")!;
     function query(text: string): void {
-        input.value = text; input.dispatchEvent(new InputEvent("input", { bubbles: true, data: text.at(-1) }));
+        input.value = text;
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, data: text.at(-1) }));
     }
     for (const word of ["Coastal", "海洋观测", "Sampling", "10.1234"]) {
         for (let i = 1; i <= word.length; i++) searches.push(await update(() => query(word.slice(0, i))) - 200);
@@ -68,7 +70,8 @@ export async function checkLibrary(papers: boolean): Promise<Record<string, numb
     rows()[0].click();
     key("End");
     await until(() => rows().at(-1)?.getAttribute("aria-rowindex") === String(total + 1) && rows().at(-1)?.dataset.kind, "last batch");
-    key("Home"); await paint();
+    key("Home");
+    await paint();
     key("ArrowDown", { shiftKey: true });
     await until(() => rows().filter(r => r.ariaSelected === "true").length === 2, "range selection");
     const before = rows().find(r => r.ariaSelected === "true")?.dataset.pageId;
@@ -81,8 +84,10 @@ export async function checkLibrary(papers: boolean): Promise<Record<string, numb
     const arrow: number[] = [];
     let last = await frame();
     for (let i = 0; i < 150; i++) {
-        key("ArrowDown", { repeat: i > 0 }); const next = await frame();
-        arrow.push(next - last); last = next;
+        key("ArrowDown", { repeat: i > 0 });
+        const next = await frame();
+        arrow.push(next - last);
+        last = next;
     }
     return { open: p95(opens), sort: p95(sorts), search: p95(searches), arrow: p95(arrow) };
 }
@@ -103,9 +108,12 @@ export async function checkLibraryDeletion(papers: boolean): Promise<number> {
     const key = (value: string, opts: KeyboardEventInit = {}): void => {
         find(active + "[data-library-keyboard]")!.dispatchEvent(new KeyboardEvent("keydown", { key: value, bubbles: true, cancelable: true, ...opts }));
     };
-    const started = performance.now(); key("a", { ctrlKey: true }); key("Delete");
+    const started = performance.now();
+    key("a", { ctrlKey: true });
+    key("Delete");
     const dialog = await until(() => find(":popover-open [role=alertdialog]"));
-    await paint(); const deletion = performance.now() - started;
+    await paint();
+    const deletion = performance.now() - started;
     if (!find(active + "aside")?.textContent?.includes(String(total))) throw Error("Partial select all");
     if (papers && !dialog.querySelector("[role=listitem][aria-setsize=\"6000\"]")) throw Error("Missing dependent annotations from recycle preview");
     dialog.querySelector("button")!.click();

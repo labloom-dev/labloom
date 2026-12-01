@@ -1,29 +1,42 @@
 <AlertDialog.Root bind:open={() => open, changeOpen}>
     {#if trigger}<AlertDialog.Trigger child={trigger} />{/if}
-    {#if open}<TopLayer>
-        <AlertDialog.Overlay class="ui-scrim" />
-        <AlertDialog.Content class="ui-popup ui-dialog" bind:ref={content} onOpenAutoFocus={focusContent}
-            {preventScroll} onkeydown={defaultAction} interactOutsideBehavior={dismissOutside ? "close" : "ignore"}>
-            <AlertDialog.Title class="ui-dialog-title">{title}</AlertDialog.Title>
-            <AlertDialog.Description>
-                {#snippet child({ props })}<div {...props} class="ui-dialog-body">{body}</div>{/snippet}
-            </AlertDialog.Description>
-            {@render children?.()}
-            <div class="ui-dialog-actions">
-                <AlertDialog.Cancel>
-                    {#snippet child({ props })}<Button {...props}>{cancelLabel}</Button>{/snippet}
-                </AlertDialog.Cancel>
-                <AlertDialog.Action onclick={confirm}>
-                    {#snippet child({ props })}<Button {...props} variant={danger ? "danger" : "primary"}>{confirmLabel}</Button>{/snippet}
-                </AlertDialog.Action>
-            </div>
-        </AlertDialog.Content>
-    </TopLayer>{/if}
+    {#if open}
+        <TopLayer>
+            <AlertDialog.Overlay class="ui-scrim" />
+            <AlertDialog.Content
+                class="ui-popup ui-dialog"
+                bind:ref={content}
+                onOpenAutoFocus={focusContent}
+                {preventScroll}
+                onkeydown={defaultAction}
+                interactOutsideBehavior={dismissOutside ? "close" : "ignore"}
+            >
+                <AlertDialog.Title class="ui-dialog-title">{title}</AlertDialog.Title>
+                <AlertDialog.Description>
+                    {#snippet child({ props })}<div {...props} class="ui-dialog-body">{body}</div>{/snippet}
+                </AlertDialog.Description>
+                {@render children?.()}
+                <div class="ui-dialog-actions">
+                    <AlertDialog.Cancel>
+                        {#snippet child({ props })}<Button {...props}>{cancelLabel}</Button>{/snippet}
+                    </AlertDialog.Cancel>
+                    <AlertDialog.Action onclick={confirm}>
+                        {#snippet child({ props })}
+                            <Button {...props} variant={danger ? "danger" : "primary"}>{confirmLabel}</Button>
+                        {/snippet}
+                    </AlertDialog.Action>
+                </div>
+            </AlertDialog.Content>
+        </TopLayer>
+    {/if}
 </AlertDialog.Root>
 
 
 <style>
-    .ui-dialog-body { white-space: pre-line; overflow-wrap: anywhere; }
+    .ui-dialog-body {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
 </style>
 
 
@@ -34,7 +47,7 @@
     import Button from "./Button.svelte";
     import TopLayer from "./TopLayer.svelte";
 
-    let { title, body, confirmLabel, cancelLabel, danger = false, open = $bindable(false), trigger, children, preventScroll = true, dismissOutside = true, onconfirm, oncancel }: {
+    type Props = {
         title: string;
         body: string;
         confirmLabel: string;
@@ -47,7 +60,22 @@
         dismissOutside?: boolean;
         onconfirm: () => void;
         oncancel?: () => void;
-    } = $props();
+    };
+
+    let {
+        title,
+        body,
+        confirmLabel,
+        cancelLabel,
+        danger = false,
+        open = $bindable(false),
+        trigger,
+        children,
+        preventScroll = true,
+        dismissOutside = true,
+        onconfirm,
+        oncancel
+    }: Props = $props();
     let content = $state<HTMLElement | null>(null);
     function focusContent(event: Event): void {
         if (trigger) return;

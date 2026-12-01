@@ -3,25 +3,53 @@
         <Menu context items={pageMenu(page, workspaceHistory, [page.id], true).map(item => ({ ...item, onselect: item.run }))}>
             {#snippet trigger({ props })}
                 {@const caption = page.title || t("shell.untitled")}
-                <ListRow icon={kindIcons[page.kind]} title={caption} selected={page.id === currentPage}
+                <ListRow
+                    icon={kindIcons[page.kind]}
+                    title={caption}
+                    selected={page.id === currentPage}
                     buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
-                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: event.ctrlKey })}>
+                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: event.ctrlKey })}
+                >
                     <Tooltip text={caption}>{#snippet trigger({ props: tip })}<span {...tip} class="ui-row-title">{caption}</span>{/snippet}</Tooltip>
                 </ListRow>
             {/snippet}
         </Menu>
     {/each}
-    {#if more}<Button class="more" variant="text" data-panel-node="more" data-panel-key={groupKey + "/more"} tabindex={-1}
-        aria-disabled={pending} onclick={() => {
-            if (!pending) void load(false);
-        }}>{t("shell.more")}</Button>{/if}
+    {#if more}
+        <Button
+            class="more"
+            variant="text"
+            data-panel-node="more"
+            data-panel-key={groupKey + "/more"}
+            tabindex={-1}
+            aria-disabled={pending}
+            onclick={() => {
+                if (!pending) void load(false);
+            }}
+        >
+            {t("shell.more")}
+        </Button>
+    {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
 </PanelGroup>
 
+
 <style>
-    :global(.panel-rows .more) { width: 100%; height: var(--ui-row-height); justify-content: flex-start; padding-inline-start: var(--ui-space-6); color: var(--ui-text-secondary); }
-    :where([data-paragraph]) { padding-inline: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-font-small); }
+    :global(.panel-rows .more) {
+        width: 100%;
+        height: var(--ui-row-height);
+        justify-content: flex-start;
+        padding-inline-start: var(--ui-space-6);
+        color: var(--ui-text-secondary);
+    }
+    :where([data-paragraph]) {
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
+
+
 <script lang="ts">
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import { untrack } from "svelte";
@@ -37,9 +65,21 @@
     import Button from "../base/Button.svelte";
     import PanelGroup from "./PanelGroup.svelte";
     import { navigationState, toggleGroup } from "../Tab/persistence.svelte";
-    let { groupKey, title, query, keyword, currentPage }: { groupKey: string; title: string; query: PageQuery; keyword: string; currentPage?: string } = $props();
+
+    type Props = {
+        groupKey: string;
+        title: string;
+        query: PageQuery;
+        keyword: string;
+        currentPage?: string;
+    };
+
+    let { groupKey, title, query, keyword, currentPage }: Props = $props();
     const expanded = $derived(navigationState.expandedGroups.includes(groupKey));
-    let rows = $state<PageSummary[]>([]), pending = $state(false), more = $state(false), error = $state<ErrorValue>("");
+    let rows = $state<PageSummary[]>([]);
+    let pending = $state(false);
+    let more = $state(false);
+    let error = $state<ErrorValue>("");
     let offset = 0, generation = 0;
     $effect(() => {
         void query;

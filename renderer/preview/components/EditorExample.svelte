@@ -1,4 +1,9 @@
-<div class="editor-example editor-canvas" role="presentation" onpointerover={hover} onpointerleave={() => hoverLink(null)}>
+<div
+    class="editor-example editor-canvas"
+    role="presentation"
+    onpointerover={hover}
+    onpointerleave={() => hoverLink(null)}
+>
     <div class="editor-column" bind:this={host} {@attach documentLabels}></div>
 </div>
 <span hidden bind:this={glyph}><Icon name="link-external" size="1em" /></span>
@@ -13,7 +18,10 @@
 
 
 <style>
-    .editor-example { border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-panel); }
+    .editor-example {
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-panel);
+    }
 </style>
 
 
@@ -34,7 +42,9 @@
     import { exampleLinks, emptyId, protocol, sampleDocument, sharedId } from "./editorPage";
 
     let { focusOnOpen = false }: { focusOnOpen?: boolean } = $props();
-    let host: HTMLDivElement, glyph: HTMLSpanElement, editor = $state.raw<Editor>();
+    let host: HTMLDivElement;
+    let glyph: HTMLSpanElement;
+    let editor = $state.raw<Editor>();
     let history = $state({ canUndo: false, canRedo: false });
     let preview = $state.raw<HTMLElement | null>(null);
     let timer: ReturnType<typeof setTimeout> | undefined, hovered: HTMLElement | null = null;

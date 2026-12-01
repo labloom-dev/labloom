@@ -17,11 +17,17 @@
             <div class="group-content">
                 {#if !group.tabs.length}
                     <div class="empty-group"><img src={icon} alt="" />
-                        {#each ["newPage", "search", "settings"] as const as id (id)}<div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commands[id].shortcut}</kbd></div>{/each}
+                        {#each ["newPage", "search", "settings"] as const as id (id)}
+                            <div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commands[id].shortcut}</kbd></div>
+                        {/each}
                     </div>
                 {/if}
                 {#each group.tabs as tab (tab.id)}
-                    <Tabs.Content value={tab.id} aria-hidden={group.activeTabId !== tab.id} tabindex={group.activeTabId === tab.id ? 0 : -1}>
+                    <Tabs.Content
+                        value={tab.id}
+                        aria-hidden={group.activeTabId !== tab.id}
+                        tabindex={group.activeTabId === tab.id ? 0 : -1}
+                    >
                         {#if group.activeTabId === tab.id || visitedTabs.has(tab.id)}
                             <Content {tab} />
                         {/if}
@@ -82,8 +88,17 @@
         padding: var(--ui-space-6);
         text-align: center;
     }
-    .empty-group img { width: var(--ui-empty-logo-size); filter: grayscale(1); opacity: .22; margin-bottom: var(--ui-space-5); }
-    .empty-group :where([data-paragraph]) { margin: var(--ui-space-2) 0; color: var(--ui-text-secondary); font: var(--ui-font-body)/1.3 var(--ui-font-family); }
+    .empty-group img {
+        width: var(--ui-empty-logo-size);
+        filter: grayscale(1);
+        opacity: .22;
+        margin-bottom: var(--ui-space-5);
+    }
+    .empty-group :where([data-paragraph]) {
+        margin: var(--ui-space-2) 0;
+        color: var(--ui-text-secondary);
+        font: var(--ui-font-body)/1.3 var(--ui-font-family);
+    }
 </style>
 
 
@@ -114,7 +129,8 @@
         }
         const trigger = event.target instanceof Element && event.target.closest<HTMLElement>("[data-tabs-trigger]");
         const tab = trigger && group?.tabs.find(item => item.id === trigger.dataset.value);
-        if (tab) activateTab(tab.id); else focusGroup(groupId);
+        if (tab) activateTab(tab.id);
+        else focusGroup(groupId);
     }
 
     function getActiveTab(): string {

@@ -14,8 +14,18 @@ import { type Tab } from "../../renderer/components/Tab/defs";
 type Data = ReturnType<typeof seedCalendarViews>;
 type Mode = "month" | "week" | "timeline";
 type Point = { x: number; y: number };
-type Move = { from: Point; to: Point; day: number; id: string };
-type Resize = { from: Point; to: Point; start: number; end: number };
+type Move = {
+    from: Point;
+    to: Point;
+    day: number;
+    id: string;
+};
+type Resize = {
+    from: Point;
+    to: Point;
+    start: number;
+    end: number;
+};
 
 async function connect(data: Data): Promise<void> {
     const tabAPI = "/components/Tab/api.ts", tabs = "/components/Tab/state.svelte.ts";
@@ -138,7 +148,8 @@ async function connect(data: Data): Promise<void> {
         if (wheel) low = high = viewport.scrollTop;
         for (let i = 0; i < count; i++) {
             const next = await frame();
-            times.push(next - at); at = next;
+            times.push(next - at);
+            at = next;
             if (wheel) {
                 low = Math.min(low, viewport.scrollTop);
                 high = Math.max(high, viewport.scrollTop);
@@ -391,9 +402,11 @@ async function run(): Promise<void> {
     }
     finally {
         clearTimeout(watchdog);
-        win.destroy(); session.close();
+        win.destroy();
+        session.close();
     }
 }
 app.whenReady().then(run).then(() => app.exit(0), error => {
-    console.error(error); app.exit(1);
+    console.error(error);
+    app.exit(1);
 });

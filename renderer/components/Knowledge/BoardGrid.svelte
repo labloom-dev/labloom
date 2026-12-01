@@ -1,39 +1,89 @@
-<div class="board library-grid" role="grid" tabindex="0" aria-label={title} aria-colcount={groups.length}
-    aria-multiselectable="true" aria-busy={pending} bind:this={root} {@attach horizontalWheel}
-    onclick={click} ondblclick={openCard} oncontextmenu={menuAtPointer} onkeydown={keys}
+<div
+    class="board library-grid"
+    role="grid"
+    tabindex="0"
+    aria-label={title}
+    aria-colcount={groups.length}
+    aria-multiselectable="true"
+    aria-busy={pending}
+    bind:this={root}
+    {@attach horizontalWheel}
+    onclick={click}
+    ondblclick={openCard}
+    oncontextmenu={menuAtPointer}
+    onkeydown={keys}
     onfocus={event => {
         if (event.target === root) focusGrid();
-    }} onpointerdown={beginDrag} onscroll={onposition}
-    onlostpointercapture={cancelDrag}>
-    <input class="ime" data-library-keyboard bind:this={ime} tabindex="-1" aria-label={title} autocomplete="off"
+    }}
+    onpointerdown={beginDrag}
+    onscroll={onposition}
+    onlostpointercapture={cancelDrag}
+>
+    <input
+        class="ime"
+        data-library-keyboard
+        bind:this={ime}
+        tabindex="-1"
+        aria-label={title}
+        autocomplete="off"
         oncompositionend={event => {
             jump(event.data);
             event.currentTarget.value = "";
         }}
         oninput={event => {
             if (!(event instanceof InputEvent && event.isComposing)) event.currentTarget.value = "";
-        }} />
+        }}
+    />
     {#each groups as group, i (group.key)}
         {@const label = groupLabel(group.value)}
-        <div class="board-column" class:folded={group.collapsed} class:drop={drop === group.key}
-            data-board-group={group.key} {@attach element => {
+        <div
+            class="board-column"
+            class:folded={group.collapsed}
+            class:drop={drop === group.key}
+            data-board-group={group.key}
+            {@attach element => {
  targets.set(group.key, element);
  return () => targets.delete(group.key);
-}}>
-            <Button variant="text" class="board-heading" aria-expanded={!group.collapsed} disabled={!collapsible}
-                onclick={() => ongroup(group.value, !group.collapsed)} onkeydown={event => {
+}}
+        >
+            <Button
+                variant="text"
+                class="board-heading"
+                aria-expanded={!group.collapsed}
+                disabled={!collapsible}
+                onclick={() => ongroup(group.value, !group.collapsed)}
+                onkeydown={event => {
                     if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-                }}><span class="board-group-name">{label}</span><span class="count">{group.count}</span></Button>
+                }}
+            >
+                <span class="board-group-name">{label}</span><span class="count">{group.count}</span>
+            </Button>
             {#if !group.collapsed}
-                <VirtualList bind:this={() => lists.get(group.key), list => {
-                    if (list) lists.set(group.key, list); else lists.delete(group.key);
-                }} ids={entries[i]} variable selectedItems={selected} {label} empty="" {pending} {onposition}
-                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}>
+                <VirtualList
+                    bind:this={() => lists.get(group.key), list => {
+                        if (list) lists.set(group.key, list);
+                        else lists.delete(group.key);
+                    }}
+                    ids={entries[i]}
+                    variable
+                    selectedItems={selected}
+                    {label}
+                    empty=""
+                    {pending}
+                    {onposition}
+                    onrange={(start, end) => onrange(group.at + 1 + start, group.at + 1 + end)}
+                >
                     {#snippet row(id)}
                         {@const entry = layout.items[layout.positions.get("p:" + JSON.stringify(group.value) + ":" + id)!] as TablePage}
                         {@const page = rows.get(id)}
-                        <div class="board-card" class:chosen={selected.has(id)} class:dragged={dragged.has(id)}
-                            data-board-entry={entry.key} data-page-id={id} data-draggable={canDrag(page) || undefined}>
+                        <div
+                            class="board-card"
+                            class:chosen={selected.has(id)}
+                            class:dragged={dragged.has(id)}
+                            data-board-entry={entry.key}
+                            data-page-id={id}
+                            data-draggable={canDrag(page) || undefined}
+                        >
                             {#snippet contents()}
                                 <div class="card-title">
                                     {#if page}<Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" />{/if}
@@ -59,29 +109,109 @@
 
 
 <style>
-    .board { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; gap: var(--ui-space-3); padding: var(--ui-space-2);
-        overflow-x: auto; overflow-y: hidden; outline: none; overscroll-behavior: contain; }
-    .board:focus-within { box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider); }
-    .board-column { display: flex; flex-direction: column; flex: 0 0 var(--ui-board-column-width); min-height: 0;
-        background: var(--ui-surface-panel); border-radius: var(--ui-radius-control); }
-    .board-column.folded { flex-basis: var(--ui-toolbar-height); }
-    .board-column.drop { background: var(--ui-selected-inactive); }
-    .board-column :global(.board-heading) { flex: none; padding-inline: var(--ui-space-3); justify-content: space-between; }
-    .board-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .board-column.folded :global(.board-heading) { writing-mode: vertical-rl; height: auto; padding: var(--ui-space-3) var(--ui-space-1); }
-    .count, .card-value, .empty { color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .board-column :global(.virtual-list) { overscroll-behavior-y: contain; }
-    .board-card { padding: var(--ui-space-2); margin: var(--ui-space-1) var(--ui-space-2); border: var(--ui-stroke) solid var(--ui-divider);
-        border-radius: var(--ui-radius-control); background: var(--ui-surface-window); font-size: var(--ui-font-small); overflow-wrap: anywhere; white-space: normal; }
-    .board-card:hover { border-color: var(--ui-text-secondary); }
-    .board-card[data-draggable] { touch-action: none; cursor: grab; }
-    .board-card.chosen { background: var(--ui-selected-inactive); }
-    .board:focus-within .board-card.chosen { background: var(--ui-selected); color: var(--ui-text-selected); }
-    .board-card.dragged { opacity: .4; }
-    .card-title { display: flex; align-items: start; gap: var(--ui-space-2); font-weight: 600; }
-    .card-value { padding-top: var(--ui-space-1); }
-    .empty { position: absolute; inset-block-start: var(--ui-toolbar-height); padding: var(--ui-space-3); pointer-events: none; }
-    .ime { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .board {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-2);
+        overflow-x: auto;
+        overflow-y: hidden;
+        outline: none;
+        overscroll-behavior: contain;
+    }
+    .board:focus-within {
+        box-shadow: inset 0 0 0 var(--ui-stroke) var(--ui-divider);
+    }
+    .board-column {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 var(--ui-board-column-width);
+        min-height: 0;
+        background: var(--ui-surface-panel);
+        border-radius: var(--ui-radius-control);
+    }
+    .board-column.folded {
+        flex-basis: var(--ui-toolbar-height);
+    }
+    .board-column.drop {
+        background: var(--ui-selected-inactive);
+    }
+    .board-column :global(.board-heading) {
+        flex: none;
+        padding-inline: var(--ui-space-3);
+        justify-content: space-between;
+    }
+    .board-group-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .board-column.folded :global(.board-heading) {
+        writing-mode: vertical-rl;
+        height: auto;
+        padding: var(--ui-space-3) var(--ui-space-1);
+    }
+    .count, .card-value, .empty {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .board-column :global(.virtual-list) {
+        overscroll-behavior-y: contain;
+    }
+    .board-card {
+        padding: var(--ui-space-2);
+        margin: var(--ui-space-1) var(--ui-space-2);
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-control);
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-small);
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .board-card:hover {
+        border-color: var(--ui-text-secondary);
+    }
+    .board-card[data-draggable] {
+        touch-action: none;
+        cursor: grab;
+    }
+    .board-card.chosen {
+        background: var(--ui-selected-inactive);
+    }
+    .board:focus-within .board-card.chosen {
+        background: var(--ui-selected);
+        color: var(--ui-text-selected);
+    }
+    .board-card.dragged {
+        opacity: .4;
+    }
+    .card-title {
+        display: flex;
+        align-items: start;
+        gap: var(--ui-space-2);
+        font-weight: 600;
+    }
+    .card-value {
+        padding-top: var(--ui-space-1);
+    }
+    .empty {
+        position: absolute;
+        inset-block-start: var(--ui-toolbar-height);
+        padding: var(--ui-space-3);
+        pointer-events: none;
+    }
+    .ime {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
 </style>
 
 
@@ -103,22 +233,57 @@
     import { kindIcons } from "./labels";
     import { type TableGroup, type TablePage, type TableRows } from "./tableRows";
 
-    let { layout, rows, columns, selected = $bindable(), pending, title, groupLabel, cell, onrange, ongroup, actions, onopen, ondelete, onedit,
-        editor, canDrag, onmove, onposition, collapsible }: {
-        layout: TableRows; rows: ReadonlyMap<string, PageSummary>; columns: TableColumn[];
-        selected: ReadonlySet<string>; pending: boolean; title: string; groupLabel: (value: GroupValue) => string; cell: (row: PageSummary, id: string) => string;
-        onrange: (first: number, last: number) => void; ongroup: (value: GroupValue, collapsed: boolean) => void;
+    type Props = {
+        layout: TableRows;
+        rows: ReadonlyMap<string, PageSummary>;
+        columns: TableColumn[];
+        selected: ReadonlySet<string>;
+        pending: boolean;
+        title: string;
+        groupLabel: (value: GroupValue) => string;
+        cell: (row: PageSummary, id: string) => string;
+        onrange: (first: number, last: number) => void;
+        ongroup: (value: GroupValue, collapsed: boolean) => void;
         actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
-        onopen: (ids: string[], side: boolean) => void; ondelete: () => void; onedit?: (row: TablePage, column: string) => void;
+        onopen: (ids: string[], side: boolean) => void;
+        ondelete: () => void;
+        onedit?: (row: TablePage, column: string) => void;
         editor: Snippet<[row: TablePage, column: string, contents: Snippet]>;
-        canDrag: (page?: PageSummary) => boolean; onmove: (cards: BoardMove["cards"], to: GroupValue) => void;
-        onposition?: () => void; collapsible: boolean;
-    } = $props();
+        canDrag: (page?: PageSummary) => boolean;
+        onmove: (cards: BoardMove["cards"], to: GroupValue) => void;
+        onposition?: () => void;
+        collapsible: boolean;
+    };
+
+    let {
+        layout,
+        rows,
+        columns,
+        selected = $bindable(),
+        pending,
+        title,
+        groupLabel,
+        cell,
+        onrange,
+        ongroup,
+        actions,
+        onopen,
+        ondelete,
+        onedit,
+        editor,
+        canDrag,
+        onmove,
+        onposition,
+        collapsible
+    }: Props = $props();
     let root: HTMLElement, ime: HTMLInputElement;
     const lists = new SvelteMap<string, VirtualList>(), targets = new SvelteMap<string, HTMLElement>();
     const groups = $derived([...layout.groups.values()]);
     const origins = new SvelteMap<string, GroupValue>();
-    let cursor = $state(""), anchor = "", prefix = "", typedAt = 0;
+    let cursor = $state("");
+    let anchor = "";
+    let prefix = "";
+    let typedAt = 0;
     const focused = (): number => layout.positions.get(cursor) ?? layout.firstOccurrences.get(selected.values().next().value ?? "") ?? -1;
     const groupOf = (entry: TablePage): TableGroup | undefined => layout.groups.get(entry.group ?? null);
     const entries = $derived(groups.map(group => layout.items.slice(group.at + 1, group.end).map(row => (row as TablePage).id)));
@@ -270,7 +435,9 @@
             }
         }
     }
-    let menu = $state(false), contextEntry = $state.raw<TablePage>(), point = $state({ x: 0, y: 0 });
+    let menu = $state(false);
+    let contextEntry = $state.raw<TablePage>();
+    let point = $state({ x: 0, y: 0 });
     const anchorRect = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
@@ -320,10 +487,21 @@
         event.stopPropagation();
     }
 
-    type Drag = { entry: TablePage; card: HTMLElement; id: number; x: number; y: number; point: { x: number; y: number }; events: AbortController;
-        preview?: ReturnType<typeof dragPreview>; cards?: BoardMove["cards"]; frame?: number };
+    type Drag = {
+        entry: TablePage;
+        card: HTMLElement;
+        id: number;
+        x: number;
+        y: number;
+        point: { x: number; y: number };
+        events: AbortController;
+        preview?: ReturnType<typeof dragPreview>;
+        cards?: BoardMove["cards"];
+        frame?: number;
+    };
     let drag: Drag | undefined, suppressClick = false;
-    let drop = $state<string>(), dragged = $state.raw<ReadonlySet<string>>(new Set());
+    let drop = $state<string>();
+    let dragged = $state.raw<ReadonlySet<string>>(new Set());
     function beginDrag(event: PointerEvent): void {
         suppressClick = false;
         if (event.button !== 0 || !event.isPrimary || drag || (event.target as Element).closest("[data-cell-editor]")) return;

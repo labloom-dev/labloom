@@ -33,13 +33,22 @@
 
 
 <style>
-    .group-heading { padding: var(--ui-space-1) var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
+    .group-heading {
+        padding: var(--ui-space-1) var(--ui-space-3);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 
 <script module lang="ts">
     import { type IconName } from "../utils/Icon.svelte";
-    export type SelectOption = { value: string; label: string; icon?: IconName; disabled?: boolean };
+    export type SelectOption = {
+        value: string;
+        label: string;
+        icon?: IconName;
+        disabled?: boolean;
+    };
 </script>
 
 
@@ -49,7 +58,7 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { label, options, groups = [], value = $bindable(""), open = $bindable(false), placeholder, disabled = false, onchange }: {
+    type Props = {
         label: string;
         options: SelectOption[];
         groups?: { label: string; options: SelectOption[] }[];
@@ -58,7 +67,18 @@
         placeholder?: string;
         disabled?: boolean;
         onchange?: (value: string) => void;
-    } = $props();
+    };
+
+    let {
+        label,
+        options,
+        groups = [],
+        value = $bindable(""),
+        open = $bindable(false),
+        placeholder,
+        disabled = false,
+        onchange
+    }: Props = $props();
     const items = $derived([...options, ...groups.flatMap(group => group.options)]);
     const selected = $derived(items.find(option => option.value === value));
 </script>

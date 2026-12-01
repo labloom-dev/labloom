@@ -7,7 +7,12 @@ import { blockPosition, rowAtHeight } from "./pagePointer";
 import { selectionIn } from "./transactions";
 
 type Span = { from: number; to: number };
-export type Drop = { pos: number; left: number; top: number; right: number };
+export type Drop = {
+    pos: number;
+    left: number;
+    top: number;
+    right: number;
+};
 
 function spans(places: Location[]): Span[] {
     const result: Span[] = [];

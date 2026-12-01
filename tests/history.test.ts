@@ -19,12 +19,15 @@ import { fixture } from "./support/ipc";
 import { finish as recordHistory } from "../main/knowledge/historyState";
 
 type HistoryFixture = {
-    path: string; call: ReturnType<typeof fixture>["call"];
+    path: string;
+    call: ReturnType<typeof fixture>["call"];
     state(source: HistorySource): Promise<HistoryState>;
     apply(source: HistorySource, direction: "undo" | "redo"): Promise<CommitResult>;
-    read(id: string): Promise<PageRecord>; create(): Promise<PageRecord>;
+    read(id: string): Promise<PageRecord>;
+    create(): Promise<PageRecord>;
     edit(page: PageRecord, text: string, source?: HistorySource): Promise<void>;
-    text(page: PageRecord): Promise<string>; changed(...expected: HistorySource[]): void;
+    text(page: PageRecord): Promise<string>;
+    changed(...expected: HistorySource[]): void;
 };
 function setup(t: TestContext): HistoryFixture {
     const path = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "history-"));
@@ -65,17 +68,22 @@ test("two tabs share one page cursor across tab closure, while reopening the wor
     const tabs = (ids: string[]): SavedTabs => ({ groups: [{ id: "G", activeTabId: ids.at(-1) ?? null,
         tabs: ids.map(id => ({ id, view: { type: "page", params: { page: { kind: "page", id: page.id } } } })) }], focusedGroupId: "G", layout: { type: "group", groupId: "G" } });
     await f.call(workspaceChannels.saveTabs, tabs(["first", "second"]));
-    await f.edit(page, "A"); f.changed(source);
-    await f.edit(page, "B"); f.changed(source);
-    await f.apply(source, "undo"); f.changed(source);
+    await f.edit(page, "A");
+    f.changed(source);
+    await f.edit(page, "B");
+    f.changed(source);
+    await f.apply(source, "undo");
+    f.changed(source);
     assert.equal(await f.text(page), "A");
     const before = await f.state(source);
     await f.call(workspaceChannels.saveTabs, tabs([]));
     await f.call(workspaceChannels.saveTabs, tabs(["reopened"]));
-    assert.deepEqual(await f.state(source), before); f.changed();
+    assert.deepEqual(await f.state(source), before);
+    f.changed();
     await f.apply(source, "redo");
     assert.equal(await f.text(page), "B");
-    session.close(); session.open(f.path, "open");
+    session.close();
+    session.open(f.path, "open");
     assert.deepEqual(await f.state(source), empty);
     assert.equal(await f.text(page), "B");
 });
@@ -92,19 +100,25 @@ test("one edit of a nested synced block and its inverses reach exactly the other
         if (/WITH RECURSIVE owners\(/i.test(this.source)) expansions++;
         return all.apply(this, args);
     });
-    await f.edit(a, "shared"); f.changed(A, B);
+    await f.edit(a, "shared");
+    f.changed(A, B);
     assert.equal(expansions, 1);
     observed.mock.restore();
     assert.ok((await f.state(A)).canUndo && (await f.state(B)).canUndo);
-    await f.apply(B, "undo"); f.changed(A, B);
+    await f.apply(B, "undo");
+    f.changed(A, B);
     assert.equal(await f.text(a), "");
     assert.ok((await f.state(B)).canRedo);
-    await f.apply(B, "redo"); f.changed(A, B);
+    await f.apply(B, "redo");
+    f.changed(A, B);
     assert.equal(await f.text(a), "shared");
-    await f.apply(B, "undo"); f.changed(A, B);
-    await f.apply(A, "undo"); f.changed(A, B);
+    await f.apply(B, "undo");
+    f.changed(A, B);
+    await f.apply(A, "undo");
+    f.changed(A, B);
     assert.equal(await f.text(a), "shared");
-    await f.apply(B, "undo"); f.changed(A, B);
+    await f.apply(B, "undo");
+    f.changed(A, B);
     assert.equal(await f.text(a), "");
 });
 
@@ -112,14 +126,18 @@ test("deleting three papers is one reversible record across the library and all 
     const f = setup(t), ids = ["A", "B", "C"].map(title => createReference({ title, authors: "", url: null, abstract: "", published: null, origin: {} }));
     const sources = ids.map(pageHistory), all = [workspaceHistory, ...sources];
     const preview = await f.call<CommitResult>(pagesChannels.trash, ids, workspaceHistory);
-    assert.equal(preview.status, "confirmation"); f.changed();
-    await f.call(pagesChannels.trash, ids, workspaceHistory, preview.preview.token); f.changed(...all);
+    assert.equal(preview.status, "confirmation");
+    f.changed();
+    await f.call(pagesChannels.trash, ids, workspaceHistory, preview.preview.token);
+    f.changed(...all);
     for (const source of all) assert.ok((await f.state(source)).canUndo);
     const deleted = (): Promise<unknown[]> => Promise.all(ids.map(async id => (await f.read(id)).attributes.deleted));
     assert.deepEqual(await deleted(), [true, true, true]);
-    await f.apply(sources[1], "undo"); f.changed(...all);
+    await f.apply(sources[1], "undo");
+    f.changed(...all);
     assert.deepEqual(await deleted(), [false, false, false]);
-    await f.apply(workspaceHistory, "undo"); f.changed(...all);
+    await f.apply(workspaceHistory, "undo");
+    f.changed(...all);
     assert.deepEqual(await deleted(), [true, true, true]);
 });
 
@@ -133,12 +151,15 @@ test("sidebar trash belongs to the workspace and the selected page, and truncati
         assert.equal(preview.status, "confirmation");
         await f.call(pagesChannels.trash, [id], W, preview.preview.token);
     };
-    await trash(b.id); f.changed(W, B);
+    await trash(b.id);
+    f.changed(W, B);
     assert.deepEqual(await f.state(A), empty);
-    await f.apply(W, "undo"); f.changed(W, B);
+    await f.apply(W, "undo");
+    f.changed(W, B);
     assert.equal((await f.read(b.id)).attributes.deleted, false);
     assert.ok((await f.state(W)).canRedo);
-    await trash(c.id); f.changed(W, C);
+    await trash(c.id);
+    f.changed(W, C);
     assert.equal((await f.state(W)).canRedo, false);
     await f.apply(B, "undo");
     assert.equal((await f.read(b.id)).attributes.deleted, true);
@@ -161,50 +182,74 @@ test("invalidation reconnects the surviving predecessor and successor on one lin
     await f.apply(W, "redo");
     assert.equal(await f.text(b), "last");
     assert.equal((await f.state(W)).canRedo, false);
-    await f.apply(W, "undo"); await f.apply(W, "undo");
-    assert.equal(await f.text(c), ""); assert.equal(await f.text(a), "external");
+    await f.apply(W, "undo");
+    await f.apply(W, "undo");
+    assert.equal(await f.text(c), "");
+    assert.equal(await f.text(a), "external");
     assert.equal((await f.state(W)).canUndo, false);
 });
 
 test("the global record limit trims shared roots immediately, on commit, and stops at null", async t => {
     const f = setup(t), a = await f.create(), b = await f.create(), A = pageHistory(a.id), B = pageHistory(b.id), W = workspaceHistory;
     const limit = (value: number | null): Promise<SettingsResult> => f.call<SettingsResult>(settingsChannels.update, { history: { limit: value } });
-    await f.edit(a, "one", W); f.changed(A, W);
-    await f.edit(a, "two"); f.changed(A, W);
+    await f.edit(a, "one", W);
+    f.changed(A, W);
+    await f.edit(a, "two");
+    f.changed(A, W);
     // The second edit superseded the first workspace node. Share a fresh root across A and W.
-    await f.edit(a, "three", W); f.changed(A, W);
-    await f.edit(b, "one"); f.changed(B);
-    await limit(3); f.changed(A);
-    await f.edit(b, "two"); f.changed(A, B);
-    await f.edit(b, "three"); f.changed(A, B, W);
+    await f.edit(a, "three", W);
+    f.changed(A, W);
+    await f.edit(b, "one");
+    f.changed(B);
+    await limit(3);
+    f.changed(A);
+    await f.edit(b, "two");
+    f.changed(A, B);
+    await f.edit(b, "three");
+    f.changed(A, B, W);
     assert.deepEqual(await f.state(A), empty);
     assert.deepEqual(await f.state(W), empty);
-    await f.apply(B, "undo"); f.changed(B);
-    await f.apply(B, "undo"); f.changed(B);
+    await f.apply(B, "undo");
+    f.changed(B);
+    await f.apply(B, "undo");
+    f.changed(B);
     assert.ok((await f.state(B)).canUndo);
-    await limit(1); f.changed(B);
+    await limit(1);
+    f.changed(B);
     const cut = await f.state(B);
-    assert.equal(cut.canUndo, false); assert.equal(cut.canRedo, true);
+    assert.equal(cut.canUndo, false);
+    assert.equal(cut.canRedo, true);
     await f.apply(B, "redo");
     assert.equal(await f.text(b), "three");
     await limit(null);
     for (const text of ["four", "five", "six"]) await f.edit(b, text);
     for (let i = 0; i < 3; i++) await f.apply(B, "undo");
-    assert.equal(await f.text(b), "three"); assert.ok((await f.state(B)).canUndo);
+    assert.equal(await f.text(b), "three");
+    assert.ok((await f.state(B)).canUndo);
 });
 
 test("emptying trash removes shared deleted records while an unrelated edit stays reversible", async t => {
     const f = setup(t), a = await f.create(), b = await f.create(), A = pageHistory(a.id), B = pageHistory(b.id), W = workspaceHistory;
-    await f.edit(b, "keep"); f.changed(B);
-    await f.edit(a, "remove", W); f.changed(A, W);
+    await f.edit(b, "keep");
+    f.changed(B);
+    await f.edit(a, "remove", W);
+    f.changed(A, W);
     const trash = await f.call<CommitResult>(pagesChannels.trash, [a.id], W);
     assert.equal(trash.status, "confirmation");
-    await f.call(pagesChannels.trash, [a.id], W, trash.preview.token); f.changed(A, W);
-    const preview = await f.call<{ token: string }>(pagesChannels.emptyTrash); f.changed();
-    await f.call(pagesChannels.emptyTrash, preview.token); f.changed(A, W);
-    assert.deepEqual(await f.state(A), empty); assert.deepEqual(await f.state(W), empty);
-    await f.apply(B, "undo"); f.changed(B); assert.equal(await f.text(b), "");
-    await f.apply(B, "redo"); f.changed(B); assert.equal(await f.text(b), "keep");
+    await f.call(pagesChannels.trash, [a.id], W, trash.preview.token);
+    f.changed(A, W);
+    const preview = await f.call<{ token: string }>(pagesChannels.emptyTrash);
+    f.changed();
+    await f.call(pagesChannels.emptyTrash, preview.token);
+    f.changed(A, W);
+    assert.deepEqual(await f.state(A), empty);
+    assert.deepEqual(await f.state(W), empty);
+    await f.apply(B, "undo");
+    f.changed(B);
+    assert.equal(await f.text(b), "");
+    await f.apply(B, "redo");
+    f.changed(B);
+    assert.equal(await f.text(b), "keep");
 });
 
 test("undo and redo recompute recycling from the remaining links without confirmation", async t => {
@@ -310,7 +355,8 @@ test("nested writes in a single commit retain the earliest before and latest aft
         service.commitEdit({ pageId: b.id, batch: 0, blocks: [], attributes: { pinned: true } }, workspaceHistory);
     });
     f.changed(A, B, workspaceHistory);
-    await f.apply(workspaceHistory, "undo"); f.changed(A, B, workspaceHistory);
+    await f.apply(workspaceHistory, "undo");
+    f.changed(A, B, workspaceHistory);
     assert.equal((await f.read(a.id)).attributes.pinned, false);
     assert.equal((await f.read(b.id)).attributes.pinned, false);
     const state = await f.state(workspaceHistory);
@@ -322,8 +368,10 @@ test("nested writes in a single commit retain the earliest before and latest aft
 
 test("rolled-back nested edits and replays keep rows, cursors, and notifications unchanged", async t => {
     const f = setup(t), page = await f.create(), source = pageHistory(page.id), service = knowledgeServices();
-    await f.edit(page, "A"); f.changed(source);
-    await f.apply(source, "undo"); f.changed(source);
+    await f.edit(page, "A");
+    f.changed(source);
+    await f.apply(source, "undo");
+    f.changed(source);
     const before = await f.state(source);
     assert.ok(before.canRedo);
     assert.throws(() => service.transaction(() => {
@@ -331,8 +379,11 @@ test("rolled-back nested edits and replays keep rows, cursors, and notifications
         service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { pinned: true } }, workspaceHistory);
         throw new Error("abort");
     }), /abort/);
-    f.changed(); assert.deepEqual(await f.state(source), before); assert.deepEqual(await f.state(workspaceHistory), empty);
-    assert.equal(await f.text(page), ""); assert.equal((await f.read(page.id)).attributes.pinned, false);
+    f.changed();
+    assert.deepEqual(await f.state(source), before);
+    assert.deepEqual(await f.state(workspaceHistory), empty);
+    assert.equal(await f.text(page), "");
+    assert.equal((await f.read(page.id)).attributes.pinned, false);
 });
 
 test("removing a detached attribute definition invalidates history that could restore its values", t => {

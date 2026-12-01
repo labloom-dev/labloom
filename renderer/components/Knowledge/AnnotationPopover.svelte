@@ -1,13 +1,30 @@
 {#if visible && layout}
-    <section class="annotation-popover ui-popup ui-popover" role="dialog" tabindex="-1" bind:this={popup} bind:offsetHeight={height}
+    <section
+        class="annotation-popover ui-popup ui-popover"
+        role="dialog"
+        tabindex="-1"
+        bind:this={popup}
+        bind:offsetHeight={height}
         aria-label={t("reader.annotations")}
-        style:left={layout.x + "px"} style:top={layout.y + "px"}
-        style:width={layout.width + "px"} style:max-height={layout.maxHeight + "px"}
-        style:clip-path={layout.clip} style:visibility={layout.visible ? "visible" : "hidden"}
-        inert={!layout.visible} popover="manual" {@attach mountPopup}>
+        style:left={layout.x + "px"}
+        style:top={layout.y + "px"}
+        style:width={layout.width + "px"}
+        style:max-height={layout.maxHeight + "px"}
+        style:clip-path={layout.clip}
+        style:visibility={layout.visible ? "visible" : "hidden"}
+        inert={!layout.visible}
+        popover="manual"
+        {@attach mountPopup}
+    >
         <div class="annotation-editor" data-history-page={pageId}>
-            <header bind:offsetHeight={titleHeight} onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag}
-                onlostpointercapture={endDrag} onpointercancel={endDrag}>
+            <header
+                bind:offsetHeight={titleHeight}
+                onpointerdown={startDrag}
+                onpointermove={moveDrag}
+                onpointerup={endDrag}
+                onlostpointercapture={endDrag}
+                onpointercancel={endDrag}
+            >
                 <strong>{t("reader.annotations")}{#if current.state.dirty || current.state.saving}
                     <span aria-label={t("shell.unsaved")}><Icon name="circle-small-filled" size="1em" /></span>{/if}
                 </strong>
@@ -20,7 +37,9 @@
                     {#if current.state.error}<div data-paragraph role="alert">{message(current.state.error)}</div>{/if}
                     {#if current.state.page && !current.state.loading}
                         <div class="body-only" {@attach focusBody}><Editor session={current} {tabId} readOnly={locked} /></div>
-                    {:else}<div data-paragraph>{t("reader.loading")}</div>{/if}
+                    {:else}
+                        <div data-paragraph>{t("reader.loading")}</div>
+                    {/if}
                 </div>
             </div>
         </div>
@@ -30,27 +49,77 @@
 
 <style>
     .ui-popover.annotation-popover {
-        position: fixed; inset: auto; margin: 0; padding: 0; max-width: none; overflow: hidden; display: flex;
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        overflow: hidden;
+        display: flex;
     }
-    .annotation-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-    .annotation-content { min-height: 0; overflow: auto; }
-    .annotation-content.scrolling { scrollbar-gutter: stable both-edges; }
-    .annotation-body { display: flow-root; }
+    .annotation-editor {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+    }
+    .annotation-content {
+        min-height: 0;
+        overflow: auto;
+    }
+    .annotation-content.scrolling {
+        scrollbar-gutter: stable both-edges;
+    }
+    .annotation-body {
+        display: flow-root;
+    }
     header {
-        display: flex; flex: none; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3);
-        border-bottom: var(--ui-stroke) solid var(--ui-divider); cursor: move; user-select: none; touch-action: none;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding: var(--ui-space-2) var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        cursor: move;
+        user-select: none;
+        touch-action: none;
     }
-    header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    header :global(.open-in-tab) { min-width: 0; overflow: hidden; }
-    header :global(.ui-icon-button) { flex: none; }
-    .body-only :global(.editor), .body-only :global(.tiptap) { min-height: var(--annotation-min-height); }
+    header strong {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    header :global(.open-in-tab) {
+        min-width: 0;
+        overflow: hidden;
+    }
+    header :global(.ui-icon-button) {
+        flex: none;
+    }
+    .body-only :global(.editor), .body-only :global(.tiptap) {
+        min-height: var(--annotation-min-height);
+    }
     .body-only :global(.editor-canvas) {
         --ui-editor-gutter: calc(2 * var(--ui-button-height) + var(--handle-gap) + var(--ui-focus-width) + var(--ui-focus-offset));
     }
-    .body-only :global(.tiptap > [data-kind="title"]) { display: none; }
-    .body-only :global(.tiptap) { padding-block: var(--ui-space-4) var(--ui-space-5); }
-    :where([data-paragraph]) { margin: var(--ui-space-3); color: var(--ui-text-secondary); }
-    :where([data-paragraph])[role="alert"] { color: var(--ui-danger); }
+    .body-only :global(.tiptap > [data-kind="title"]) {
+        display: none;
+    }
+    .body-only :global(.tiptap) {
+        padding-block: var(--ui-space-4) var(--ui-space-5);
+    }
+    :where([data-paragraph]) {
+        margin: var(--ui-space-3);
+        color: var(--ui-text-secondary);
+    }
+    :where([data-paragraph])[role="alert"] {
+        color: var(--ui-danger);
+    }
 </style>
 
 
@@ -73,20 +142,47 @@
     import { mountedSession, session } from "./pageSessions";
 
     type Point = { x: number; y: number };
-    let { pageId, tabId, source, geometry, position, visible, readOnly = false, focusOnOpen,
-        actions, retain, onmove, restoreFocus, onclose }: {
-        source: HistorySource; pageId: string; tabId: string; visible: boolean; readOnly?: boolean; focusOnOpen: boolean;
-        geometry: ReaderAnchorGeometry | null; position: Point | null; actions: Snippet<[boolean]>;
-        retain: () => boolean; onmove: (position: Point) => void;
-        restoreFocus: () => void; onclose: () => void;
-    } = $props();
+
+    type Props = {
+        source: HistorySource;
+        pageId: string;
+        tabId: string;
+        visible: boolean;
+        readOnly?: boolean;
+        focusOnOpen: boolean;
+        geometry: ReaderAnchorGeometry | null;
+        position: Point | null;
+        actions: Snippet<[boolean]>;
+        retain: () => boolean;
+        onmove: (position: Point) => void;
+        restoreFocus: () => void;
+        onclose: () => void;
+    };
+
+    let {
+        pageId,
+        tabId,
+        source,
+        geometry,
+        position,
+        visible,
+        readOnly = false,
+        focusOnOpen,
+        actions,
+        retain,
+        onmove,
+        restoreFocus,
+        onclose
+    }: Props = $props();
     const current = untrack(() => session(tabId, pageId, source));
     const origin = document.activeElement;
     const key = untrack(() => tabId + ":" + pageId);
     const locked = $derived(readOnly || !!current.state.page?.attributes.deleted);
     let popup = $state<HTMLElement>();
-    let height = $state(0), titleHeight = $state(0);
-    let contentHeight = $state(0), viewportHeight = $state(0);
+    let height = $state(0);
+    let titleHeight = $state(0);
+    let contentHeight = $state(0);
+    let viewportHeight = $state(0);
     const placement = new AnchorLayout();
     let drag: { pointer: number; x: number; y: number } | null = null;
     let closing = $state(false);
@@ -104,7 +200,8 @@
         if (!retain() && mountedSession(tabId, pageId) === current) current.release();
     });
     $effect(() => {
-        if (current.state.dirty || current.state.saving) dirtyPages.set(key, tabId); else dirtyPages.delete(key);
+        if (current.state.dirty || current.state.saving) dirtyPages.set(key, tabId);
+        else dirtyPages.delete(key);
     });
     $effect(() => {
         if (knowledgeState.change.purged?.includes(pageId)) onclose();

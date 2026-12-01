@@ -55,7 +55,8 @@ export class PendingInput {
             }
             else if (next.key === "Tab") {
                 if (editor.isActive("pageTable")) {
-                    if (next.shift) editor.commands.goToPreviousCell(); else editor.commands.goToNextCell();
+                    if (next.shift) editor.commands.goToPreviousCell();
+                    else editor.commands.goToNextCell();
                 }
                 else indent(next.shift)(state, view.dispatch);
             }

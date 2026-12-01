@@ -1,26 +1,44 @@
-<TabBar {focused} {header} canMerge={tabState.groups.length > 1} hasTabs={!!group.tabs.length}
-    onsplit={down => void split(down ? "vertical" : "horizontal")} onmerge={() => {
+<TabBar
+    {focused}
+    {header}
+    canMerge={tabState.groups.length > 1}
+    hasTabs={!!group.tabs.length}
+    onsplit={down => void split(down ? "vertical" : "horizontal")}
+    onmerge={() => {
         focusGroup(group.id);
         runCommand("mergeGroup");
     }}
-    oncloseall={() => closeTabs(group.tabs)} oncreate={() => {
+    oncloseall={() => closeTabs(group.tabs)}
+    oncreate={() => {
         focusGroup(group.id);
         createPage();
     }}
-    ondragover={acceptTabDrop} ondrop={event => void dropTab(event, group.id)}>
+    ondragover={acceptTabDrop}
+    ondrop={event => void dropTab(event, group.id)}
+>
     {#each group.tabs as tab (tab.id)}
         {@const title = fromStore(definitionFor(tab.view.type).title(tab.view.params))}
         {@const kind = tab.view.type === "page" ? fromStore(pageKind(tab.view.params.page.id)) : null}
         {@const block = tab.view.type === "view-block" ? fromStore(observeViewBlock(tab.view.params.pageId, tab.view.params.blockId)) : null}
-        <TabItem id={tab.id} title={title.current} icon={kind ? kindIcons[kind.current] : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
-            active={tab.id === group.activeTabId} dirty={tabDirty(tab.id)} syncing={slowTabs.has(tab.id)} menu={tabMenu(tab.id)}
+        <TabItem
+            id={tab.id}
+            title={title.current}
+            icon={kind ? kindIcons[kind.current] : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
+            active={tab.id === group.activeTabId}
+            dirty={tabDirty(tab.id)}
+            syncing={slowTabs.has(tab.id)}
+            menu={tabMenu(tab.id)}
             onactivate={() => {
                 activateTab(tab.id);
                 if (tab.view.type === "page") void focusEditor(tab.id);
             }}
-            onclose={() => removeTab(tab.id)} ondragstart={event => startDrag(event, tab.id)} ondrop={event => dropOnTab(event, tab.id)} />
+            onclose={() => removeTab(tab.id)}
+            ondragstart={event => startDrag(event, tab.id)}
+            ondrop={event => dropOnTab(event, tab.id)}
+        />
     {/each}
 </TabBar>
+
 
 <script lang="ts">
     import TabBar from "./TabBar.svelte";

@@ -11,11 +11,22 @@ export type TableViewType = "library" | "papers";
 export type TableParams = TableLayout & { query: ViewQuery };
 export type TrashParams = TableLayout & { sort: ViewSort[] };
 export type ViewLookup = ({ type: TableViewType } | { type: "user"; pageId: UUIDString; board?: boolean }) & {
-    query: ViewQuery; keyword?: string; language: Language; session?: UUIDString; known?: UUIDString[]
+    query: ViewQuery;
+    keyword?: string;
+    language: Language;
+    session?: UUIDString;
+    known?: UUIDString[];
 };
 export type TrashLookup = Pick<ViewLookup, "keyword" | "language" | "session" | "known"> & { sort: ViewSort[] };
 export type QueryGroup = { value: GroupValue; start: number; count: number };
-export type ViewResult = { ids: string[]; titles: string[]; groups?: QueryGroup[]; names?: Record<string, string>; initial?: PageSummary[]; missingPages?: string[] };
+export type ViewResult = {
+    ids: string[];
+    titles: string[];
+    groups?: QueryGroup[];
+    names?: Record<string, string>;
+    initial?: PageSummary[];
+    missingPages?: string[];
+};
 export const tableBatchSize = 64;
 
 export function columnField(id: string): ViewField {

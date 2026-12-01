@@ -1,13 +1,37 @@
-<div class="virtual-list" class:variable role="listbox" aria-label={label} tabindex={onopen ? 0 : -1} aria-busy={pending} aria-multiselectable={!!selectedItems}
-    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined} bind:this={viewport} bind:clientHeight={height}
-    onscroll={scrolled} onclick={click} onkeydown={keys} onkeyup={release} onblur={() => release()} oncontextmenu={context} onpointerover={inspect} onpointerleave={hideTip}
-    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}>
+<div
+    class="virtual-list"
+    class:variable
+    role="listbox"
+    aria-label={label}
+    tabindex={onopen ? 0 : -1}
+    aria-busy={pending}
+    aria-multiselectable={!!selectedItems}
+    aria-activedescendant={visible.includes(focused) ? uid + focused : undefined}
+    bind:this={viewport}
+    bind:clientHeight={height}
+    onscroll={scrolled}
+    onclick={click}
+    onkeydown={keys}
+    onkeyup={release}
+    onblur={() => release()}
+    oncontextmenu={context}
+    onpointerover={inspect}
+    onpointerleave={hideTip}
+    style:--list-row-height={`calc(${lines} * var(--ui-row-height))`}
+>
     <div class="metric" aria-hidden="true" bind:offsetHeight={rowHeight}></div>
     <div aria-hidden="true" style:height={offset(Math.min(start, ids.length)) + "px"}></div>
     {#each visible as id, i (id)}
-        <div class="virtual-row" id={uid + id} data-list-row={id} role="option" aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
+        <div
+            class="virtual-row"
+            id={uid + id}
+            data-list-row={id}
+            role="option"
+            aria-selected={selectedItems ? selectedItems.has(id) : id === focused}
             {@attach measureRow}
-            aria-setsize={ids.length} aria-posinset={start + i + 1}>
+            aria-setsize={ids.length}
+            aria-posinset={start + i + 1}
+        >
             {@render row(id)}
         </div>
     {/each}
@@ -18,17 +42,65 @@
 
 
 <style>
-    .virtual-list { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; isolation: isolate; overflow-anchor: none; background: var(--ui-surface-window); }
-    .virtual-list:focus { outline: none; }
-    .virtual-list:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: calc(-1 * var(--ui-focus-width)); }
-    .metric { position: absolute; pointer-events: none; visibility: hidden; height: var(--list-row-height); }
-    .virtual-row { display: flex; flex-direction: column; justify-content: center; padding-inline: var(--ui-space-3); height: var(--list-row-height); box-sizing: border-box; overflow: hidden; user-select: none; cursor: pointer; }
-    .virtual-row:hover { background: var(--ui-hover); }
-    .variable { background: var(--ui-surface-clear); }
-    .variable .virtual-row { height: auto; padding: 0; overflow: visible; min-height: var(--ui-row-height); background: var(--ui-surface-clear); }
-    .virtual-row[aria-selected="true"] { background: var(--ui-selected-inactive); color: var(--ui-text-selected); }
-    .virtual-list:focus .virtual-row[aria-selected="true"] { background: var(--ui-selected); }
-    .empty { color: var(--ui-text-secondary); padding: var(--ui-space-3); font-size: var(--ui-font-small); }
+    .virtual-list {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        position: relative;
+        isolation: isolate;
+        overflow-anchor: none;
+        background: var(--ui-surface-window);
+    }
+    .virtual-list:focus {
+        outline: none;
+    }
+    .virtual-list:focus-visible {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .metric {
+        position: absolute;
+        pointer-events: none;
+        visibility: hidden;
+        height: var(--list-row-height);
+    }
+    .virtual-row {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-inline: var(--ui-space-3);
+        height: var(--list-row-height);
+        box-sizing: border-box;
+        overflow: hidden;
+        user-select: none;
+        cursor: pointer;
+    }
+    .virtual-row:hover {
+        background: var(--ui-hover);
+    }
+    .variable {
+        background: var(--ui-surface-clear);
+    }
+    .variable .virtual-row {
+        height: auto;
+        padding: 0;
+        overflow: visible;
+        min-height: var(--ui-row-height);
+        background: var(--ui-surface-clear);
+    }
+    .virtual-row[aria-selected="true"] {
+        background: var(--ui-selected-inactive);
+        color: var(--ui-text-selected);
+    }
+    .virtual-list:focus .virtual-row[aria-selected="true"] {
+        background: var(--ui-selected);
+    }
+    .empty {
+        color: var(--ui-text-secondary);
+        padding: var(--ui-space-3);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 
@@ -44,17 +116,47 @@
     import { t } from "../../i18n.svelte";
     import Tooltip from "./Tooltip.svelte";
 
-    let { ids, label, empty, pending = false, lines = 2, selected, row, onrange, onopen, onmove, onsettle, oncontext,
-        variable, selectedItems, onposition }: {
-        ids: readonly string[]; label: string; empty: string; pending?: boolean; lines?: 1 | 2; selected?: string;
-        row: Snippet<[id: string]>; onrange: (first: number, end: number) => void; onopen?: (id: string) => void;
-        onmove?: (id: string, holding: boolean) => void; onsettle?: () => void; oncontext?: (id: string, x: number, y: number) => void;
-        variable?: boolean; selectedItems?: ReadonlySet<string>; onposition?: () => void;
-    } = $props();
+    type Props = {
+        ids: readonly string[];
+        label: string;
+        empty: string;
+        pending?: boolean;
+        lines?: 1 | 2;
+        selected?: string;
+        row: Snippet<[id: string]>;
+        onrange: (first: number, end: number) => void;
+        onopen?: (id: string) => void;
+        onmove?: (id: string, holding: boolean) => void;
+        onsettle?: () => void;
+        oncontext?: (id: string, x: number, y: number) => void;
+        variable?: boolean;
+        selectedItems?: ReadonlySet<string>;
+        onposition?: () => void;
+    };
+
+    let {
+        ids,
+        label,
+        empty,
+        pending = false,
+        lines = 2,
+        selected,
+        row,
+        onrange,
+        onopen,
+        onmove,
+        onsettle,
+        oncontext,
+        variable,
+        selectedItems,
+        onposition
+    }: Props = $props();
 
     const uid = $props.id();
     let viewport: HTMLElement;
-    let height = $state(0), rowHeight = $state(untrack(() => 24 * lines)), scroll = $state(0);
+    let height = $state(0);
+    let rowHeight = $state(untrack(() => 24 * lines));
+    let scroll = $state(0);
     let cursor = $state("");
     let heldKey = "";
     const focused = $derived(selected ?? cursor);
@@ -79,7 +181,8 @@
     }
     const first = $derived(indexAt(scroll));
     const count = $derived(Math.max(1, offsets ? indexAt(scroll + height) - first + 1 : Math.ceil(height / size)));
-    const buffer = $derived(first ? 12 : 4), step = $derived(first ? 6 : 1);
+    const buffer = $derived(first ? 12 : 4);
+    const step = $derived(first ? 6 : 1);
     const start = $derived(Math.max(0, Math.floor((first - buffer) / step) * step));
     const end = $derived(Math.min(ids.length, Math.ceil((first + count) / step) * step + buffer));
     const visible = $derived(ids.slice(start, end));
@@ -117,7 +220,9 @@
             if (viewport?.isConnected && at.id && viewport.scrollTop === before) restorePosition(at);
         });
     }
-    let tip = $state<HTMLElement>(), hover: HTMLElement | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    let tip = $state<HTMLElement>();
+    let hover: HTMLElement | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     function hideTip(): void {
         clearTimeout(timer);
         hover = undefined;

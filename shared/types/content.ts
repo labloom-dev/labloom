@@ -20,7 +20,13 @@ export type LinkTarget = { kind: Target["kind"] | "file"; id: string };
 export type InlineNode = { type: "text"; text: string; marks?: { type: string; attrs?: Record<string, AttributeValue> }[] }
     | { type: "hardBreak" }
     | { type: "inlineReference"; attrs: { target: Target; label: string } };
-export type RichNode = { type: string; text?: string; attrs?: Record<string, AttributeValue>; marks?: { type: string; attrs?: Record<string, AttributeValue> }[]; content?: RichNode[] };
+export type RichNode = {
+    type: string;
+    text?: string;
+    attrs?: Record<string, AttributeValue>;
+    marks?: { type: string; attrs?: Record<string, AttributeValue> }[];
+    content?: RichNode[];
+};
 export type BlockPayload = {
     schemaVersion: 1;
     type: ContentBlockKind;
@@ -32,7 +38,12 @@ export type BlockPayload = {
     media?: BlockMedia;
     view?: BlockView;
 };
-export type ContentBlock = { id: string; type: ContentBlockKind; payload: BlockPayload; children: string[] };
+export type ContentBlock = {
+    id: string;
+    type: ContentBlockKind;
+    payload: BlockPayload;
+    children: string[];
+};
 export type PageSummary = {
     id: string;
     kind: PageKind;
@@ -40,7 +51,12 @@ export type PageSummary = {
     excerpt: string;
     attributes: Record<string, AttributeValue>;
 };
-export type PageMatch = { field: "title" } | { field: "body"; snippet: string } | { field: "attribute"; id: string; name: string; snippet: string };
+export type PageMatch = { field: "title" } | { field: "body"; snippet: string } | {
+    field: "attribute";
+    id: string;
+    name: string;
+    snippet: string;
+};
 export type PageSearchResult = PageSummary & { match: PageMatch };
 export type PageRecord = PageSummary & {
     titleBlockId: string;
@@ -49,7 +65,12 @@ export type PageRecord = PageSummary & {
     blocks: Record<string, ContentBlock>;
     mediaFiles?: Record<string, MediaFile>;
 };
-export type BlockListItem = { id: string; type: ContentBlockKind; text: string; depth: number };
+export type BlockListItem = {
+    id: string;
+    type: ContentBlockKind;
+    text: string;
+    depth: number;
+};
 export type PageBlockList = { title: string; rows: BlockListItem[] };
 export type PageObjects = {
     page?: Pick<PageRecord, "attributes" | "children">;
@@ -57,29 +78,86 @@ export type PageObjects = {
     uses: Record<string, number>;
     mediaFiles?: Record<string, MediaFile>;
 };
-export type PageQuery = { ids?: string[]; keyword?: string; kind?: PageKind | ""; deleted?: boolean; pinned?: boolean; tags?: string[]; hasValue?: string; attributes?: Record<string, AttributeValue>; sort?: "modified" | "created" | "title"; offset?: number; limit?: number };
+export type PageQuery = {
+    ids?: string[];
+    keyword?: string;
+    kind?: PageKind | "";
+    deleted?: boolean;
+    pinned?: boolean;
+    tags?: string[];
+    hasValue?: string;
+    attributes?: Record<string, AttributeValue>;
+    sort?: "modified" | "created" | "title";
+    offset?: number;
+    limit?: number;
+};
 export type PageList = { items: PageSummary[]; total: number };
 export type EditCommit = {
-    pageId: string; batch: number;
-    blocks: ContentBlock[]; pageChildren?: string[]; attributes?: Record<string, AttributeValue>; detach?: string[];
+    pageId: string;
+    batch: number;
+    blocks: ContentBlock[];
+    pageChildren?: string[];
+    attributes?: Record<string, AttributeValue>;
+    detach?: string[];
     sync?: string[];
     linkedPapers?: { id: string; fileId: string }[];
 };
-type Position = { pageId: string; containerId: string; index: number; blockId: string };
-export type Placement = { position: Position; action: "insert" | "remove" | "clone" | "duplicate" | "move-up" | "move-down"; blockId?: string };
+type Position = {
+    pageId: string;
+    containerId: string;
+    index: number;
+    blockId: string;
+};
+export type Placement = {
+    position: Position;
+    action: "insert" | "remove" | "clone" | "duplicate" | "move-up" | "move-down";
+    blockId?: string;
+};
 export type BlockDeletion = { pageId: string } & ({ blockId: string } | { blockIds: string[] });
-export type Changed = { pages: string[]; blocks: string[]; backlinks?: string[]; highlightPages?: string[] };
+export type Changed = {
+    pages: string[];
+    blocks: string[];
+    backlinks?: string[];
+    highlightPages?: string[];
+};
 export type KnowledgeChange = Changed & {
-    writeId?: string; titlePages?: string[]; kinds?: Record<string, PageKind>; summaryPages?: string[]; definition?: string;
-    notices?: boolean; purged?: string[]; recycledPages?: string[];
+    writeId?: string;
+    titlePages?: string[];
+    kinds?: Record<string, PageKind>;
+    summaryPages?: string[];
+    definition?: string;
+    notices?: boolean;
+    purged?: string[];
+    recycledPages?: string[];
     paperStates?: Record<string, "saved" | "recycled">;
 };
 type NamedPage = { id: string; title: string };
 export type ChangePreview = {
-    token: string; recycled: NamedPage[]; direct: NamedPage[];
+    token: string;
+    recycled: NamedPage[];
+    direct: NamedPage[];
     deletedBlocks: { id: string; excerpt: string; pages: number; positions: number; links: number }[];
     causes: string[];
 };
-export type CommitResult = { status: "saved"; batch: number; changed: Changed; sharedUses?: Record<string, number> } | { status: "confirmation"; preview: ChangePreview };
-export type ResolvedTarget = { title: string; text: string; status: "ok" | "recycled" | "deleted"; block?: ContentBlock; ownerId?: string };
-export type Backlink = { sourceId: string; sourceBlockId?: string; pageKind: PageKind; title: string; sourceKind: "reference" | "attribute"; sourceFields?: string[]; deleted: boolean };
+export type CommitResult = {
+    status: "saved";
+    batch: number;
+    changed: Changed;
+    sharedUses?: Record<string, number>;
+} | { status: "confirmation"; preview: ChangePreview };
+export type ResolvedTarget = {
+    title: string;
+    text: string;
+    status: "ok" | "recycled" | "deleted";
+    block?: ContentBlock;
+    ownerId?: string;
+};
+export type Backlink = {
+    sourceId: string;
+    sourceBlockId?: string;
+    pageKind: PageKind;
+    title: string;
+    sourceKind: "reference" | "attribute";
+    sourceFields?: string[];
+    deleted: boolean;
+};

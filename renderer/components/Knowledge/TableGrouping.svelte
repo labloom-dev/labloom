@@ -1,22 +1,48 @@
 <div class="grouping">
-    <Combobox label={t("table.field")} placeholder={t("table.field")} {options} value={group ? fieldColumn(group.field) : ""}
+    <Combobox
+        label={t("table.field")}
+        placeholder={t("table.field")}
+        {options}
+        value={group ? fieldColumn(group.field) : ""}
         onchange={id => {
             if (!group || fieldColumn(group.field) !== id) onchange({ field: columnField(id), collapsed: [] });
-        }} />
+        }}
+    />
     {#if group && granularity}
-        <Select label={t("table.granularity")} options={periods} value={granularity} onchange={value => {
-            if (group) onchange({ ...group, granularity: value as GroupGranularity, collapsed: [] });
-        }} />
+        <Select
+            label={t("table.granularity")}
+            options={periods}
+            value={granularity}
+            onchange={value => {
+                if (group) onchange({ ...group, granularity: value as GroupGranularity, collapsed: [] });
+            }}
+        />
     {/if}
-    {#if !required}<Button variant="text" disabled={!group} onclick={() => onchange()} onkeydown={event => {
-        if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-    }}>{t("table.ungroup")}</Button>{/if}
+    {#if !required}
+        <Button
+            variant="text"
+            disabled={!group}
+            onclick={() => onchange()}
+            onkeydown={event => {
+                if (isComposingKey(event) && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+            }}
+        >
+            {t("table.ungroup")}
+        </Button>
+    {/if}
 </div>
 
 
 <style>
-    .grouping { width: min(calc(var(--ui-search-width) * .45), calc(100vw - 4 * var(--ui-space-3))); display: grid; align-items: start; gap: var(--ui-space-2); }
-    .grouping > :global(button[data-variant="text"]) { justify-self: start; }
+    .grouping {
+        width: min(calc(var(--ui-search-width) * .45), calc(100vw - 4 * var(--ui-space-3)));
+        display: grid;
+        align-items: start;
+        gap: var(--ui-space-2);
+    }
+    .grouping > :global(button[data-variant="text"]) {
+        justify-self: start;
+    }
 </style>
 
 
@@ -31,8 +57,16 @@
     import Combobox from "../base/Combobox.svelte";
     import { isDateField } from "./queryLabels";
 
-    let { group, choices, definitions, label, required = false, onchange }: { group?: ViewGroup; choices: string[]; definitions: ReadonlyMap<string, AttributeDefinition>; required?: boolean;
-        label: (id: string) => string; onchange: (group?: ViewGroup) => void } = $props();
+    type Props = {
+        group?: ViewGroup;
+        choices: string[];
+        definitions: ReadonlyMap<string, AttributeDefinition>;
+        required?: boolean;
+        label: (id: string) => string;
+        onchange: (group?: ViewGroup) => void;
+    };
+
+    let { group, choices, definitions, label, required = false, onchange }: Props = $props();
     const grouped = $derived(group ? fieldType(group.field, definitions) : undefined);
     const options = $derived(choices.filter(id => {
         const type = fieldType(columnField(id), definitions);

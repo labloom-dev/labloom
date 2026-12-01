@@ -1,37 +1,74 @@
 <div class="code-tools" contenteditable="false">
     <Tooltip text={t("editor.language")} shortcut={blockShortcuts.language}>
         {#snippet trigger({ props })}
-            <Button {...props} variant="text" class="code-language" aria-label={t("editor.language")}
-                aria-haspopup="listbox" aria-expanded={open} onpointerdown={e => e.preventDefault()} onclick={toggle}>{t(`codeLanguage.${language ?? "plain"}`)}</Button>
+            <Button
+                {...props}
+                variant="text"
+                class="code-language"
+                aria-label={t("editor.language")}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                onpointerdown={e => e.preventDefault()}
+                onclick={toggle}
+            >
+                {t(`codeLanguage.${language ?? "plain"}`)}
+            </Button>
         {/snippet}
     </Tooltip>
     <IconButton label={t("editor.copyCode")} icon="copy" onpointerdown={e => e.preventDefault()} onclick={copy} />
 </div>
 {#if open}
-    <Popover label={t("editor.language")} bind:open align="end" contentProps={{ class: "code-language-picker", customAnchor: trigger, trapFocus: true,
-        onOpenAutoFocus: e => {
-            e.preventDefault();
-            void tick().then(() => input?.focus());
-        },
-        onCloseAutoFocus: e => {
-            e.preventDefault();
-            restore();
-        } }}>
-        <SearchList bind:query bind:input bind:selected {options} label={t("editor.language")} onchoose={index => {
-            const row = options[index];
-            if (row) {
-                choose(row.id === "plain" ? null : row.id);
-                open = false;
-            }
-        }} />
+    <Popover
+        label={t("editor.language")}
+        bind:open
+        align="end"
+        contentProps={{ class: "code-language-picker", customAnchor: trigger, trapFocus: true,
+            onOpenAutoFocus: e => {
+                e.preventDefault();
+                void tick().then(() => input?.focus());
+            },
+            onCloseAutoFocus: e => {
+                e.preventDefault();
+                restore();
+            } }}
+    >
+        <SearchList
+            bind:query
+            bind:input
+            bind:selected
+            {options}
+            label={t("editor.language")}
+            onchoose={index => {
+                const row = options[index];
+                if (row) {
+                    choose(row.id === "plain" ? null : row.id);
+                    open = false;
+                }
+            }}
+        />
     </Popover>
 {/if}
 
 
 <style>
-    .code-tools { display: flex; align-items: center; gap: var(--ui-space-1); position: absolute; top: 0; right: 0; z-index: 1; visibility: hidden; background: var(--ui-surface-panel); }
-    :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools { visibility: visible; }
-    :global(.ui-popover.code-language-picker) { width: var(--ui-editor-preview-width); padding: 0; }
+    .code-tools {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+        visibility: hidden;
+        background: var(--ui-surface-panel);
+    }
+    :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools {
+        visibility: visible;
+    }
+    :global(.ui-popover.code-language-picker) {
+        width: var(--ui-editor-preview-width);
+        padding: 0;
+    }
 </style>
 
 
@@ -46,12 +83,21 @@
     import SearchList from "../globalSearch/SearchList.svelte";
     import { tick } from "svelte";
 
-    let { getLanguage, writable, choose, copy, restore }: {
-        getLanguage: () => CodeLanguage | null; writable: () => boolean; choose: (value: CodeLanguage | null) => void;
-        copy: () => void; restore: () => void;
-    } = $props();
+    type Props = {
+        getLanguage: () => CodeLanguage | null;
+        writable: () => boolean;
+        choose: (value: CodeLanguage | null) => void;
+        copy: () => void;
+        restore: () => void;
+    };
+
+    let { getLanguage, writable, choose, copy, restore }: Props = $props();
     const language = $derived(getLanguage());
-    let trigger = $state<HTMLButtonElement>(), input = $state<HTMLInputElement>(), query = $state(""), selected = $state(0), open = $state(false);
+    let trigger = $state<HTMLButtonElement>();
+    let input = $state<HTMLInputElement>();
+    let query = $state("");
+    let selected = $state(0);
+    let open = $state(false);
     const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
         .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));
     function toggle(event: MouseEvent): void {

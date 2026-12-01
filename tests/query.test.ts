@@ -160,7 +160,8 @@ test("board moves replace source membership, clear empty columns and retain wall
         assert.deepEqual(service.get(card.id).attributes[id], cleared, id);
     }
     group(status);
-    service.attributes.write(a.id, { [status]: "a" }); service.attributes.write(b.id, { [status]: "a" });
+    service.attributes.write(a.id, { [status]: "a" });
+    service.attributes.write(b.id, { [status]: "a" });
     const changes: string[][] = [], off = watchKnowledge(change => changes.push(change.pages));
     moveViewCards({ pageId: owner.id, blockId: block.id, cards: [{ id: a.id, from: "a" }, { id: b.id, from: "a" }], to: "b" });
     off();

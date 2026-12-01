@@ -3,7 +3,14 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { type CodeLanguage } from "../../../shared/content/codeLanguages";
 
 export type Token = [from: number, to: number, style: string];
-export type HighlightRequest = { id: number; version: number; language: CodeLanguage; text: string; first: number; last: number };
+export type HighlightRequest = {
+    id: number;
+    version: number;
+    language: CodeLanguage;
+    text: string;
+    first: number;
+    last: number;
+};
 export type HighlightResult = { id: number; version: number; tokens: Token[] };
 export const syntax = new PluginKey<DecorationSet>("codeSyntax");
 export function syntaxPlugin(): Plugin {

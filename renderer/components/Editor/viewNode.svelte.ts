@@ -37,7 +37,9 @@ export function viewNodes(options: {
     return ({ node: initial, view, getPos }) => {
         const dom = document.createElement("div"), id = initial.attrs.blockId as string;
         const source = { kind: "page", id: options.pageId } as const;
-        let node = initial, block = $state.raw(readBlockView(initial.attrs.view)), component: ReturnType<typeof InlineView> | undefined;
+        let node = initial;
+        let block = $state.raw(readBlockView(initial.attrs.view));
+        let component: ReturnType<typeof InlineView> | undefined;
         let first = options.inserted(id), disposed = false;
         dom.className = "view-block";
         dom.dataset.kind = "view";

@@ -78,18 +78,22 @@ test("a page save failure stops later flushes and blocks entering another affect
     const views = new SessionViews(), saved: string[] = [], locks = new Set<string>(), errors: unknown[] = [];
     let valid = false;
     views.add(view({ pending: () => true, flush: async () => {
-        saved.push("paper"); return true;
+        saved.push("paper");
+        return true;
     } }));
     views.add(view({ pending: () => true, flush: async () => {
-        saved.push("annotation"); return valid;
+        saved.push("annotation");
+        return valid;
     } }));
     views.add(view({ flush: async () => {
-        saved.push("later page"); return true;
+        saved.push("later page");
+        return true;
     } }));
     assert.equal(await views.flush(), false);
     assert.deepEqual(saved, ["paper", "annotation"]);
     const visits = createVisits((id, on) => {
-        if (on) locks.add(id); else locks.delete(id);
+        if (on) locks.add(id);
+        else locks.delete(id);
     }, error => errors.push(error));
     visits.register("paper-tab", views);
     visits.register("destination", view({ changed: change => change.pages.filter(id => id === "annotation") }));
@@ -154,7 +158,8 @@ test("a failed initial annotation read retries initialization without reinitiali
 test("closing an annotation while its initial read is pending never resurrects the closed view", async () => {
     const views = new SessionViews(), reading = latch(), started = latch();
     const off = views.add(view({ read: async () => {
-        started.release(); await reading.wait;
+        started.release();
+        await reading.wait;
     } }));
     const opening = views.read();
     await started.wait;
@@ -191,10 +196,12 @@ for (const order of ["notification first", "reply first"]) {
         });
         const change: KnowledgeChange = { writeId, pages: ["page"], blocks: [] };
         if (order === "notification first") visits.changed(change);
-        reply.release(); await save;
+        reply.release();
+        await save;
         if (order === "reply first") visits.changed(change);
         await visits.settled("left");
-        visits.focus("right"); await visits.settled("right");
+        visits.focus("right");
+        await visits.settled("right");
         assert.deepEqual(buffers.map(buffer => buffer.reads), [[], [["page"]], [["page"]]]);
     });
 }
@@ -215,7 +222,8 @@ test("cancelled previews and failed requests leave no outstanding receipt", asyn
 test("entering a clean tab waits for a workspace write even when there is no outgoing tab", async () => {
     const locks = new Set<string>(), writes = latch();
     const visits = createVisits((id, locked) => {
-        if (locked) locks.add(id); else locks.delete(id);
+        if (locked) locks.add(id);
+        else locks.delete(id);
     }, error => {
         throw error;
     });
@@ -224,7 +232,8 @@ test("entering a clean tab waits for a workspace write even when there is no out
     const write = trackWrite(writes.wait);
     visits.focus("A");
     assert.ok(locks.has("A"));
-    writes.release(); await write;
+    writes.release();
+    await write;
     await visits.settled("A");
     assert.equal(locks.size, 0);
 });

@@ -99,9 +99,52 @@ const semi = {
     }
 };
 
+const blockLayout = {
+    meta: {
+        type: "layout",
+        fixable: "whitespace",
+        schema: [],
+        messages: { line: "Put each CSS rule, declaration and closing brace on its own indented line." }
+    },
+    create(context) {
+        return cssVisitor(context, (source, offset) => {
+            const text = source.text;
+            const document = context.sourceCode.text;
+            const newline = document.includes("\r\n") ? "\r\n" : "\n";
+            function startLine(index, depth) {
+                const end = offset + index;
+                const line = document.lastIndexOf("\n", end - 1) + 1;
+                const prefix = document.slice(line, end);
+                const indent = "    ".repeat(depth);
+                if (prefix === indent) return;
+                const start = end - /[ \t]*$/u.exec(prefix)[0].length;
+                const replacement = prefix.trim() ? newline + indent : indent;
+                context.report({
+                    loc: context.sourceCode.getLocFromIndex(end),
+                    messageId: "line",
+                    fix: fixer => fixer.replaceTextRange([start, end], replacement)
+                });
+            }
+            function visit(container, depth) {
+                for (const child of container.children) {
+                    startLine(child.loc.start.offset, depth);
+                    if (child.block?.children.length) {
+                        visit(child.block, depth + 1);
+                        const close = child.block.loc.end.offset - 1;
+                        if (text[close] === "}") startLine(close, depth);
+                    }
+                }
+            }
+            visit(source.ast, offset ? 1 : 0);
+            if (offset && source.ast.children.length) startLine(text.length, 0);
+        });
+    }
+};
+
 export default {
     rules: {
         "css-quotes": quotes,
-        "css-semi": semi
+        "css-semi": semi,
+        "css-block-layout": blockLayout
     }
 };

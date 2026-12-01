@@ -1,25 +1,59 @@
 {#if block}
     {#if block.payload.view?.type === "calendar"}
-        <Calendar viewType="user" {tabId} {pageId} {source} block={block.payload.view} initialLocation={params.calendar}
+        <Calendar
+            viewType="user"
+            {tabId}
+            {pageId}
+            {source}
+            block={block.payload.view}
+            initialLocation={params.calendar}
             onlocation={calendar => {
                 if (JSON.stringify(calendar) !== JSON.stringify(params.calendar)) onparams({ ...params, calendar });
-            }} onsettings={settings} onremove={remove} onundo={undo} />
+            }}
+            onsettings={settings}
+            onremove={remove}
+            onundo={undo}
+        />
     {:else}
-        <Table viewType="user" {tabId} {pageId} {blockId} {source} block={block.payload.view!} {params}
-            onparams={value => onparams({ ...params, ...value })} initialLocation={params} onlocation={saveLocation}
-            onsettings={settings} onremove={remove} onundo={undo} />
+        <Table
+            viewType="user"
+            {tabId}
+            {pageId}
+            {blockId}
+            {source}
+            block={block.payload.view!}
+            {params}
+            onparams={value => onparams({ ...params, ...value })}
+            initialLocation={params}
+            onlocation={saveLocation}
+            onsettings={settings}
+            onremove={remove}
+            onundo={undo}
+        />
     {/if}
 {:else if block === null}
     <div class="missing-page">{t("editor.missingPage")}<Button onclick={() => picking = true}>{t("editor.choosePage")}</Button></div>
-    {#if picking}<TargetPicker mode="page" onclose={() => picking = false} onselect={target => {
-        picking = false;
-        setTabView(tabId, { type: "page", params: { page: { kind: "page", id: target.id } } });
-    }} />{/if}
+    {#if picking}
+        <TargetPicker
+            mode="page"
+            onclose={() => picking = false}
+            onselect={target => {
+                picking = false;
+                setTabView(tabId, { type: "page", params: { page: { kind: "page", id: target.id } } });
+            }}
+        />
+    {/if}
 {/if}
 
 
 <style>
-    .missing-page { display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-editor-gutter); color: var(--ui-text-secondary); }
+    .missing-page {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-4);
+        padding: var(--ui-space-4) var(--ui-editor-gutter);
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 
@@ -41,7 +75,8 @@
     import Calendar from "./Calendar.svelte";
     import TargetPicker from "./TargetPicker.svelte";
     let { tabId, params, source, onparams }: ViewProps<"view-block"> = $props();
-    const pageId = $derived(params.pageId), blockId = $derived(params.blockId);
+    const pageId = $derived(params.pageId);
+    const blockId = $derived(params.blockId);
     const block = $derived(fromStore(observeViewBlock(pageId, blockId)).current);
     let picking = $state(false);
     function saveLocation(value: ViewBlockLocation): void {

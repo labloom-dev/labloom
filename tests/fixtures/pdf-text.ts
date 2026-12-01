@@ -27,7 +27,8 @@ export function knownCoordinatePdf(embedded = true, stream = [
     let text = "%PDF-1.7\n";
     const offsets = [0];
     objects.forEach((object, index) => {
-        offsets.push(text.length); text += `${index + 1} 0 obj\n${object}\nendobj\n`;
+        offsets.push(text.length);
+        text += `${index + 1} 0 obj\n${object}\nendobj\n`;
     });
     const start = text.length;
     text += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;

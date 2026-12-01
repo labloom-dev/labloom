@@ -1,23 +1,70 @@
 <div
-    class="sash" class:vertical={direction === "vertical"} class:dragging
-    role="separator" aria-label={label} aria-orientation={direction} aria-valuenow={Math.round(origin)}
-    aria-valuemin={min} aria-valuemax={max} tabindex="0"
-    {onkeydown} {onpointerdown} {onpointermove} {onpointerup}
-    onlostpointercapture={cancelDrag} onpointercancel={cancelDrag}
+    class="sash"
+    class:vertical={direction === "vertical"}
+    class:dragging
+    role="separator"
+    aria-label={label}
+    aria-orientation={direction}
+    aria-valuenow={Math.round(origin)}
+    aria-valuemin={min}
+    aria-valuemax={max}
+    tabindex="0"
+    {onkeydown}
+    {onpointerdown}
+    {onpointermove}
+    {onpointerup}
+    onlostpointercapture={cancelDrag}
+    onpointercancel={cancelDrag}
 ></div>
 
+
 <style>
-    .sash { position: relative; flex: none; touch-action: none; outline: none; background: var(--ui-surface-panel); }
-    .sash.vertical { width: var(--ui-sash-size); cursor: ew-resize; }
-    .sash:not(.vertical) { height: var(--ui-sash-size); cursor: ns-resize; }
-    .sash::before, .sash::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-    .sash::before { background: var(--ui-divider); }
-    .sash.vertical::before { width: var(--ui-stroke); margin-inline: auto; }
-    .sash:not(.vertical)::before { height: var(--ui-stroke); margin-block: auto; }
-    .sash::after { background: var(--ui-accent); opacity: 0; }
-    .sash:hover::after { opacity: 1; transition: opacity 0s var(--ui-sash-delay); }
-    .sash:is(.dragging, :focus-visible)::after { opacity: 1; transition: none; }
+    .sash {
+        position: relative;
+        flex: none;
+        touch-action: none;
+        outline: none;
+        background: var(--ui-surface-panel);
+    }
+    .sash.vertical {
+        width: var(--ui-sash-size);
+        cursor: ew-resize;
+    }
+    .sash:not(.vertical) {
+        height: var(--ui-sash-size);
+        cursor: ns-resize;
+    }
+    .sash::before, .sash::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .sash::before {
+        background: var(--ui-divider);
+    }
+    .sash.vertical::before {
+        width: var(--ui-stroke);
+        margin-inline: auto;
+    }
+    .sash:not(.vertical)::before {
+        height: var(--ui-stroke);
+        margin-block: auto;
+    }
+    .sash::after {
+        background: var(--ui-accent);
+        opacity: 0;
+    }
+    .sash:hover::after {
+        opacity: 1;
+        transition: opacity 0s var(--ui-sash-delay);
+    }
+    .sash:is(.dragging, :focus-visible)::after {
+        opacity: 1;
+        transition: none;
+    }
 </style>
+
 
 <script lang="ts">
     import { isComposingKey } from "../../../shared/content/commands";
@@ -40,8 +87,17 @@
     };
 
     const {
-        direction, label, changeCB, origin, min, max,
-        overflowMargin = 0, onMinExceeded, onMaxExceeded, oncommit, oncancel
+        direction,
+        label,
+        changeCB,
+        origin,
+        min,
+        max,
+        overflowMargin = 0,
+        onMinExceeded,
+        onMaxExceeded,
+        oncommit,
+        oncancel
     }: Props = $props();
 
     let dragging = $state(false);

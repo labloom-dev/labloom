@@ -11,7 +11,9 @@
         <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
         <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
     </header>
-    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>{/if}
+    {#if error}
+        <div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>
+    {/if}
     <div class="overview-lists">
         {@render panel(t("overview.recent"), recentIds.length, recentRows)}
         {@render panel(t("overview.todo"), tasks.length, taskItems)}
@@ -20,8 +22,16 @@
 </section>
 
 {#snippet recentRows()}
-    <VirtualList bind:this={recentList} ids={recentIds} label={t("overview.recent")} empty={t("overview.noRecent")} pending={pagesPending}
-        onrange={() => {}} onopen={open} oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}>
+    <VirtualList
+        bind:this={recentList}
+        ids={recentIds}
+        label={t("overview.recent")}
+        empty={t("overview.noRecent")}
+        pending={pagesPending}
+        onrange={() => {}}
+        onopen={open}
+        oncontext={(id, x, y) => context(byId.get(id), recentList, x, y)}
+    >
         {#snippet row(id)}
             {@const page = byId.get(id)}
             {#if page}
@@ -32,9 +42,16 @@
     </VirtualList>
 {/snippet}
 {#snippet taskItems()}
-    <VirtualList bind:this={taskList} ids={tasks} label={t("overview.todo")} empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")} pending={pagesPending}
-        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)} onopen={open}
-        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}>
+    <VirtualList
+        bind:this={taskList}
+        ids={tasks}
+        label={t("overview.todo")}
+        empty={t(missingStatus ? "overview.missingStatus" : "overview.noTodo")}
+        pending={pagesPending}
+        onrange={(first, end) => range(tasks, taskRows, overviewBatchSize, first, end)}
+        onopen={open}
+        oncontext={(id, x, y) => context(taskRows.rows.get(id), taskList, x, y)}
+    >
         {#snippet row(id)}
             {@const page = taskRows.rows.get(id)}
             {#if page}
@@ -48,8 +65,15 @@
     </VirtualList>
 {/snippet}
 {#snippet feedItems()}
-    <VirtualList bind:this={feedList} ids={unread} label={t("overview.unread")} empty={t("overview.noUnread")} pending={feedPending}
-        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)} onopen={id => openFeed({ kind: "item", id })}>
+    <VirtualList
+        bind:this={feedList}
+        ids={unread}
+        label={t("overview.unread")}
+        empty={t("overview.noUnread")}
+        pending={feedPending}
+        onrange={(first, end) => range(unread, feedRows, feedBatchSize, first, end)}
+        onopen={id => openFeed({ kind: "item", id })}
+    >
         {#snippet row(id)}
             {@const item = feedRows.rows.get(id)}
             {#if item}<FeedRow {item} overview />{/if}
@@ -60,23 +84,103 @@
 
 
 <style>
-    .overview { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); container-type: inline-size; }
-    .overview-actions { display: flex; align-items: center; flex: none; min-height: var(--ui-toolbar-height); gap: var(--ui-space-3); padding: var(--ui-space-4); border-bottom: var(--ui-stroke) solid var(--ui-divider); overflow-x: auto; }
-    .overview-actions :global(button) { flex: none; }
-    .overview-lists { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .panel + .panel { border-inline-start: var(--ui-stroke) solid var(--ui-divider); }
-    .panel header { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--ui-space-3); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 600; }
-    .page-title { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-font-body); line-height: 1.4; }
-    .page-meta { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; }
-    [data-list-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .overdue { color: var(--ui-warning); }
-    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); color: var(--ui-danger); }
+    .overview {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ui-text);
+        background: var(--ui-surface-window);
+        font-family: var(--ui-font-family);
+        container-type: inline-size;
+    }
+    .overview-actions {
+        display: flex;
+        align-items: center;
+        flex: none;
+        min-height: var(--ui-toolbar-height);
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-4);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        overflow-x: auto;
+    }
+    .overview-actions :global(button) {
+        flex: none;
+    }
+    .overview-lists {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .panel {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .panel + .panel {
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .panel header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        gap: var(--ui-space-3);
+        min-height: var(--ui-toolbar-height);
+        padding-inline: var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    h2 {
+        margin: 0;
+        color: var(--ui-text);
+        font-size: var(--ui-font-body);
+        font-weight: 600;
+    }
+    .page-title {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+        font-size: var(--ui-font-body);
+        line-height: 1.4;
+    }
+    .page-meta {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        line-height: 1.4;
+    }
+    [data-list-label] {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overdue {
+        color: var(--ui-warning);
+    }
+    .error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding-inline: var(--ui-space-3);
+        color: var(--ui-danger);
+    }
     @container (max-width: 760px) {
-        .overview-lists { display: flex; flex-direction: column; overflow: auto; }
-        .panel { flex: 0 0 clamp(12em, 40vh, 23em); }
-        .panel + .panel { border-inline-start: 0; border-block-start: var(--ui-stroke) solid var(--ui-divider); }
+        .overview-lists {
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
+        }
+        .panel {
+            flex: 0 0 clamp(12em, 40vh, 23em);
+        }
+        .panel + .panel {
+            border-inline-start: 0;
+            border-block-start: var(--ui-stroke) solid var(--ui-divider);
+        }
     }
 </style>
 
@@ -129,11 +233,18 @@
 
     let { tabId, params, onparams, source }: ViewProps<"overview"> = $props();
     const location = untrack(() => locationFor(tabId));
-    const status = $derived(params.status ?? defaultOverviewStatus), date = $derived(params.date ?? defaultOverviewDate);
+    const status = $derived(params.status ?? defaultOverviewStatus);
+    const date = $derived(params.date ?? defaultOverviewDate);
     let definitions = $state.raw<AttributeDefinition[]>([]);
-    let tasks = $state.raw<string[]>([]), recent = $state.raw<OverviewPage[]>([]), unread = $state.raw<string[]>([]);
-    let missingStatus = $state(false), pagesPending = $state(true), feedPending = $state(true);
-    let pageError = $state<ErrorValue>(""), feedError = $state<ErrorValue>(""), definitionsError = $state<ErrorValue>("");
+    let tasks = $state.raw<string[]>([]);
+    let recent = $state.raw<OverviewPage[]>([]);
+    let unread = $state.raw<string[]>([]);
+    let missingStatus = $state(false);
+    let pagesPending = $state(true);
+    let feedPending = $state(true);
+    let pageError = $state<ErrorValue>("");
+    let feedError = $state<ErrorValue>("");
+    let definitionsError = $state<ErrorValue>("");
     const error = $derived(pageError || feedError || definitionsError);
     let taskList: VirtualList, recentList: VirtualList, feedList: VirtualList;
     const taskRows = new WindowRows<OverviewPage>(ids => window.api.pages.overviewRows(ids, date.id), cause => pageError = failure(cause));
@@ -141,7 +252,11 @@
     const history = $derived(new Map(navigationState.recentPages.toSorted((a, b) => b.openedAt - a.openedAt).map(row => [row.id, row.openedAt])));
     const recentIds = $derived(recent.map(page => page.id));
     const byId = $derived(new Map(recent.map(page => [page.id, page])));
-    let alive = true, pagesVersion = 0, feedVersion = 0, definitionVersion = 0, now = $state(Date.now());
+    let alive = true;
+    let pagesVersion = 0;
+    let feedVersion = 0;
+    let definitionVersion = 0;
+    let now = $state(Date.now());
     let pagesLoaded = false, feedLoaded = false;
     const today = $derived(secondsToDay(now / 1000, currentTimeZone()));
     let pagesTimer: ReturnType<typeof setTimeout> | undefined, feedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -261,7 +376,9 @@
         };
     });
 
-    let menu = $state(false), point = $state({ x: 0, y: 0 }), target = $state.raw<OverviewPage>();
+    let menu = $state(false);
+    let point = $state({ x: 0, y: 0 });
+    let target = $state.raw<OverviewPage>();
     let contextList: VirtualList;
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived(menu && target ? pageMenu({ id: target.id, attributes: { pinned: target.pinned } }, source, [target.id], true)

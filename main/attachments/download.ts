@@ -6,7 +6,12 @@ import { LabloomError, diagnostic } from "../../shared/failure";
 import { httpURL } from "../../shared/utils/url";
 import * as metadata from "./metadata";
 
-export type DownloadOptions = { expectedType?: string; timeoutMs?: number; signal?: AbortSignal; progress?: (bytes: number, total?: number) => void };
+export type DownloadOptions = {
+    expectedType?: string;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+    progress?: (bytes: number, total?: number) => void;
+};
 type Request = DownloadOptions & { directory: string; fetcher: typeof fetch; signal: AbortSignal };
 
 export const pdfHeader = Buffer.from("%PDF-");

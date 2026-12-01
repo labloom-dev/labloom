@@ -101,11 +101,13 @@ test("reopening collects removed blocks and rootless cycles while keeping live a
     confirm(token => service.trash([recycled.id], workspaceHistory, token));
     database.transaction(() => {
         const insert = database.prepare("INSERT INTO blocks(id,type,children) VALUES (?,'paragraph',?)");
-        insert.run(left, JSON.stringify([right])); insert.run(right, JSON.stringify([left]));
+        insert.run(left, JSON.stringify([right]));
+        insert.run(right, JSON.stringify([left]));
     })();
     assert.ok(service.blockRow(removed));
     session.close();
-    const reopened = openWorkspace(info.path); t.after(() => session.close());
+    const reopened = openWorkspace(info.path);
+    t.after(() => session.close());
     const current = knowledgeServices();
     for (const id of [removed, left, right]) assert.equal(current.blockRow(id), null);
     assert.equal(current.get(a.id).title, "A");
@@ -212,8 +214,11 @@ test("purging one paper deletes only its independent copy of an identically impo
     const a = (await papers.importFile(path)).pageId, b = (await papers.importFile(path)).pageId;
     const first = papers.externalPath((await papers.resources(a)).files[0].id), second = papers.externalPath((await papers.resources(b)).files[0].id);
     confirm(token => service.trash([a, b], workspaceHistory, token));
-    erase(purge, [a]); assert.equal(existsSync(first), false); assert.equal(existsSync(second), true);
-    erase(purge, [b]); assert.equal(existsSync(second), false);
+    erase(purge, [a]);
+    assert.equal(existsSync(first), false);
+    assert.equal(existsSync(second), true);
+    erase(purge, [b]);
+    assert.equal(existsSync(second), false);
 });
 test("purging an annotation's paper removes its PDF and removes the highlight history", async t => {
     const { service, history, purge, papers, info } = fixture(t), path = join(info.path, "plain.pdf");

@@ -152,6 +152,7 @@ test("full schema validation rejects removal of deferred checking even when fore
         assert.deepEqual(database.serialize(), before);
     }
     finally {
-        database.close(); reference.close();
+        database.close();
+        reference.close();
     }
 });

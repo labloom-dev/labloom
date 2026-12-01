@@ -32,7 +32,8 @@ export default defineConfig({
                     if (event.type === "feed") version++;
                 });
                 server.httpServer?.once("close", () => {
-                    unsubscribe(); session.close();
+                    unsubscribe();
+                    session.close();
                 });
 
                 server.middlewares.use(async (req, res, next) => {
@@ -58,23 +59,57 @@ export default defineConfig({
                         if (!Array.isArray(args)) throw new LabloomError({ kind: "invalid-argument" });
                         let result: unknown;
                         switch (method) {
-                            case "version": result = version; break;
-                            case "getState": result = feed.getState(args[0] as FeedQuery, (args[1] ?? undefined) as string | undefined); break;
-                            case "getRows": result = feed.getRows(args[0] as string[]); break;
-                            case "getItem": result = feed.getItem(args[0] as string); break;
-                            case "resolveSource": result = await feed.resolveSource(args[0] as FeedSourceInput); break;
-                            case "discardSource": result = feed.discardSource(args[0] as string); break;
-                            case "saveSource": result = feed.saveSource(args[0] as string); break;
-                            case "attachPDF": result = papers.attachFile(args[0] as string, "paper_files", args[1] as string, workspaceHistory); break;
-                            case "setSourceStatus": result = feed.setSourceStatus(args[0] as string, args[1] as FeedSourceAction); break;
-                            case "refresh": result = await feed.refresh((args[0] ?? undefined) as string | undefined); break;
-                            case "setRead": result = feed.setRead(args[0] as string, args[1] as boolean); break;
-                            case "markAllRead": result = feed.markAllRead((args[0] ?? undefined) as string | undefined); break;
-                            case "setPosition": result = feed.setPosition(args[0] as string, args[1] as number); break;
-                            case "setKeywords": result = feed.setKeywords(args[0] as string[]); break;
-                            case "importItem": result = feed.importItem(args[0] as string, args[1] === true); break;
-                            case "fetchPDF": result = await feed.fetchPDF(args[0] as string); break;
-                            case "openItem": result = feed.itemURL(args[0] as string); break;
+                            case "version":
+                                result = version;
+                                break;
+                            case "getState":
+                                result = feed.getState(args[0] as FeedQuery, (args[1] ?? undefined) as string | undefined);
+                                break;
+                            case "getRows":
+                                result = feed.getRows(args[0] as string[]);
+                                break;
+                            case "getItem":
+                                result = feed.getItem(args[0] as string);
+                                break;
+                            case "resolveSource":
+                                result = await feed.resolveSource(args[0] as FeedSourceInput);
+                                break;
+                            case "discardSource":
+                                result = feed.discardSource(args[0] as string);
+                                break;
+                            case "saveSource":
+                                result = feed.saveSource(args[0] as string);
+                                break;
+                            case "attachPDF":
+                                result = papers.attachFile(args[0] as string, "paper_files", args[1] as string, workspaceHistory);
+                                break;
+                            case "setSourceStatus":
+                                result = feed.setSourceStatus(args[0] as string, args[1] as FeedSourceAction);
+                                break;
+                            case "refresh":
+                                result = await feed.refresh((args[0] ?? undefined) as string | undefined);
+                                break;
+                            case "setRead":
+                                result = feed.setRead(args[0] as string, args[1] as boolean);
+                                break;
+                            case "markAllRead":
+                                result = feed.markAllRead((args[0] ?? undefined) as string | undefined);
+                                break;
+                            case "setPosition":
+                                result = feed.setPosition(args[0] as string, args[1] as number);
+                                break;
+                            case "setKeywords":
+                                result = feed.setKeywords(args[0] as string[]);
+                                break;
+                            case "importItem":
+                                result = feed.importItem(args[0] as string, args[1] === true);
+                                break;
+                            case "fetchPDF":
+                                result = await feed.fetchPDF(args[0] as string);
+                                break;
+                            case "openItem":
+                                result = feed.itemURL(args[0] as string);
+                                break;
                             default: throw new LabloomError({ kind: "invalid-argument" });
                         }
                         res.end(JSON.stringify(result ?? null));

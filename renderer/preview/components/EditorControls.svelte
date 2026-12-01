@@ -1,14 +1,19 @@
 <div class="editor-controls">
     <h3>{t("editor.controls")}</h3>
     <div class="controls-row">
-        <Menu items={blockItems({ kind, shared, folded, children: true }, value => {
-            kind = value;
-            status = t(`block.${value}`);
-        }, action => {
-            if (action === "fold") folded = !folded; else if (action === "unsync") shared = false;
-            status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
-        }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}>
-            {#snippet trigger({ props })}<Button {...props} icon="gripper">{t("command.blockMenu")}</Button>{/snippet}
+        <Menu
+            items={blockItems({ kind, shared, folded, children: true }, value => {
+                kind = value;
+                status = t(`block.${value}`);
+            }, action => {
+                if (action === "fold") folded = !folded;
+                else if (action === "unsync") shared = false;
+                status = t(action === "caption" ? "editor.addCaption" : `editor.${action}`);
+            }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}
+        >
+            {#snippet trigger({ props })}
+                <Button {...props} icon="gripper">{t("command.blockMenu")}</Button>
+            {/snippet}
         </Menu>
         <Menu context items={bodyItems(id => id === "inlineReference" ? pick("inline") : status = t(`command.${id}`), true)}>
             {#snippet trigger({ props })}<Button {...props}>{t("editor.bodyMenu")}</Button>{/snippet}
@@ -19,41 +24,95 @@
         <Button onclick={format}>{t("editor.toolbar")}</Button>
         <Button onclick={() => pick("reference")}>{t("editor.choosePage")}</Button>
         <Button onclick={() => pick("inline")}>{t("editor.inline")}</Button>
-        <Select label={t("language.label")} bind:value={language} options={[{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }]} onchange={value => setLocale(value === "en" ? "en" : "zh-CN")} />
+        <Select
+            label={t("language.label")}
+            bind:value={language}
+            options={[{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }]}
+            onchange={value => setLocale(value === "en" ? "en" : "zh-CN")}
+        />
     </div>
     <Tabs.Root value="page">
-        <TabBar focused canMerge={false} hasTabs {header} onsplit={() => status = t("command.splitRight")} onmerge={() => status = t("command.mergeGroup")}
-            oncloseall={() => status = t("shell.closeAll")} oncreate={() => status = t("command.newPage")}>
-            <TabItem id="page" title="港口声景观察" icon="edit" active menu={[]} onactivate={() => {}} onclose={() => status = t("shell.close")} />
+        <TabBar
+            focused
+            canMerge={false}
+            hasTabs
+            {header}
+            onsplit={() => status = t("command.splitRight")}
+            onmerge={() => status = t("command.mergeGroup")}
+            oncloseall={() => status = t("shell.closeAll")}
+            oncreate={() => status = t("command.newPage")}
+        >
+            <TabItem
+                id="page"
+                title="港口声景观察"
+                icon="edit"
+                active
+                menu={[]}
+                onactivate={() => {}}
+                onclose={() => status = t("shell.close")}
+            />
         </TabBar>
     </Tabs.Root>
-    <PageStatus recycled={exampleInTrash || recycled} onrestore={() => {
-        exampleInTrash = false;
-        recycled = false;
-        status = t("pageAction.restore");
-    }} />
+    <PageStatus
+        recycled={exampleInTrash || recycled}
+        onrestore={() => {
+            exampleInTrash = false;
+            recycled = false;
+            status = t("pageAction.restore");
+        }}
+    />
     <PageStatus error={t("failure.database-readonly")} onrestore={() => {}} />
     {#if show}
-        <div class="property-sample"><Properties page={{ ...pages[0], attributes: { ...attributes, deleted: recycled } }} {definitions}
-            onattr={(id, value) => attributes[id] = value} ondetach={id => {
+        <div class="property-sample"><Properties
+            page={{ ...pages[0], attributes: { ...attributes, deleted: recycled } }}
+            {definitions}
+            onattr={(id, value) => attributes[id] = value}
+            ondetach={id => {
                 delete attributes[id];
-            }} /></div>
+            }}
+        /></div>
     {/if}
     {#if status}<output>{status}</output>{/if}
 </div>
-{#if picker}<TargetPicker {source} mode={picker === "sync" ? "sync" : "reference"} position={picker === "inline" ? position : undefined}
-    onselect={choose} onclose={() => {
-        if (picker === "inline") void tick().then(() => editor.view.focus());
-        picker = null;
-    }} />{/if}
+{#if picker}
+    <TargetPicker
+        {source}
+        mode={picker === "sync" ? "sync" : "reference"}
+        position={picker === "inline" ? position : undefined}
+        onselect={choose}
+        onclose={() => {
+            if (picker === "inline") void tick().then(() => editor.view.focus());
+            picker = null;
+        }}
+    />
+{/if}
 
 
 <style>
-    .editor-controls { display: grid; gap: var(--ui-space-3); margin-block: var(--ui-space-5); color: var(--ui-text); }
-    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
-    .property-sample { width: min(100%, var(--ui-properties-width)); border: var(--ui-stroke) solid var(--ui-divider); border-radius: var(--ui-radius-panel); }
-    h3 { margin: 0; }
-    output { font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
+    .editor-controls {
+        display: grid;
+        gap: var(--ui-space-3);
+        margin-block: var(--ui-space-5);
+        color: var(--ui-text);
+    }
+    .controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--ui-space-2);
+    }
+    .property-sample {
+        width: min(100%, var(--ui-properties-width));
+        border: var(--ui-stroke) solid var(--ui-divider);
+        border-radius: var(--ui-radius-panel);
+    }
+    h3 {
+        margin: 0;
+    }
+    output {
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 
@@ -91,8 +150,15 @@
         file: "recording", files: ["recording"], recurrence: { every: 60, unit: "minute" }, json: { point: "A" }
     };
     let attributes = $state<Record<string, AttributeValue>>(Object.fromEntries(initialDefinitions.map(d => [d.id, initial[d.type]])));
-    let show = $state(true), recycled = $state(false), exampleInTrash = $state(true), status = $state(""), picker = $state<"reference" | "sync" | "inline" | null>(null);
-    let kind = $state<ContentBlockKind>("table"), folded = $state(false), shared = $state(true), language = $state("zh-CN");
+    let show = $state(true);
+    let recycled = $state(false);
+    let exampleInTrash = $state(true);
+    let status = $state("");
+    let picker = $state<"reference" | "sync" | "inline" | null>(null);
+    let kind = $state<ContentBlockKind>("table");
+    let folded = $state(false);
+    let shared = $state(true);
+    let language = $state("zh-CN");
     let position = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let offsets: Record<string, number[]> = {};
     const files = [{ id: "recording", originalName: "点位 A.wav", mediaType: "audio/wav", size: 32000 }];

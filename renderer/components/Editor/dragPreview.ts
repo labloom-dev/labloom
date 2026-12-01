@@ -20,7 +20,8 @@ export function dragPreview(rows: HTMLElement[], grabbed: HTMLElement, grip: Poi
     let lo = 0, hi = rows.length;
     while (lo < hi) {
         const mid = (lo + hi) >>> 1;
-        if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1; else hi = mid;
+        if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+        else hi = mid;
     }
     const visible: { row: HTMLElement; rect: DOMRect }[] = [];
     for (let i = lo; i < rows.length; i++) {

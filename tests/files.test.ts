@@ -59,7 +59,8 @@ function erase(purge: Purge, pageId: string): void {
 test("file properties validate existing identities, ordered distinct lists and canonical empty storage", async t => {
     const { service, papers, info } = fixture(t), page = service.create("paper", "A"), single = definition(service, "file"), many = definition(service, "files");
     const a = join(info.path, "A.txt"), b = join(info.path, "B.txt");
-    writeFileSync(a, "A"); writeFileSync(b, "B");
+    writeFileSync(a, "A");
+    writeFileSync(b, "B");
     const files = await papers.attachFiles([a, b], page.id, "paper_files", pageHistory(page.id)), [first, second] = files.map(file => file.id);
     assert.deepEqual(service.get(page.id).attributes.paper_files, [first, second]);
     edit(service, page.id, { paper_files: [], [single.id]: first, [many.id]: [second] });
@@ -78,20 +79,24 @@ test("file properties validate existing identities, ordered distinct lists and c
 test("file type conversions preserve order, choose the first item, and discard strings that resemble identities", async t => {
     const { service, papers, info } = fixture(t), page = service.create("paper", "A"), item = definition(service, "file"), text = definition(service, "string");
     const a = join(info.path, "A.txt"), b = join(info.path, "B.txt");
-    writeFileSync(a, "A"); writeFileSync(b, "B");
+    writeFileSync(a, "A");
+    writeFileSync(b, "B");
     const [first, second] = (await papers.attachFiles([a, b], page.id, "paper_files")).map(file => file.id);
     edit(service, page.id, { paper_files: [], [item.id]: first, [text.id]: first });
     changeType(service, item, "files");
-    assert.deepEqual(service.get(page.id).attributes[item.id], [first]); checkIndex(service);
+    assert.deepEqual(service.get(page.id).attributes[item.id], [first]);
+    checkIndex(service);
     edit(service, page.id, { [item.id]: [second, first] });
     changeType(service, { ...item, type: "files" }, "file");
-    assert.equal(service.get(page.id).attributes[item.id], second); checkIndex(service);
+    assert.equal(service.get(page.id).attributes[item.id], second);
+    checkIndex(service);
     changeType(service, text, "file");
     assert.equal(service.get(page.id).attributes[text.id], null);
     changeType(service, { ...text, type: "file" }, "files");
     assert.deepEqual(service.get(page.id).attributes[text.id], []);
     changeType(service, { ...text, type: "files" }, "file");
-    assert.equal(service.get(page.id).attributes[text.id], null); checkIndex(service);
+    assert.equal(service.get(page.id).attributes[text.id], null);
+    checkIndex(service);
     const other = definition(service, "string");
     edit(service, page.id, { [other.id]: JSON.stringify([first]) });
     changeType(service, other, "files");
@@ -101,29 +106,40 @@ test("file type conversions preserve order, choose the first item, and discard s
 test("paper and custom file imports, removals, clears, undo and redo keep the reference index rebuildable", async t => {
     const { service, papers, history, info } = fixture(t), page = service.create("paper", "A"), item = definition(service, "files"), single = definition(service, "file");
     const a = join(info.path, "A.txt"), b = join(info.path, "B.txt");
-    writeFileSync(a, "A"); writeFileSync(b, "B");
+    writeFileSync(a, "A");
+    writeFileSync(b, "B");
     const files = await papers.attachFiles([a, b], page.id, "paper_files", pageHistory(page.id)), [first, second] = files.map(file => file.id);
     checkIndex(service);
     assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved");
-    assert.deepEqual(service.get(page.id).attributes.paper_files, []); checkIndex(service);
+    assert.deepEqual(service.get(page.id).attributes.paper_files, []);
+    checkIndex(service);
     assert.equal(papers.files().length, 2, "undoing import keeps immutable bytes available for redo");
-    assert.equal(history.apply(pageHistory(page.id), "redo").status, "saved"); checkIndex(service);
+    assert.equal(history.apply(pageHistory(page.id), "redo").status, "saved");
+    checkIndex(service);
     const custom = (await papers.attachFiles([b, a, b], page.id, item.id, pageHistory(page.id))).map(file => file.id);
     assert.equal(new Set(custom).size, 3);
     assert.ok(custom.every(id => ![first, second].includes(id)));
-    assert.deepEqual(service.get(page.id).attributes[item.id], custom); checkIndex(service);
-    edit(service, page.id, { paper_files: [first], [item.id]: [] }); checkIndex(service);
-    assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved"); checkIndex(service);
     assert.deepEqual(service.get(page.id).attributes[item.id], custom);
-    assert.equal(history.apply(pageHistory(page.id), "redo").status, "saved"); checkIndex(service);
+    checkIndex(service);
+    edit(service, page.id, { paper_files: [first], [item.id]: [] });
+    checkIndex(service);
+    assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved");
+    checkIndex(service);
+    assert.deepEqual(service.get(page.id).attributes[item.id], custom);
+    assert.equal(history.apply(pageHistory(page.id), "redo").status, "saved");
+    checkIndex(service);
     const [before] = await papers.attachFiles([a], page.id, single.id, pageHistory(page.id));
-    const [after] = await papers.attachFiles([b], page.id, single.id, pageHistory(page.id)); checkIndex(service);
+    const [after] = await papers.attachFiles([b], page.id, single.id, pageHistory(page.id));
+    checkIndex(service);
     assert.notEqual(before.id, after.id);
     assert.equal(service.get(page.id).attributes[single.id], after.id);
     assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved");
-    assert.equal(service.get(page.id).attributes[single.id], before.id); checkIndex(service);
-    assert.equal(service.commitEdit({ pageId: page.id, batch: 0, blocks: [], detach: [single.id] }, pageHistory(page.id)).status, "saved"); checkIndex(service);
-    assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved"); checkIndex(service);
+    assert.equal(service.get(page.id).attributes[single.id], before.id);
+    checkIndex(service);
+    assert.equal(service.commitEdit({ pageId: page.id, batch: 0, blocks: [], detach: [single.id] }, pageHistory(page.id)).status, "saved");
+    checkIndex(service);
+    assert.equal(history.apply(pageHistory(page.id), "undo").status, "saved");
+    checkIndex(service);
     const preview = service.setDefinition(item.id, null);
     if (preview) assert.equal(service.setDefinition(item.id, null, preview.token), null);
     checkIndex(service);
@@ -132,9 +148,11 @@ test("paper and custom file imports, removals, clears, undo and redo keep the re
 test("arbitrary attachments retain their suffix and names while PDF operations reject other media", async t => {
     const { service, papers, info } = fixture(t), page = service.create("paper", "A"), item = definition(service, "file");
     const csv = join(info.path, "补充数据.CSV"), pdf = join(info.path, "正文.pdf");
-    writeFileSync(csv, "a,b\n1,2"); writeFileSync(pdf, knownCoordinatePdf());
+    writeFileSync(csv, "a,b\n1,2");
+    writeFileSync(pdf, knownCoordinatePdf());
     const [data, document] = await papers.attachFiles([csv, pdf], page.id, "paper_files", pageHistory(page.id));
-    assert.equal(data.mediaType, "text/csv"); assert.equal(document.mediaType, "application/pdf");
+    assert.equal(data.mediaType, "text/csv");
+    assert.equal(document.mediaType, "application/pdf");
     const stored = service.statement("SELECT stored_name FROM attachments WHERE id=?").pluck().get(data.id) as string;
     assert.equal(extname(stored), ".CSV");
     assert.deepEqual(Buffer.from(papers.read(data.id)), readFileSync(csv));
@@ -153,7 +171,8 @@ test("arbitrary attachments retain their suffix and names while PDF operations r
     assert.deepEqual(service.list({ keyword: "补充数据" }).items.map(row => row.id), [page.id]);
     assert.equal(service.list({ keyword: data.id }).total, 0);
     edit(service, page.id, { [item.id]: null });
-    assert.equal(service.list({ keyword: "补充数据" }).total, 0); checkIndex(service);
+    assert.equal(service.list({ keyword: "补充数据" }).total, 0);
+    checkIndex(service);
     for (const name of ["../A.pdf", "A/../../B.pdf", "A\\B.txt", "A.txt:stream", "A.", "A.txt "]) assert.throws(() => attachmentPath(info.path, name), hasFailure("attachment-invalid-name"));
 });
 
@@ -183,10 +202,12 @@ test("a recycled page's custom property protects its independently imported file
     const [owned] = await papers.attachFiles([path], other.id, item.id, pageHistory(other.id));
     await papers.annotate(paperId, { fileId: file.id, pageNumber: 1, rectangles: [{ x: 50, y: 690, width: 70, height: 30 }], quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, pageHistory(paperId), "yellow");
     const stored = papers.externalPath(owned.id), original = papers.externalPath(file.id);
-    trash(service, paperId); trash(service, other.id);
+    trash(service, paperId);
+    trash(service, other.id);
     erase(purge, paperId);
     assert.equal(existsSync(original), false);
-    assert.equal(existsSync(stored), true); assert.deepEqual(attachments.unreferencedFiles(service.db), []);
+    assert.equal(existsSync(stored), true);
+    assert.deepEqual(attachments.unreferencedFiles(service.db), []);
     session.close();
     openWorkspace(info.path);
     t.after(() => session.close());
@@ -200,9 +221,11 @@ test("a recycled page's custom property protects its independently imported file
 
 test("failed batch import and failed orphan cleanup restore rows, bytes and history", async t => {
     const { service, papers, history, info } = fixture(t), page = service.create("paper", "A"), a = join(info.path, "A.txt"), b = join(info.path, "B.txt");
-    writeFileSync(a, "A"); writeFileSync(b, "B");
+    writeFileSync(a, "A");
+    writeFileSync(b, "B");
     await assert.rejects(() => papers.attachFiles([a, join(info.path, "missing.txt")], page.id, "paper_files", pageHistory(page.id)));
-    assert.deepEqual(papers.files(), []); assert.deepEqual(service.get(page.id).attributes.paper_files, []);
+    assert.deepEqual(papers.files(), []);
+    assert.deepEqual(service.get(page.id).attributes.paper_files, []);
     assert.equal(history.state(pageHistory(page.id)).canUndo, false);
     const [first, second] = await papers.attachFiles([a, b], page.id, "paper_files", pageHistory(page.id));
     const paths = papers.files().map(file => papers.externalPath(file.id));
@@ -218,7 +241,8 @@ test("failed batch import and failed orphan cleanup restore rows, bytes and hist
 
 test("file properties share immutable files across attributes and pages, including recycled pages", async t => {
     const { service, papers, history, info } = fixture(t), first = service.create("paper", "A"), second = service.create("paper", "B"), single = definition(service, "file"), many = definition(service, "files");
-    const path = join(info.path, "A.txt"); writeFileSync(path, "A");
+    const path = join(info.path, "A.txt");
+    writeFileSync(path, "A");
     const [file] = await papers.attachFiles([path], first.id, "paper_files", pageHistory(first.id));
     service.attributes.write(second.id, { [single.id]: file.id });
     const third = service.create("editable", "C", { [single.id]: file.id });

@@ -19,8 +19,19 @@ import { statement, summariesForIds, summaryNames, targetNames, viewSearch } fro
 type Stored = string | number | null;
 type Operand = Exclude<QueryValue, null>;
 type Clause = { test: string; params: Stored[] };
-type Row = { id: string; kind: PageKind; title: string; modified: number };
-type QueryContext = { zone: string; now: number; language: Language; compare: Intl.Collator["compare"]; t: Translate };
+type Row = {
+    id: string;
+    kind: PageKind;
+    title: string;
+    modified: number;
+};
+type QueryContext = {
+    zone: string;
+    now: number;
+    language: Language;
+    compare: Intl.Collator["compare"];
+    t: Translate;
+};
 type Definitions = ReadonlyMap<string, AttributeDefinition>;
 type Values = Map<string, Map<string, Stored>>;
 type Lookup = ViewLookup | Omit<ViewLookup, "type"> & { type: "trash" };
@@ -360,7 +371,15 @@ export function viewIndex(input: ViewLookup, columns?: string[], visibleGroups?:
     return lookup(input, columns, visibleGroups);
 }
 
-type CalendarRange = { date: string; from: number; to: number; start: string | null; end: string | null; status: string | null; duration: number };
+type CalendarRange = {
+    date: string;
+    from: number;
+    to: number;
+    start: string | null;
+    end: string | null;
+    status: string | null;
+    duration: number;
+};
 const live = "CROSS JOIN page_attrs r ON r.page_id=p.id AND r.attr_id='deleted' AND r.value=0";
 
 function indexedCalendarIds(range: CalendarRange): string[] {

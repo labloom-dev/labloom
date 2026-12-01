@@ -8,19 +8,28 @@
                 ? value.block.payload.view.name || t(`viewBlock.${value.block.payload.view.type}`)
                 : value.title || t(kind === "page" ? "shell.untitled" : "editor.emptyBlock")}{value.status === "recycled" ? t("editor.recycledSuffix") : ""}
         </button>
-        {#if !value.block?.payload.view && (expanded || kind === "page")}<div data-paragraph>{value.text}</div>{/if}
+        {#if !value.block?.payload.view && (expanded || kind === "page")}
+            <div data-paragraph>{value.text}</div>
+        {/if}
     {:else}
         <span>{t("editor.missingReference")}</span>
     {/if}
 </div>
 
+
 <script lang="ts">
     import { type ResolvedTarget, type Target } from "../../../shared/types/content";
     import { t } from "../../i18n.svelte";
     import Icon from "../utils/Icon.svelte";
-    let { kind, value, pending = false, onopen }: {
-        kind: Target["kind"]; value: ResolvedTarget | null; pending?: boolean; onopen: () => void;
-    } = $props();
+
+    type Props = {
+        kind: Target["kind"];
+        value: ResolvedTarget | null;
+        pending?: boolean;
+        onopen: () => void;
+    };
+
+    let { kind, value, pending = false, onopen }: Props = $props();
     let expanded = $state(false);
     function open(): void {
         if (kind === "block" && value?.status !== "deleted") expanded = !expanded;

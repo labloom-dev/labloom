@@ -123,10 +123,13 @@ async function run(): Promise<void> {
 }
 void app.whenReady().then(async () => {
     const timeout = setTimeout(() => {
-        console.error("Isolated picker benchmark timed out"); app.exit(1);
+        console.error("Isolated picker benchmark timed out");
+        app.exit(1);
     }, 180000);
     await run();
-    clearTimeout(timeout); app.exit(0);
+    clearTimeout(timeout);
+    app.exit(0);
 }).catch(problem => {
-    console.error(problem); app.exit(1);
+    console.error(problem);
+    app.exit(1);
 });

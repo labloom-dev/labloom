@@ -18,7 +18,8 @@ type TestPage = (id: string, visible: string[], options?: Partial<TabView>) => P
 function harness(): { visits: TabVisits; locks: Set<string>; errors: unknown[]; page: TestPage } {
     const locks = new Set<string>(), errors: unknown[] = [];
     const visits = createVisits((id, on) => {
-        if (on) locks.add(id); else locks.delete(id);
+        if (on) locks.add(id);
+        else locks.delete(id);
     }, problem => errors.push(problem));
     async function page(id: string, visible: string[], options: Partial<TabView> = {}): Promise<string[][]> {
         const reads: string[][] = [];
@@ -65,7 +66,9 @@ test("leaving flushes immediately; an entering pane waits for the acknowledgemen
     let saves = 0;
     await page("left", ["A", "X"], { pending: () => true,
         flush: async () => {
-            saves++; await ack.wait; return true;
+            saves++;
+            await ack.wait;
+            return true;
         } });
     const reads: string[][] = [];
     await page("right", ["B", "X"], { read: async (ids, initial) => {
@@ -94,7 +97,9 @@ test("an unrelated destination waits for a pending departure and coalesces later
     const { visits, locks, page } = harness(), done = latch();
     let saves = 0;
     const reads = await page("one", ["A"], { pending: () => true, flush: async () => {
-        saves++; await done.wait; return true;
+        saves++;
+        await done.wait;
+        return true;
     } });
     await page("two", ["B"]);
     visits.focus("one");
@@ -130,7 +135,9 @@ test("rapid visits commit the middle tab's buffered input before the next tab re
         if (!initial) order.push("read c");
     } });
     order.length = 0;
-    visits.focus("a"); visits.focus("b"); visits.focus("c");
+    visits.focus("a");
+    visits.focus("b");
+    visits.focus("c");
     wait.release();
     await visits.settled("c");
     assert.deepEqual(order, ["apply keys", "save b", "read c"]);
@@ -150,7 +157,8 @@ test("failed reads retain the exact invalidations and stay read-only until a suc
     assert.ok(locks.has("a"));
     assert.equal(errors.length, 1);
     fail = false;
-    visits.focus(null); visits.focus("a");
+    visits.focus(null);
+    visits.focus("a");
     assert.ok(await visits.settled("a"));
     assert.ok(!locks.has("a"));
     assert.deepEqual(reads, [["X"], ["X"]]);
@@ -161,7 +169,8 @@ test("a failed departure protects the destination while the author can return an
     let valid = false;
     await page("a", ["X"], { pending: () => true, flush: async () => valid });
     await page("b", ["X"]);
-    visits.focus("a"); visits.focus("b");
+    visits.focus("a");
+    visits.focus("b");
     assert.equal(await visits.settled("b"), false);
     assert.ok(locks.has("b"));
     visits.focus("a");

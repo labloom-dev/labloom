@@ -3,8 +3,15 @@
     {#if open}
         <TopLayer>
             <Dialog.Overlay class="ui-scrim" />
-            <Dialog.Content class="ui-popup ui-dialog" bind:ref={content} aria-describedby={undefined} onOpenAutoFocus={focusInput} onCloseAutoFocus={restore}
-                escapeKeydownBehavior={locked ? "ignore" : "close"} interactOutsideBehavior={locked ? "ignore" : "close"}>
+            <Dialog.Content
+                class="ui-popup ui-dialog"
+                bind:ref={content}
+                aria-describedby={undefined}
+                onOpenAutoFocus={focusInput}
+                onCloseAutoFocus={restore}
+                escapeKeydownBehavior={locked ? "ignore" : "close"}
+                interactOutsideBehavior={locked ? "ignore" : "close"}
+            >
                 <Dialog.Title class="ui-dialog-title">{title}</Dialog.Title>
                 {@render children()}
             </Dialog.Content>
@@ -19,11 +26,16 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { title, open = $bindable(false), locked = false, trigger, children, restoreFocus }: {
-        title: string; open?: boolean; locked?: boolean;
-        trigger?: NonNullable<Dialog.TriggerProps["child"]>; children: Snippet;
+    type Props = {
+        title: string;
+        open?: boolean;
+        locked?: boolean;
+        trigger?: NonNullable<Dialog.TriggerProps["child"]>;
+        children: Snippet;
         restoreFocus?: () => HTMLElement | null | undefined;
-    } = $props();
+    };
+
+    let { title, open = $bindable(false), locked = false, trigger, children, restoreFocus }: Props = $props();
 
     let content: HTMLElement | null = $state(null);
 

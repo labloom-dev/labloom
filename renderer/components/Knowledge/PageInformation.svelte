@@ -1,26 +1,45 @@
 <div class:paper-info={page?.kind === "paper"} data-history-page={historyPage} tabindex="-1">
     {#if page?.kind === "paper" && title}
         <div class="paper-title">
-            <Input value={blockText(title)} label={t("quickOpen.title")} placeholder={t("shell.untitled")}
+            <Input
+                value={blockText(title)}
+                label={t("quickOpen.title")}
+                placeholder={t("shell.untitled")}
                 inputProps={{ readonly: readonly || !!page.attributes.deleted, onkeydown: event => {
                     if (event.key === "Enter" && !isComposingKey(event)) event.currentTarget.blur();
-                } }} disabled={current.state.loading} oninput={value => draft = value} onchange={rename} />
+                } }}
+                disabled={current.state.loading}
+                oninput={value => draft = value}
+                onchange={rename}
+            />
         </div>
     {/if}
     <LibraryInfo {tabId} {pageId} {source} {readonly} />
     {#if page?.kind === "paper" && current.state.backlinks.length}
         <div class="backlinks">
-            <Backlinks getLinks={() => current.state.backlinks} onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })} />
+            <Backlinks
+                getLinks={() => current.state.backlinks}
+                onopen={(id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })}
+            />
         </div>
     {/if}
 </div>
 
 
 <style>
-    .paper-title, .backlinks { padding: var(--ui-space-3); }
-    .paper-title :global(.ui-field) { width: 100%; }
-    .paper-info :global(.library-info) { display: flex; flex-direction: column; }
-    .paper-info :global(.library-attachments) { order: 1; }
+    .paper-title, .backlinks {
+        padding: var(--ui-space-3);
+    }
+    .paper-title :global(.ui-field) {
+        width: 100%;
+    }
+    .paper-info :global(.library-info) {
+        display: flex;
+        flex-direction: column;
+    }
+    .paper-info :global(.library-attachments) {
+        order: 1;
+    }
 </style>
 
 
@@ -37,7 +56,14 @@
     import { inspectPage } from "./pageSessions";
     import { knowledgeState } from "./feedback.svelte";
 
-    let { tabId, pageId, source, readonly = false }: { tabId: string; pageId: string; source?: HistorySource; readonly?: boolean } = $props();
+    type Props = {
+        tabId: string;
+        pageId: string;
+        source?: HistorySource;
+        readonly?: boolean;
+    };
+
+    let { tabId, pageId, source, readonly = false }: Props = $props();
     const inspection = untrack(() => inspectPage(tabId, pageId, source)), current = inspection.current;
     const historyPage = $derived(source?.kind === "page" ? source.id : pageId);
     onDestroy(inspection.release);

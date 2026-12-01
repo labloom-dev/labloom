@@ -137,7 +137,8 @@ function historyScale(): void {
             const tree = pageHistory(page.id);
             while (history.state(tree).canRedo) history.apply(tree, "redo");
             while (history.state(tree).canUndo) {
-                history.apply(tree, "undo"); retained++;
+                history.apply(tree, "undo");
+                retained++;
             }
         }
         assert.equal(retained, 100);

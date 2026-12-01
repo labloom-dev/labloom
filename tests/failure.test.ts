@@ -117,11 +117,15 @@ test("startup distinguishes a non-workspace folder, a missing folder and an inco
         const profile = join(root, language);
         mkdirSync(profile);
         writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultAppearance, language } }));
-        const startup = startupServices(profile); startup.restore(); t.after(() => startup.close());
+        const startup = startupServices(profile);
+        startup.restore();
+        t.after(() => startup.close());
         const states = [startup.choose(empty, "open"), startup.choose(missing, "open"), startup.choose(old.info.path, "open")];
         const [a, b, c] = states.map(failure);
         assert.deepEqual(states.map(state => state.status === "needs-workspace" ? state.attemptedPath : null), [empty, missing, old.info.path]);
-        assert.equal(a.kind, "workspace-not-workspace"); assert.equal(b.kind, "workspace-folder-missing"); assert.equal(c.kind, "workspace-incompatible");
+        assert.equal(a.kind, "workspace-not-workspace");
+        assert.equal(b.kind, "workspace-folder-missing");
+        assert.equal(c.kind, "workspace-incompatible");
         const translate = translator(language), messages = [a, b, c].map(info => failureText(translate, info));
         assert.equal(new Set(messages).size, 3);
         if (language === "zh-CN") {
@@ -143,11 +147,13 @@ test("startup distinguishes a non-workspace folder, a missing folder and an inco
 
 test("English startup language survives an app restart with an incompatible last workspace", t => {
     const root = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "startup-language-")), workspace = createWorkspace(mkdtempSync(join(root, "workspace-")));
-    workspace.database.exec("ALTER TABLE attachments ADD COLUMN old_format TEXT"); session.close();
+    workspace.database.exec("ALTER TABLE attachments ADD COLUMN old_format TEXT");
+    session.close();
     const profile = join(root, "profile");
     mkdirSync(profile);
     writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultAppearance, language: "en" }, lastWorkspace: workspace.info }));
-    const startup = startupServices(profile); t.after(() => startup.close());
+    const startup = startupServices(profile);
+    t.after(() => startup.close());
     assert.equal(failure(startup.restore()).kind, "workspace-incompatible");
     assert.equal(settings.get().settings.appearance.language, "en");
 });

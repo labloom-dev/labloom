@@ -2,7 +2,12 @@ import { type AttributeDefinition, type AttributeValue } from "../../shared/type
 import { type ContentBlock, type Target } from "../../shared/types/content";
 import { references } from "../../shared/content/blocks";
 
-export type GraphPage = { id: string; titleBlockId: string; children: string[]; attributes: Record<string, AttributeValue> };
+export type GraphPage = {
+    id: string;
+    titleBlockId: string;
+    children: string[];
+    attributes: Record<string, AttributeValue>;
+};
 
 function pageTargets(page: GraphPage, definitions: AttributeDefinition[]): Target[] {
     const targets: Target[] = [];

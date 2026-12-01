@@ -14,9 +14,18 @@ import { located } from "./transactions";
 
 type TextRange = { from: number; to: number; text: string };
 export type MediaAnchor = { bookmark: SelectionBookmark; text?: TextRange } | { position: number };
-type Meter = { current: number; total: number; bytes: number; length?: number };
+type Meter = {
+    current: number;
+    total: number;
+    bytes: number;
+    length?: number;
+};
 export type MediaJob = {
-    anchor: MediaAnchor; cancel: AbortController; transfer?: string; files: string[]; committing: boolean;
+    anchor: MediaAnchor;
+    cancel: AbortController;
+    transfer?: string;
+    files: string[];
+    committing: boolean;
     failures: { name: string; error: FailureInfo }[];
     linkedPapers?: EditCommit["linkedPapers"];
 };

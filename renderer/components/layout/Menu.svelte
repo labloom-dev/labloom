@@ -1,9 +1,15 @@
 <Menubar.Root class="menubar" aria-label={t("shell.menuBar")}>
     {#each menus as menu (menu.id)}
         <Menubar.Menu>
-            <Menubar.Trigger class="ui-control menu-trigger" onpointerdown={() => onremember?.(document.activeElement)} onfocus={event => {
-                if (event.relatedTarget instanceof Element && !event.relatedTarget.closest(".menubar,[data-menubar-content]")) onremember?.(event.relatedTarget);
-            }}>{t(`menu.${menu.id}`)}</Menubar.Trigger>
+            <Menubar.Trigger
+                class="ui-control menu-trigger"
+                onpointerdown={() => onremember?.(document.activeElement)}
+                onfocus={event => {
+                    if (event.relatedTarget instanceof Element && !event.relatedTarget.closest(".menubar,[data-menubar-content]")) onremember?.(event.relatedTarget);
+                }}
+            >
+                {t(`menu.${menu.id}`)}
+            </Menubar.Trigger>
             <Menubar.Content class="ui-popup ui-menu" strategy="fixed" sideOffset={0} align="start" collisionPadding={4} loop>
                 {#snippet child({ props, wrapperProps })}
                     <TopLayer props={wrapperProps}>
@@ -24,8 +30,13 @@
 
 
 <style>
-    :global(.menubar) { display: flex; flex: none; }
-    :global(.menu-trigger[data-state="open"]) { background: var(--ui-hover); }
+    :global(.menubar) {
+        display: flex;
+        flex: none;
+    }
+    :global(.menu-trigger[data-state="open"]) {
+        background: var(--ui-hover);
+    }
 </style>
 
 
@@ -36,9 +47,11 @@
     import TopLayer from "../base/TopLayer.svelte";
     import "../base/controls.css";
 
-    let { oncommand, disabled, onremember }: {
+    type Props = {
         oncommand: (id: Command) => void;
         disabled: (id: Command) => boolean;
         onremember?: (origin: Element | null) => void;
-    } = $props();
+    };
+
+    let { oncommand, disabled, onremember }: Props = $props();
 </script>

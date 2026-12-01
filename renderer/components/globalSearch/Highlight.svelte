@@ -1,8 +1,13 @@
-{#each matches as [start, end], index (start)}{text.slice(index ? matches[index - 1][1] : 0, start)}<strong>{text.slice(start, end)}</strong>{/each}{text.slice(matches.at(-1)?.[1] ?? 0)}
+{#each matches as [start, end], index (start)}
+    {text.slice(index ? matches[index - 1][1] : 0, start)}<strong>{text.slice(start, end)}</strong>
+{/each}{text.slice(matches.at(-1)?.[1] ?? 0)}
 
 
 <style>
-    strong { color: var(--ui-text-match); font-weight: 700; }
+    strong {
+        color: var(--ui-text-match);
+        font-weight: 700;
+    }
 </style>
 
 

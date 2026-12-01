@@ -9,8 +9,10 @@
     import Icon, { type IconName } from "../utils/Icon.svelte";
     import "./controls.css";
 
-    let { variant = "secondary", icon, children, type = "button", class: className, ...attributes }: HTMLButtonAttributes & {
+    type Props = HTMLButtonAttributes & {
         variant?: "primary" | "secondary" | "text" | "danger";
         icon?: IconName;
-    } = $props();
+    };
+
+    let { variant = "secondary", icon, children, type = "button", class: className, ...attributes }: Props = $props();
 </script>

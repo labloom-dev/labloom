@@ -106,7 +106,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const handleCosts: number[] = [];
         for (const anchor of [1, 4900, 9900]) {
             const sample = dom.children[anchor] as HTMLElement;
-            sample.scrollIntoView({ block: "start" }); await paint();
+            sample.scrollIntoView({ block: "start" });
+            await paint();
             for (let i = 0; i < 60; i++) {
                 const rect = dom.children[anchor + i % 16].getBoundingClientRect();
                 const x = i % 2 ? rect.right + 14 : rect.left - 14;
@@ -117,13 +118,15 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
             }
         }
         metrics.handle = p95(handleCosts);
-        pane.scrollTop = 0; await paint();
+        pane.scrollTop = 0;
+        await paint();
         const block = ed.state.doc.child(1), title = ed.state.doc.firstChild!.nodeSize;
         let content = block.content;
         for (let i = 2; i <= 501; i++) content = content.addToEnd(ed.state.doc.child(i));
         const end = ed.state.doc.resolve(title).posAtIndex(502);
         ed.view.dispatch(ed.state.tr.replaceWith(title, end, block.copy(content)));
-        await paint(); console.info("CHECK seeded subtree");
+        await paint();
+        console.info("CHECK seeded subtree");
         const first = dom.children[1] as HTMLElement, body = first.querySelector<HTMLElement>("[data-body]")!;
         const box = body.getBoundingClientRect();
         mouse(body, "pointermove", box.left + 6, box.top + 8);
@@ -145,7 +148,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const tail = dom.lastElementChild!.getBoundingClientRect();
         const y = Math.min(tail.bottom - 2, pane.getBoundingClientRect().bottom - 4);
         const drag = await frames(i => mouse(root, "pointermove", x, y - 70 - (i % 6) * 23), ".drop-line");
-        metrics.dragFrame = drag.interval; metrics.dragWork = drag.work;
+        metrics.dragFrame = drag.interval;
+        metrics.dragWork = drag.work;
         assert(root.querySelector(".drop-line") && ghost === document.querySelector(".editor-drag-ghost") && dom.children[1].classList.contains("moving-block"), "No live drop indicator");
         mouse(root, "pointermove", x, y);
         await frame();
@@ -153,22 +157,27 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const startMove = performance.now();
         mouse(root, "pointerup", x, y);
         await until(() => ed.state.doc.lastChild!.attrs.blockId === block.attrs.blockId, "Subtree did not move to page end");
-        await paint(); metrics.move = Number((performance.now() - startMove).toFixed(1));
+        await paint();
+        metrics.move = Number((performance.now() - startMove).toFixed(1));
         assert(!ghost.isConnected && !root.querySelector(".moving-block") && !root.dataset.gesture, "Ghost remained after drop");
         assert(ed.state.doc.lastChild!.childCount === 501, "Move lost descendants");
-        pane.scrollTop = 0; await paint();
+        pane.scrollTop = 0;
+        await paint();
         const bounds = dom.getBoundingClientRect(), region = pane.getBoundingClientRect(), left = bounds.left - 12, top = region.top + 90;
         mouse(root, "pointerdown", left, top);
         console.info("CHECK marquee started");
         const marquee = await frames(i => mouse(root, "pointermove", left + 130, top + 100 + (i % 5) * 28), ".marquee");
-        metrics.marqueeFrame = marquee.interval; metrics.marqueeWork = marquee.work;
+        metrics.marqueeFrame = marquee.interval;
+        metrics.marqueeWork = marquee.work;
         assert(root.querySelector(".marquee") && dom.querySelector(".range-single") && getComputedStyle(root, "::after").cursor === "crosshair", "Marquee selection did not draw");
         mouse(root, "pointerup", left + 130, top + 210);
-        key(dom, "a", { ctrlKey: true, code: "KeyA" }); await paint();
+        key(dom, "a", { ctrlKey: true, code: "KeyA" });
+        await paint();
         const startDelete = performance.now();
         key(dom, "Delete");
         await until(() => dom.children.length === 1, "Selected blocks did not delete");
-        await paint(); metrics.delete = Number((performance.now() - startDelete).toFixed(1));
+        await paint();
+        metrics.delete = Number((performance.now() - startDelete).toFixed(1));
         console.info("CHECK blocks " + JSON.stringify(metrics));
     }
     finally {
@@ -176,7 +185,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
     }
     const small = await open(ids.origin), field = small.view.dom;
     const pos = small.state.doc.firstChild!.nodeSize + 2;
-    small.commands.setTextSelection(pos); small.view.focus();
+    small.commands.setTextSelection(pos);
+    small.view.focus();
     const input = (value: string): void => {
         for (const char of value) document.execCommand("insertText", false, char);
     };
@@ -185,7 +195,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
     key(field, "Backspace");
     assert(small.state.doc.child(1).firstChild!.textContent.startsWith("# "), "Backspace did not restore literal");
     small.view.dispatch(small.state.tr.delete(pos, pos + 2));
-    small.commands.setTextSelection(pos); input("## ");
+    small.commands.setTextSelection(pos);
+    input("## ");
     await until(() => small.state.doc.child(1).attrs.kind === "heading_2", "Second heading input failed");
     key(field, "z", { ctrlKey: true, code: "KeyZ" });
     await until(() => small.state.doc.child(1).attrs.kind === "paragraph" && small.state.doc.child(1).textContent.startsWith("## "), "Page undo did not preserve marker");
@@ -203,46 +214,62 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         if (id !== 991) original.call(this, id);
     };
     function clickMargin(x: number, y: number): void {
-        mouse(canvas, "pointerdown", x, y); mouse(canvas, "pointerup", x, y);
+        mouse(canvas, "pointerdown", x, y);
+        mouse(canvas, "pointerup", x, y);
     }
     try {
         assert(getComputedStyle(canvas).cursor === "text" && getComputedStyle(field.querySelector("summary")!).cursor === "pointer", "Blank space or backlink cursor is incorrect");
-        clickMargin(column.left - 20, paragraph.top + 5); assert(small.state.selection.head === pos, "Left margin missed the line start");
-        clickMargin(column.right + 20, paragraph.top + 5); assert(small.state.selection.$head.parentOffset === small.state.doc.child(1).firstChild!.content.size, "Right margin missed the line end");
+        clickMargin(column.left - 20, paragraph.top + 5);
+        assert(small.state.selection.head === pos, "Left margin missed the line start");
+        clickMargin(column.right + 20, paragraph.top + 5);
+        assert(small.state.selection.$head.parentOffset === small.state.doc.child(1).firstChild!.content.size, "Right margin missed the line end");
         const title = field.children[0].getBoundingClientRect();
-        clickMargin(column.left - 20, title.top + 3); assert(small.state.selection.head === 1, "Title margin missed");
+        clickMargin(column.left - 20, title.top + 3);
+        assert(small.state.selection.head === 1, "Title margin missed");
         const bottom = field.closest<HTMLElement>("[data-tabs-content]")!.getBoundingClientRect().bottom - 12;
-        clickMargin(column.right + 10, bottom); clickMargin(column.right + 10, bottom);
+        clickMargin(column.right + 10, bottom);
+        clickMargin(column.right + 10, bottom);
         assert(small.state.doc.childCount === beforeCount + 1 && small.state.doc.lastChild!.textContent === "", "Bottom margin did not reuse its empty paragraph");
     }
     finally {
         Element.prototype.setPointerCapture = original;
     }
     await paint();
-    input("/"); await until(() => menu(), "Slash did not open on the bottom paragraph");
-    input("h"); await paint(); input("1");
+    input("/");
+    await until(() => menu(), "Slash did not open on the bottom paragraph");
+    input("h");
+    await paint();
+    input("1");
     await until(() => menu()?.querySelectorAll("button").length === 1, "Heading alias missing");
     key(field, "Enter");
     assert(small.state.doc.lastChild!.attrs.kind === "heading_1", "Slash did not convert the empty block");
     async function slashChoice(query: string): Promise<void> {
-        input("/"); await until(() => menu(), "Slash did not open in a heading");
+        input("/");
+        await until(() => menu(), "Slash did not open in a heading");
         for (const char of query) {
-            input(char); await paint();
+            input(char);
+            await paint();
         }
         await until(() => menu()?.querySelectorAll("button").length === 1, "Unexpected slash match");
-        key(field, "Enter"); await paint();
+        key(field, "Enter");
+        await paint();
     }
     for (const level of [2, 3, 1]) {
         const id = small.state.doc.lastChild!.attrs.blockId;
         await slashChoice("h" + level);
         assert(small.state.doc.lastChild!.attrs.kind === "heading_" + level && small.state.doc.lastChild!.attrs.blockId === id, "Empty heading did not convert in place");
     }
-    input("Keep "); await paint(); await slashChoice("h2");
+    input("Keep ");
+    await paint();
+    await slashChoice("h2");
     const previousHeading = small.state.doc.child(small.state.doc.childCount - 2);
     assert(previousHeading.textContent === "Keep " && previousHeading.attrs.kind === "heading_1" && small.state.doc.lastChild!.attrs.kind === "heading_2", "Nonempty heading did not insert a sibling");
-    key(field, "Backspace"); assert(small.state.doc.lastChild!.attrs.kind === "paragraph", "Heading start did not unwrap");
+    key(field, "Backspace");
+    assert(small.state.doc.lastChild!.attrs.kind === "paragraph", "Heading start did not unwrap");
     small.commands.setTextSelection(pos);
-    key(field, "Escape"); key(field, "ArrowDown", { shiftKey: true }); await paint();
+    key(field, "Escape");
+    key(field, "ArrowDown", { shiftKey: true });
+    await paint();
     const clipboard = new DataTransfer();
     field.dispatchEvent(new ClipboardEvent("copy", { clipboardData: clipboard, bubbles: true, cancelable: true }));
     assert(JSON.parse(clipboard.getData("application/x-labloom-blocks")).slice.content.length === 2, "Multiblock clipboard did not contain both rows");
@@ -250,7 +277,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
     const parent = small.state.doc.child(1), child = small.state.doc.lastChild!;
     const nested = parent.copy(parent.content.addToEnd(child));
     small.view.dispatch(small.state.tr.replaceWith(pos - 2, small.state.doc.content.size, nested));
-    small.commands.setTextSelection(pos); key(field, "Enter", { ctrlKey: true });
+    small.commands.setTextSelection(pos);
+    key(field, "Enter", { ctrlKey: true });
     await until(() => field.querySelector("[data-folded]"), "Keyboard folding failed");
     assert(getComputedStyle(field.querySelector<HTMLElement>("[data-folded] > [data-block-id]")!).display === "none", "Folded child still visible");
     key(field, "Enter", { ctrlKey: true });
@@ -264,7 +292,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const center = (box: DOMRect): number => (box.top + box.bottom) / 2;
         const handle = (): HTMLElement | null => canvas.querySelector(".handle");
         const hoverAt = async (x: number, y: number, expected?: typeof A): Promise<void> => {
-            mouse(canvas, "pointermove", x, y); await paint();
+            mouse(canvas, "pointermove", x, y);
+            await paint();
             if (expected) assert(handle() && Math.abs(center(handle()!.getBoundingClientRect()) - center(boxOf(expected))) <= 1, "Handle on wrong row for " + expected.firstChild!.textContent);
             else assert(!handle(), "Unexpected handle on title, backlinks or bottom padding");
         };
@@ -279,7 +308,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const caret = sample.state.selection;
         for (const expanded of [false, true, false, true]) {
             assert(document.elementFromPoint(toggleX, toggleY)?.closest("button") === toggle, "Fold control moved without pointer input");
-            toggle.click(); await paint();
+            toggle.click();
+            await paint();
             assert(toggle.isConnected && toggle.getAttribute("aria-expanded") === String(expanded)
                 && (getComputedStyle(element(B.attrs.blockId)).display !== "none") === expanded, "Repeated fold click lost its control or state");
             assert(sample.view.hasFocus() && sample.state.selection.eq(caret), "Fold click moved the caret");
@@ -294,18 +324,23 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
             assert(mouse(hit, "pointerdown", textColumnX, y), "Block gap or trailing line space intercepted text selection");
             mouse(hit, "pointerup", textColumnX, y);
         }
-        await hoverAt(outer, divide - 1, B); await hoverAt(edge, divide + 1, C);
-        sample.commands.setTextSelection(pos); key(field, "Enter", { ctrlKey: true }); await paint();
+        await hoverAt(outer, divide - 1, B);
+        await hoverAt(edge, divide + 1, C);
+        sample.commands.setTextSelection(pos);
+        key(field, "Enter", { ctrlKey: true });
+        await paint();
         await hoverAt(outer, center(boxOf(A)), A);
         assert(handle()!.querySelector("[aria-expanded=false] [data-icon=chevron-right]"), "Collapsed row handle lost its fold arrow");
         await hoverAt(edge, center(boxOf(C)), C);
         assert(!handle()!.querySelector("[aria-expanded]") && getComputedStyle(element(A.attrs.blockId), "::before").content === "none",
             "Fold arrow remained on the collapsed row after its handle left");
-        key(field, "Enter", { ctrlKey: true }); await paint();
+        key(field, "Enter", { ctrlKey: true });
+        await paint();
         await hoverAt(edge, boxOf(F).bottom + 15);
         const startC = pos - 2 + A.nodeSize;
         sample.commands.setTextSelection(startC + 2);
-        key(field, "Escape"); key(field, "ArrowDown", { shiftKey: true });
+        key(field, "Escape");
+        key(field, "ArrowDown", { shiftKey: true });
         await hoverAt(edge, center(boxOf(D)), D);
         const button = handle()!.querySelector("button")!, gripper = button.getBoundingClientRect();
         const grab = { x: gripper.left + 8, y: center(gripper) };
@@ -315,7 +350,9 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         try {
             mouse(button, "pointerdown", grab.x, grab.y);
             async function line(x: number, y: number): Promise<DOMRect> {
-                mouse(canvas, "pointermove", x, y); await frame(); await paint();
+                mouse(canvas, "pointermove", x, y);
+                await frame();
+                await paint();
                 return (await until(() => canvas.querySelector<HTMLElement>(".drop-line"), "Missing drop line")).getBoundingClientRect();
             }
             const titleGap = (backlink.getBoundingClientRect().bottom + element(A.attrs.blockId).getBoundingClientRect().top) / 2;
@@ -334,10 +371,14 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
                 const saved = (await window.api.settings.get()).settings.appearance;
                 await window.api.settings.update({ appearance: { ...saved, theme } });
                 await until(() => document.documentElement.dataset.theme === theme, "Drag theme failed");
-                await wait(220); await paint(); console.info("CHECK drag " + theme); await wait(250);
+                await wait(220);
+                await paint();
+                console.info("CHECK drag " + theme);
+                await wait(250);
             }
             assert(Math.abs(center(await line(grab.x, boxOf(F).bottom + 4)) - boxOf(F).bottom) < 1, "Duplicate indicator after last block");
-            key(field, "Escape"); await paint();
+            key(field, "Escape");
+            await paint();
             assert(!ghost.isConnected && !canvas.querySelector(".moving-block,.drop-line") && !canvas.dataset.gesture, "Escape did not clear gesture");
         }
         finally {
@@ -345,13 +386,15 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         }
     }
     await checkDragGeometry();
-    await open(ids.origin); small.view.focus();
+    await open(ids.origin);
+    small.view.focus();
     console.info("CHECK heading insertion, nested handles, single drop seams and selected drag ghost");
     const language = "typescript", lines = Array.from({ length: 2000 }, (_, i) => `const value${i}: number = ${i};`).join("\n");
     const code = small.state.schema.nodes.codeBlock.create({ blockId: small.state.doc.child(1).attrs.blockId, language },
         lines.split("\n").map(line => small.state.schema.nodes.codeLine.create(null, small.state.schema.text(line))));
     small.view.dispatch(small.state.tr.replaceWith(pos - 2, pos - 2 + small.state.doc.child(1).nodeSize, code));
-    small.commands.setTextSelection(pos + 11); small.view.focus();
+    small.commands.setTextSelection(pos + 11);
+    small.view.focus();
     await until(() => field.querySelector(".syntax-keyword"), "TypeScript highlighting did not load");
     const codeTimes: number[] = [], typing: number[] = [];
     for (let i = 0; i < 61; i++) {
@@ -359,13 +402,16 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
             const line = i === 21 ? 1000 : 1999;
             const offset = small.state.doc.child(1).content.content.slice(0, line).reduce((total, value) => total + value.nodeSize, 0);
             small.commands.setTextSelection(pos + offset + 11);
-            small.view.dispatch(small.state.tr.scrollIntoView()); await wait(100); await paint();
+            small.view.dispatch(small.state.tr.scrollIntoView());
+            await wait(100);
+            await paint();
         }
         const start = performance.now(), current = small.state.selection.head;
         const updated = new Promise<void>(resolve => {
             const done = ({ transaction }: { transaction: import("@tiptap/pm/state").Transaction }): void => {
                 if (!transaction.getMeta("codeSyntax$")) return;
-                small.off("transaction", done); resolve();
+                small.off("transaction", done);
+                resolve();
             };
             small.on("transaction", done);
         });
@@ -382,13 +428,19 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
             typing.push(entered);
         }
     }
-    metrics.code = p95(codeTimes); metrics.typing = p95(typing);
+    metrics.code = p95(codeTimes);
+    metrics.typing = p95(typing);
     assert(small.state.doc.child(1).childCount === 2000 && small.state.doc.child(1).child(1998).textContent === "const value1998: number = 1998;", "Code lines changed during highlighting");
-    small.commands.setTextSelection(pos + 3); small.view.dispatch(small.state.tr.scrollIntoView());
-    field.closest<HTMLElement>("[data-tabs-content]")!.scrollTop = 0; await paint();
+    small.commands.setTextSelection(pos + 3);
+    small.view.dispatch(small.state.tr.scrollIntoView());
+    field.closest<HTMLElement>("[data-tabs-content]")!.scrollTop = 0;
+    await paint();
     key(field, "l", { ctrlKey: true, altKey: true, code: "KeyL" });
     const choose = await until(() => document.querySelector<HTMLInputElement>(".code-language-picker input"), "No keyboard language picker");
-    choose.value = "Python"; choose.dispatchEvent(new Event("input", { bubbles: true })); await paint(); key(choose, "Enter");
+    choose.value = "Python";
+    choose.dispatchEvent(new Event("input", { bubbles: true }));
+    await paint();
+    key(choose, "Enter");
     await until(() => small.state.doc.child(1).attrs.language === "python", "Language did not change");
     small.view.dispatch(small.state.tr.setNodeMarkup(pos - 2, undefined, { ...small.state.doc.child(1).attrs, language: "typescript" }));
     await until(() => field.querySelector(".syntax-keyword"), "Restored TypeScript");
@@ -401,7 +453,8 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
         const search = document.querySelector<HTMLElement>(".search-trigger")!;
         console.info("CHECK palette " + JSON.stringify({ theme, field: getComputedStyle(search).getPropertyValue("--ui-surface-input"), background: getComputedStyle(search).backgroundColor, number: getComputedStyle(token).color }));
         await until(() => getComputedStyle(search).backgroundColor === (theme === "dark" ? "rgb(49, 49, 49)" : "rgb(255, 255, 255)"), "Theme transition did not finish");
-        await wait(200); await paint();
+        await wait(200);
+        await paint();
         console.info("CHECK theme " + theme);
         await wait(350);
         assert(getComputedStyle(token).color !== getComputedStyle(field).color, "No theme syntax contrast");
@@ -411,12 +464,16 @@ export async function checkEditing(ids: { large: string; origin: string; geometr
     const plain = new DataTransfer();
     field.dispatchEvent(new ClipboardEvent("copy", { clipboardData: plain, bubbles: true, cancelable: true }));
     assert(plain.getData("text/plain") === firstLine.textContent + "\nconst", "Code copy changed line breaks");
-    small.commands.setTextSelection(pos); key(field, "Tab"); key(field, "Tab", { shiftKey: true });
+    small.commands.setTextSelection(pos);
+    key(field, "Tab");
+    key(field, "Tab", { shiftKey: true });
     assert(small.state.doc.child(1).firstChild!.textContent === firstLine.textContent, "Code outdent lost content");
-    const paste = new DataTransfer(); paste.setData("text/plain", "one\ntwo\n");
+    const paste = new DataTransfer();
+    paste.setData("text/plain", "one\ntwo\n");
     field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: paste, bubbles: true, cancelable: true }));
     assert(small.state.doc.child(1).childCount === 2002 && small.state.doc.child(1).firstChild!.textContent === "one", "Code paste split the workspace block");
-    key(field, "Enter"); assert(small.state.doc.child(1).childCount === 2003, "Code Enter failed");
+    key(field, "Enter");
+    assert(small.state.doc.child(1).childCount === 2003, "Code Enter failed");
     small.commands.setTextSelection(pos - 2 + small.state.doc.child(1).nodeSize - 2);
     key(field, "ArrowDown");
     assert(small.state.selection.$head.parent.type.name === "blockBody", "ArrowDown did not leave the last code line");

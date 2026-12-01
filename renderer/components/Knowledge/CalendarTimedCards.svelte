@@ -2,7 +2,9 @@
 
 
 <style>
-    .timed-cards { display: contents; }
+    .timed-cards {
+        display: contents;
+    }
 </style>
 
 
@@ -12,8 +14,14 @@
     export type TimedCardOptions = {
         id: (id: string, day: number) => string;
         complete: ReadonlySet<string>;
-        drag: boolean; resize: boolean; check: boolean; reopen: boolean; finish: boolean;
-        reopenLabel: string; finishLabel: string; untitled: string;
+        drag: boolean;
+        resize: boolean;
+        check: boolean;
+        reopen: boolean;
+        finish: boolean;
+        reopenLabel: string;
+        finishLabel: string;
+        untitled: string;
         toggle: (page: CalendarPage) => void;
     };
 </script>
@@ -25,13 +33,27 @@
     import { nativeCheckbox } from "../base/Checkbox.svelte";
     import { type WeekEntry } from "./calendarWeek";
 
-    let { entries, first, last, options, selected, dragged, editing }: {
-        entries: WeekEntry[]; first: number; last: number; options: TimedCardOptions; selected: ReadonlySet<string>; dragged?: string; editing?: string;
-    } = $props();
+    type Props = {
+        entries: WeekEntry[];
+        first: number;
+        last: number;
+        options: TimedCardOptions;
+        selected: ReadonlySet<string>;
+        dragged?: string;
+        editing?: string;
+    };
+
+    let { entries, first, last, options, selected, dragged, editing }: Props = $props();
     let root: HTMLDivElement;
     type Card = {
-        box: HTMLDivElement; element: HTMLDivElement; clock: HTMLSpanElement; title: HTMLSpanElement;
-        check?: HTMLInputElement; resize?: HTMLSpanElement; entry?: WeekEntry; options?: TimedCardOptions;
+        box: HTMLDivElement;
+        element: HTMLDivElement;
+        clock: HTMLSpanElement;
+        title: HTMLSpanElement;
+        check?: HTMLInputElement;
+        resize?: HTMLSpanElement;
+        entry?: WeekEntry;
+        options?: TimedCardOptions;
     };
     // Mount nearby cards and retain them for the rest of the week.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Node ownership is managed inside the effects.

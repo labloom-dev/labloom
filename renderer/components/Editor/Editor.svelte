@@ -2,85 +2,213 @@
     {#if transfer}
         <div class="media-transfer" role="status">
             <span>{t("editor.mediaTransfer", transfer)}</span>
-            <progress aria-label={t("editor.mediaTransfer", transfer)} max={transfer.length || 1} value={transfer.length ? transfer.bytes : undefined}></progress>
+            <progress
+                aria-label={t("editor.mediaTransfer", transfer)}
+                max={transfer.length || 1}
+                value={transfer.length ? transfer.bytes : undefined}
+            ></progress>
             <Button variant="text" onclick={() => job.cancel.abort()}>{t("dialog.cancel")}</Button>
         </div>
     {/if}
 {/each}
-<div class="editor editor-canvas" class:paper={session.state.page?.kind === "paper"} bind:this={root} role="presentation"
-    ondragstart={trackEditorDrag} ondragovercapture={mediaDragOver} ondragleave={mediaDragLeave} ondropcapture={mediaDrop}
-    onclickcapture={followWebLink} onauxclickcapture={followWebLink}
-    onpointerdowncapture={marginDown} oncontextmenucapture={context} onpointermove={hover} onpointerleave={() => {
+<div
+    class="editor editor-canvas"
+    class:paper={session.state.page?.kind === "paper"}
+    bind:this={root}
+    role="presentation"
+    ondragstart={trackEditorDrag}
+    ondragovercapture={mediaDragOver}
+    ondragleave={mediaDragLeave}
+    ondropcapture={mediaDrop}
+    onclickcapture={followWebLink}
+    onauxclickcapture={followWebLink}
+    onpointerdowncapture={marginDown}
+    oncontextmenucapture={context}
+    onpointermove={hover}
+    onpointerleave={() => {
         if (!menu && !picker && !gesture) handle = null;
         clearPreview();
-    }}>
+    }}
+>
     <Menu context bind:open={bodyOpen} items={bodyItems(editingCommand, !locked)} onrestore={restoreEditor}>
-        {#snippet trigger({ props })}<div {...props} tabindex="-1" class="editor-column" bind:this={host} {@attach documentLabels}
-            oncontextmenu={event => {
-                if (!(event.target as Element).closest(".view-block")) (props.oncontextmenu as (event: MouseEvent) => void)?.(event);
-            }}
-            onkeydown={event => {
-                if (!(event.target as Element).closest(".view-block")) (props.onkeydown as (event: KeyboardEvent) => void)?.(event);
-            }}></div>{/snippet}
+        {#snippet trigger({ props })}
+            <div
+                {...props}
+                tabindex="-1"
+                class="editor-column"
+                bind:this={host}
+            {@attach documentLabels}
+                oncontextmenu={event => {
+                    if (!(event.target as Element).closest(".view-block")) (props.oncontextmenu as (event: MouseEvent) => void)?.(event);
+                }}
+                onkeydown={event => {
+                    if (!(event.target as Element).closest(".view-block")) (props.onkeydown as (event: KeyboardEvent) => void)?.(event);
+                }}
+            ></div>
+        {/snippet}
     </Menu>
     {#each bands as rect (rect.y)}
-        <div class="block-band" style:left={rect.x + "px"} style:top={rect.y + "px"} style:width={rect.width + "px"} style:height={rect.height + "px"}></div>
+        <div
+            class="block-band"
+            style:left={rect.x + "px"}
+            style:top={rect.y + "px"}
+            style:width={rect.width + "px"}
+            style:height={rect.height + "px"}
+        ></div>
     {/each}
-    {#if marquee}<div class="marquee" style:left={marquee.x + "px"} style:top={marquee.y + "px"} style:width={marquee.width + "px"} style:height={marquee.height + "px"}></div>{/if}
-    {#if indicator}<div class="drop-line" style:transform={`translate3d(${indicator.left}px, ${indicator.top}px, 0)`} style:width={(indicator.right - indicator.left) + "px"}></div>{/if}
+    {#if marquee}
+        <div
+            class="marquee"
+            style:left={marquee.x + "px"}
+            style:top={marquee.y + "px"}
+            style:width={marquee.width + "px"}
+            style:height={marquee.height + "px"}
+        ></div>
+    {/if}
+    {#if indicator}
+        <div
+            class="drop-line"
+            style:transform={`translate3d(${indicator.left}px, ${indicator.top}px, 0)`}
+            style:width={(indicator.right - indicator.left) + "px"}
+        ></div>
+    {/if}
     {#if handle && !locked}
-        <div class="handle" class:list-handle={handle.kind === "ordered_list" || handle.kind === "unordered_list"} style:top={handle.top + "px"} style:left={handle.left + "px"}>
-            <IconButton icon="gripper" label={commandLabel("blockMenu")} shortcut={commands.blockMenu.shortcut}
-                onpointerdown={handleDown} onclick={event => {
+        <div
+            class="handle"
+            class:list-handle={handle.kind === "ordered_list" || handle.kind === "unordered_list"}
+            style:top={handle.top + "px"}
+            style:left={handle.left + "px"}
+        >
+            <IconButton
+                icon="gripper"
+                label={commandLabel("blockMenu")}
+                shortcut={commands.blockMenu.shortcut}
+                onpointerdown={handleDown}
+                onclick={event => {
                     if (!event.detail) setBlockMenu(true);
                 }}
                 oncontextmenu={event => {
                     event.preventDefault();
                     event.stopPropagation();
                     setBlockMenu(true);
-                }} />
+                }}
+            />
             {#if handle.children}
-                <IconButton icon={handle.folded ? "chevron-right" : "chevron-down"} aria-expanded={!handle.folded}
-                    label={t(handle.folded ? "editor.unfold" : "editor.fold")} shortcut={blockShortcuts.fold}
-                    onpointerdown={event => event.preventDefault()} onclick={() => toggleFold()} />
+                <IconButton
+                    icon={handle.folded ? "chevron-right" : "chevron-down"}
+                    aria-expanded={!handle.folded}
+                    label={t(handle.folded ? "editor.unfold" : "editor.fold")}
+                    shortcut={blockShortcuts.fold}
+                    onpointerdown={event => event.preventDefault()}
+                    onclick={() => toggleFold()}
+                />
             {/if}
-            <Menu align="start" bind:open={() => menu, setBlockMenu} anchor={handleAnchor} items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)} onrestore={restoreEditor} />
+            <Menu
+                align="start"
+                bind:open={() => menu, setBlockMenu}
+                anchor={handleAnchor}
+                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)}
+                onrestore={restoreEditor}
+            />
         </div>
     {/if}
 </div>
 <span hidden bind:this={linkGlyph}><Icon name="link-external" size="1em" /></span>
 {#if slash && editor}
-    <SuggestionMenu items={suggestions} selected={suggestionIndex} onselect={insertSuggestion} bounds={caretBounds} label={t("editor.insertBlock")} onclose={() => slash = null} />
+    <SuggestionMenu
+        items={suggestions}
+        selected={suggestionIndex}
+        onselect={insertSuggestion}
+        bounds={caretBounds}
+        label={t("editor.insertBlock")}
+        onclose={() => slash = null}
+    />
 {/if}
 {#if picker}
-    <TargetPicker mode={picker === "sync" ? "sync" : "reference"} position={picker === "inline" ? pickerPosition : undefined} onselect={choose} onclose={cancelPicker} />
+    <TargetPicker
+        mode={picker === "sync" ? "sync" : "reference"}
+        position={picker === "inline" ? pickerPosition : undefined}
+        onselect={choose}
+        onclose={cancelPicker}
+    />
 {/if}
 {#if preview}
     <ReferencePreview anchor={preview.anchor} onclose={() => preview = null}><ReferenceView {session} target={preview.target} /></ReferencePreview>
 {/if}
 {#if pasteChoice}
-    <Menu align="start" bind:open={() => !!pasteChoice, pasteOpen} first
+    <Menu
+        align="start"
+        bind:open={() => !!pasteChoice, pasteOpen}
+        first
         anchor={{ getBoundingClientRect: () => new DOMRect(pasteChoice?.x, pasteChoice?.y, 0, 0) }}
-        items={pasteItems(synced => void perform(() => paste(synced)))} onrestore={restoreEditor} />
+        items={pasteItems(synced => void perform(() => paste(synced)))}
+        onrestore={restoreEditor}
+    />
 {/if}
 {#if webChoice}
-    <Menu align="start" bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)} first
+    <Menu
+        align="start"
+        bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)}
+        first
         anchor={{ getBoundingClientRect: () => new DOMRect(webChoice?.x, webChoice?.y, 0, 0) }}
         items={[{ label: t("editor.pasteLink"), onselect: () => resolveWebPaste(false) },
-            { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]} onrestore={restoreEditor} />
+            { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]}
+        onrestore={restoreEditor}
+    />
 {/if}
 {#if gallery}<ImageViewer images={gallery.images} start={gallery.start} onclose={closeImage} />{/if}
 {#if editor}<Toolbar {editor} history={session.state.history} dirty={session.state.dirty} />{/if}
 
+
 <style>
-    .media-transfer { display: flex; flex: none; align-items: center; gap: var(--ui-space-3); padding-inline: var(--ui-editor-gutter); min-height: var(--ui-toolbar-height); background: var(--ui-surface-panel); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .media-transfer progress { flex: 1; min-width: 0; accent-color: var(--ui-accent); }
-    .editor { --handle-gap: var(--ui-space-2); position: relative; flex: 1; min-height: var(--ui-editor-min-height); }
-    .editor[data-gesture]::after { content: ""; position: absolute; inset: 0; z-index: 3; }
-    .editor[data-gesture="drag"]::after { cursor: grabbing; }
-    .editor[data-gesture="marquee"]::after { cursor: crosshair; }
-    .handle { cursor: default; display: flex; position: absolute; transform: translate(calc(-100% - var(--handle-gap)), -50%); z-index: 2; color: var(--ui-text-secondary); }
-    .block-band { position: absolute; z-index: 1; pointer-events: none; background: var(--ui-editor-block-selection); }
+    .media-transfer {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--ui-space-3);
+        padding-inline: var(--ui-editor-gutter);
+        min-height: var(--ui-toolbar-height);
+        background: var(--ui-surface-panel);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .media-transfer progress {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--ui-accent);
+    }
+    .editor {
+        --handle-gap: var(--ui-space-2);
+        position: relative;
+        flex: 1;
+        min-height: var(--ui-editor-min-height);
+    }
+    .editor[data-gesture]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+    }
+    .editor[data-gesture="drag"]::after {
+        cursor: grabbing;
+    }
+    .editor[data-gesture="marquee"]::after {
+        cursor: crosshair;
+    }
+    .handle {
+        cursor: default;
+        display: flex;
+        position: absolute;
+        transform: translate(calc(-100% - var(--handle-gap)), -50%);
+        z-index: 2;
+        color: var(--ui-text-secondary);
+    }
+    .block-band {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+        background: var(--ui-editor-block-selection);
+    }
     .editor-column {
         position: relative;
         z-index: 1;
@@ -88,10 +216,27 @@
         margin-inline-start: max(0px, (100% - var(--ui-editor-content-width)) / 2,
             2 * var(--ui-button-height) + var(--handle-gap) - var(--ui-editor-gutter));
     }
-    .marquee { position: absolute; z-index: 1; pointer-events: none; border: var(--ui-stroke) solid var(--ui-accent); background: color-mix(in srgb, var(--ui-text-selection) 45%, transparent); }
-    .drop-line { position: absolute; inset: calc(var(--ui-active-border) / -2) auto auto 0; height: var(--ui-active-border); background: var(--ui-accent); z-index: 1; pointer-events: none; }
-    .list-handle { margin-inline-start: calc(-1 * var(--ui-editor-indent)); }
+    .marquee {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+        border: var(--ui-stroke) solid var(--ui-accent);
+        background: color-mix(in srgb, var(--ui-text-selection) 45%, transparent);
+    }
+    .drop-line {
+        position: absolute;
+        inset: calc(var(--ui-active-border) / -2) auto auto 0;
+        height: var(--ui-active-border);
+        background: var(--ui-accent);
+        z-index: 1;
+        pointer-events: none;
+    }
+    .list-handle {
+        margin-inline-start: calc(-1 * var(--ui-editor-indent));
+    }
 </style>
+
+
 <script lang="ts">
     import Icon from "../utils/Icon.svelte";
     import { LabloomError } from "../../../shared/failure";
@@ -147,11 +292,22 @@
     import { borders, borderPlugin } from "./syncBorder";
     import { inverse, patchDocument, replay } from "./reconcile";
     import { anchors } from "../Tab/anchors";
-    let { session, tabId, pageAnchor = false, readOnly = false }: { session: PageSession; tabId: string; pageAnchor?: boolean; readOnly?: boolean } = $props();
-    let root: HTMLDivElement, host: HTMLDivElement, editor = $state.raw<Editor | null>(null);
+
+    type Props = {
+        session: PageSession;
+        tabId: string;
+        pageAnchor?: boolean;
+        readOnly?: boolean;
+    };
+
+    let { session, tabId, pageAnchor = false, readOnly = false }: Props = $props();
+    let root: HTMLDivElement;
+    let host: HTMLDivElement;
+    let editor = $state.raw<Editor | null>(null);
     let linkGlyph: HTMLSpanElement;
     let backlinkElement: HTMLDivElement | undefined;
-    let workspaceId = "", pasting = $state(false);
+    let workspaceId = "";
+    let pasting = $state(false);
     let gallery = $state.raw<{ images: ViewImage[]; start: number; anchor: HTMLElement } | null>(null);
     const mediaInsertions = new MediaInsertions(() => session, () => readOnly);
     function openImage(pos: number, anchor: HTMLElement): void {
@@ -177,19 +333,41 @@
             else restoreEditor();
         });
     }
-    type PasteChoice = { clipboard: BlockClipboard; bookmark: SelectionBookmark; x: number; y: number };
-    let pasteChoice = $state.raw<PasteChoice | null>(null), pendingPaste: PasteChoice | null = null;
+    type PasteChoice = {
+        clipboard: BlockClipboard;
+        bookmark: SelectionBookmark;
+        x: number;
+        y: number;
+    };
+    let pasteChoice = $state.raw<PasteChoice | null>(null);
+    let pendingPaste: PasteChoice | null = null;
     let webChoice = $state.raw<{ url: string; bookmark: SelectionBookmark; x: number; y: number } | null>(null);
     const locked = $derived(readOnly || pasting || !!pasteChoice || !!webChoice || mediaInsertions.isCommitting()
         || readingTabs.has(tabId) || session.state.loading || !!session.state.page?.attributes.deleted);
-    type Handle = { id: string; pos: number; top: number; left: number; kind: ContentBlockKind; shared: boolean; folded: boolean; children: boolean; caption?: boolean };
-    let handle = $state.raw<Handle | null>(null), menu = $state(false), picker = $state<"inline" | "reference" | "sync" | null>(null);
+    type Handle = {
+        id: string;
+        pos: number;
+        top: number;
+        left: number;
+        kind: ContentBlockKind;
+        shared: boolean;
+        folded: boolean;
+        children: boolean;
+        caption?: boolean;
+    };
+    let handle = $state.raw<Handle | null>(null);
+    let menu = $state(false);
+    let picker = $state<"inline" | "reference" | "sync" | null>(null);
     let groupFold = $state.raw<(Pick<Handle, "folded" | "children"> & { media: boolean }) | null>(null);
-    let pickerVersion = 0, menuOrigin: SelectionBookmark | null = null, bodyOpen = $state(false);
-    let caret: SelectionBookmark | null = null, preview = $state.raw<{ target: Target; pos: number; anchor: HTMLElement } | null>(null);
+    let pickerVersion = 0;
+    let menuOrigin: SelectionBookmark | null = null;
+    let bodyOpen = $state(false);
+    let caret: SelectionBookmark | null = null;
+    let preview = $state.raw<{ target: Target; pos: number; anchor: HTMLElement } | null>(null);
     let pickerPosition = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let hoveredReference: HTMLElement | null = null, previewTimer: ReturnType<typeof setTimeout> | undefined;
-    let slash = $state.raw<Trigger | null>(null), suggestionIndex = $state(0);
+    let slash = $state.raw<Trigger | null>(null);
+    let suggestionIndex = $state(0);
     let insertedView: string | undefined;
     const suggestions = $derived(slash ? insertItems(slash.query) : []);
     function caretBounds(): DOMRect {
@@ -245,7 +423,8 @@
         if (!slash) return false;
         if (event.key === "Escape") slash = null;
         else if (event.key === "Enter") {
-            if (suggestions.length) insertSuggestion(suggestionIndex); else slash = null;
+            if (suggestions.length) insertSuggestion(suggestionIndex);
+            else slash = null;
         }
         else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             const count = suggestions.length;
@@ -857,7 +1036,8 @@
         if (action === "caption") instance.view.dispatch(selectionIn(instance.state.tr, pos + 2).scrollIntoView());
         else if (action === "row" || action === "column") {
             if (located(instance.state)?.pos !== pos) instance.commands.setTextSelection(pos + 4);
-            if (action === "row") instance.commands.addRowAfter(); else instance.commands.addColumnAfter();
+            if (action === "row") instance.commands.addRowAfter();
+            else instance.commands.addColumnAfter();
         }
         else instance.view.dispatch(instance.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, blockId: null }));
         instance.view.focus();

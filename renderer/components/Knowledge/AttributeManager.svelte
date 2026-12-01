@@ -10,10 +10,14 @@
                     {#each group.rows as item (item.id)}
                         {@const name = propertyName(item)}
                         {@const active = draft?.id === item.id}
-                        <ListRow title={name} selected={active} onclick={() => select(item)}
+                        <ListRow
+                            title={name}
+                            selected={active}
+                            onclick={() => select(item)}
                             buttonProps={{ role: "option", "aria-selected": active, disabled: busy,
                                 tabindex: active || selected < 0 && item.id === items[0]?.id ? 0 : -1,
-                                onkeydown: event => move(event, item.id) }}>
+                                onkeydown: event => move(event, item.id) }}
+                        >
                             <span class="ui-row-title">{name}</span>
                             <span class="ui-row-description">{t(`attributeType.${item.type}`)}</span>
                         </ListRow>
@@ -22,22 +26,37 @@
             {/each}
         </div>
     </div>
-    <Resizer direction="vertical" label={t("attributes.listWidth")} origin={paneWidth} min={minWidth} max={maxWidth}
-        changeCB={value => onresize(Math.round(value))} />
+    <Resizer
+        direction="vertical"
+        label={t("attributes.listWidth")}
+        origin={paneWidth}
+        min={minWidth}
+        max={maxWidth}
+        changeCB={value => onresize(Math.round(value))}
+    />
     <div class="editor">
         {#if draft}
             <div class="fields">
                 <div class="field">
                     <div class="label">{t("attributes.name")}</div>
-                    <Input label={t("attributes.name")} value={builtin ? propertyName(draft) : draft.name} disabled={builtin || busy}
+                    <Input
+                        label={t("attributes.name")}
+                        value={builtin ? propertyName(draft) : draft.name}
+                        disabled={builtin || busy}
                         oninput={name => {
                             if (draft) draft.name = name;
-                        }} />
+                        }}
+                    />
                 </div>
                 <div class="field">
                     <div class="label">{t("attributes.type")}</div>
-                    <Select label={t("attributes.type")} value={draft.type} options={typeOptions} disabled={builtin || busy}
-                        onchange={value => changeType(value as AttributeType)} />
+                    <Select
+                        label={t("attributes.type")}
+                        value={draft.type}
+                        options={typeOptions}
+                        disabled={builtin || busy}
+                        onchange={value => changeType(value as AttributeType)}
+                    />
                 </div>
                 {#if draft.type === "status" || draft.type === "select" || draft.type === "multiselect"}
                     <div class="field">
@@ -45,14 +64,26 @@
                         <div class="options" bind:this={optionsRoot}>
                             {#each draft.metadata.options ?? [] as option (option.id)}
                                 <div class="option">
-                                    <Input label={t("attributes.optionName")} value={editableOptions ? option.name : propertyOption(draft, option)}
-                                        disabled={busy || !editableOptions} oninput={name => option.name = name} />
+                                    <Input
+                                        label={t("attributes.optionName")}
+                                        value={editableOptions ? option.name : propertyOption(draft, option)}
+                                        disabled={busy || !editableOptions}
+                                        oninput={name => option.name = name}
+                                    />
                                     {#if draft.type === "status"}
-                                        <Checkbox label={t("attributes.complete")} checked={option.group === "complete"}
-                                            disabled={busy || !editableOptions} onchange={checked => option.group = checked ? "complete" : "incomplete"} />
+                                        <Checkbox
+                                            label={t("attributes.complete")}
+                                            checked={option.group === "complete"}
+                                            disabled={busy || !editableOptions}
+                                            onchange={checked => option.group = checked ? "complete" : "incomplete"}
+                                        />
                                     {/if}
-                                    <IconButton icon="close" label={t("attributes.removeOption")} disabled={busy || !editableOptions}
-                                        onclick={() => removeOption(option.id)} />
+                                    <IconButton
+                                        icon="close"
+                                        label={t("attributes.removeOption")}
+                                        disabled={busy || !editableOptions}
+                                        onclick={() => removeOption(option.id)}
+                                    />
                                 </div>
                             {/each}
                         </div>
@@ -61,7 +92,9 @@
                 {/if}
                 <footer>
                     <Button variant="primary" disabled={busy} onclick={() => apply(false)}>{t("attributes.save")}</Button>
-                    {#if !builtin}<Button variant="danger" disabled={busy} onclick={() => apply(true)}>{t("attributes.delete")}</Button>{/if}
+                    {#if !builtin}
+                        <Button variant="danger" disabled={busy} onclick={() => apply(true)}>{t("attributes.delete")}</Button>
+                    {/if}
                 </footer>
                 {#if error}<div class="error" role="alert">{message(error)}</div>{/if}
             </div>
@@ -71,27 +104,96 @@
 
 
 <style>
-    .manager { display: flex; height: 100%; min-width: 0; background: var(--ui-surface-window); font-size: var(--ui-font-body); }
-    .pane { display: flex; flex: none; flex-direction: column; min-height: 0; min-width: 0; background: var(--ui-surface-panel); }
-    .create { padding: var(--ui-space-3); }
-    .create :global(.ui-control) { max-width: 100%; }
-    .definitions { flex: 1; min-height: 0; overflow: auto; }
-    h3 { padding-inline: var(--ui-space-3); margin: var(--ui-space-3) 0 var(--ui-space-2); color: var(--ui-text-secondary); font-size: var(--ui-font-small); font-weight: 600; }
-    .definitions :global(.ui-row) { display: flex; }
-    .definitions :global(.ui-row-main) { justify-content: space-between; }
-    .definitions :global(.ui-row-description) { max-width: 50%; }
-    .editor { flex: 1; min-width: 0; overflow: auto; }
-    .fields { max-width: var(--ui-editor-content-width); padding: var(--ui-space-6); }
-    .field + .field, footer { margin-top: var(--ui-space-5); }
-    .label { margin-bottom: var(--ui-space-2); font-weight: 600; }
-    .field :global(.ui-field) { width: min(24em, 100%); }
-    .options { display: grid; gap: var(--ui-space-2); }
-    .option { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-space-2); }
-    .option :global(.ui-field) { flex: 1 1 8em; }
-    .option :global(.ui-check) { flex: none; }
-    .options:not(:empty) + :global(.ui-control) { margin-top: var(--ui-space-2); }
-    footer { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); }
-    .error { margin-top: var(--ui-space-2); color: var(--ui-text-danger); font-size: var(--ui-font-small); }
+    .manager {
+        display: flex;
+        height: 100%;
+        min-width: 0;
+        background: var(--ui-surface-window);
+        font-size: var(--ui-font-body);
+    }
+    .pane {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--ui-surface-panel);
+    }
+    .create {
+        padding: var(--ui-space-3);
+    }
+    .create :global(.ui-control) {
+        max-width: 100%;
+    }
+    .definitions {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+    h3 {
+        padding-inline: var(--ui-space-3);
+        margin: var(--ui-space-3) 0 var(--ui-space-2);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        font-weight: 600;
+    }
+    .definitions :global(.ui-row) {
+        display: flex;
+    }
+    .definitions :global(.ui-row-main) {
+        justify-content: space-between;
+    }
+    .definitions :global(.ui-row-description) {
+        max-width: 50%;
+    }
+    .editor {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+    }
+    .fields {
+        max-width: var(--ui-editor-content-width);
+        padding: var(--ui-space-6);
+    }
+    .field + .field, footer {
+        margin-top: var(--ui-space-5);
+    }
+    .label {
+        margin-bottom: var(--ui-space-2);
+        font-weight: 600;
+    }
+    .field :global(.ui-field) {
+        width: min(24em, 100%);
+    }
+    .options {
+        display: grid;
+        gap: var(--ui-space-2);
+    }
+    .option {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--ui-space-2);
+    }
+    .option :global(.ui-field) {
+        flex: 1 1 8em;
+    }
+    .option :global(.ui-check) {
+        flex: none;
+    }
+    .options:not(:empty) + :global(.ui-control) {
+        margin-top: var(--ui-space-2);
+    }
+    footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--ui-space-3);
+    }
+    .error {
+        margin-top: var(--ui-space-2);
+        color: var(--ui-text-danger);
+        font-size: var(--ui-font-small);
+    }
 </style>
 
 
@@ -116,14 +218,18 @@
     import { define } from "./confirmation.svelte";
     import { write } from "./pageSessions";
 
-    let { definitions, readDefinitions, listWidth, onresize }: {
+    type Props = {
         definitions: AttributeDefinition[];
         readDefinitions: () => Promise<AttributeDefinition[]>;
         listWidth?: number;
         onresize: (width: number) => void;
-    } = $props();
+    };
 
-    let draft = $state<AttributeDefinition | null>(null), busy = $state(false), error = $state<ErrorValue>("");
+    let { definitions, readDefinitions, listWidth, onresize }: Props = $props();
+
+    let draft = $state<AttributeDefinition | null>(null);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
     let list: HTMLDivElement;
     let optionsRoot = $state<HTMLDivElement>();
     let width = $state(0);

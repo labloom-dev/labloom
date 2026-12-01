@@ -1,4 +1,8 @@
-<Popover label={t("notice.title")} side="right" align="end" bind:open={() => shell.noticesOpen, open => shell.noticesOpen = open}
+<Popover
+    label={t("notice.title")}
+    side="right"
+    align="end"
+    bind:open={() => shell.noticesOpen, open => shell.noticesOpen = open}
     contentProps={{ role: "dialog", class: "notice-popup",
         onOpenAutoFocus: event => {
             event.preventDefault();
@@ -10,22 +14,52 @@
         },
         onInteractOutside: event => {
             if (!(event.target instanceof Node && bell?.contains(event.target))) skipRestore = true;
-        } }}>
+        } }}
+>
     {#snippet trigger({ props })}
-        <IconButton {...props} class="notification-toggle" icon="bell" size="var(--ui-icon-large)" badge={unread}
-            label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")} pressed={shell.noticesOpen}
+        <IconButton
+            {...props}
+            class="notification-toggle"
+            icon="bell"
+            size="var(--ui-icon-large)"
+            badge={unread}
+            label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")}
+            pressed={shell.noticesOpen}
             {@attach (element: HTMLButtonElement) => {
                 bell = element;
-            }} />
+            }}
+        />
     {/snippet}
     <header>
         <h2>{t("notice.title")}</h2>
-        <IconButton icon="check" label={t("notice.readAll")} disabled={!unread || pending} onclick={() => act(() => window.api.timers.readAllNotices())} />
-        <IconButton icon="trash" label={t("notice.clearAll")} disabled={!rows.length || pending} onclick={() => act(() => window.api.timers.clearAllNotices())} />
+        <IconButton
+            icon="check"
+            label={t("notice.readAll")}
+            disabled={!unread || pending}
+            onclick={() => act(() => window.api.timers.readAllNotices())}
+        />
+        <IconButton
+            icon="trash"
+            label={t("notice.clearAll")}
+            disabled={!rows.length || pending}
+            onclick={() => act(() => window.api.timers.clearAllNotices())}
+        />
     </header>
-    {#if error}<div role="alert">{message(error)} <Button onclick={() => void refresh(true)}>{t("dialog.retry")}</Button></div>{/if}
-    <VirtualList bind:this={list} {ids} {pending} label={t("notice.title")} empty={t("notice.empty")}
-        selected={focused && byId.has(focused) ? focused : ids[0]} onrange={() => {}} onmove={id => focused = id} onopen={openNotice} oncontext={onContext}>
+    {#if error}
+        <div role="alert">{message(error)} <Button onclick={() => void refresh(true)}>{t("dialog.retry")}</Button></div>
+    {/if}
+    <VirtualList
+        bind:this={list}
+        {ids}
+        {pending}
+        label={t("notice.title")}
+        empty={t("notice.empty")}
+        selected={focused && byId.has(focused) ? focused : ids[0]}
+        onrange={() => {}}
+        onmove={id => focused = id}
+        onopen={openNotice}
+        oncontext={onContext}
+    >
         {#snippet row(id)}
             {@const notice = byId.get(id)}
             {#if notice}
@@ -36,10 +70,16 @@
                             {attributeLabel(notice)} · {notice.attrValue === null ? t("property.empty") : pickerValueText(notice.attrType, notice.attrValue, zone)} · {secondsToSecond(notice.firedAt, zone)}
                         </div>
                     </div>
-                    <IconButton icon="close" class="clear" label={t("notice.clear")} tabindex={-1} onclick={event => {
-                        event.stopPropagation();
-                        act(() => window.api.timers.clearNotice(notice));
-                    }} />
+                    <IconButton
+                        icon="close"
+                        class="clear"
+                        label={t("notice.clear")}
+                        tabindex={-1}
+                        onclick={event => {
+                            event.stopPropagation();
+                            act(() => window.api.timers.clearNotice(notice));
+                        }}
+                    />
                 </div>
             {/if}
         {/snippet}
@@ -49,19 +89,78 @@
 
 
 <style>
-    :global(.notice-popup.ui-popover) { display: flex; flex-direction: column; width: 30em; height: min(27em, var(--bits-popover-content-available-height)); padding: 0; }
-    header { display: flex; align-items: center; flex: none; gap: var(--ui-space-1); min-height: var(--ui-toolbar-height); padding-inline: var(--ui-space-3); border-bottom: var(--ui-stroke) solid var(--ui-divider); }
-    h2 { flex: 1; margin: 0; font-size: var(--ui-font-body); }
-    [role="alert"] { padding: var(--ui-space-2); color: var(--ui-text-danger); }
-    .notice-row { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; height: 100%; }
-    .notice-body { flex: 1; min-width: 0; }
-    .notice-title, .notice-details { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .notice-title { position: relative; padding-inline-start: var(--ui-space-3); }
-    .notice-details { padding-inline-start: var(--ui-space-3); font-size: var(--ui-font-small); color: var(--ui-text-secondary); }
-    .unread .notice-title { font-weight: 600; }
-    .unread .notice-title::before { content: ""; position: absolute; inset: 50% auto auto 0; width: var(--ui-space-2); height: var(--ui-space-2); border-radius: 50%; background: var(--ui-accent); transform: translateY(-50%); }
-    .notice-row :global(.clear) { flex: none; opacity: 0; pointer-events: none; }
-    .notice-row:is(:hover, :focus-within) :global(.clear) { opacity: 1; pointer-events: auto; }
+    :global(.notice-popup.ui-popover) {
+        display: flex;
+        flex-direction: column;
+        width: 30em;
+        height: min(27em, var(--bits-popover-content-available-height));
+        padding: 0;
+    }
+    header {
+        display: flex;
+        align-items: center;
+        flex: none;
+        gap: var(--ui-space-1);
+        min-height: var(--ui-toolbar-height);
+        padding-inline: var(--ui-space-3);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    h2 {
+        flex: 1;
+        margin: 0;
+        font-size: var(--ui-font-body);
+    }
+    [role="alert"] {
+        padding: var(--ui-space-2);
+        color: var(--ui-text-danger);
+    }
+    .notice-row {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+        height: 100%;
+    }
+    .notice-body {
+        flex: 1;
+        min-width: 0;
+    }
+    .notice-title, .notice-details {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .notice-title {
+        position: relative;
+        padding-inline-start: var(--ui-space-3);
+    }
+    .notice-details {
+        padding-inline-start: var(--ui-space-3);
+        font-size: var(--ui-font-small);
+        color: var(--ui-text-secondary);
+    }
+    .unread .notice-title {
+        font-weight: 600;
+    }
+    .unread .notice-title::before {
+        content: "";
+        position: absolute;
+        inset: 50% auto auto 0;
+        width: var(--ui-space-2);
+        height: var(--ui-space-2);
+        border-radius: 50%;
+        background: var(--ui-accent);
+        transform: translateY(-50%);
+    }
+    .notice-row :global(.clear) {
+        flex: none;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .notice-row:is(:hover, :focus-within) :global(.clear) {
+        opacity: 1;
+        pointer-events: auto;
+    }
 </style>
 
 
@@ -82,7 +181,10 @@
     import { currentTimeZone } from "./preferences.svelte";
     import { shell } from "./shell.svelte";
 
-    let rows = $state.raw<Notice[]>([]), unread = $state(0), pending = $state(true), error = $state<ErrorValue>("");
+    let rows = $state.raw<Notice[]>([]);
+    let unread = $state(0);
+    let pending = $state(true);
+    let error = $state<ErrorValue>("");
     let version = 0, alive = true;
     let list: VirtualList, bell: HTMLButtonElement;
     let focused = $state<string>();
@@ -92,7 +194,9 @@
         JSON.stringify([notice.pageId, notice.attrId, notice.leadSeconds, notice.firedAt]), notice
     ])));
     const ids = $derived([...byId.keys()]);
-    let contextOpen = $state(false), target = $state<string>(), point = $state({ x: 0, y: 0 });
+    let contextOpen = $state(false);
+    let target = $state<string>();
+    let point = $state({ x: 0, y: 0 });
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const contextItems = $derived.by((): MenuItem[] => {
         const notice = target && byId.get(target);

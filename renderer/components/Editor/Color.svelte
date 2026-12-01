@@ -1,12 +1,25 @@
-<Popover label={t("editor.colors")} bind:open={() => open, setOpen} align={attached ? "end" : "start"}
+<Popover
+    label={t("editor.colors")}
+    bind:open={() => open, setOpen}
+    align={attached ? "end" : "start"}
     contentProps={{ class: "editor-colors", customAnchor: attached ? anchor : caretAnchor, onOpenAutoFocus: openColors,
         onCloseAutoFocus: event => {
             event.preventDefault();
             if (!editor?.isDestroyed) restoreFocus();
-        } }}>
+        } }}
+>
     {#snippet trigger({ props })}
         <Toolbar.Button disabled={colorState.every(format => format.disabled)}>
-            {#snippet child({ props: button })}<IconButton {...mergeProps(button, props)} icon="symbol-color" label={t("editor.colors")} shortcut="Ctrl+R" pressed={open} style={buttonStyle} />{/snippet}
+            {#snippet child({ props: button })}
+                <IconButton
+                    {...mergeProps(button, props)}
+                    icon="symbol-color"
+                    label={t("editor.colors")}
+                    shortcut="Ctrl+R"
+                    pressed={open}
+                    style={buttonStyle}
+                />
+            {/snippet}
         </Toolbar.Button>
     {/snippet}
     <div class="color-menu" bind:this={element}>
@@ -15,13 +28,20 @@
                 <div class="color-heading"><span>{t(`editor.${format.name}`)}</span><span>{colorLabel(format.active)}</span></div>
                 <div class="color-palette">
                     {#each colors as value (value)}
-                        <button class="ui-control color-choice" type="button" aria-pressed={format.active === value}
-                            aria-label={t(`editor.${format.name}`) + " · " + t(`color.${value ?? "default"}`)} disabled={format.disabled}
+                        <button
+                            class="ui-control color-choice"
+                            type="button"
+                            aria-pressed={format.active === value}
+                            aria-label={t(`editor.${format.name}`) + " · " + t(`color.${value ?? "default"}`)}
+                            disabled={format.disabled}
                             style:background-color={format.name === "bgColor" && value ? `var(--ui-editor-bg-${value})` : undefined}
                             style:color={format.name === "fgColor" && value ? `var(--ui-editor-fg-${value})` : undefined}
-                            onclick={() => applyColor(format.name, value)}>
+                            onclick={() => applyColor(format.name, value)}
+                        >
                             <Icon name={format.icon} size="var(--ui-icon-normal)" />
-                            {#if format.active === value}<span class="chosen"><Icon name="check" size="var(--ui-icon-small)" /></span>{/if}
+                            {#if format.active === value}
+                                <span class="chosen"><Icon name="check" size="var(--ui-icon-small)" /></span>
+                            {/if}
                         </button>
                     {/each}
                 </div>
@@ -30,15 +50,47 @@
     </div>
 </Popover>
 
+
 <style>
-    :global(.editor-colors) { width: min(calc(11 * var(--ui-button-height)), calc(100vw - var(--ui-space-5))); }
-    .color-section + .color-section { margin-top: var(--ui-space-3); padding-top: var(--ui-space-3); border-top: var(--ui-stroke) solid var(--ui-divider); }
-    .color-heading { display: flex; justify-content: space-between; margin-bottom: var(--ui-space-2); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .color-palette { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ui-space-2); }
-    .color-choice { position: relative; padding: 0; border-color: var(--ui-border-input); }
-    .color-choice[aria-pressed="true"] { border-color: var(--ui-focus); }
-    .chosen { position: absolute; display: flex; right: 0; bottom: 0; border-radius: var(--ui-radius-small); color: var(--ui-text-on-accent); background: var(--ui-accent); }
+    :global(.editor-colors) {
+        width: min(calc(11 * var(--ui-button-height)), calc(100vw - var(--ui-space-5)));
+    }
+    .color-section + .color-section {
+        margin-top: var(--ui-space-3);
+        padding-top: var(--ui-space-3);
+        border-top: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .color-heading {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: var(--ui-space-2);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .color-palette {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--ui-space-2);
+    }
+    .color-choice {
+        position: relative;
+        padding: 0;
+        border-color: var(--ui-border-input);
+    }
+    .color-choice[aria-pressed="true"] {
+        border-color: var(--ui-focus);
+    }
+    .chosen {
+        position: absolute;
+        display: flex;
+        right: 0;
+        bottom: 0;
+        border-radius: var(--ui-radius-small);
+        color: var(--ui-text-on-accent);
+        background: var(--ui-accent);
+    }
 </style>
+
 
 <script module lang="ts">
     import { type Editor } from "@tiptap/core";
@@ -46,6 +98,7 @@
     type ColorMark = "fgColor" | "bgColor";
 
 </script>
+
 
 <script lang="ts">
     import { located } from "./transactions";
@@ -58,12 +111,14 @@
     import IconButton from "../base/IconButton.svelte";
     import Popover from "../base/Popover.svelte";
 
-    let { editor, anchor, element = $bindable(null), open = $bindable(false) }: {
+    type Props = {
         editor: Editor | null;
         anchor: HTMLElement | undefined;
         element?: HTMLDivElement | null;
         open?: boolean;
-    } = $props();
+    };
+
+    let { editor, anchor, element = $bindable(null), open = $bindable(false) }: Props = $props();
     const lastColors: Partial<Record<ColorMark, string | null>> = {};
     type ActiveColor = string | null | undefined;
     type ColorFormatState = {

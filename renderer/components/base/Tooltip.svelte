@@ -15,7 +15,7 @@
     import TopLayer from "./TopLayer.svelte";
     import "./controls.css";
 
-    let { text, shortcut, delay = 450, anchor, open = $bindable(false), trigger, canOpen }: {
+    type Props = {
         text: string;
         shortcut?: string;
         delay?: number;
@@ -23,7 +23,9 @@
         anchor?: HTMLElement;
         trigger?: NonNullable<Tooltip.TriggerProps["child"]>;
         canOpen?: (element: HTMLElement) => boolean;
-    } = $props();
+    };
+
+    let { text, shortcut, delay = 450, anchor, open = $bindable(false), trigger, canOpen }: Props = $props();
 
     let triggerElement = $state<HTMLElement | null>(null);
 

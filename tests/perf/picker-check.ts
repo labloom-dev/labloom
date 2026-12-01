@@ -1,8 +1,20 @@
 import { type Editor } from "@tiptap/core";
 
-type Percentiles = { samples: number; p50: number; p95: number; max: number };
-type Measurements = { fixedPage: string; open: Percentiles; filter: Percentiles; down: Percentiles; pageDown: Percentiles; mounted: number;
-    references: { rows: number; requests: number; singleResolveCalls: number; roundTripMs: number; paintMs: number } };
+type Percentiles = {
+    samples: number;
+    p50: number;
+    p95: number;
+    max: number;
+};
+type Measurements = {
+    fixedPage: string;
+    open: Percentiles;
+    filter: Percentiles;
+    down: Percentiles;
+    pageDown: Percentiles;
+    mounted: number;
+    references: { rows: number; requests: number; singleResolveCalls: number; roundTripMs: number; paintMs: number };
+};
 
 // Runs in the isolated app window. Dispatch DOM events explicitly so a real input method is never driven.
 export async function checkPicker(ids: { origin: string; large: string; references: string }): Promise<Measurements> {
@@ -188,7 +200,8 @@ export async function checkPicker(ids: { origin: string; large: string; referenc
     }
     assert(mounted > 1 && mounted < 40, "List mounted " + mounted + " rows");
     await selectPage("500 references");
-    timings.length = 0; individual = 0;
+    timings.length = 0;
+    individual = 0;
     const start = performance.now();
     key(field, "ArrowRight");
     await wait(() => option()?.textContent.includes("Reference target 0"), "resolved labels");

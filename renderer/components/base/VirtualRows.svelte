@@ -1,4 +1,10 @@
-<div {...attributes} class="virtual-rows" bind:this={viewport} bind:clientHeight={height} onscroll={event => scroll = event.currentTarget.scrollTop}>
+<div
+    {...attributes}
+    class="virtual-rows"
+    bind:this={viewport}
+    bind:clientHeight={height}
+    onscroll={event => scroll = event.currentTarget.scrollTop}
+>
     <div class="metric" aria-hidden="true" bind:offsetHeight={measured}></div>
     <div aria-hidden="true" style:height={start * size + "px"}></div>
     {#each items.slice(start, end) as item, offset (itemKey ? itemKey(item) : start + offset)}
@@ -9,8 +15,17 @@
 
 
 <style>
-    .virtual-rows { position: relative; min-height: 0; overflow: auto; overflow-anchor: none; }
-    .metric { position: absolute; visibility: hidden; height: var(--ui-row-height); }
+    .virtual-rows {
+        position: relative;
+        min-height: 0;
+        overflow: auto;
+        overflow-anchor: none;
+    }
+    .metric {
+        position: absolute;
+        visibility: hidden;
+        height: var(--ui-row-height);
+    }
 </style>
 
 
@@ -18,14 +33,18 @@
     import { type Snippet } from "svelte";
     import { type HTMLAttributes } from "svelte/elements";
 
-    let { items, row, itemKey, ...attributes }: HTMLAttributes<HTMLDivElement> & {
+    type Props = HTMLAttributes<HTMLDivElement> & {
         items: readonly Item[];
         row: Snippet<[item: Item, index: number]>;
         itemKey?: (item: Item) => string;
-    } = $props();
+    };
+
+    let { items, row, itemKey, ...attributes }: Props = $props();
 
     let viewport: HTMLDivElement;
-    let height = $state(0), measured = $state(0), scroll = $state(0);
+    let height = $state(0);
+    let measured = $state(0);
+    let scroll = $state(0);
     const size = $derived(measured || 24);
     const start = $derived(Math.max(0, Math.min(items.length - 1, Math.floor(scroll / size)) - 4));
     const end = $derived(Math.min(items.length, Math.ceil((scroll + height) / size) + 4));

@@ -39,7 +39,11 @@ class ConfirmationRollback extends Error {
 }
 let effects: (() => void)[] = [];
 type Scope = {
-    options: Options; context: Context; captures: history.Capture[]; invalid: history.Invalidation[]; feed: boolean;
+    options: Options;
+    context: Context;
+    captures: history.Capture[];
+    invalid: history.Invalidation[];
+    feed: boolean;
 };
 const contexts: Scope[] = [];
 export function release(): void {

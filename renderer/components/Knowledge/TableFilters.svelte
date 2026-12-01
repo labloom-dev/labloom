@@ -4,33 +4,75 @@
         {@const type = fieldType(condition.field, definitions)}
         {#if type}
             <div class="filter-row" data-filter-row>
-                <Combobox label={t("table.field")} options={selectable} value={field} onchange={value => update(i, newCondition(value))} />
-                <Select label={t("table.operator")} value={condition.operator}
+                <Combobox
+                    label={t("table.field")}
+                    options={selectable}
+                    value={field}
+                    onchange={value => update(i, newCondition(value))}
+                />
+                <Select
+                    label={t("table.operator")}
+                    value={condition.operator}
                     options={operatorsFor(type).map(value => ({ value, label: operatorLabel(value, type) }))}
-                    onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })} />
+                    onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })}
+                />
                 <div>
                     {#key field + ":" + condition.operator}
-                        <TableFilterValue {condition} {type} {zone} {names} {currentPage} definition={definitions.get(field)}
-                            onchange={values => update(i, { ...condition, values })} />
+                        <TableFilterValue
+                            {condition}
+                            {type}
+                            {zone}
+                            {names}
+                            {currentPage}
+                            definition={definitions.get(field)}
+                            onchange={values => update(i, { ...condition, values })}
+                        />
                     {/key}
                 </div>
-                <IconButton icon="close" label={t("table.removeCondition")} onkeydown={guard} onclick={() => onchange(conditions.filter((_, index) => i !== index))} />
+                <IconButton
+                    icon="close"
+                    label={t("table.removeCondition")}
+                    onkeydown={guard}
+                    onclick={() => onchange(conditions.filter((_, index) => i !== index))}
+                />
             </div>
         {/if}
     {/each}
-    <Button variant="text" icon="add" id={addConditionId} onkeydown={guard} onclick={() => {
-        const index = conditions.length;
-        onchange([...conditions, newCondition("title")]);
-        void tick().then(() => form?.querySelectorAll<HTMLElement>("[data-filter-row]")[index]?.querySelector("button")?.focus());
-    }}>{t("table.addCondition")}</Button>
+    <Button
+        variant="text"
+        icon="add"
+        id={addConditionId}
+        onkeydown={guard}
+        onclick={() => {
+            const index = conditions.length;
+            onchange([...conditions, newCondition("title")]);
+            void tick().then(() => form?.querySelectorAll<HTMLElement>("[data-filter-row]")[index]?.querySelector("button")?.focus());
+        }}
+    >
+        {t("table.addCondition")}
+    </Button>
 </div>
 
 
 <style>
-    .filter-list { width: min(var(--ui-search-width), calc(100vw - 4 * var(--ui-space-3))); display: flex; flex-direction: column; gap: var(--ui-space-2); }
-    .filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto; align-items: start; gap: var(--ui-space-2); }
-    .filter-list > :global(.ui-control) { align-self: start; }
-    .filter-row > :global(.ui-select) { width: 100%; }
+    .filter-list {
+        width: min(var(--ui-search-width), calc(100vw - 4 * var(--ui-space-3)));
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+    }
+    .filter-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto;
+        align-items: start;
+        gap: var(--ui-space-2);
+    }
+    .filter-list > :global(.ui-control) {
+        align-self: start;
+    }
+    .filter-row > :global(.ui-select) {
+        width: 100%;
+    }
 </style>
 
 
@@ -48,9 +90,31 @@
     import TableFilterValue from "./TableFilterValue.svelte";
     import { operatorLabel } from "./queryLabels";
 
-    let { conditions, choices, definitions, label, names, zone, focus, currentPage, addConditionId, onchange }: { conditions: ViewCondition[]; choices: string[];
-        definitions: ReadonlyMap<string, AttributeDefinition>; label: (id: string) => string; names: Record<string, string>;
-        zone: string; focus?: { index: number }; currentPage?: boolean; addConditionId?: string; onchange: (values: ViewCondition[]) => void } = $props();
+    type Props = {
+        conditions: ViewCondition[];
+        choices: string[];
+        definitions: ReadonlyMap<string, AttributeDefinition>;
+        label: (id: string) => string;
+        names: Record<string, string>;
+        zone: string;
+        focus?: { index: number };
+        currentPage?: boolean;
+        addConditionId?: string;
+        onchange: (values: ViewCondition[]) => void;
+    };
+
+    let {
+        conditions,
+        choices,
+        definitions,
+        label,
+        names,
+        zone,
+        focus,
+        currentPage,
+        addConditionId,
+        onchange
+    }: Props = $props();
     let form: HTMLElement;
     const selectable = $derived(choices.filter(id => {
         const type = fieldType(columnField(id), definitions);

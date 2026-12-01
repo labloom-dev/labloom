@@ -6,7 +6,14 @@ import * as i18n from "../../i18n.svelte";
 import { type MenuItem } from "../base/Menu.svelte";
 import * as icons from "../Knowledge/labels";
 
-type Handle = { kind: ContentBlockKind; shared: boolean; folded: boolean; children: boolean; caption?: boolean; media?: boolean };
+type Handle = {
+    kind: ContentBlockKind;
+    shared: boolean;
+    folded: boolean;
+    children: boolean;
+    caption?: boolean;
+    media?: boolean;
+};
 type Action = "row" | "column" | "fold" | "unsync" | "delete" | "caption";
 export function block(handle: Handle, convert: (kind: ContentBlockKind) => void, act: (action: Action) => void,
     pick: (mode: "reference" | "sync") => void, move: (direction: -1 | 1) => void, multiple = false): MenuItem[] {

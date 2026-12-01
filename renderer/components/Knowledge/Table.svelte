@@ -1,25 +1,48 @@
 {#snippet editCell(entry: TablePage, id: string, contents: import("svelte").Snippet)}
     {#if editing?.entry.key === entry.key && editing.column === id}
         {@const sequence = editing.sequence}
-        <TableCellEditor label={label(id)} definition={id === "title" ? undefined : defs.get(id)} value={editing.value} {contents}
-            onchange={editValue} onstage={ids => stageFiles(sequence, ids)} onfinish={(save, focus, step) => void finishEdit(save, focus, step)} />
-    {:else}{@render contents()}{/if}
+        <TableCellEditor
+            label={label(id)}
+            definition={id === "title" ? undefined : defs.get(id)}
+            value={editing.value}
+            {contents}
+            onchange={editValue}
+            onstage={ids => stageFiles(sequence, ids)}
+            onfinish={(save, focus, step) => void finishEdit(save, focus, step)}
+        />
+    {:else}
+        {@render contents()}
+    {/if}
 {/snippet}
 
 <section class="library" data-table-view={preset} data-history-page={user?.pageId} bind:this={root}>
-    <TableToolbar query={trash ? undefined : query} {sort} bind:keyword bind:filterOpen={() => filterOpen, open => {
-        filterOpen = open;
-        if (!open) {
- focusFilter = undefined;
- focusAdd = false;
-}
-    }} busy={busy || !!user && resultsPending} {readonly} addConditionFocus={focusAdd ? addConditionId : undefined} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
+    <TableToolbar
+        query={trash ? undefined : query}
+        {sort}
+        bind:keyword
+        bind:filterOpen={() => filterOpen, open => {
+            filterOpen = open;
+            if (!open) {
+                focusFilter = undefined;
+                focusAdd = false;
+            }
+        }}
+        busy={busy || !!user && resultsPending}
+        {readonly}
+        addConditionFocus={focusAdd ? addConditionId : undefined}
+        pending={resultsPending}
+        empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
-        onimport={canImport ? () => importPDF() : undefined} onempty={trash ? () => remove(true) : undefined}>
+        onimport={canImport ? () => importPDF() : undefined}
+        onempty={trash ? () => remove(true) : undefined}
+    >
         {#snippet head()}
             {#if user}
                 {#if naming}
-                    <Input label={t("viewBlock.name")} placeholder={t(board ? "viewBlock.board" : "viewBlock.table")} value={user.block.name ?? ""}
+                    <Input
+                        label={t("viewBlock.name")}
+                        placeholder={t(board ? "viewBlock.board" : "viewBlock.table")}
+                        value={user.block.name ?? ""}
                         inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
                             if (isComposingKey(event)) return;
                             if (event.key === "Enter") event.currentTarget.blur();
@@ -29,65 +52,168 @@
                                 naming = false;
                                 focusView();
                             }
-                        } }} onchange={name => updateBlock({ name: name.trim() || undefined })} />
+                        } }}
+                        onchange={name => updateBlock({ name: name.trim() || undefined })}
+                    />
                 {:else}
-                    <Button class="view-name" variant="text" disabled={readonly} onclick={() => {
-                        naming = true;
-                        void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
-                    }} onkeydown={guardButton}><span class:unnamed={!user.block.name}>{title}</span></Button>
+                    <Button
+                        class="view-name"
+                        variant="text"
+                        disabled={readonly}
+                        onclick={() => {
+                            naming = true;
+                            void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                        }}
+                        onkeydown={guardButton}
+                    >
+                        <span class:unnamed={!user.block.name}>{title}</span>
+                    </Button>
                 {/if}
             {/if}
         {/snippet}
         {#snippet tail()}
             {#if user}
-                {#if user.onexpand}<IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />{/if}
-                <Menu items={[
-                    ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
-                    ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
-                    { label: t("editor.properties"), checked: props.params.showProperties !== false,
-                        onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
-                    ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
-                ]}>
-                    {#snippet trigger({ props })}<IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} onkeydown={guardButton} />{/snippet}
+                {#if user.onexpand}
+                    <IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />
+                {/if}
+                <Menu
+                    items={[
+                        ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
+                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
+                        { label: t("editor.properties"), checked: props.params.showProperties !== false,
+                            onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
+                        ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                    ]}
+                >
+                    {#snippet trigger({ props })}
+                        <IconButton {...props} icon="ellipsis" data-view-options label={t("shell.more")} onkeydown={guardButton} />
+                    {/snippet}
                 </Menu>
             {/if}
         {/snippet}
         {#snippet filters()}
-            <TableFilters conditions={query.conditions} {choices} definitions={defs} {label} {names} {zone} {addConditionId} focus={focusFilter} currentPage={!!user} onchange={changeConditions} />
+            <TableFilters
+                conditions={query.conditions}
+                {choices}
+                definitions={defs}
+                {label}
+                {names}
+                {zone}
+                {addConditionId}
+                focus={focusFilter}
+                currentPage={!!user}
+                onchange={changeConditions}
+            />
         {/snippet}
         {#snippet sorts()}<TableSorts {sort} {choices} {label} onchange={changeSort} />{/snippet}
         {#snippet groups()}
-            <TableGrouping {group} {choices} definitions={defs} {label} required={board} onchange={group => changeQuery({ ...query, group })} />
+            <TableGrouping
+                {group}
+                {choices}
+                definitions={defs}
+                {label}
+                required={board}
+                onchange={group => changeQuery({ ...query, group })}
+            />
         {/snippet}
     </TableToolbar>
     {#if board && !readonly}
-        <TableColumns cardProperties bind:open={propertiesOpen} anchor={() => root.querySelector("[data-view-options]")}
-            {columns} choices={choices.filter(id => id !== "title")} {label} onchange={changeCardProperties} />
+        <TableColumns
+            cardProperties
+            bind:open={propertiesOpen}
+            anchor={() => root.querySelector("[data-view-options]")}
+            {columns}
+            choices={choices.filter(id => id !== "title")}
+            {label}
+            onchange={changeCardProperties}
+        />
     {/if}
-    <ViewConditions conditions={query.conditions} definitions={defs} {label} {zone} {names} {readonly} total={layout.ids.size} onchange={changeConditions}
+    <ViewConditions
+        conditions={query.conditions}
+        definitions={defs}
+        {label}
+        {zone}
+        {names}
+        {readonly}
+        total={layout.ids.size}
+        onchange={changeConditions}
         onfocus={index => {
             focusFilter = { index };
             filterOpen = true;
-        }} />
-    {#if error}<div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>{/if}
+        }}
+    />
+    {#if error}
+        <div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>
+    {/if}
     <div class="library-body" bind:clientWidth={bodyWidth}>
         {#if board}
-            <BoardGrid bind:this={boardGrid} {layout} {rows} {columns} bind:selected pending={resultsPending} {title} {groupLabel} {cell}
-                onrange={range} ongroup={toggleGroup} {actions} onopen={open} ondelete={() => remove()} onedit={readonly ? undefined : beginEdit}
-                editor={editCell} {canDrag} onmove={moveCards} onposition={user?.onlocation ? queuePosition : undefined} collapsible={!!group && !readonly} />
+            <BoardGrid
+                bind:this={boardGrid}
+                {layout}
+                {rows}
+                {columns}
+                bind:selected
+                pending={resultsPending}
+                {title}
+                {groupLabel}
+                {cell}
+                onrange={range}
+                ongroup={toggleGroup}
+                {actions}
+                onopen={open}
+                ondelete={() => remove()}
+                onedit={readonly ? undefined : beginEdit}
+                editor={editCell}
+                {canDrag}
+                onmove={moveCards}
+                onposition={user?.onlocation ? queuePosition : undefined}
+                collapsible={!!group && !readonly}
+            />
         {:else}
-            <TableGrid bind:this={grid} {layout} {rows} {columns} {choices} {sort} bind:selected pending={resultsPending} {label} {cell} {title} {groupLabel} {readonly} commitWidth={!!user}
-                onsort={sortBy} oncolumns={columns => changeLayout({ columns })} onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
-                onrange={range} onposition={user?.onlocation ? queuePosition : undefined} ongroup={toggleGroup}
-                onfiles={canImport && !busy ? importPDF : undefined} {actions} onopen={open} ondelete={() => remove()}
-                onedit={trash || readonly ? undefined : beginEdit} editor={editCell} />
+            <TableGrid
+                bind:this={grid}
+                {layout}
+                {rows}
+                {columns}
+                {choices}
+                {sort}
+                bind:selected
+                pending={resultsPending}
+                {label}
+                {cell}
+                {title}
+                {groupLabel}
+                {readonly}
+                commitWidth={!!user}
+                onsort={sortBy}
+                oncolumns={columns => changeLayout({ columns })}
+                onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
+                onrange={range}
+                onposition={user?.onlocation ? queuePosition : undefined}
+                ongroup={toggleGroup}
+                onfiles={canImport && !busy ? importPDF : undefined}
+                {actions}
+                onopen={open}
+                ondelete={() => remove()}
+                onedit={trash || readonly ? undefined : beginEdit}
+                editor={editCell}
+            />
         {/if}
         {#if props.params.showProperties !== false}
-            <Resizer direction="vertical" label={t("library.panelWidth")} origin={bodyWidth - paneWidth} min={bodyWidth * .2} max={bodyWidth * .85}
-                changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })} />
+            <Resizer
+                direction="vertical"
+                label={t("library.panelWidth")}
+                origin={bodyWidth - paneWidth}
+                min={bodyWidth * .2}
+                max={bodyWidth * .85}
+                changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })}
+            />
             <aside style:width={paneWidth + "px"} aria-label={t("editor.properties")}>
-                {#if selected.size > 1}<div data-paragraph>{t("library.selected", { count: selected.size })}</div>
-                {:else if detail && detail === single}{#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}{/if}
+                {#if selected.size > 1}
+                    <div data-paragraph>{t("library.selected", { count: selected.size })}</div>
+                {:else if detail && detail === single}
+                    {#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}
+                {/if}
             </aside>
         {/if}
     </div>
@@ -95,12 +221,43 @@
 
 
 <style>
-    .library { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--ui-text); background: var(--ui-surface-window); font-family: var(--ui-font-family); }
-    .unnamed { color: var(--ui-text-secondary); }
-    .error { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-3); min-height: var(--ui-row-height); font-size: var(--ui-font-small); color: var(--ui-danger); }
-    aside { flex: none; overflow: auto; min-width: 0; }
-    aside > :where([data-paragraph]) { padding: var(--ui-space-3); color: var(--ui-text-secondary); font-size: var(--ui-font-small); }
-    .library-body { flex: 1; display: flex; min-width: 0; min-height: 0; }
+    .library {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ui-text);
+        background: var(--ui-surface-window);
+        font-family: var(--ui-font-family);
+    }
+    .unnamed {
+        color: var(--ui-text-secondary);
+    }
+    .error {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        padding-inline: var(--ui-space-3);
+        min-height: var(--ui-row-height);
+        font-size: var(--ui-font-small);
+        color: var(--ui-danger);
+    }
+    aside {
+        flex: none;
+        overflow: auto;
+        min-width: 0;
+    }
+    aside > :where([data-paragraph]) {
+        padding: var(--ui-space-3);
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .library-body {
+        flex: 1;
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+    }
 </style>
 
 
@@ -109,7 +266,12 @@
     import { type Tab } from "../Tab/defs";
     import { type TablePosition } from "./tableRows";
 
-    type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition; boardPosition?: BoardPosition };
+    type Location = {
+        selected: ReadonlySet<string>;
+        keyword: string;
+        top?: TablePosition;
+        boardPosition?: BoardPosition;
+    };
     // Splitting/moving a group remounts its components, but keeps its tab objects.
     const locations = new WeakMap<Tab, Location>();
     function tabLocation(tabId: string): Location {
@@ -174,20 +336,34 @@
     import { tableRows, type RetainedRow, type TablePage } from "./tableRows";
 
     type UserProps = {
-        tabId: string; viewType: "user"; pageId: string; blockId: string; block: BlockView; source: HistorySource; readonly?: boolean;
+        tabId: string;
+        viewType: "user";
+        pageId: string;
+        blockId: string;
+        block: BlockView;
+        source: HistorySource;
+        readonly?: boolean;
         params: Pick<TableParams, "infoWidth" | "showProperties">;
-        onparams: (params: UserProps["params"]) => void; onsettings: (view: BlockView) => void;
-        onundo: (direction: "undo" | "redo") => void; onexit?: () => void;
-        onexpand?: () => void; onremove: () => void; initialFilter?: boolean;
+        onparams: (params: UserProps["params"]) => void;
+        onsettings: (view: BlockView) => void;
+        onundo: (direction: "undo" | "redo") => void;
+        onexit?: () => void;
+        onexpand?: () => void;
+        onremove: () => void;
+        initialFilter?: boolean;
         initialDefinitions?: AttributeDefinition[];
-        initialLocation?: ViewBlockLocation; onlocation?: (location: ViewBlockLocation) => void;
+        initialLocation?: ViewBlockLocation;
+        onlocation?: (location: ViewBlockLocation) => void;
     };
     type Props = ViewProps<"library" | "papers"> | ViewProps<"trash"> | UserProps;
     let props: Props = $props();
-    const tabId = $derived(props.tabId), preset = $derived(props.viewType);
-    const trash = $derived(preset === "trash"), paper = $derived(preset === "papers");
+    const tabId = $derived(props.tabId);
+    const preset = $derived(props.viewType);
+    const trash = $derived(preset === "trash");
+    const paper = $derived(preset === "papers");
     const user = $derived(props.viewType === "user" ? props : undefined);
-    const readonly = $derived(!!user?.readonly), board = $derived(user?.block.type === "board");
+    const readonly = $derived(!!user?.readonly);
+    const board = $derived(user?.block.type === "board");
     const tablePreset = $derived(preset === "user" ? "library" : preset);
     const session = crypto.randomUUID();
     const addConditionId = $props.id();
@@ -195,12 +371,19 @@
         ? { selected: new Set(props.initialLocation?.selected), keyword: props.initialLocation?.keyword ?? "",
             top: props.initialLocation?.top, boardPosition: props.initialLocation?.boardPosition }
         : tabLocation(props.tabId));
-    let root: HTMLElement, grid = $state<TableGrid>(), boardGrid = $state<BoardGrid>();
+    let root: HTMLElement;
+    let grid = $state<TableGrid>();
+    let boardGrid = $state<BoardGrid>();
     let index = $state.raw<ViewResult>({ ids: [], titles: [] });
     let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const rows = new SvelteMap<string, PageSummary>();
-    let names = $state.raw<Record<string, string>>({}), selected = $state.raw<ReadonlySet<string>>(location.selected);
-    let pending = $state(true), busy = $state(false), error = $state<ErrorValue>(""), keyword = $state(location.keyword), applied = $state(location.keyword);
+    let names = $state.raw<Record<string, string>>({});
+    let selected = $state.raw<ReadonlySet<string>>(location.selected);
+    let pending = $state(true);
+    let busy = $state(false);
+    let error = $state<ErrorValue>("");
+    let keyword = $state(location.keyword);
+    let applied = $state(location.keyword);
     let locationTimer: ReturnType<typeof setTimeout> | undefined;
     function saveLocation(): void {
         user?.onlocation?.({ keyword: location.keyword, selected: [...location.selected], top: location.top, boardPosition: location.boardPosition });
@@ -229,22 +412,33 @@
         : props.viewType === "trash" ? noQuery : props.params.query);
     const query = $derived(user ? repairFilterPages(lookupQuery, defs, missingPages) : lookupQuery);
     const sort = $derived(props.viewType === "trash" ? props.params.sort : query.sort);
-    const zone = $derived(currentTimeZone()), language = $derived(currentLanguage());
+    const zone = $derived(currentTimeZone());
+    const language = $derived(currentLanguage());
     const title = $derived(user ? user.block.name || t(board ? "viewBlock.board" : "viewBlock.table")
         : t(trash ? "shell.trashView" : paper ? "command.papers" : "command.library"));
     const storedColumns = $derived(((props.viewType === "user" ? props.block.columns : props.params.columns) ?? defaultColumns(tablePreset))
         .filter(c => !definitions.length || choices.includes(c.id)));
     const columns = $derived(board ? storedColumns.filter(c => c.id !== "title") : storedColumns);
-    const group = $derived(query.group), canImport = $derived(!user && !trash && (paper || allowedPageKinds(query).includes("paper")));
-    let filterOpen = $state(untrack(() => !!user?.initialFilter)), focusFilter = $state<{ index: number }>();
-    let focusAdd = $state(untrack(() => filterOpen)), naming = $state(false), propertiesOpen = $state(false);
+    const group = $derived(query.group);
+    const canImport = $derived(!user && !trash && (paper || allowedPageKinds(query).includes("paper")));
+    let filterOpen = $state(untrack(() => !!user?.initialFilter));
+    let focusFilter = $state<{ index: number }>();
+    let focusAdd = $state(untrack(() => filterOpen));
+    let naming = $state(false);
+    let propertiesOpen = $state(false);
     const criteriaKey = $derived(JSON.stringify([applied, query.conditions, sort, group?.field, group?.granularity]));
     const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, language]));
     const columnKey = $derived(columns.map(c => c.id).join("\n"));
     let retained = $state.raw<{ criteria: string; rows: RetainedRow[] }>({ criteria: "", rows: [] });
     const keptRows = $derived(retained.criteria === criteriaKey ? retained.rows : []);
     const unfolded: GroupValue[] = [];
-    type LayoutOptions = { grouped: boolean; board: boolean; collapsed: GroupValue[]; retained: RetainedRow[]; result: ReturnType<typeof tableRows> };
+    type LayoutOptions = {
+        grouped: boolean;
+        board: boolean;
+        collapsed: GroupValue[];
+        retained: RetainedRow[];
+        result: ReturnType<typeof tableRows>;
+    };
     const layouts = new WeakMap<ViewResult, LayoutOptions>();
     function layoutFor(index: ViewResult, grouped: boolean, collapsed: GroupValue[], retained: RetainedRow[]): ReturnType<typeof tableRows> {
         const previous = layouts.get(index);
@@ -264,13 +458,21 @@
             }
         });
     });
-    type CellDraft = { sequence: number; entry: TablePage; column: string; original: AttributeValue; value: AttributeValue; handoffs: string[] };
+    type CellDraft = {
+        sequence: number;
+        entry: TablePage;
+        column: string;
+        original: AttributeValue;
+        value: AttributeValue;
+        handoffs: string[];
+    };
     let editing = $state.raw<CellDraft>();
     let editSequence = 0;
     const creationWrites = new SvelteSet<string>();
     let pendingCreation = $state.raw<{ id: string; request: Promise<PageSummary> }>();
 
-    let bodyWidth = $state(0), detail = $state("");
+    let bodyWidth = $state(0);
+    let detail = $state("");
     const paneWidth = $derived(Math.min(bodyWidth * .8, props.params.infoWidth ?? bodyWidth / 3));
     const inspected = $derived(props.params.showProperties !== false && selected.size === 1 ? selected.values().next().value ?? "" : "");
     const single = $derived(inspected === pendingCreation?.id ? "" : inspected);
@@ -281,7 +483,9 @@
         const timer = setTimeout(() => detail = id, 80);
         return () => clearTimeout(timer);
     });
-    let lastLookup = $state(""), lastCriteria = "", lastColumns = "";
+    let lastLookup = $state("");
+    let lastCriteria = "";
+    let lastColumns = "";
     $effect(() => {
         const target = keyword;
         const timer = setTimeout(() => applied = target, 200);

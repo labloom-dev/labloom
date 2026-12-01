@@ -25,7 +25,12 @@ export type ReaderViewState = {
 export type ReaderFindStatus =
     | { kind: "idle" }
     | { kind: "pending" }
-    | { kind: "found"; current: number; total: number; wrapped: boolean }
+    | {
+        kind: "found";
+        current: number;
+        total: number;
+        wrapped: boolean;
+    }
     | { kind: "not-found" }
     | { kind: "no-text" };
 export type ReaderAnchor = Pick<AnnotationInput, "pageNumber" | "rectangles">;

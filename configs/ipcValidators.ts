@@ -14,8 +14,11 @@ type ModuleKey = { source: string; key: string; watch: string[] };
 type Snapshot = { version: string; reads: [string, string][]; modules: Record<string, ModuleKey> };
 type Output = { code: string; map: { version: 3; sources: string[]; names: string[]; mappings: string } };
 type Compilation = {
-    builder: ts.SemanticDiagnosticsBuilderProgram; program: ts.Program;
-    versions: Map<string, string>; common: Hash; watch: Set<string>;
+    builder: ts.SemanticDiagnosticsBuilderProgram;
+    program: ts.Program;
+    versions: Map<string, string>;
+    common: Hash;
+    watch: Set<string>;
 };
 
 function hash(text: string): string {

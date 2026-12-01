@@ -244,7 +244,8 @@ test("recurrence has a canonical nullable JSON value, readable search text and e
     validateValue(recurrence, value);
     assert.deepEqual(decodeValue(recurrence, encodeValue(recurrence, value)), value);
     assert.equal(encodeValue(recurrence, null), null);
-    assert.equal(display(recurrence, value), "每 2 周"); assert.equal(search(recurrence, value), "每 2 周");
+    assert.equal(display(recurrence, value), "每 2 周");
+    assert.equal(search(recurrence, value), "每 2 周");
     for (const invalid of [{ every: 0, unit: "minute" }, { every: 1.5, unit: "hour" }, { every: 1, unit: "year" }, { every: 1, unit: "day", action: "x" }, [], "每天"]) assert.throws(() => validateValue(recurrence, invalid));
     for (const type of attributeTypes.filter(type => type !== "recurrence")) {
         const definition: AttributeDefinition = { id: "custom:" + randomUUID(), type, name: "A", metadata: defaultMetadata(type) };

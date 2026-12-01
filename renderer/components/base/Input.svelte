@@ -1,29 +1,52 @@
 <span class="ui-field" class:multiline={!!multiline}>
     {#if search}<Icon name="search" size="var(--ui-icon-normal)" />{/if}
     {#if multiline}
-        <textarea class="ui-field-input" rows={multiline} aria-label={label} aria-invalid={invalid} {placeholder} {disabled} {value}
-            data-pointer={pointer || undefined} onfocus={() => pointer = fromPointer()} onblur={() => pointer = false}
+        <textarea
+            class="ui-field-input"
+            rows={multiline}
+            aria-label={label}
+            aria-invalid={invalid}
+            {placeholder}
+            {disabled}
+            {value}
+            data-pointer={pointer || undefined}
+            onfocus={() => pointer = fromPointer()}
+            onblur={() => pointer = false}
             oninput={event => {
                 value = event.currentTarget.value;
                 oninput?.(value);
-            }} onchange={event => onchange?.(event.currentTarget.value)}></textarea>
+            }}
+            onchange={event => onchange?.(event.currentTarget.value)}
+        ></textarea>
     {:else}
-        <input {...inputProps} class="ui-field-input" type={search ? "search" : type} aria-label={label} aria-invalid={invalid}
-            {placeholder} {disabled} {value} bind:this={input} data-pointer={pointer || undefined}
+        <input
+            {...inputProps}
+            class="ui-field-input"
+            type={search ? "search" : type}
+            aria-label={label}
+            aria-invalid={invalid}
+            {placeholder}
+            {disabled}
+            {value}
+            bind:this={input}
+            data-pointer={pointer || undefined}
             onfocus={event => {
                 pointer = fromPointer();
                 inputProps?.onfocus?.(event);
-            }} onblur={event => {
+            }}
+            onblur={event => {
                 pointer = false;
                 inputProps?.onblur?.(event);
-            }} onchange={event => {
+            }}
+            onchange={event => {
                 inputProps?.onchange?.(event);
                 onchange?.(event.currentTarget.value);
             }}
             oninput={event => {
                 value = event.currentTarget.value;
                 oninput?.(value);
-            }} />
+            }}
+        />
     {/if}
     {#if search && value}
         <button class="ui-control ui-icon-button" type="button" aria-label={clearLabel} {disabled} onclick={clear}>
@@ -34,9 +57,19 @@
 
 
 <style>
-    .ui-field.multiline { height: auto; min-height: var(--ui-input-height); }
-    .multiline textarea { resize: vertical; min-height: var(--ui-row-height); padding-block: var(--ui-space-1); }
-    .multiline:has(textarea:focus-visible:not([data-pointer])) { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: var(--ui-focus-offset); }
+    .ui-field.multiline {
+        height: auto;
+        min-height: var(--ui-input-height);
+    }
+    .multiline textarea {
+        resize: vertical;
+        min-height: var(--ui-row-height);
+        padding-block: var(--ui-space-1);
+    }
+    .multiline:has(textarea:focus-visible:not([data-pointer])) {
+        outline: var(--ui-focus-width) solid var(--ui-focus);
+        outline-offset: var(--ui-focus-offset);
+    }
 </style>
 
 
@@ -47,7 +80,8 @@
     import { fromPointer } from "./modality";
 
     type Mode = { search: true; clearLabel: string } | { search?: false; clearLabel?: never };
-    let { label, value = $bindable(""), placeholder, disabled = false, invalid = false, search, clearLabel, input = $bindable(), inputProps, multiline, type = "text", oninput, onchange }: Mode & {
+
+    type Props = Mode & {
         label: string;
         value?: string;
         placeholder?: string;
@@ -59,7 +93,23 @@
         type?: HTMLInputAttributes["type"];
         onchange?: (value: string) => void;
         oninput?: (value: string) => void;
-    } = $props();
+    };
+
+    let {
+        label,
+        value = $bindable(""),
+        placeholder,
+        disabled = false,
+        invalid = false,
+        search,
+        clearLabel,
+        input = $bindable(),
+        inputProps,
+        multiline,
+        type = "text",
+        oninput,
+        onchange
+    }: Props = $props();
     let pointer = $state(false);
     function clear(): void {
         value = "";

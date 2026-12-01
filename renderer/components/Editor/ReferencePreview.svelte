@@ -1,5 +1,6 @@
 <div class="editor-reference-preview" popover="manual" inert {@attach position}>{@render children()}</div>
 
+
 <script lang="ts">
     import { type Snippet } from "svelte";
     import { showLayer } from "../base/topLayer";

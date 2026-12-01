@@ -1,22 +1,56 @@
-<Popover {label} bind:open={() => open, setOpen}
-    contentProps={{ class: "combobox-popup", onOpenAutoFocus: show, onCloseAutoFocus: restore, onInteractOutside: () => restoreTrigger = false }}>
+<Popover
+    {label}
+    bind:open={() => open, setOpen}
+    contentProps={{ class: "combobox-popup", onOpenAutoFocus: show, onCloseAutoFocus: restore, onInteractOutside: () => restoreTrigger = false }}
+>
     {#snippet trigger({ props })}
-        <button {...props} bind:this={triggerButton} type="button" class="ui-control ui-select" aria-label={label} {disabled} data-placeholder={!selected || undefined}>
+        <button
+            {...props}
+            bind:this={triggerButton}
+            type="button"
+            class="ui-control ui-select"
+            aria-label={label}
+            {disabled}
+            data-placeholder={!selected || undefined}
+        >
             <span class="ui-select-label">{selected?.label ?? placeholder ?? ""}{#if selected?.detail}<span class="detail">&nbsp;{selected.detail}</span>{/if}</span>
             <Icon name="chevron-down" size="var(--ui-icon-small)" />
         </button>
     {/snippet}
     <div class="filter">
-        <Input label={t("combobox.filter")} placeholder={t("combobox.filter")} value={query} bind:input oninput={filter}
+        <Input
+            label={t("combobox.filter")}
+            placeholder={t("combobox.filter")}
+            value={query}
+            bind:input
+            oninput={filter}
             inputProps={{ role: "combobox", "aria-expanded": open, "aria-controls": listId, "aria-autocomplete": "list",
-                "aria-activedescendant": rows?.shows(active) ? rowId(active) : undefined, onkeydown: keys }} />
+                "aria-activedescendant": rows?.shows(active) ? rowId(active) : undefined, onkeydown: keys }}
+        />
     </div>
-    <VirtualRows items={matches} id={listId} role="listbox" aria-label={label} itemKey={option => option.value} bind:this={rows}>
+    <VirtualRows
+        items={matches}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        itemKey={option => option.value}
+        bind:this={rows}
+    >
         {#snippet row(option, index)}
-            <button id={rowId(index)} type="button" role="option" tabindex="-1" class="ui-menu-item"
-                aria-selected={value === option.value} aria-setsize={matches.length} aria-posinset={index + 1}
-                data-highlighted={active === index || undefined} onpointermove={() => active = index}
-                onpointerdown={event => event.preventDefault()} onclick={() => choose(option)}>
+            <button
+                id={rowId(index)}
+                type="button"
+                role="option"
+                tabindex="-1"
+                class="ui-menu-item"
+                aria-selected={value === option.value}
+                aria-setsize={matches.length}
+                aria-posinset={index + 1}
+                data-highlighted={active === index || undefined}
+                onpointermove={() => active = index}
+                onpointerdown={event => event.preventDefault()}
+                onclick={() => choose(option)}
+            >
                 <span class="ui-menu-label">{option.label}{#if option.detail}<span class="detail">&nbsp;{option.detail}</span>{/if}</span>
                 {#if value === option.value}<Icon name="check" size="var(--ui-icon-normal)" />{/if}
             </button>
@@ -34,13 +68,29 @@
         padding: var(--ui-space-2);
         overflow: hidden;
     }
-    :global(.combobox-popup > .virtual-rows) { max-height: calc(9 * var(--ui-row-height)); }
-    .filter { flex: none; margin-bottom: var(--ui-space-2); }
-    .filter :global(.ui-field) { display: flex; }
-    .ui-menu-item { height: var(--ui-row-height); text-align: start; }
-    .detail, .empty { color: var(--ui-text-secondary); }
-    .ui-menu-item[data-highlighted] .detail { color: inherit; }
-    .empty { padding: var(--ui-space-2) var(--ui-space-3); }
+    :global(.combobox-popup > .virtual-rows) {
+        max-height: calc(9 * var(--ui-row-height));
+    }
+    .filter {
+        flex: none;
+        margin-bottom: var(--ui-space-2);
+    }
+    .filter :global(.ui-field) {
+        display: flex;
+    }
+    .ui-menu-item {
+        height: var(--ui-row-height);
+        text-align: start;
+    }
+    .detail, .empty {
+        color: var(--ui-text-secondary);
+    }
+    .ui-menu-item[data-highlighted] .detail {
+        color: inherit;
+    }
+    .empty {
+        padding: var(--ui-space-2) var(--ui-space-3);
+    }
 </style>
 
 
@@ -59,21 +109,26 @@
     import Popover from "./Popover.svelte";
     import VirtualRows from "./VirtualRows.svelte";
 
-    let { label, options, value = $bindable(""), placeholder, disabled = false, onchange }: {
+    type Props = {
         label: string;
         options: readonly Option[];
         value?: string;
         placeholder?: string;
         disabled?: boolean;
         onchange?: (value: string) => void;
-    } = $props();
+    };
+
+    let { label, options, value = $bindable(""), placeholder, disabled = false, onchange }: Props = $props();
 
     const listId = $props.id();
     const rowId = (index: number): string => listId + "-" + index;
-    let open = $state(false), query = $state(""), active = $state(-1);
+    let open = $state(false);
+    let query = $state("");
+    let active = $state(-1);
     let triggerButton: HTMLButtonElement;
     let restoreTrigger = true;
-    let input = $state<HTMLInputElement>(), rows = $state<ReturnType<typeof VirtualRows<Option>>>();
+    let input = $state<HTMLInputElement>();
+    let rows = $state<ReturnType<typeof VirtualRows<Option>>>();
     const selected = $derived(options.find(option => option.value === value));
     const matches = $derived.by(() => {
         const text = query.trim().toLowerCase();

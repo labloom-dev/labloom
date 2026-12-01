@@ -49,7 +49,13 @@ async function run(): Promise<void> {
         focusAndLayoutMs: round(laidOut - mounted), paintWaitMs: round(ready - laidOut), renderedRows: editor.view.dom.children.length, height });
     const sections = [1, 5000, 9999], names = ["开头", "中间", "末尾"];
     let section = 0;
-    type Sample = { ts: number; handling: number; input?: number; transaction?: number; painted?: number };
+    type Sample = {
+        ts: number;
+        handling: number;
+        input?: number;
+        transaction?: number;
+        painted?: number;
+    };
     const samples: Sample[] = [];
     let current: Sample | undefined;
     function position(): void {

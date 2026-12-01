@@ -9,8 +9,20 @@ import { calendarDateTypes, defaultCalendar, type CalendarFields } from "./calen
 export const viewBlockMinHeight = 112;
 export const viewBlockHeight = 360;
 export const blockViewTypes = ["table", "board", "calendar"] as const;
-export type BlockView = { type: typeof blockViewTypes[number]; name?: string; height?: number; query: ViewQuery; columns: TableColumn[]; calendar?: CalendarFields };
-export type BoardMove = { pageId: UUIDString; blockId: UUIDString; cards: { id: UUIDString; from: GroupValue }[]; to: GroupValue };
+export type BlockView = {
+    type: typeof blockViewTypes[number];
+    name?: string;
+    height?: number;
+    query: ViewQuery;
+    columns: TableColumn[];
+    calendar?: CalendarFields;
+};
+export type BoardMove = {
+    pageId: UUIDString;
+    blockId: UUIDString;
+    cards: { id: UUIDString; from: GroupValue }[];
+    to: GroupValue;
+};
 
 const operators = new Set<QueryOperator>();
 for (const type of ["title", "number", "boolean", "day", "status", "multiselect", "file"] as const)

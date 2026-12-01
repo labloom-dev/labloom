@@ -19,11 +19,28 @@ import { readBlockView } from "../../shared/workspace/viewBlock";
 
 export type BlockRow = typeof blocks.$inferSelect;
 type PageRow = typeof pages.$inferSelect;
-export type LinkRow = { sourceKind: Target["kind"]; sourceId: string; sourceField: string; targetKind: LinkTarget["kind"]; targetId: string };
-export type Use = { kind: Target["kind"]; id: string; slot: string; position: number };
+export type LinkRow = {
+    sourceKind: Target["kind"];
+    sourceId: string;
+    sourceField: string;
+    targetKind: LinkTarget["kind"];
+    targetId: string;
+};
+export type Use = {
+    kind: Target["kind"];
+    id: string;
+    slot: string;
+    position: number;
+};
 const linkColumns = "source_kind AS sourceKind, source_id AS sourceId, source_field AS sourceField, target_kind AS targetKind, target_id AS targetId";
 type RawBlock = Omit<BlockRow, "children"> & { children: string };
-type ListRow = { id: string; kind: PageKind; titleBlockId: string; children: string; total?: number };
+type ListRow = {
+    id: string;
+    kind: PageKind;
+    titleBlockId: string;
+    children: string;
+    total?: number;
+};
 
 export function decodeBlock(row: BlockRow): ContentBlock {
     const type = row.type as ContentBlock["type"];
@@ -404,7 +421,12 @@ export function list(query: PageQuery = {}): PageList {
     return { items: summaries(selected), total };
 }
 
-type SearchRow = ListRow & { field: "title" | "body" | "attribute"; attr: string | null; name: string | null; text: string | null };
+type SearchRow = ListRow & {
+    field: "title" | "body" | "attribute";
+    attr: string | null;
+    name: string | null;
+    text: string | null;
+};
 
 // Within each selected page follow only the first matching branch, in document order.
 // UNION in owners deduplicates shared subtrees regardless of how often they occur.

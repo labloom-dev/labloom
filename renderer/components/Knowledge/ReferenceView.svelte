@@ -1,4 +1,6 @@
 <ReferenceCard kind={target.kind} value={targetValue} {pending} onopen={openTarget} />
+
+
 <script lang="ts">
     import ReferenceCard from "../Editor/ReferenceCard.svelte";
     import { t } from "../../i18n.svelte";
@@ -8,7 +10,8 @@
     import { type PageSession } from "./pageSession.svelte";
     import { notify } from "./feedback.svelte";
     let { target, session }: { target: Target; session: PageSession } = $props();
-    let targetValue = $state<ResolvedTarget | null>(null), pending = $state(true);
+    let targetValue = $state<ResolvedTarget | null>(null);
+    let pending = $state(true);
     function openTarget(): void {
         if (targetValue?.status === "deleted") notify(t("shell.targetDeleted"));
         else openPage(target.id);

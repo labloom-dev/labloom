@@ -1,27 +1,45 @@
 {#if needsValue(condition.operator)}
     <div class="values">
         {#if type === "boolean"}
-            <Select label={t("table.value")} options={boolean} value={condition.values[0] == null ? "" : String(condition.values[0])}
-                placeholder={t("table.value")} onchange={value => onchange([value === "true"])} />
+            <Select
+                label={t("table.value")}
+                options={boolean}
+                value={condition.values[0] == null ? "" : String(condition.values[0])}
+                placeholder={t("table.value")}
+                onchange={value => onchange([value === "true"])}
+            />
         {:else if type === "page-type" || definition?.metadata.options}
             <TableFilterChoices options={choices} values={strings} {onchange} />
         {:else if type === "page-link" || type === "page-links"}
             <div class="links">
                 {#each strings as id (id)}
                     {@const name = names[id] || t("shell.untitled")}
-                    <span title={name}>{name}<IconButton icon="close" label={t("property.removeItem", { name })} onkeydown={guard}
-                        onclick={() => onchange(condition.values.filter(value => value !== id))} /></span>
+                    <span title={name}>{name}<IconButton
+                        icon="close"
+                        label={t("property.removeItem", { name })}
+                        onkeydown={guard}
+                        onclick={() => onchange(condition.values.filter(value => value !== id))}
+                    /></span>
                 {/each}
                 {#if hasCurrent}
-                    <span>{t("viewBlock.currentPage")}<IconButton icon="close" label={t("table.removeValue")} onkeydown={guard}
-                        onclick={() => onchange(strings)} /></span>
+                    <span>{t("viewBlock.currentPage")}<IconButton
+                        icon="close"
+                        label={t("table.removeValue")}
+                        onkeydown={guard}
+                        onclick={() => onchange(strings)}
+                    /></span>
                 {:else if currentPage}
                     <Button variant="text" onkeydown={guard} onclick={() => onchange([...strings, { kind: "current-page" }])}>{t("viewBlock.currentPage")}</Button>
                 {/if}
                 <Button variant="text" onclick={choosePage} onkeydown={guard}>{t("editor.choosePage")}</Button>
             </div>
             {#if picker}
-                <TargetPicker mode="page" position={picker} onclose={() => picker = undefined} onselect={target => addPage(target.id)} />
+                <TargetPicker
+                    mode="page"
+                    position={picker}
+                    onclose={() => picker = undefined}
+                    onselect={target => addPage(target.id)}
+                />
             {/if}
         {:else}
             {#each inputs as value, i (i)}
@@ -30,19 +48,29 @@
                     {#if isDateField(type)}
                         <TableFilterDate {label} precision={type} {zone} value={value as QueryDate | null} onchange={next => set(i, next)} />
                     {:else}
-                        <Input {label} placeholder={label} type={type === "number" ? "number" : "text"} value={value === null ? "" : String(value)}
-                            oninput={value => text(i, value)} inputProps={{
+                        <Input
+                            {label}
+                            placeholder={label}
+                            type={type === "number" ? "number" : "text"}
+                            value={value === null ? "" : String(value)}
+                            oninput={value => text(i, value)}
+                            inputProps={{
                                 step: type === "number" ? "any" : undefined,
                                 oncompositionstart: () => composing = true,
                                 oncompositionend: event => {
                                     composing = false;
                                     text(i, (event.currentTarget as HTMLInputElement).value);
                                 }
-                            }} />
+                            }}
+                        />
                     {/if}
                     {#if !between && inputs.length > 1}
-                        <IconButton icon="close" label={t("table.removeValue")} onkeydown={guard}
-                            onclick={() => onchange(inputs.filter((_, n) => n !== i))} />
+                        <IconButton
+                            icon="close"
+                            label={t("table.removeValue")}
+                            onkeydown={guard}
+                            onclick={() => onchange(inputs.filter((_, n) => n !== i))}
+                        />
                     {/if}
                 </div>
             {/each}
@@ -55,12 +83,35 @@
 
 
 <style>
-    .values { min-width: 0; display: grid; gap: var(--ui-space-1); align-content: start; }
-    .values > :global(.ui-select) { width: 100%; }
-    .operand, .links, .links span { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; }
-    .operand > :global(.ui-field) { flex: 1; min-width: 0; }
-    .links { flex-wrap: wrap; }
-    .links span { max-width: 100%; overflow: hidden; background: var(--ui-selected-inactive); padding-inline-start: var(--ui-space-2); border-radius: var(--ui-radius-control); }
+    .values {
+        min-width: 0;
+        display: grid;
+        gap: var(--ui-space-1);
+        align-content: start;
+    }
+    .values > :global(.ui-select) {
+        width: 100%;
+    }
+    .operand, .links, .links span {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        min-width: 0;
+    }
+    .operand > :global(.ui-field) {
+        flex: 1;
+        min-width: 0;
+    }
+    .links {
+        flex-wrap: wrap;
+    }
+    .links span {
+        max-width: 100%;
+        overflow: hidden;
+        background: var(--ui-selected-inactive);
+        padding-inline-start: var(--ui-space-2);
+        border-radius: var(--ui-radius-control);
+    }
 </style>
 
 
@@ -81,9 +132,19 @@
     import { propertyOption } from "./attributeLabels";
     import { isDateField } from "./queryLabels";
 
-    let { condition, type, definition, zone, names, currentPage = false, onchange }: { condition: ViewCondition; type: ViewFieldType; definition?: AttributeDefinition;
-        zone: string; names: Record<string, string>; currentPage?: boolean; onchange: (values: QueryValue[]) => void } = $props();
-    let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>(), composing = false;
+    type Props = {
+        condition: ViewCondition;
+        type: ViewFieldType;
+        definition?: AttributeDefinition;
+        zone: string;
+        names: Record<string, string>;
+        currentPage?: boolean;
+        onchange: (values: QueryValue[]) => void;
+    };
+
+    let { condition, type, definition, zone, names, currentPage = false, onchange }: Props = $props();
+    let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
+    let composing = false;
     const choices = $derived(type === "page-type" ? pageKinds.map(kind => ({ value: kind, label: t(`library.${kind}`), icon: kindIcons[kind] }))
         : (definition?.metadata.options ?? []).map(option => ({ value: option.id, label: definition ? propertyOption(definition, option) : option.name })));
     const strings = $derived(condition.values.filter((value): value is string => typeof value === "string"));

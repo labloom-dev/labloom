@@ -1,6 +1,12 @@
 <TitleBar class="workspace-titlebar">
     <div class="tools">
-        <IconButton icon="layout-sidebar-left" label={commandLabel("sidebar")} shortcut={commands.sidebar.shortcut} pressed={!collapsed} onclick={() => oncommand("sidebar")} />
+        <IconButton
+            icon="layout-sidebar-left"
+            label={commandLabel("sidebar")}
+            shortcut={commands.sidebar.shortcut}
+            pressed={!collapsed}
+            onclick={() => oncommand("sidebar")}
+        />
         <Menu {oncommand} {disabled} {onremember} />
     </div>
     <div class="search-launcher">{@render children()}</div>
@@ -13,8 +19,16 @@
         grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--ui-search-width)) minmax(var(--system-controls), 1fr);
         column-gap: var(--ui-space-3);
     }
-    .tools { display: flex; align-items: center; width: fit-content; -webkit-app-region: no-drag; }
-    .search-launcher { min-width: 0; -webkit-app-region: no-drag; }
+    .tools {
+        display: flex;
+        align-items: center;
+        width: fit-content;
+        -webkit-app-region: no-drag;
+    }
+    .search-launcher {
+        min-width: 0;
+        -webkit-app-region: no-drag;
+    }
 </style>
 
 
@@ -26,8 +40,13 @@
     import Menu from "./Menu.svelte";
     import TitleBar from "./TitleBar.svelte";
 
-    let { collapsed, oncommand, disabled, onremember, children }: {
-        collapsed: boolean; oncommand: (id: Command) => void; disabled: (id: Command) => boolean;
-        onremember?: (origin: Element | null) => void; children: Snippet;
-    } = $props();
+    type Props = {
+        collapsed: boolean;
+        oncommand: (id: Command) => void;
+        disabled: (id: Command) => boolean;
+        onremember?: (origin: Element | null) => void;
+        children: Snippet;
+    };
+
+    let { collapsed, oncommand, disabled, onremember, children }: Props = $props();
 </script>

@@ -10,21 +10,35 @@
     {#if kind === "url"}
         <div class="field">
             <label for={uid + "-url"}>{t("feed.address")}</label>
-            <Input label={t("feed.address")} type="url" bind:value={url} disabled={pending} invalid={!!address.error}
-                inputProps={{ id: uid + "-url", required: true, "aria-describedby": uid + "-discover" }} />
+            <Input
+                label={t("feed.address")}
+                type="url"
+                bind:value={url}
+                disabled={pending}
+                invalid={!!address.error}
+                inputProps={{ id: uid + "-url", required: true, "aria-describedby": uid + "-discover" }}
+            />
             <div class="hint" id={uid + "-discover"}>{t("feed.discoverAddress")}</div>
         </div>
     {:else if kind === "arxiv"}
         <div class="field">
             <label for={uid + "-categories"}>{t("feed.arxivCategories")}</label>
-            <Input label={t("feed.arxivCategories")} bind:value={categories} disabled={pending}
-                inputProps={{ id: uid + "-categories", "aria-describedby": uid + "-categories-rule" }} />
+            <Input
+                label={t("feed.arxivCategories")}
+                bind:value={categories}
+                disabled={pending}
+                inputProps={{ id: uid + "-categories", "aria-describedby": uid + "-categories-rule" }}
+            />
             <div class="hint" id={uid + "-categories-rule"}>{t("feed.arxivCategoriesRule")}</div>
         </div>
         <div class="field">
             <label for={uid + "-phrase"}>{t("feed.arxivKeyword")}</label>
-            <Input label={t("feed.arxivKeyword")} bind:value={keyword} disabled={pending}
-                inputProps={{ id: uid + "-phrase", "aria-describedby": uid + "-keyword-rule" }} />
+            <Input
+                label={t("feed.arxivKeyword")}
+                bind:value={keyword}
+                disabled={pending}
+                inputProps={{ id: uid + "-phrase", "aria-describedby": uid + "-keyword-rule" }}
+            />
             <div class="hint" id={uid + "-keyword-rule"}>{t("feed.arxivKeywordRule")}</div>
         </div>
     {/if}
@@ -34,8 +48,13 @@
     {#if autoRefresh}
         <div class="field">
             <span>{t("feed.interval")}</span>
-            <Select label={t("feed.interval")} options={intervals} value={String(intervalMinutes)} disabled={pending}
-                onchange={value => intervalMinutes = Number(value)} />
+            <Select
+                label={t("feed.interval")}
+                options={intervals}
+                value={String(intervalMinutes)}
+                disabled={pending}
+                onchange={value => intervalMinutes = Number(value)}
+            />
         </div>
     {/if}
     {#if error}<div class="error" role="alert">{message(error)}</div>{/if}
@@ -49,13 +68,36 @@
 
 
 <style>
-    form { display: flex; flex-direction: column; gap: var(--ui-space-4); padding-block-start: var(--ui-space-4); }
-    .field { display: flex; flex-direction: column; gap: var(--ui-space-2); font-size: var(--ui-font-body); }
-    .hint, .address, .error { color: var(--ui-text-secondary); font-size: var(--ui-font-small); line-height: 1.4; overflow-wrap: anywhere; }
-    .address, .error { user-select: text; }
-    .error { color: var(--ui-danger); }
-    .field :global(.ui-select) { justify-content: space-between; }
-    .ui-dialog-actions { margin-block-start: 0; }
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-4);
+        padding-block-start: var(--ui-space-4);
+    }
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-2);
+        font-size: var(--ui-font-body);
+    }
+    .hint, .address, .error {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    .address, .error {
+        user-select: text;
+    }
+    .error {
+        color: var(--ui-danger);
+    }
+    .field :global(.ui-select) {
+        justify-content: space-between;
+    }
+    .ui-dialog-actions {
+        margin-block-start: 0;
+    }
 </style>
 
 
@@ -70,13 +112,15 @@
     import Select from "../base/Select.svelte";
     import { intervalLabel } from "./labels";
 
-    let { source, pending, error = "", onsave, oncancel }: {
+    type Props = {
         source?: FeedSource;
         pending: boolean;
         error?: ErrorValue;
         onsave: (input: FeedSourceInput) => Promise<void>;
         oncancel: () => void;
-    } = $props();
+    };
+
+    let { source, pending, error = "", onsave, oncancel }: Props = $props();
 
     const uid = $props.id();
     const blogs = [
@@ -92,7 +136,8 @@
     let name = $state(untrack(() => source?.name ?? ""));
     let url = $state(untrack(() => source?.url ?? ""));
     let kind = $state(untrack(() => blogs.find(blog => blog.url === source?.url)?.url ?? "url"));
-    let categories = $state(""), keyword = $state("");
+    let categories = $state("");
+    let keyword = $state("");
     let autoRefresh = $state(untrack(() => source?.autoRefresh ?? true));
     let intervalMinutes = $state(untrack(() => source?.intervalMinutes ?? feedIntervals.default));
     const intervals = $derived([...new Set([15, 30, 60, 120, 180, 360, 720, 1440, intervalMinutes])].sort((a, b) => a - b)

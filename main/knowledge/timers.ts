@@ -44,7 +44,14 @@ export function recalculateAll(): void {
         context.change({ notices: true });
     });
 }
-type TimerRow = { pageId: string; attrId: string; leadSeconds: number; dueAt: number | null; firedAt: number | null; seen: number };
+type TimerRow = {
+    pageId: string;
+    attrId: string;
+    leadSeconds: number;
+    dueAt: number | null;
+    firedAt: number | null;
+    seen: number;
+};
 let running: Promise<string[]> | undefined;
 export function release(): void {
     running = undefined;

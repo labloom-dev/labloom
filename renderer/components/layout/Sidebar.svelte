@@ -4,14 +4,31 @@
 {#if !shell.collapsed}
     <SidePanel width={shell.width} bind:filter>
         <SidebarGroup groupKey="pinned" title={t("shell.pinned")} query={{ pinned: true }} keyword={applied} {currentPage} />
-        {#each tags as tag (tag.id)}<SidebarGroup groupKey={"tag:" + tag.id} title={tag.name} query={{ tags: [tag.id] }} keyword={applied} {currentPage} />{/each}
-        <SidebarGroup groupKey="independent" title={t("shell.independent")} query={{ attributes: { independent: true } }} keyword={applied} {currentPage} />
+        {#each tags as tag (tag.id)}
+            <SidebarGroup groupKey={"tag:" + tag.id} title={tag.name} query={{ tags: [tag.id] }} keyword={applied} {currentPage} />
+        {/each}
+        <SidebarGroup
+            groupKey="independent"
+            title={t("shell.independent")}
+            query={{ attributes: { independent: true } }}
+            keyword={applied}
+            {currentPage}
+        />
     </SidePanel>
-    <Resizer direction="vertical" label={t("shell.resizePanel")} origin={shell.width} min={minPanelWidth} max={maxPanelWidth} changeCB={value => {
-        shell.width = value;
-        persistPanel();
-    }} />
+    <Resizer
+        direction="vertical"
+        label={t("shell.resizePanel")}
+        origin={shell.width}
+        min={minPanelWidth}
+        max={maxPanelWidth}
+        changeCB={value => {
+            shell.width = value;
+            persistPanel();
+        }}
+    />
 {/if}
+
+
 <script lang="ts">
     import SidePanel from "./SidePanel.svelte";
     import ActivityBar from "./ActivityBar.svelte";
@@ -26,7 +43,9 @@
     import { isTableView } from "../../../shared/workspace/table";
     import { minPanelWidth, maxPanelWidth } from "../../../shared/settings/defaults";
     import { shell, persistPanel } from "./shell.svelte";
-    let tags = $state<{ id: string; name: string }[]>([]), filter = $state(""), applied = $state("");
+    let tags = $state<{ id: string; name: string }[]>([]);
+    let filter = $state("");
+    let applied = $state("");
     const group = $derived(tabState.groups.find(group => group.id === tabState.focusedGroupId));
     const activeView = $derived(group?.tabs.find(tab => tab.id === group.activeTabId)?.view);
     const currentPage = $derived(activeView?.type === "page" ? activeView.params.page.id : undefined);

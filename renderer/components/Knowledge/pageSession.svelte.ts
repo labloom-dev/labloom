@@ -27,14 +27,25 @@ class PageState {
     backlinks = $state.raw<Backlink[]>([]);
 }
 export type PageSession = {
-    state: PageState; refresh(): Promise<void>; reread(ids: string[]): Promise<void>; objects(ids: string[]): Promise<void>;
-    tabId: string; source: HistorySource; input: PendingInput; release(): void;
-    flush(): Promise<boolean>; checkpoint(): void; stage(edit: Fields): void;
+    state: PageState;
+    refresh(): Promise<void>;
+    reread(ids: string[]): Promise<void>;
+    objects(ids: string[]): Promise<void>;
+    tabId: string;
+    source: HistorySource;
+    input: PendingInput;
+    release(): void;
+    flush(): Promise<boolean>;
+    checkpoint(): void;
+    stage(edit: Fields): void;
     review(edit: Fields, rollback: () => void, accept: (saved: boolean) => void, finish: () => void): void;
     action(commit: SessionCommit): Promise<void>;
     watchObject(id: string, read: () => Promise<void>, own?: boolean): () => void;
-    undo(direction: "undo" | "redo", historySource?: HistorySource): Promise<void>; composition(active: boolean): void;
-    attr(id: string, value: AttributeValue): void; detach(id: string): void; listen(fn: Listener): () => void;
+    undo(direction: "undo" | "redo", historySource?: HistorySource): Promise<void>;
+    composition(active: boolean): void;
+    attr(id: string, value: AttributeValue): void;
+    detach(id: string): void;
+    listen(fn: Listener): () => void;
 };
 type Listener = (ids: string[], whole: boolean) => void;
 type SessionCommit = (confirmation: string | undefined, writeId: string) => Promise<CommitResult>;
@@ -205,7 +216,8 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     function composition(active: boolean): void {
         composing = active;
-        if (active) clearTimeout(timer); else schedule();
+        if (active) clearTimeout(timer);
+        else schedule();
     }
     async function readPage(): Promise<PageRecord> {
         const page = await api.pages.get(pageId);

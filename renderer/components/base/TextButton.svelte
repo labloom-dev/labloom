@@ -8,10 +8,27 @@
 
 
 <style>
-    :global(.ui-control.ui-text-button) { min-width: 0; max-width: 100%; justify-content: flex-start; text-align: start; }
-    :global(.ui-text-button > .icon) { flex: none; }
-    .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .suffix { flex: 0 0 auto; max-width: 100%; white-space: normal; color: var(--ui-text-secondary); }
+    :global(.ui-control.ui-text-button) {
+        min-width: 0;
+        max-width: 100%;
+        justify-content: flex-start;
+        text-align: start;
+    }
+    :global(.ui-text-button > .icon) {
+        flex: none;
+    }
+    .label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .suffix {
+        flex: 0 0 auto;
+        max-width: 100%;
+        white-space: normal;
+        color: var(--ui-text-secondary);
+    }
 </style>
 
 
@@ -22,9 +39,13 @@
     import Button from "./Button.svelte";
     import Tooltip from "./Tooltip.svelte";
 
-    let { text, suffix = "", icon, class: className, ...attributes }: Omit<HTMLButtonAttributes, "children"> & {
-        text: string; suffix?: string; icon?: IconName;
-    } = $props();
+    type Props = Omit<HTMLButtonAttributes, "children"> & {
+        text: string;
+        suffix?: string;
+        icon?: IconName;
+    };
+
+    let { text, suffix = "", icon, class: className, ...attributes }: Props = $props();
 
     let label: HTMLSpanElement;
 </script>
