@@ -17,7 +17,7 @@ import * as feed from "../main/feed/service";
 import { downloadAttachment, saveSubscription } from "../renderer/components/Feed/operations";
 import { PageWrites } from "../renderer/components/Knowledge/pageWrites";
 import { pendingWrites, trackWrite } from "../renderer/components/Knowledge/writeTracker";
-import { TabVisits } from "../renderer/components/Tab/visits";
+import { createVisits } from "../renderer/components/Tab/visits";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { type FeedEntry } from "../shared/types/feed";
 
@@ -308,7 +308,7 @@ test("a slow PDF leaves other writes free and appends only after the page buffer
     const downloading = request();
     await started.promise;
     assert.deepEqual(pendingWrites(), []);
-    const visits = new TabVisits(() => {}, problem => {
+    const visits = createVisits(() => {}, problem => {
         throw problem;
     });
     const unregister = visits.register("paper", { changed: () => [], read: async () => {} });

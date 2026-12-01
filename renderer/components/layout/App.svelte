@@ -40,7 +40,7 @@
     import { tabState } from "../Tab/state.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";
     import { persistTabs, recordOpen, restoreTabs, navigationState } from "../Tab/persistence.svelte";
-    import { visits } from "../Tab/activity.svelte";
+    import { focusTab, notifyViews } from "../Tab/activity.svelte";
     import { toFailureInfo } from "../../../shared/failure";
     import { failure } from "../../i18n.svelte";
 
@@ -75,7 +75,7 @@
                 window.dispatchEvent(new Event("workspace-flush"));
             }
             previousTab = id;
-            visits.focus(id);
+            focusTab(id);
         });
     });
 
@@ -122,7 +122,7 @@
             }
         };
         const stopChanges = window.api.pages.onChanged(change => {
-            visits.changed(change);
+            notifyViews(change);
             syncInspected(change.pages);
             knowledgeState.change = { ...change, seq: knowledgeState.change.seq + 1 };
         });
@@ -131,11 +131,11 @@
             if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
             window.dispatchEvent(new Event("workspace-flush"));
             windowFocused = false;
-            visits.focus(null);
+            focusTab(null);
         }
         function focus(): void {
             windowFocused = true;
-            visits.focus(focusedTab);
+            focusTab(focusedTab);
         }
         window.addEventListener("blur", blur);
         window.addEventListener("focus", focus);

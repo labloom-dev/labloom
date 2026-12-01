@@ -1,6 +1,6 @@
 <div class="library-info" data-history-page={historyPage} tabindex="-1">
     {#if current.state.error}
-        <div data-paragraph role="alert">{message(current.state.error)} <Button onclick={() => void visits.settled(tabId)}>{t("dialog.retry")}</Button></div>
+        <div data-paragraph role="alert">{message(current.state.error)} <Button onclick={() => void settleTab(tabId)}>{t("dialog.retry")}</Button></div>
     {:else if page}
         <Properties {page} session={current} definitions={current.state.definitions} disabled={locked}
             exclude={page.kind === "paper" ? ["paper_abstract", "paper_files"] : []}
@@ -39,7 +39,7 @@
     import Input from "../base/Input.svelte";
     import { openPage } from "../layout/navigation";
     import { inspectPage } from "./pageSessions";
-    import { visits } from "../Tab/activity.svelte";
+    import { settleTab } from "../Tab/activity.svelte";
     import Properties from "./Properties.svelte";
     import FileInput from "./FileInput.svelte";
 

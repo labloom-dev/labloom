@@ -5,7 +5,7 @@ import { getGroupID, getTabID } from "../renderer/components/Tab/ids";
 import { defaultTable, defaultTrash } from "../shared/workspace/table";
 import { restoreTabState } from "../renderer/components/Tab/restore";
 import { defaultCalendar } from "../shared/workspace/calendar";
-import { TabVisits, type TabView } from "../renderer/components/Tab/visits";
+import { createVisits, type TabVisits, type TabView } from "../renderer/components/Tab/visits";
 
 function latch(): { wait: Promise<void>; release: () => void } {
     let release!: () => void;
@@ -17,7 +17,7 @@ function latch(): { wait: Promise<void>; release: () => void } {
 type TestPage = (id: string, visible: string[], options?: Partial<TabView>) => Promise<string[][]>;
 function harness(): { visits: TabVisits; locks: Set<string>; errors: unknown[]; page: TestPage } {
     const locks = new Set<string>(), errors: unknown[] = [];
-    const visits = new TabVisits((id, on) => {
+    const visits = createVisits((id, on) => {
         if (on) locks.add(id); else locks.delete(id);
     }, problem => errors.push(problem));
     async function page(id: string, visible: string[], options: Partial<TabView> = {}): Promise<string[][]> {

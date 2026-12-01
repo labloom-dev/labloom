@@ -77,7 +77,7 @@ export function splitCurrent(groupId: GroupID, direction: "horizontal" | "vertic
 async function focusOpenedPage(tabId: string): Promise<void> {
     await tick();
     const find = (): HTMLElement | null => document.querySelector(`[data-tabs-content][data-value="${CSS.escape(tabId)}"] .tiptap`);
-    if (!find() && !await activity.visits.settled(tabId)) return;
+    if (!find() && !await activity.settleTab(tabId)) return;
     if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === tabId) find()?.focus({ preventScroll: true });
 }
 export function openPage(id: string, options: { duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean } = {}): void {

@@ -143,7 +143,7 @@
     import { registerEditing } from "../layout/commands";
     import { openPage } from "../layout/navigation";
     import { currentTimeZone } from "../layout/preferences.svelte";
-    import { visits } from "../Tab/activity.svelte";
+    import { settleTab } from "../Tab/activity.svelte";
     import { type ViewProps } from "../Tab/views";
     import { copyData } from "../copyData";
     import { propertyName } from "./attributeLabels";
@@ -508,7 +508,7 @@
         const group = tabState.groups.find(group => group.activeTabId === tabId);
         if (group && group.id !== tabState.focusedGroupId) {
             queueMicrotask(() => {
-                if (alive && group.activeTabId === tabId) void visits.settled(tabId);
+                if (alive && group.activeTabId === tabId) void settleTab(tabId);
             });
         }
     }
@@ -753,7 +753,7 @@
                 }
             }
         }
-        if (saved && step && !board && await visits.settled(tabId) && alive && !editing) {
+        if (saved && step && !board && await settleTab(tabId) && alive && !editing) {
             const page = rows.get(entry.id);
             if (page) {
                 const editableColumns = columns.filter(item => editable(page, item.id));

@@ -31,7 +31,7 @@ export function inspectPage(tabId: string, pageId: string, source: HistorySource
     const key = source.kind === "page" && source.id === pageId ? sessionKey(tabId, pageId) : JSON.stringify([tabId, pageId, source]);
     const current = sessionFor(key, tabId, pageId, source);
     inspections.set(current, (inspections.get(current) ?? 0) + 1);
-    void activity.visits.settled(tabId);
+    void activity.settleTab(tabId);
     return { current, release() {
         const count = (inspections.get(current) ?? 1) - 1;
         if (count) {
@@ -56,21 +56,21 @@ export function syncInspected(ids: string[]): void {
     for (const current of inspections.keys()) {
         const id = current.state.page?.id;
         if (!id || !ids.includes(id)) continue;
-        for (const other of sessions.values()) if (other.state.page?.id === id) void activity.visits.settled(other.tabId);
+        for (const other of sessions.values()) if (other.state.page?.id === id) void activity.settleTab(other.tabId);
     }
 }
 
 export async function syncViewOwners(blockId: string, origin: string): Promise<void> {
     const visible = new Set<string | null>(state.tabState.groups.map(group => group.activeTabId));
     const owners = [...sessions.values()].filter(current => current.tabId !== origin && visible.has(current.tabId) && current.state.page?.blocks[blockId]);
-    await Promise.all(owners.map(current => activity.visits.settled(current.tabId)));
+    await Promise.all(owners.map(current => activity.settleTab(current.tabId)));
 }
 
 async function flushPages(): Promise<void> {
     window.dispatchEvent(new Event("workspace-flush"));
     await Promise.all([...sessions.values()].map(async value => {
         // Buffered keystrokes become page edits when a visit finishes reading.
-        if (value.input.waiting && (!await activity.visits.settled(value.tabId) || value.input.waiting)) {
+        if (value.input.waiting && (!await activity.settleTab(value.tabId) || value.input.waiting)) {
             throw new LabloomError({ kind: "page-pending-input" });
         }
         if (!await value.flush()) throw new LabloomError(value.state.error || { kind: "page-composing" });

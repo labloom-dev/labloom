@@ -3,7 +3,7 @@ import test from "node:test";
 import { type CommitResult, type KnowledgeChange } from "../shared/types/content";
 import { WriteReceipts, trackWrite } from "../renderer/components/Knowledge/writeTracker";
 import { SessionViews, sessionKey } from "../renderer/components/Knowledge/sessionViews";
-import { TabVisits, type TabView } from "../renderer/components/Tab/visits";
+import { createVisits, type TabView } from "../renderer/components/Tab/visits";
 
 function latch(): { wait: Promise<void>; release: () => void } {
     let release!: () => void;
@@ -88,7 +88,7 @@ test("a page save failure stops later flushes and blocks entering another affect
 } }));
     assert.equal(await views.flush(), false);
     assert.deepEqual(saved, ["paper", "annotation"]);
-    const visits = new TabVisits((id, on) => {
+    const visits = createVisits((id, on) => {
  if (on) locks.add(id); else locks.delete(id);
 }, error => errors.push(error));
     visits.register("paper-tab", views);
@@ -166,7 +166,7 @@ test("closing an annotation while its initial read is pending never resurrects t
 });
 for (const order of ["notification first", "reply first"]) {
     test("only the originating page buffer skips its save when delivery is " + order, async () => {
-        const visits = new TabVisits(() => {}, error => {
+        const visits = createVisits(() => {}, error => {
             throw error;
         });
         const buffers = ["A", "B", "C"].map(() => ({ receipts: new WriteReceipts(), reads: [] as string[][] }));
@@ -214,7 +214,7 @@ test("cancelled previews and failed requests leave no outstanding receipt", asyn
 });
 test("entering a clean tab waits for a workspace write even when there is no outgoing tab", async () => {
     const locks = new Set<string>(), writes = latch();
-    const visits = new TabVisits((id, locked) => {
+    const visits = createVisits((id, locked) => {
         if (locked) locks.add(id); else locks.delete(id);
     }, error => {
         throw error;
@@ -231,7 +231,7 @@ test("entering a clean tab waits for a workspace write even when there is no out
 
 test("refocusing during an initial read keeps the editor locked through a newer workspace write", async () => {
     const reading = latch(), began = latch(), writing = latch(), oldReadDone = latch(), locks: boolean[] = [];
-    const visits = new TabVisits((_id, locked) => locks.push(locked), error => {
+    const visits = createVisits((_id, locked) => locks.push(locked), error => {
         throw error;
     });
     visits.register("page", view({ read: async () => {

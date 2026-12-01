@@ -31,7 +31,7 @@
     import Button from "../base/Button.svelte";
     import { type ViewProps } from "../Tab/views";
     import { setTabView } from "../Tab/api";
-    import { visits } from "../Tab/activity.svelte";
+    import { settleTab } from "../Tab/activity.svelte";
     import { tabState } from "../Tab/state.svelte";
     import { confirmed } from "./confirmation.svelte";
     import { perform } from "./feedback.svelte";
@@ -51,7 +51,7 @@
     function refreshEditors(): void {
         for (const group of tabState.groups) {
             const tab = group.tabs.find(tab => tab.id === group.activeTabId);
-            if (tab?.view.type === "page") void visits.settled(tab.id);
+            if (tab?.view.type === "page") void settleTab(tab.id);
         }
     }
     function settings(view: BlockView): void {

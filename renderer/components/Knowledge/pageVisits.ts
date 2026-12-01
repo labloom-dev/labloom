@@ -7,9 +7,9 @@ export function registerPageView(tabId: string, view: TabView): (() => void) & {
     let group = groups.get(tabId);
     const views = group?.views ?? new SessionViews();
     const remove = views.add(view);
-    if (group) activity.visits.refresh(tabId);
+    if (group) activity.refreshView(tabId);
     else {
-        group = { views, release: activity.visits.register(tabId, views) };
+        group = { views, release: activity.registerView(tabId, views) };
         groups.set(tabId, group);
     }
     return Object.assign(() => {
@@ -20,9 +20,9 @@ export function registerPageView(tabId: string, view: TabView): (() => void) & {
         }
     }, { refresh() {
         views.invalidate(view);
-        activity.visits.refresh(tabId);
+        activity.refreshView(tabId);
     } });
 }
 export function registerList(tabId: string, changed: TabView["changed"], read: TabView["read"]): () => void {
-    return activity.visits.register(tabId, { changed, read });
+    return activity.registerView(tabId, { changed, read });
 }

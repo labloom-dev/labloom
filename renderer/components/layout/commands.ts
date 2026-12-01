@@ -102,7 +102,7 @@ function editCommand(command: EditingCommand): void {
 async function focusActive(id: string): Promise<void> {
     await tick();
     const select = (): HTMLElement | null => document.querySelector(`[data-tabs-content][data-value="${CSS.escape(id)}"] .tiptap, [data-tabs-content][data-value="${CSS.escape(id)}"] [role=grid]`);
-    if (!select() && !await activity.visits.settled(id)) return;
+    if (!select() && !await activity.settleTab(id)) return;
     if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === id) select()?.focus({ preventScroll: true });
 }
 export function commandDisabled(id: Command): boolean {

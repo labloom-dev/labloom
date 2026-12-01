@@ -75,7 +75,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         const group = observers.get(id) ?? new Map();
         group.set(read, own);
         observers.set(id, group);
-        void activity.visits.settled(tabId).then(ok => {
+        void activity.settleTab(tabId).then(ok => {
             if (ok && group.has(read)) return read();
             return undefined;
         }).catch(error => {

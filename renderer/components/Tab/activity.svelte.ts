@@ -1,6 +1,6 @@
 import * as i18n from "../../i18n.svelte";
 import { SvelteSet } from "svelte/reactivity";
-import { TabVisits } from "./visits";
+import { createVisits } from "./visits";
 import * as feedback from "../Knowledge/feedback.svelte";
 
 export const readingTabs = new SvelteSet<string>();
@@ -14,7 +14,7 @@ function clearIndicator(id: string): void {
     timers.delete(id);
     slowTabs.delete(id);
 }
-export const visits = new TabVisits((id, locked) => {
+export const { register: registerView, changed: notifyViews, refresh: refreshView, focus: focusTab, settled: settleTab } = createVisits((id, locked) => {
     if (locked) {
         if (timers.has(id)) return;
         readingTabs.add(id);

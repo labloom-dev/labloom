@@ -40,7 +40,7 @@
     import { fromStore } from "svelte/store";
     import { definitionFor } from "./views";
     import { tabState } from "./state.svelte";
-    import { slowTabs, visits } from "./activity.svelte";
+    import { slowTabs, settleTab } from "./activity.svelte";
     import { tabDirty } from "./dirty.svelte";
 
     let { group }: { group: TabGroup } = $props();
@@ -56,7 +56,7 @@
         await tick();
         const selector = `[data-tabs-content][data-value="${CSS.escape(id)}"] .tiptap`;
         if (!document.querySelector(selector)) {
-            if (!await visits.settled(id)) return;
+            if (!await settleTab(id)) return;
             await tick();
             if (document.activeElement?.closest<HTMLElement>("[data-tabs-content]")?.dataset.value === id) return;
         }
