@@ -10,9 +10,9 @@
     <TableToolbar query={trash ? undefined : query} {sort} bind:keyword bind:filterOpen={() => filterOpen, open => {
         filterOpen = open;
         if (!open) {
- focusFilter = undefined;
- focusAdd = false;
-}
+            focusFilter = undefined;
+            focusAdd = false;
+        }
     }} busy={busy || !!user && resultsPending} {readonly} addConditionFocus={focusAdd ? addConditionId : undefined} pending={resultsPending} empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
         onimport={canImport ? () => importPDF() : undefined} onempty={trash ? () => remove(true) : undefined}>

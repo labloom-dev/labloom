@@ -74,6 +74,35 @@ export default {
                     }
                 };
             }
+        },
+        "binding-indent": {
+            meta: {
+                type: "layout",
+                fixable: "whitespace",
+                schema: [],
+                messages: { indent: "Indent the body of a function binding by four spaces." }
+            },
+            create(context) {
+                const source = context.sourceCode;
+                function check(position, indent) {
+                    const prefix = source.lines[position.line - 1].slice(0, position.column);
+                    if (prefix === indent || prefix.trim()) return;
+                    const end = source.getIndexFromLoc(position);
+                    context.report({
+                        loc: position,
+                        messageId: "indent",
+                        fix: fixer => fixer.replaceTextRange([end - prefix.length, end], indent)
+                    });
+                }
+                return {
+                    "SvelteFunctionBindingsExpression BlockStatement"(node) {
+                        const line = node.parent.type === "BlockStatement" ? node.loc.start.line : node.parent.loc.start.line;
+                        const indent = source.lines[line - 1].match(/^[ \t]*/u)[0];
+                        for (const statement of node.body) check(statement.loc.start, indent + "    ");
+                        check(source.getLastToken(node).loc.start, indent);
+                    }
+                };
+            }
         }
     }
 };

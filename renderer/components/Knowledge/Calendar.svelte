@@ -3,9 +3,9 @@
     <TableToolbar {query} bind:keyword {pending} {readonly} bind:filterOpen={() => filterOpen, value => {
         filterOpen = value;
         if (!value) {
- filterFocus = undefined;
- addFocus = false;
-}
+            filterFocus = undefined;
+            addFocus = false;
+        }
     }} addConditionFocus={addFocus ? filterId : undefined}>
         {#snippet head()}
             {#if user}

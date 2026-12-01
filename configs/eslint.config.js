@@ -59,6 +59,7 @@ export default defineConfig(
         rules: {
             "svelte/indent": ["warn", { indent: 4 }],
             "style/component-order": "warn",
+            "style/binding-indent": "warn",
             "svelte/no-restricted-html-elements": ["error", {
                 elements: ["p"],
                 message: "Use a div for UI text or a semantic element for a page region."

@@ -12,8 +12,8 @@
 {:else if definition}
     <span class="cell-anchor" data-cell-editor bind:this={anchor}>{@render contents()}</span>
     <Popover {label} bind:open={() => true, open => {
- if (!open) close(true, false);
-}}
+        if (!open) close(true, false);
+    }}
         contentProps={{ customAnchor: virtual, class: "table-cell-popup", onOpenAutoFocus: event => {
             event.preventDefault();
             void tick().then(() => {
