@@ -1,7 +1,7 @@
 import { type HistorySource } from "../../../shared/history/ipc";
 import { type HistoryState } from "../../../shared/types/knowledge";
-import { knowledgeState } from "./feedback.svelte";
-import { failure } from "../../i18n.svelte";
+import * as feedback from "./feedback.svelte";
+import * as i18n from "../../i18n.svelte";
 
 type Listener = (state: HistoryState) => void;
 type Watch = { source: HistorySource; listeners: Set<Listener>; revision: number; state?: HistoryState };
@@ -18,7 +18,7 @@ async function read(watch: Watch): Promise<void> {
         for (const listener of watch.listeners) listener(state);
     }
     catch (error) {
-        if (watch.revision === revision && watch.listeners.size) knowledgeState.error = failure(error);
+        if (watch.revision === revision && watch.listeners.size) feedback.knowledgeState.error = i18n.failure(error);
     }
 }
 export function watchHistory(source: HistorySource, receive: Listener): () => void {

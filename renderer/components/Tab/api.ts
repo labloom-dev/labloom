@@ -2,17 +2,17 @@ import { anchors } from "./anchors";
 import { getGroupID } from "./ids";
 import { type GroupID, type LayoutNode, type Tab, type TabGroup, type TabID } from "./defs";
 import { type XYDirection } from "../XYDirection";
-import { tabState, visitedTabs } from "./state.svelte";
+import * as state from "./state.svelte";
 import { tabLifecycle } from "./lifecycle";
 
 export { getTabID } from "./ids";
 
 function findGroup(id: GroupID): TabGroup | undefined {
-    return tabState.groups.find(group => group.id === id);
+    return state.tabState.groups.find(group => group.id === id);
 }
 
 function findTabGroup(id: TabID): TabGroup | undefined {
-    return tabState.groups.find(group => group.tabs.some(tab => tab.id === id));
+    return state.tabState.groups.find(group => group.tabs.some(tab => tab.id === id));
 }
 
 function detachTab(group: TabGroup, index: number): Tab {
@@ -28,7 +28,7 @@ export function addTab(groupId: GroupID, tab: Tab, activate = true): boolean {
     if (!group || findTabGroup(tab.id)) return false;
     group.tabs.push(tab);
     if (activate || group.activeTabId === null) group.activeTabId = tab.id;
-    if (activate) tabState.focusedGroupId = groupId;
+    if (activate) state.tabState.focusedGroupId = groupId;
     return true;
 }
 
@@ -38,7 +38,7 @@ export function setViewParams(tabId: TabID, params: Tab["view"]["params"]): void
 }
 
 export function setTabView(tabId: string, view: Tab["view"]): void {
-    const tab = tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
+    const tab = state.tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
     if (tab) tab.view = view;
 }
 
@@ -50,14 +50,14 @@ export function removeTab(id: TabID): boolean {
             const current = findTabGroup(id);
             if (saved && current) {
                 anchors.delete(id);
-                visitedTabs.delete(id);
+                state.visitedTabs.delete(id);
                 detachTab(current, current.tabs.findIndex(tab => tab.id === id));
             }
         });
         return true;
     }
     anchors.delete(id);
-    visitedTabs.delete(id);
+    state.visitedTabs.delete(id);
     detachTab(group, group.tabs.findIndex(tab => tab.id === id));
     return true;
 }
@@ -78,14 +78,14 @@ export function moveTab(id: TabID, targetGroupId: GroupID, toIndex: number): boo
     else {
         target.tabs.splice(toIndex, 0, detachTab(source, index));
         target.activeTabId = id;
-        tabState.focusedGroupId = targetGroupId;
+        state.tabState.focusedGroupId = targetGroupId;
     }
     return true;
 }
 
 export function focusGroup(id: GroupID): boolean {
     if (!findGroup(id)) return false;
-    tabState.focusedGroupId = id;
+    state.tabState.focusedGroupId = id;
     return true;
 }
 
@@ -93,7 +93,7 @@ export function activateTab(id: TabID): boolean {
     const group = findTabGroup(id);
     if (!group) return false;
     group.activeTabId = id;
-    tabState.focusedGroupId = group.id;
+    state.tabState.focusedGroupId = group.id;
     return true;
 }
 
@@ -108,9 +108,9 @@ function splitLeaf(node: LayoutNode, groupId: GroupID, newId: GroupID, direction
 export function splitGroup(groupId: GroupID, direction: XYDirection): GroupID | null {
     if (!findGroup(groupId) || (direction !== "horizontal" && direction !== "vertical")) return null;
     const id = getGroupID();
-    tabState.groups.push({ id, tabs: [], activeTabId: null });
-    tabState.layout = splitLeaf(tabState.layout, groupId, id, direction);
-    tabState.focusedGroupId = id;
+    state.tabState.groups.push({ id, tabs: [], activeTabId: null });
+    state.tabState.layout = splitLeaf(state.tabState.layout, groupId, id, direction);
+    state.tabState.focusedGroupId = id;
     return id;
 }
 
@@ -130,24 +130,24 @@ function removeLeaf(node: LayoutNode, id: GroupID): LayoutNode | null {
 
 export function closeGroup(id: GroupID): boolean {
     const source = findGroup(id);
-    if (!source || tabState.groups.length === 1) return false;
-    const order = collectGroups(tabState.layout);
+    if (!source || state.tabState.groups.length === 1) return false;
+    const order = collectGroups(state.tabState.layout);
     const index = order.indexOf(id);
     const target = findGroup(order[index + 1] ?? order[index - 1])!;
     target.tabs.push(...source.tabs);
     if (target.activeTabId === null) target.activeTabId = source.activeTabId;
-    if (tabState.focusedGroupId === id) {
-        tabState.focusedGroupId = target.id;
+    if (state.tabState.focusedGroupId === id) {
+        state.tabState.focusedGroupId = target.id;
         if (source.activeTabId !== null) target.activeTabId = source.activeTabId;
     }
-    tabState.layout = removeLeaf(tabState.layout, id)!;
-    tabState.groups.splice(tabState.groups.findIndex(group => group.id === id), 1);
+    state.tabState.layout = removeLeaf(state.tabState.layout, id)!;
+    state.tabState.groups.splice(state.tabState.groups.findIndex(group => group.id === id), 1);
     return true;
 }
 
 export function resizeSplit(path: readonly number[], ratio: number): boolean {
     if (!Number.isFinite(ratio) || ratio < 0.1 || ratio > 0.9) return false;
-    let node = tabState.layout;
+    let node = state.tabState.layout;
     for (const index of path) {
         if (node.type !== "split" || (index !== 0 && index !== 1)) return false;
         node = node.children[index];
@@ -159,7 +159,7 @@ export function resizeSplit(path: readonly number[], ratio: number): boolean {
 
 /** Collapse one side of a split, merging its tabs into the adjoining surviving group. */
 export function closeSplitSide(path: readonly number[], side: 0 | 1): boolean {
-    let node = tabState.layout;
+    let node = state.tabState.layout;
     let parent: Extract<LayoutNode, { type: "split" }> | null = null;
     let childIndex = 0;
     for (const index of path) {
@@ -174,15 +174,15 @@ export function closeSplitSide(path: readonly number[], side: 0 | 1): boolean {
     const survivingIds = collectGroups(survivingNode);
     const target = findGroup(side === 0 ? survivingIds[0] : survivingIds[survivingIds.length - 1])!;
     const removedGroups = removedIds.map(id => findGroup(id)!);
-    const focused = removedGroups.find(group => group.id === tabState.focusedGroupId);
+    const focused = removedGroups.find(group => group.id === state.tabState.focusedGroupId);
     target.tabs.push(...removedGroups.flatMap(group => group.tabs));
     if (target.activeTabId === null) target.activeTabId = target.tabs[0]?.id ?? null;
     if (focused) {
-        tabState.focusedGroupId = target.id;
+        state.tabState.focusedGroupId = target.id;
         if (focused.activeTabId !== null) target.activeTabId = focused.activeTabId;
     }
     if (parent) parent.children[childIndex] = survivingNode;
-    else tabState.layout = survivingNode;
-    tabState.groups = tabState.groups.filter(group => !removedIds.includes(group.id));
+    else state.tabState.layout = survivingNode;
+    state.tabState.groups = state.tabState.groups.filter(group => !removedIds.includes(group.id));
     return true;
 }

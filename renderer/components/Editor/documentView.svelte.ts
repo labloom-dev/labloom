@@ -3,8 +3,8 @@ import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer } from "@tiptap/pm/model";
 import { type Target } from "../../../shared/types/content";
-import { t } from "../../i18n.svelte";
-import { codeView } from "./codeView.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as codeView from "./codeView.svelte";
 import { syntaxPlugin } from "./codeHighlight";
 import { codeBlock, documentExtensions, inlineReference, mediaBlock, referenceBlock, viewBlock } from "./document";
 import "./document.css";
@@ -29,16 +29,16 @@ const placeholders = Extension.create({
 
 export function documentLabels(element: HTMLElement): void {
     $effect(() => {
-        element.style.setProperty("--editor-untitled", JSON.stringify(t("shell.untitled")));
-        element.style.setProperty("--editor-write", JSON.stringify(t("editor.write")));
-        element.style.setProperty("--editor-reference", JSON.stringify(t("block.blocked_reference")));
-        element.style.setProperty("--editor-missing", JSON.stringify(t("editor.missingReference")));
+        element.style.setProperty("--editor-untitled", JSON.stringify(i18n.t("shell.untitled")));
+        element.style.setProperty("--editor-write", JSON.stringify(i18n.t("editor.write")));
+        element.style.setProperty("--editor-reference", JSON.stringify(i18n.t("block.blocked_reference")));
+        element.style.setProperty("--editor-missing", JSON.stringify(i18n.t("editor.missingReference")));
     });
 }
 
 export function documentViews(glyph: Element, mountCard: (element: HTMLElement, target: Target) => () => void, mediaView?: NodeViewRenderer,
     embeddedView?: NodeViewRenderer): Extensions {
-    const label = (): string => t("block.blocked_reference");
+    const label = (): string => i18n.t("block.blocked_reference");
     const link = inlineReference.configure({ label,
         nodeView: ({ node }) => {
             // Keep the serialized clipboard text while displaying the same Icon as the shell.
@@ -62,7 +62,7 @@ export function documentViews(glyph: Element, mountCard: (element: HTMLElement, 
             return { dom, destroy, stopEvent: event => event.target instanceof Element && !!event.target.closest("button") };
         }
     });
-    const code = codeBlock.configure({ nodeView: codeView });
+    const code = codeBlock.configure({ nodeView: codeView.render });
     const highlighting = Extension.create({ name: "syntaxHighlighting", addProseMirrorPlugins: () => [syntaxPlugin(), new Plugin({ props: { decorations(state) {
         const at = state.selection.$head;
         for (let d = at.depth; d > 0; d--) if (at.node(d).type.name === "codeBlock")

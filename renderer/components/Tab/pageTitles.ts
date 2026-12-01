@@ -1,7 +1,7 @@
 import { derived, readable, toStore, type Readable } from "svelte/store";
 import { type PageKind } from "../../../shared/types/content";
-import { failure, t } from "../../i18n.svelte";
-import { knowledgeState } from "../Knowledge/feedback.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
 
 type Heading = { title: string | undefined | null; kind: PageKind };
 const watched = new Map<string, { store: Readable<Heading>; publish: (title: string) => void }>();
@@ -14,7 +14,7 @@ function heading(id: string): Readable<Heading> {
     return { subscribe: run => (watched.get(id)?.store ?? observe(id)).subscribe(run) };
 }
 export function pageTitle(id: string): Readable<string> {
-    const labels = toStore(() => ({ loading: t("shell.page"), missing: t("shell.missing"), untitled: t("shell.untitled") }));
+    const labels = toStore(() => ({ loading: i18n.t("shell.page"), missing: i18n.t("shell.missing"), untitled: i18n.t("shell.untitled") }));
     return derived([heading(id), labels], ([page, text]) => page.title === undefined ? text.loading : page.title === null ? text.missing : page.title || text.untitled);
 }
 export function pageKind(id: string): Readable<PageKind> {
@@ -35,7 +35,7 @@ function observe(id: string): Readable<Heading> {
                 }));
             }
             catch (problem) {
-                if (request === revision) knowledgeState.error = failure(problem);
+                if (request === revision) feedback.knowledgeState.error = i18n.failure(problem);
             }
         }
         watched.set(id, { store, publish: title => {

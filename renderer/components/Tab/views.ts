@@ -14,7 +14,7 @@ import About from "../tabs/About.svelte";
 import Settings from "../tabs/Settings.svelte";
 import FeedView from "../Feed/FeedView.svelte";
 import { viewMenu } from "./viewMenu";
-import { t } from "../../i18n.svelte";
+import * as i18n from "../../i18n.svelte";
 import { type MenuItem } from "../base/Menu.svelte";
 import { type IconName } from "../utils/Icon.svelte";
 import { type TabID } from "./defs";
@@ -36,7 +36,7 @@ type Definition<K extends keyof ViewParams> = {
     header?: (id: TabID, params: ViewParams[K]) => HeaderActions;
 };
 const workspace = (): HistorySource => workspaceHistory;
-const named = (key: Parameters<typeof t>[0]) => () => toStore(() => t(key));
+const named = (key: Parameters<typeof i18n.t>[0]) => () => toStore(() => i18n.t(key));
 // Standalone screens also render outside the tab host and take no tab inputs.
 const standalone = (screen: Component): Component<{ tabId: string }> => (anchor, { tabId }) => Standalone(anchor, { tabId, screen });
 const views: { [K in keyof ViewParams]: Definition<K> } = {

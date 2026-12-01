@@ -2,14 +2,14 @@ import { defaultAppearance, type Appearance } from "../../../shared/types/appear
 import { resolveTimeZone } from "../../../shared/content/time";
 import { defaultSettings } from "../../../shared/settings/defaults";
 import { type SettingsPatch, type SettingsSnapshot } from "../../../shared/settings/Settings";
-import { failure, setLocale, type ErrorValue } from "../../i18n.svelte";
-import { applyPanel } from "./shell.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as shell from "./shell.svelte";
 
 export const appearance = $state<Appearance>({ ...defaultAppearance });
-export const preferences = $state({ loaded: false, saving: false, error: "" as ErrorValue, historyLimit: defaultSettings.history.limit });
+export const preferences = $state({ loaded: false, saving: false, error: "" as i18n.ErrorValue, historyLimit: defaultSettings.history.limit });
 type PreferencePatch = Pick<SettingsPatch, "appearance"> & { history?: Readonly<{ limit: number | null }> };
 let latest: SettingsSnapshot | undefined;
-let pending = 0, writes = Promise.resolve(), rejected: PreferencePatch = {}, writeError: ErrorValue = "";
+let pending = 0, writes = Promise.resolve(), rejected: PreferencePatch = {}, writeError: i18n.ErrorValue = "";
 let savedZone = $state(defaultAppearance.timeZone);
 const zone = $derived(resolveTimeZone(savedZone));
 export function currentTimeZone(): string {
@@ -26,7 +26,7 @@ function apply(): void {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.documentElement.dataset.motion = appearance.motion ? "on" : "off";
     document.documentElement.style.setProperty("--ui-editor-font-body", appearance.readingSize + "px");
-    setLocale(appearance.language);
+    i18n.setLocale(appearance.language);
     const style = getComputedStyle(document.documentElement);
     const color = style.getPropertyValue("--ui-titlebar-background").trim(), symbol = style.getPropertyValue("--ui-titlebar-foreground").trim();
     if (color && symbol && frameColors !== color + symbol) {
@@ -50,7 +50,7 @@ function receive(snapshot: SettingsSnapshot): void {
     latest = snapshot;
     savedZone = snapshot.settings.appearance.timeZone;
     preferences.loaded = true;
-    applyPanel(snapshot.settings.layout, snapshot.revision);
+    shell.applyPanel(snapshot.settings.layout, snapshot.revision);
     reconcile();
 }
 
@@ -59,7 +59,7 @@ export async function loadAppearance(): Promise<void> {
         receive(await window.api.settings.get());
     }
     catch (error) {
-        preferences.error = failure(error);
+        preferences.error = i18n.failure(error);
         apply();
     }
 }
@@ -88,7 +88,7 @@ export function savePreferences(patch?: PreferencePatch): Promise<void> {
             writeError = "";
         }
         catch (error) {
-            writeError = failure(error);
+            writeError = i18n.failure(error);
         }
         finally {
             pending--;

@@ -6,7 +6,7 @@ import { saveSubscription } from "../components/Feed/operations";
 import { write } from "../components/Knowledge/pageSessions";
 import FeedView from "../components/Feed/FeedView.svelte";
 import { LabloomError } from "../../shared/failure";
-import { t } from "../i18n.svelte";
+import * as i18n from "../i18n.svelte";
 import "./feed.css";
 
 async function request<T>(method: keyof FeedAPI | "attachPDF" | "version", ...args: unknown[]): Promise<T> {
@@ -66,10 +66,10 @@ const api: FeedAPI = {
 
 async function seedExample(): Promise<void> {
     if (!(await api.getState({})).sources.length) await saveSubscription(api, {
-        name: t("feed.exampleName"), url: arxivURL("cs.AI, cs.LG", "large language model")
+        name: i18n.t("feed.exampleName"), url: arxivURL("cs.AI, cs.LG", "large language model")
     }, write);
 }
-document.title = t("shell.feedView") + " · Labloom";
+document.title = i18n.t("shell.feedView") + " · Labloom";
 const theme = window.matchMedia("(prefers-color-scheme: dark)");
 function updateTheme(): void {
     document.documentElement.dataset.theme = theme.matches ? "dark" : "light";

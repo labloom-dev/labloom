@@ -1,37 +1,37 @@
 import { SvelteMap } from "svelte/reactivity";
 import { type HistorySource } from "../../../shared/history/ipc";
 import { LabloomError } from "../../../shared/failure";
-import { failure } from "../../i18n.svelte";
-import { visits } from "../Tab/activity.svelte";
-import { tabState } from "../Tab/state.svelte";
-import { makeSession, type PageSession } from "./pageSession.svelte";
-import { knowledgeState } from "./feedback.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as activity from "../Tab/activity.svelte";
+import * as state from "../Tab/state.svelte";
+import * as pageSession from "./pageSession.svelte";
+import * as feedback from "./feedback.svelte";
 import { sessionKey } from "./sessionViews";
 import { pendingWrites, trackWrite } from "./writeTracker";
 
-const sessions = new SvelteMap<string, PageSession>();
-export function mountedSession(tabId: string, pageId: string): PageSession | undefined {
+const sessions = new SvelteMap<string, pageSession.PageSession>();
+export function mountedSession(tabId: string, pageId: string): pageSession.PageSession | undefined {
     return sessions.get(sessionKey(tabId, pageId));
 }
-export function session(tabId: string, pageId: string, source: HistorySource): PageSession {
+export function session(tabId: string, pageId: string, source: HistorySource): pageSession.PageSession {
     return sessionFor(sessionKey(tabId, pageId), tabId, pageId, source);
 }
-function sessionFor(key: string, tabId: string, pageId: string, source: HistorySource): PageSession {
+function sessionFor(key: string, tabId: string, pageId: string, source: HistorySource): pageSession.PageSession {
     let value = sessions.get(key);
     if (!value) {
-        value = makeSession(tabId, pageId, source, write, () => sessions.delete(key));
+        value = pageSession.makeSession(tabId, pageId, source, write, () => sessions.delete(key));
         sessions.set(key, value);
     }
     return value;
 }
 
 // An inspector borrows the same page write machinery and releases it after its last edit is saved.
-const inspections = new Map<PageSession, number>();
-export function inspectPage(tabId: string, pageId: string, source: HistorySource = { kind: "page", id: pageId }): { current: PageSession; release(): void } {
+const inspections = new Map<pageSession.PageSession, number>();
+export function inspectPage(tabId: string, pageId: string, source: HistorySource = { kind: "page", id: pageId }): { current: pageSession.PageSession; release(): void } {
     const key = source.kind === "page" && source.id === pageId ? sessionKey(tabId, pageId) : JSON.stringify([tabId, pageId, source]);
     const current = sessionFor(key, tabId, pageId, source);
     inspections.set(current, (inspections.get(current) ?? 0) + 1);
-    void visits.settled(tabId);
+    void activity.visits.settled(tabId);
     return { current, release() {
         const count = (inspections.get(current) ?? 1) - 1;
         if (count) {
@@ -40,13 +40,13 @@ export function inspectPage(tabId: string, pageId: string, source: HistorySource
         }
         inspections.delete(current);
         const release = (): void => {
-            const tab = tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
+            const tab = state.tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === tabId);
             const ownsPage = tab?.view.type === "page" && tab.view.params.page.id === pageId;
             if ((!ownsPage || key !== sessionKey(tabId, pageId)) && !inspections.has(current) && sessions.get(key) === current) current.release();
         };
         if (current.state.dirty || current.state.saving) void trackWrite(current.flush()).then(ok => {
             if (ok) release();
-            else knowledgeState.error = current.state.error || { kind: "page-unsaved" };
+            else feedback.knowledgeState.error = current.state.error || { kind: "page-unsaved" };
         });
         else release();
     } };
@@ -56,21 +56,21 @@ export function syncInspected(ids: string[]): void {
     for (const current of inspections.keys()) {
         const id = current.state.page?.id;
         if (!id || !ids.includes(id)) continue;
-        for (const other of sessions.values()) if (other.state.page?.id === id) void visits.settled(other.tabId);
+        for (const other of sessions.values()) if (other.state.page?.id === id) void activity.visits.settled(other.tabId);
     }
 }
 
 export async function syncViewOwners(blockId: string, origin: string): Promise<void> {
-    const visible = new Set<string | null>(tabState.groups.map(group => group.activeTabId));
+    const visible = new Set<string | null>(state.tabState.groups.map(group => group.activeTabId));
     const owners = [...sessions.values()].filter(current => current.tabId !== origin && visible.has(current.tabId) && current.state.page?.blocks[blockId]);
-    await Promise.all(owners.map(current => visits.settled(current.tabId)));
+    await Promise.all(owners.map(current => activity.visits.settled(current.tabId)));
 }
 
 async function flushPages(): Promise<void> {
     window.dispatchEvent(new Event("workspace-flush"));
     await Promise.all([...sessions.values()].map(async value => {
         // Buffered keystrokes become page edits when a visit finishes reading.
-        if (value.input.waiting && (!await visits.settled(value.tabId) || value.input.waiting)) {
+        if (value.input.waiting && (!await activity.visits.settled(value.tabId) || value.input.waiting)) {
             throw new LabloomError({ kind: "page-pending-input" });
         }
         if (!await value.flush()) throw new LabloomError(value.state.error || { kind: "page-composing" });
@@ -89,7 +89,7 @@ export async function saveAll(): Promise<boolean> {
         return true;
     }
     catch (error) {
-        knowledgeState.error = failure(error);
+        feedback.knowledgeState.error = i18n.failure(error);
         return false;
     }
 }

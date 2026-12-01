@@ -2,7 +2,7 @@ import { mount, unmount } from "svelte";
 import { type NodeViewRenderer } from "@tiptap/core";
 import { type MediaFile } from "../../../shared/content/media";
 import { type BlockMedia } from "../../../shared/types/content";
-import { perform } from "../Knowledge/feedback.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
 import MediaBlock from "./MediaBlock.svelte";
 
 export function mediaViews(options: {
@@ -58,7 +58,7 @@ export function mediaViews(options: {
                 if (pos !== undefined) options.open(pos, anchor);
             },
             save() {
-                if (media.fileId) void perform(() => window.api.attachments.saveAs(media.fileId!));
+                if (media.fileId) void feedback.perform(() => window.api.attachments.saveAs(media.fileId!));
             }
         } });
         observer ??= new IntersectionObserver(entries => {

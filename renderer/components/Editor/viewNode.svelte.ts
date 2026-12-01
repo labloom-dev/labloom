@@ -1,15 +1,15 @@
 import { mount, unmount } from "svelte";
 import { type NodeViewRenderer } from "@tiptap/core";
 import { readBlockView, viewBlockHeight, type BlockView } from "../../../shared/workspace/viewBlock";
-import { type PageSession } from "../Knowledge/pageSession.svelte";
-import { perform } from "../Knowledge/feedback.svelte";
+import * as pageSession from "../Knowledge/pageSession.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
 import { syncViewOwners } from "../Knowledge/pageSessions";
 import { pendingViewSettings, stageViewSettings } from "../Knowledge/viewBlockState";
 import { BlockSelection } from "./blockSelection";
 import InlineView from "./InlineView.svelte";
 
 export function viewNodes(options: {
-    session: PageSession; pageId: string; readonly: () => boolean;
+    session: pageSession.PageSession; pageId: string; readonly: () => boolean;
     inserted: (id: string) => boolean; expand: (id: string) => void; scroller: HTMLElement | null;
 }): NodeViewRenderer {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- The viewport observers own this queue.
@@ -58,7 +58,7 @@ export function viewNodes(options: {
             if (pos === undefined || options.readonly() || view.composing) return;
             if (options.session.source.kind !== "page" || options.session.source.id !== options.pageId) {
                 const previous = options.session.state.page?.blocks[id];
-                if (previous) void perform(async () => {
+                if (previous) void feedback.perform(async () => {
                     const saving = options.session.action((token, writeId) => window.api.pages.commitEdit({
                         pageId: options.pageId, batch: 0, blocks: [{ ...previous, payload: { ...previous.payload, view: next } }]
                     }, source, token, writeId));
@@ -96,7 +96,7 @@ export function viewNodes(options: {
                 onsettings: change, onexpand: () => options.expand(id), onexit: select,
                 onundo: direction => void options.session.undo(direction, source), onpreview: height,
                 onremove: () => {
-                    if (!options.readonly()) void perform(() => options.session.action((token, writeId) =>
+                    if (!options.readonly()) void feedback.perform(() => options.session.action((token, writeId) =>
                         window.api.pages.deleteBlock({ pageId: options.pageId, blockId: id }, source, token, writeId)));
                 }
             } });

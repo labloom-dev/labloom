@@ -1,9 +1,9 @@
 import { SvelteMap } from "svelte/reactivity";
 import { type HistorySource } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";
-import { failure, message, t } from "../../i18n.svelte";
+import * as i18n from "../../i18n.svelte";
 import { openDestination, openPage } from "../layout/navigation";
-import { knowledgeState } from "./feedback.svelte";
+import * as feedback from "./feedback.svelte";
 import { write } from "./pageSessions";
 
 export const importedPages = new SvelteMap<string, string[]>();
@@ -19,13 +19,13 @@ export async function importPaperFiles(source: HistorySource, { pageId, paths, i
             pages = await write(() => api.papers.importPrepared(ids, source, pageId, initial));
         }
         catch (error) {
-            failures.push(...files.map(file => ({ name: file.originalName, error: failure(error) })));
+            failures.push(...files.map(file => ({ name: file.originalName, error: i18n.failure(error) })));
         }
         finally {
             await api.attachments.releaseHandoffs(ids);
         }
     }
-    if (failures.length) knowledgeState.error = { kind: "import-failed", diagnostic: failures.map(f => f.name + t("dialog.join") + message(f.error)).join("\n") };
+    if (failures.length) feedback.knowledgeState.error = { kind: "import-failed", diagnostic: failures.map(f => f.name + i18n.t("dialog.join") + i18n.message(f.error)).join("\n") };
     return { pages, failed: !!failures.length };
 }
 

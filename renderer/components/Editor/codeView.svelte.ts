@@ -2,10 +2,10 @@ import { mount, unmount } from "svelte";
 import { type NodeViewRenderer } from "@tiptap/core";
 import { type CodeLanguage } from "../../../shared/content/codeLanguages";
 import { syntax, tokenizer, type HighlightResult } from "./codeHighlight";
-import { perform } from "../Knowledge/feedback.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
 import CodeTools from "./CodeTools.svelte";
 
-export const codeView: NodeViewRenderer = ({ node: initial, view, getPos, editor }) => {
+export const render: NodeViewRenderer = ({ node: initial, view, getPos, editor }) => {
     let node = initial, language = $state<CodeLanguage | null>(node.attrs.language);
     const dom = document.createElement("div"), contentDOM = document.createElement("div"), controls = document.createElement("div");
     dom.spellcheck = false;
@@ -24,7 +24,7 @@ export const codeView: NodeViewRenderer = ({ node: initial, view, getPos, editor
             if (!editor.isDestroyed) view.focus();
         },
         copy: () => {
-            void perform(() => navigator.clipboard.writeText(text(false)));
+            void feedback.perform(() => navigator.clipboard.writeText(text(false)));
         },
         choose: value => {
             const pos = getPos();

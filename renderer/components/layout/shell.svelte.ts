@@ -26,6 +26,15 @@ export function togglePanel(): void {
 }
 
 let searchOrigin: HTMLElement | null = null;
+
+export function isSearchOpen(): boolean {
+    return shell.search;
+}
+
+export function showNotices(): void {
+    shell.noticesOpen = true;
+}
+
 export function showSearch(commandMode: boolean, origin = document.activeElement): void {
     if (!shell.search) searchOrigin = origin instanceof HTMLElement ? origin : null;
     shell.commandStart = commandMode;

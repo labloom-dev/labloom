@@ -1,7 +1,7 @@
 import { tick } from "svelte";
 import { type GroupID, type TabID } from "./defs";
 import { activateTab, moveTab } from "./api";
-import { tabState } from "./state.svelte";
+import * as state from "./state.svelte";
 
 export const tabDragType = "application/x-labloom-tab";
 
@@ -23,7 +23,7 @@ export async function dropTab(event: DragEvent, groupId: GroupID, boundary?: num
     if (!acceptTabDrop(event)) return;
     event.stopPropagation();
     const id = event.dataTransfer!.getData(tabDragType) as TabID;
-    const group = tabState.groups.find(group => group.id === groupId);
+    const group = state.tabState.groups.find(group => group.id === groupId);
     if (!group) return;
     let index = boundary ?? group.tabs.length;
     const previousIndex = group.tabs.findIndex(tab => tab.id === id);

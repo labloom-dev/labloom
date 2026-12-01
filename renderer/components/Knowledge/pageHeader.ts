@@ -8,7 +8,7 @@ import { type HeaderActions } from "../Tab/views";
 import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
 import * as sessions from "./pageSessions";
-import { type PageSession } from "./pageSession.svelte";
+import * as pageSession from "./pageSession.svelte";
 import { openDestination } from "../layout/navigation";
 
 export function toggleProperties(id: TabID, params: ViewParams["page"]): void {
@@ -16,7 +16,7 @@ export function toggleProperties(id: TabID, params: ViewParams["page"]): void {
     tabs.setViewParams(id, { ...params, showProperties: !(params.showProperties ?? paper) });
 }
 
-export function toggleTrash(session: PageSession): void {
+export function toggleTrash(session: pageSession.PageSession): void {
     const page = session.state.page;
     if (page) void feedback.perform(() => session.action((token, writeId) => page.attributes.deleted
         ? window.api.pages.restore([page.id], session.source, writeId)

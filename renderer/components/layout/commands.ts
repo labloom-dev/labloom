@@ -1,21 +1,21 @@
 import { SvelteMap } from "svelte/reactivity";
 import { tick } from "svelte";
 import { definitionFor } from "../Tab/views";
-import { visits } from "../Tab/activity.svelte";
+import * as activity from "../Tab/activity.svelte";
 import { shortcutCommand, type Command } from "../../../shared/content/commands";
 import { isTableView } from "../../../shared/workspace/table";
 import { toggleTableProperties, toggleProperties } from "../Knowledge/pageHeader";
-import { tabDirty } from "../Tab/dirty.svelte";
+import * as dirty from "../Tab/dirty.svelte";
 import { workspaceHistory, type HistorySource } from "../../../shared/history/ipc";
-import { perform } from "../Knowledge/feedback.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
 import { write } from "../Knowledge/pageSessions";
 import { activateTab, closeGroup, focusGroup, removeTab } from "../Tab/api";
 import { type LayoutNode } from "../Tab/defs";
-import { tabState } from "../Tab/state.svelte";
+import * as state from "../Tab/state.svelte";
 import { createPage, openDestination, splitCurrent } from "./navigation";
-import { importPapers } from "../Knowledge/libraryImport.svelte";
+import * as libraryImport from "../Knowledge/libraryImport.svelte";
 import { focusTabGroup } from "../Tab/interactions";
-import { shell, showSearch, togglePanel } from "./shell.svelte";
+import * as shell from "./shell.svelte";
 
 export type EditingCommand = "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll" | "inlineReference" | "blockMenu";
 const editors = new WeakMap<HTMLElement, (command: EditingCommand) => void>();
@@ -29,7 +29,7 @@ function historySource(active: HTMLElement | null): HistorySource {
     const inspected = active?.closest<HTMLElement>("[data-history-page]")?.dataset.historyPage;
     if (inspected) return { kind: "page", id: inspected };
     const groupId = active?.closest<HTMLElement>("[data-group-id]")?.dataset.groupId;
-    const owner = tabState.groups.find(item => item.id === groupId);
+    const owner = state.tabState.groups.find(item => item.id === groupId);
     const tab = owner?.tabs.find(item => item.id === owner.activeTabId);
     return tab ? definitionFor(tab.view.type).history(tab.view.params) : workspaceHistory;
 }
@@ -50,12 +50,12 @@ export function prepareCommands(origin: Element | null = document.activeElement)
         return;
     }
     const tab = active?.closest<HTMLElement>("[data-tabs-content]")?.dataset.value;
-    const dirty = !!tab && tabDirty(tab);
-    unavailable.set("undo", !dirty);
+    const hasChanges = !!tab && dirty.tabDirty(tab);
+    unavailable.set("undo", !hasChanges);
     unavailable.set("redo", true);
     void window.api.history.state(historySource(active)).then(state => {
         if (revision !== contextRevision) return;
-        unavailable.set("undo", !state.canUndo && !dirty);
+        unavailable.set("undo", !state.canUndo && !hasChanges);
         unavailable.set("redo", !state.canRedo);
     }).catch(console.error);
 }
@@ -63,7 +63,7 @@ export function registerEditing(element: HTMLElement, run: (command: EditingComm
     editors.set(element, run); return () => editors.delete(element);
 }
 function editCommand(command: EditingCommand): void {
-    const group = document.querySelector(`[data-group-id="${CSS.escape(tabState.focusedGroupId)}"]`);
+    const group = document.querySelector(`[data-group-id="${CSS.escape(state.tabState.focusedGroupId)}"]`);
     const active = lastFocus?.isConnected ? lastFocus : null;
     const inInspector = active?.closest("[data-history-page]");
     if (inInspector && (command === "undo" || command === "redo") && active?.matches("input,textarea")) {
@@ -81,7 +81,7 @@ function editCommand(command: EditingCommand): void {
             run(command); return;
         }
         const source = historySource(active);
-        void perform(async () => {
+        void feedback.perform(async () => {
             await write(async () => {
                 const history = await window.api.history.state(source);
                 if (command === "undo" ? history.canUndo : history.canRedo) {
@@ -102,23 +102,23 @@ function editCommand(command: EditingCommand): void {
 async function focusActive(id: string): Promise<void> {
     await tick();
     const select = (): HTMLElement | null => document.querySelector(`[data-tabs-content][data-value="${CSS.escape(id)}"] .tiptap, [data-tabs-content][data-value="${CSS.escape(id)}"] [role=grid]`);
-    if (!select() && !await visits.settled(id)) return;
-    if (tabState.groups.find(group => group.id === tabState.focusedGroupId)?.activeTabId === id) select()?.focus({ preventScroll: true });
+    if (!select() && !await activity.visits.settled(id)) return;
+    if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === id) select()?.focus({ preventScroll: true });
 }
 export function commandDisabled(id: Command): boolean {
-    const group = tabState.groups.find(item => item.id === tabState.focusedGroupId);
+    const group = state.tabState.groups.find(item => item.id === state.tabState.focusedGroupId);
     const current = group?.tabs.find(tab => tab.id === group.activeTabId);
     if (id === "toggleProperties") return current?.view.type !== "page" && !isTableView(current?.view.type) && current?.view.type !== "trash";
     if (id === "blockMenu") return !group || !current || !document.querySelector(`[data-tabs-content][data-value="${CSS.escape(current.id)}"] .tiptap[contenteditable=true]`);
-    if (id === "mergeGroup") return tabState.groups.length < 2;
+    if (id === "mergeGroup") return state.tabState.groups.length < 2;
     if (id === "closeTab") return !group?.activeTabId;
     if (id === "nextTab" || id === "previousTab") return (group?.tabs.length ?? 0) < 2;
-    if (id === "group1" || id === "group2" || id === "group3") return tabState.groups.length < Number(id.slice(-1));
+    if (id === "group1" || id === "group2" || id === "group3") return state.tabState.groups.length < Number(id.slice(-1));
     return unavailable.get(id as EditingCommand) ?? false;
 }
 
 export function runCommand(id: Command): void {
-    const group = tabState.groups.find(g => g.id === tabState.focusedGroupId)!;
+    const group = state.tabState.groups.find(g => g.id === state.tabState.focusedGroupId)!;
     if (id === "toggleProperties") {
         const tab = group.tabs.find(item => item.id === group.activeTabId);
         if (tab?.view.type === "page") toggleProperties(tab.id, tab.view.params);
@@ -145,15 +145,15 @@ export function runCommand(id: Command): void {
     else if (id === "closeTab") {
         if (group.activeTabId) removeTab(group.activeTabId);
     }
-    else if (id === "sidebar") togglePanel();
-    else if (id === "showNotices") shell.noticesOpen = true;
+    else if (id === "sidebar") shell.togglePanel();
+    else if (id === "showNotices") shell.showNotices();
     else if (id === "search" || id === "commandPalette") {
         const origin = lastFocus?.isConnected ? lastFocus : document.activeElement;
-        if (!shell.search) prepareCommands(origin);
-        showSearch(id === "commandPalette", origin);
+        if (!shell.isSearchOpen()) prepareCommands(origin);
+        shell.showSearch(id === "commandPalette", origin);
     }
     else if (id === "mergeGroup") {
-        if (closeGroup(group.id)) void tick().then(() => focusTabGroup(tabState.focusedGroupId));
+        if (closeGroup(group.id)) void tick().then(() => focusTabGroup(state.tabState.focusedGroupId));
     }
     else if (id === "devtools") window.api.app.openDevTools();
     else if (id === "splitRight" || id === "splitDown") splitCurrent(group.id, id === "splitRight" ? "horizontal" : "vertical");
@@ -165,25 +165,25 @@ export function runCommand(id: Command): void {
     }
     else if (id === "group1" || id === "group2" || id === "group3") {
         const order = (node: LayoutNode): string[] => node.type === "group" ? [node.groupId] : node.children.flatMap(order);
-        const target = tabState.groups.find(g => g.id === order(tabState.layout)[Number(id.slice(-1)) - 1]);
+        const target = state.tabState.groups.find(g => g.id === order(state.tabState.layout)[Number(id.slice(-1)) - 1]);
         if (target) {
             focusGroup(target.id);
             document.querySelector<HTMLElement>(`[data-group-id="${CSS.escape(target.id)}"] [data-tabs-content]:not([hidden]) .tiptap, [data-group-id="${CSS.escape(target.id)}"] [data-tabs-trigger][data-state=active]`)?.focus();
         }
     }
-    else if (id === "importPDF") void perform(async () => {
+    else if (id === "importPDF") void feedback.perform(async () => {
         const tab = group.tabs.find(item => item.id === group.activeTabId);
         const button = tab && isTableView(tab.view.type) && document.querySelector<HTMLButtonElement>(
             `[data-tabs-content][data-value="${CSS.escape(tab.id)}"] [data-table-import]`);
         if (button) button.click();
-        else await importPapers(workspaceHistory);
+        else await libraryImport.importPapers(workspaceHistory);
     });
     else if (["undo", "redo", "cut", "copy", "paste", "selectAll"].includes(id)) editCommand(id as EditingCommand);
     else openDestination(id as Parameters<typeof openDestination>[0]);
 }
 export function globalShortcut(event: KeyboardEvent): void {
     const id = shortcutCommand(event);
-    if (!id || (shell.search && id !== "commandPalette" && id !== "search")) return;
+    if (!id || (shell.isSearchOpen() && id !== "commandPalette" && id !== "search")) return;
     const target = event.target instanceof Element ? event.target : null;
     if (id === "blockMenu" && target?.closest(".view-block")) return;
     if (id === "blockMenu" && !target?.closest(".tiptap[contenteditable=true]")) return;
@@ -192,7 +192,7 @@ export function globalShortcut(event: KeyboardEvent): void {
     const readOnlyHistory = historyCommand && target?.matches(".tiptap[contenteditable=false]");
     if (!inspectorHistory && !readOnlyHistory && ["undo", "redo", "cut", "copy", "paste", "selectAll"].includes(id) && target?.closest("input:not([data-library-keyboard]),textarea,.tiptap,[contenteditable=true]")) return;
     event.preventDefault();
-    if (!shell.search) {
+    if (!shell.isSearchOpen()) {
         if (inspectorHistory && target instanceof HTMLElement) lastFocus = target;
         else rememberFocus();
     }

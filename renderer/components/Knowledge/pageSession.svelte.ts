@@ -7,13 +7,13 @@ import { type AttributeDefinition, type AttributeValue } from "../../../shared/t
 import { type Backlink, type Changed, type CommitResult, type KnowledgeChange, type PageRecord } from "../../../shared/types/content";
 import { type HistoryState } from "../../../shared/types/knowledge";
 import { PendingInput } from "../Editor/pendingInput";
-import { readingTabs, visits } from "../Tab/activity.svelte";
+import * as activity from "../Tab/activity.svelte";
 import { registerPageView } from "./pageVisits";
 import { WriteReceipts } from "./writeTracker";
-import { confirmChange, confirmed } from "./confirmation.svelte";
+import * as confirmation from "./confirmation.svelte";
 import { copyData } from "../copyData";
-import { knowledgeState, perform } from "./feedback.svelte";
-import { failure, type ErrorValue } from "../../i18n.svelte";
+import * as feedback from "./feedback.svelte";
+import * as i18n from "../../i18n.svelte";
 import { LabloomError } from "../../../shared/failure";
 
 class PageState {
@@ -21,7 +21,7 @@ class PageState {
     loading = $state(true);
     saving = $state(false);
     dirty = $state(false);
-    error = $state<ErrorValue>("");
+    error = $state<i18n.ErrorValue>("");
     history = $state<HistoryState>({ canUndo: false, canRedo: false });
     definitions = $state.raw<AttributeDefinition[]>([]);
     backlinks = $state.raw<Backlink[]>([]);
@@ -75,11 +75,11 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         const group = observers.get(id) ?? new Map();
         group.set(read, own);
         observers.set(id, group);
-        void visits.settled(tabId).then(ok => {
+        void activity.visits.settled(tabId).then(ok => {
             if (ok && group.has(read)) return read();
             return undefined;
         }).catch(error => {
-            knowledgeState.error = failure(error);
+            feedback.knowledgeState.error = i18n.failure(error);
         });
         return () => {
             group.delete(read);
@@ -88,9 +88,9 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     function ownChange(change: KnowledgeChange): void {
         for (const id of [...(change.summaryPages ?? change.pages), ...change.blocks]) {
-            for (const [read, own] of observers.get(id) ?? []) if (own || change.highlightPages?.includes(id)) void perform(read);
+            for (const [read, own] of observers.get(id) ?? []) if (own || change.highlightPages?.includes(id)) void feedback.perform(read);
         }
-        if (change.backlinks?.includes(pageId)) void perform(async () => {
+        if (change.backlinks?.includes(pageId)) void feedback.perform(async () => {
             state.backlinks = await api.pages.backlinks(pageId);
         });
     }
@@ -123,7 +123,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             const { safe, restore, proposed } = fallbackFields(input, causes, stored, key => writes.current(key));
             apply(fields(restore));
             notify(ids);
-            if (!await confirmChange(result.preview)) {
+            if (!await confirmation.confirmChange(result.preview)) {
                 writes.retain(fields(safe));
                 return;
             }
@@ -189,7 +189,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             return !all || !writes.unsaved;
         }
         catch (error) {
-            state.error = failure(error);
+            state.error = i18n.failure(error);
             return false;
         }
         finally {
@@ -231,7 +231,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             notify([], true);
         }
         catch (e) {
-            if (request === load) state.error = failure(e);
+            if (request === load) state.error = i18n.failure(e);
         }
         finally {
             if (request === load) state.loading = false;
@@ -286,7 +286,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             const input = writes.input(edit);
             try {
                 let savedResult: Extract<CommitResult, { status: "saved" }> | undefined;
-                await reviewEdit(input, confirmChange, async (value, token) => {
+                await reviewEdit(input, confirmation.confirmChange, async (value, token) => {
                     const result = await receipts.submit(id => api.pages.commitEdit(value, source, token, id));
                     if (result.status === "saved") savedResult = result;
                     return result;
@@ -302,7 +302,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
                 });
             }
             catch (e) {
-                state.error = failure(e);
+                state.error = i18n.failure(e);
                 accept(false);
             }
         };
@@ -315,7 +315,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     async function applyAction(commit: SessionCommit): Promise<void> {
         let changed: Changed | undefined;
-        await confirmed(async token => {
+        await confirmation.confirmed(async token => {
             const result = await receipts.submit(id => commit(token, id));
             if (result.status === "saved") changed = result.changed;
             return result;
@@ -326,11 +326,11 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         if (!state.page) return;
         const page = state.page;
         await reread([...changed.pages, ...changed.blocks].filter(id => id === pageId || Object.hasOwn(page.blocks, id)));
-        if (!readingTabs.has(tabId) && !state.page?.attributes.deleted) input.replay();
+        if (!activity.readingTabs.has(tabId) && !state.page?.attributes.deleted) input.replay();
     }
     function undo(direction: "undo" | "redo", historySource: HistorySource = source): Promise<void> {
-        if (readingTabs.has(tabId)) return Promise.resolve();
-        return perform(() => write(async () => {
+        if (activity.readingTabs.has(tabId)) return Promise.resolve();
+        return feedback.perform(() => write(async () => {
             const history = await api.history.state(historySource);
             if (direction === "undo" ? history.canUndo : history.canRedo) {
                 const result = await receipts.submit(id => api.history.apply(historySource, direction, id));
@@ -359,7 +359,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         pending: () => composing || !!reviewing || input.waiting || writes.unsaved,
         flush: async () => {
             if (await flush()) return true;
-            knowledgeState.error = state.error || { kind: "page-composing" };
+            feedback.knowledgeState.error = state.error || { kind: "page-composing" };
             return false;
         },
         read: async (ids, initial) => {

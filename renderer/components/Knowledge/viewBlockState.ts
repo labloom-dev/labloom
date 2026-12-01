@@ -3,15 +3,15 @@ import { SvelteMap } from "svelte/reactivity";
 import { type ContentBlock } from "../../../shared/types/content";
 import { blockViewTypes, type BlockView } from "../../../shared/workspace/viewBlock";
 import { pageTitle } from "../Tab/pageTitles";
-import { t, failure } from "../../i18n.svelte";
-import { knowledgeState } from "./feedback.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as feedback from "./feedback.svelte";
 import { type IconName } from "../utils/Icon.svelte";
 import { type MenuItem } from "../base/Menu.svelte";
 
 export const viewBlockIcons = { table: "layout", board: "project", calendar: "calendar" } as const satisfies Record<BlockView["type"], IconName>;
 
 export function viewBlockTypeItems(type: BlockView["type"], select: (type: BlockView["type"]) => void): MenuItem[] {
-    return blockViewTypes.map(value => ({ label: t(`viewBlock.${value}`), icon: viewBlockIcons[value], checked: value === type, onselect: () => select(value) }));
+    return blockViewTypes.map(value => ({ label: i18n.t(`viewBlock.${value}`), icon: viewBlockIcons[value], checked: value === type, onselect: () => select(value) }));
 }
 
 type BlockObserver = { blockId: string; store: Readable<ContentBlock | null | undefined>; refresh: () => Promise<void> };
@@ -49,7 +49,7 @@ export function observeViewBlock(pageId: string, blockId: string): Readable<Cont
                     if (request === revision) set(block);
                 }
                 catch (error) {
-                    if (request === revision) knowledgeState.error = failure(error);
+                    if (request === revision) feedback.knowledgeState.error = i18n.failure(error);
                 }
             }
             observed.set(key, { blockId, store, refresh });
@@ -69,8 +69,8 @@ export function observeViewBlock(pageId: string, blockId: string): Readable<Cont
 }
 
 export function viewBlockTitle(pageId: string, blockId: string): Readable<string> {
-    const labels = toStore(() => ({ table: t("viewBlock.tableTitle"), board: t("viewBlock.boardTitle"), calendar: t("command.calendar"),
-        loading: t("block.view"), missing: t("shell.missing") }));
+    const labels = toStore(() => ({ table: i18n.t("viewBlock.tableTitle"), board: i18n.t("viewBlock.boardTitle"), calendar: i18n.t("command.calendar"),
+        loading: i18n.t("block.view"), missing: i18n.t("shell.missing") }));
     return derived([observeViewBlock(pageId, blockId), pageTitle(pageId), labels], ([block, page, text]) => {
         if (!block) return block === null ? text.missing : text.loading;
         const view = block.payload.view!;

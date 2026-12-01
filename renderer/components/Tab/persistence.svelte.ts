@@ -1,7 +1,7 @@
 import { copyData } from "../copyData";
 import { destinationViews } from "../layout/navigation";
 import { getTabID, getGroupID } from "./ids";
-import { tabState } from "./state.svelte";
+import * as state from "./state.svelte";
 import { restoreTabState } from "./restore";
 
 import { defaultExpandedGroups, recentPageLimit, type WorkspaceNavigation } from "../../../shared/settings/workspace";
@@ -20,13 +20,13 @@ export async function restoreTabs(): Promise<void> {
     window.api.app.editorStarted();
     const [tabs, navigation] = await Promise.all([window.api.workspace.loadTabs(), window.api.workspace.loadNavigation()]);
     Object.assign(navigationState, navigation);
-    const state = restoreTabState(tabs);
-    if (state) Object.assign(tabState, state);
+    const restored = restoreTabState(tabs);
+    if (restored) Object.assign(state.tabState, restored);
     else {
         const id = getGroupID(), tab = { id: getTabID(), view: copyData(destinationViews.overview) };
-        Object.assign(tabState, { groups: [{ id, tabs: [tab], activeTabId: tab.id }], focusedGroupId: id, layout: { type: "group", groupId: id } });
+        Object.assign(state.tabState, { groups: [{ id, tabs: [tab], activeTabId: tab.id }], focusedGroupId: id, layout: { type: "group", groupId: id } });
     }
 }
 export function persistTabs(): Promise<void> {
-    return window.api.workspace.saveTabs(copyData(tabState), copyData(navigationState));
+    return window.api.workspace.saveTabs(copyData(state.tabState), copyData(navigationState));
 }

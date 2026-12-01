@@ -6,9 +6,9 @@ import { attachmentURL, type MediaFile } from "../../../shared/content/media";
 import { LabloomError, type FailureInfo } from "../../../shared/failure";
 import { payload } from "../../../shared/content/blocks";
 import { type BlockMedia, type EditCommit, type MediaKind } from "../../../shared/types/content";
-import { failure, message, t } from "../../i18n.svelte";
-import { knowledgeState } from "../Knowledge/feedback.svelte";
-import { type PageSession } from "../Knowledge/pageSession.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as feedback from "../Knowledge/feedback.svelte";
+import * as pageSession from "../Knowledge/pageSession.svelte";
 import { blankBlock, blockJSON, documentEdit } from "./document";
 import { located } from "./transactions";
 
@@ -24,7 +24,7 @@ type Insertion = (state: EditorState, anchor: MediaAnchor) => Transaction;
 
 export class MediaInsertions {
     readonly jobs = new SvelteMap<MediaJob, Meter | null>();
-    constructor(private readonly session: () => PageSession, private readonly readOnly: () => boolean) {}
+    constructor(private readonly session: () => pageSession.PageSession, private readonly readOnly: () => boolean) {}
 
     get committing(): boolean {
         for (const [job] of this.jobs) if (job.committing) return true;
@@ -78,11 +78,11 @@ export class MediaInsertions {
                         ...(job.linkedPapers?.length ? { linkedPapers: job.linkedPapers } : {}) }, session.source, token, writeId);
                 });
             }
-            if (job.failures.length) knowledgeState.error = { kind: "import-failed",
-                diagnostic: job.failures.map(item => item.name + t("dialog.join") + message(item.error)).join("\n") };
+            if (job.failures.length) feedback.knowledgeState.error = { kind: "import-failed",
+                diagnostic: job.failures.map(item => item.name + i18n.t("dialog.join") + i18n.message(item.error)).join("\n") };
         }
         catch (error) {
-            if (!signal.aborted) knowledgeState.error = failure(error);
+            if (!signal.aborted) feedback.knowledgeState.error = i18n.failure(error);
         }
         finally {
             this.jobs.delete(job);
@@ -103,7 +103,7 @@ export class MediaInsertions {
             }
             catch (error) {
                 signal.throwIfAborted();
-                job.failures.push({ name: name(value), error: failure(error) });
+                job.failures.push({ name: name(value), error: i18n.failure(error) });
                 result.push(undefined);
             }
             finally {

@@ -1,4 +1,4 @@
-import { visits } from "../Tab/activity.svelte";
+import * as activity from "../Tab/activity.svelte";
 import { type TabView } from "../Tab/visits";
 import { SessionViews } from "./sessionViews";
 
@@ -7,9 +7,9 @@ export function registerPageView(tabId: string, view: TabView): (() => void) & {
     let group = groups.get(tabId);
     const views = group?.views ?? new SessionViews();
     const remove = views.add(view);
-    if (group) visits.refresh(tabId);
+    if (group) activity.visits.refresh(tabId);
     else {
-        group = { views, release: visits.register(tabId, views) };
+        group = { views, release: activity.visits.register(tabId, views) };
         groups.set(tabId, group);
     }
     return Object.assign(() => {
@@ -20,9 +20,9 @@ export function registerPageView(tabId: string, view: TabView): (() => void) & {
         }
     }, { refresh() {
         views.invalidate(view);
-        visits.refresh(tabId);
+        activity.visits.refresh(tabId);
     } });
 }
 export function registerList(tabId: string, changed: TabView["changed"], read: TabView["read"]): () => void {
-    return visits.register(tabId, { changed, read });
+    return activity.visits.register(tabId, { changed, read });
 }
