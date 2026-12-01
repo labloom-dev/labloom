@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { getSchema, type Editor } from "@tiptap/core";
 import { Slice, Fragment } from "@tiptap/pm/model";
-import { EditorState, TextSelection } from "@tiptap/pm/state";
+import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { blockData, blankTable, documentEdit, documentExtensions, indexDoc, pageDocument, removesReference } from "../renderer/components/Editor/document";
 import { clipboardRows, copyBlocks, identityPlugin, indent, split, syncInsert } from "../renderer/components/Editor/transactions";
@@ -34,27 +34,24 @@ function select(s: EditorState, id: string, offset = 0): EditorState {
 
 test("a tab replays text and editing keys in order against its reread document, excluding shortcuts and composition", () => {
     const row = block("A"), p = page([row]);
-    let doc = select(state(p), row.id, 1);
     const input = new PendingInput();
     const editor = {
-        get state() {
-            return doc;
-        },
-        view: { dispatch: (tr: typeof doc.tr) => {
-            doc = doc.apply(tr);
+        state: select(state(p), row.id, 1),
+        view: { dispatch: (tr: Transaction) => {
+            editor.state = editor.state.apply(tr);
         } }
-    } as unknown as Editor;
-    input.attach(editor);
+    };
+    input.attach(editor as unknown as Editor);
     const key = (key: string, options = {}): void => input.key({ key, keyCode: 0, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false,
         isComposing: false, getModifierState: () => false, ...options });
     key("a"); key("b"); key("c"); key("Backspace"); key("z", { ctrlKey: true }); key("Process", { isComposing: true, keyCode: 229 });
     key("Enter"); input.text("好"); input.text("👩‍🔬"); key("Backspace");
-    assert.equal(doc.doc.lastChild!.textContent, "A");
+    assert.equal(editor.state.doc.lastChild!.textContent, "A");
     p.blocks[row.id] = { ...row, payload: payload("paragraph", "AB") };
-    doc = doc.apply(patchDocument(doc, p, [row.id], false)!);
+    editor.state = editor.state.apply(patchDocument(editor.state, p, [row.id], false)!);
     input.replay();
-    assert.deepEqual(doc.doc.content.content.slice(1).map(n => n.textContent), ["ABab", "好"]);
-    assert.equal(input.waiting, false);
+    assert.deepEqual(editor.state.doc.content.content.slice(1).map(n => n.textContent), ["ABab", "好"]);
+    assert.equal(input.isWaiting(), false);
 });
 
 test("page conversion preserves nesting, title, atoms, marks and table cells; deltas include only changed records", () => {
@@ -162,14 +159,14 @@ test("saving accepts further edits and retries the original failed batch before 
     writes.stage({ blocks: [{ ...a, payload: payload("paragraph", "B") }] });
     release();
     await pending;
-    assert.equal(writes.unsaved, true);
+    assert.equal(writes.hasUnsavedChanges(), true);
     fail = true;
     await assert.rejects(writes.flush());
     writes.stage({ blocks: [{ ...a, payload: payload("paragraph", "C") }] });
     await writes.flush();
     assert.deepEqual(calls.map(c => c.batch), [1, 2, 2, 3]);
     assert.strictEqual(calls[1], calls[2]);
-    assert.equal(writes.unsaved, false);
+    assert.equal(writes.hasUnsavedChanges(), false);
 });
 test("last-reference cancellation rolls back just the deletion; confirmation commits its token once", async () => {
     const a = block("X"), target = { kind: "page" as const, id: randomUUID() };

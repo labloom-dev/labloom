@@ -27,7 +27,7 @@ export class PageWrites {
     private pending?: Promise<void>;
     private batch = 0;
     constructor(readonly pageId: string, readonly send: (input: EditCommit) => Promise<void>) { }
-    get unsaved(): boolean {
+    hasUnsavedChanges(): boolean {
         return !!this.dirty.size || !!this.retry || !!this.boundaries.length;
     }
     input(edit: Fields): EditCommit {
@@ -55,11 +55,11 @@ export class PageWrites {
     async flush(all = true, allowed: () => boolean = () => true): Promise<void> {
         if (this.pending) {
             await this.pending;
-            if (all && this.unsaved && allowed()) await this.flush(all, allowed);
+            if (all && this.hasUnsavedChanges() && allowed()) await this.flush(all, allowed);
             return;
         }
         const drain = async (): Promise<void> => {
-            while (this.unsaved && allowed()) {
+            while (this.hasUnsavedChanges() && allowed()) {
                 const rows = this.retry?.rows ?? this.boundaries.shift() ?? new Map(this.dirty);
                 const input = this.retry?.input ?? this.input(fields(rows));
                 this.retry = { input, rows };

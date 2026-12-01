@@ -24,7 +24,7 @@ function erase(editor: Editor, backward: boolean): void {
 export class PendingInput {
     private readonly queue: Input[] = [];
     private editor?: Editor;
-    get waiting(): boolean {
+    isWaiting(): boolean {
  return !!this.queue.length;
 }
     attach(editor: Editor): () => void {

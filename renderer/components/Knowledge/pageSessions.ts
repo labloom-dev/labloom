@@ -70,7 +70,7 @@ async function flushPages(): Promise<void> {
     window.dispatchEvent(new Event("workspace-flush"));
     await Promise.all([...sessions.values()].map(async value => {
         // Buffered keystrokes become page edits when a visit finishes reading.
-        if (value.input.waiting && (!await activity.settleTab(value.tabId) || value.input.waiting)) {
+        if (value.input.isWaiting() && (!await activity.settleTab(value.tabId) || value.input.isWaiting())) {
             throw new LabloomError({ kind: "page-pending-input" });
         }
         if (!await value.flush()) throw new LabloomError(value.state.error || { kind: "page-composing" });
@@ -85,7 +85,7 @@ export async function saveAll(): Promise<boolean> {
     try {
         do {
             await Promise.all([flushPages(), ...pendingWrites()]);
-        } while (pendingWrites().length || [...sessions.values()].some(value => value.state.dirty || value.input.waiting));
+        } while (pendingWrites().length || [...sessions.values()].some(value => value.state.dirty || value.input.isWaiting()));
         return true;
     }
     catch (error) {

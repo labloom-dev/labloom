@@ -26,7 +26,7 @@ export class MediaInsertions {
     readonly jobs = new SvelteMap<MediaJob, Meter | null>();
     constructor(private readonly session: () => pageSession.PageSession, private readonly readOnly: () => boolean) {}
 
-    get committing(): boolean {
+    isCommitting(): boolean {
         for (const [job] of this.jobs) if (job.committing) return true;
         return false;
     }

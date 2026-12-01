@@ -14,7 +14,7 @@ export function registerPageView(tabId: string, view: TabView): (() => void) & {
     }
     return Object.assign(() => {
         remove();
-        if (!views.size) {
+        if (!views.getSize()) {
             group.release();
             groups.delete(tabId);
         }

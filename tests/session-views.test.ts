@@ -34,15 +34,15 @@ test("parent and annotation views coexist within one tab and detach independentl
     const views = new SessionViews(), ready: string[] = [];
     const offParent = views.add(view({ changed: change => change.pages.filter(id => id === "paper"), ready: () => ready.push("paper") }));
     const offPopup = views.add(view({ changed: change => [...change.pages.filter(id => id === "annotation"), "shared"], ready: () => ready.push("annotation") }));
-    assert.equal(views.size, 2);
+    assert.equal(views.getSize(), 2);
     assert.deepEqual(views.changed({ pages: ["paper", "annotation"], blocks: [] }), ["paper", "annotation", "shared"]);
     views.ready();
     assert.deepEqual(ready, ["paper", "annotation"]);
     offPopup();
-    assert.equal(views.size, 1);
+    assert.equal(views.getSize(), 1);
     assert.deepEqual(views.changed({ pages: ["paper", "annotation"], blocks: [] }), ["paper"]);
     offParent();
-    assert.equal(views.size, 0);
+    assert.equal(views.getSize(), 0);
 });
 
 test("page flushes wait in registration order and append to one tab's undo sequence", async () => {
@@ -159,10 +159,10 @@ test("closing an annotation while its initial read is pending never resurrects t
     const opening = views.read();
     await started.wait;
     off();
-    assert.equal(views.size, 0);
+    assert.equal(views.getSize(), 0);
     reading.release();
     await opening;
-    assert.equal(views.size, 0);
+    assert.equal(views.getSize(), 0);
 });
 for (const order of ["notification first", "reply first"]) {
     test("only the originating page buffer skips its save when delivery is " + order, async () => {

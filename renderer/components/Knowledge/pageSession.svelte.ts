@@ -161,7 +161,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     function schedule(): void {
         clearTimeout(timer);
-        state.dirty = writes.unsaved || !!reviewing;
+        state.dirty = writes.hasUnsavedChanges() || !!reviewing;
         if (state.dirty && !composing && !reviewing) timer = setTimeout(() => void drain(false), 600);
     }
     function changedChildren(before: string[], after: string[]): boolean {
@@ -181,12 +181,12 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     async function drain(all = true): Promise<boolean> {
         clearTimeout(timer);
         if (composing) return false;
-        if (!writes.unsaved) return true;
+        if (!writes.hasUnsavedChanges()) return true;
         state.saving = true;
         try {
             await writes.flush(all, () => !composing);
             state.error = "";
-            return !all || !writes.unsaved;
+            return !all || !writes.hasUnsavedChanges();
         }
         catch (error) {
             state.error = i18n.failure(error);
@@ -194,7 +194,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         }
         finally {
             state.saving = false;
-            state.dirty = writes.unsaved || !!reviewing;
+            state.dirty = writes.hasUnsavedChanges() || !!reviewing;
         }
     }
     async function flush(): Promise<boolean> {
@@ -356,7 +356,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             definitionsDirty ||= !!change.definition;
             return intersection(change);
         },
-        pending: () => composing || !!reviewing || input.waiting || writes.unsaved,
+        pending: () => composing || !!reviewing || input.isWaiting() || writes.hasUnsavedChanges(),
         flush: async () => {
             if (await flush()) return true;
             feedback.knowledgeState.error = state.error || { kind: "page-composing" };

@@ -12,7 +12,7 @@ export class SessionViews implements TabView {
         const state = this.views.get(view);
         if (state) state.initialized = false;
     }
-    get size(): number {
+    getSize(): number {
         return this.views.size;
     }
     changed(change: KnowledgeChange): string[] {
