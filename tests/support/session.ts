@@ -183,6 +183,9 @@ export type Knowledge = typeof records & Omit<typeof edits, "create"> & {
 export type Attributes = ReturnType<typeof attributeServices>;
 export type History = typeof history;
 export type Papers = Omit<typeof papers, "annotate"> & {
-    annotate: typeof annotate; importFile: typeof importFile; importPaths: typeof importPaths; attachFiles: typeof attachFiles;
+    annotate: typeof annotate;
+    importFile: typeof importFile;
+    importPaths: typeof importPaths;
+    attachFiles: typeof attachFiles;
 };
 export type Purge = typeof purge;

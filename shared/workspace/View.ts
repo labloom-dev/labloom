@@ -12,7 +12,13 @@ type AttributeRef<T extends AttributeType> = { kind: "attribute"; type: T; id: R
 type NoParams = Record<string, never>;
 type ViewPosition = { id?: UUIDString; index: number & tags.Minimum<0>; offset: number & tags.Minimum<0> };
 export type BoardPosition = { left: number & tags.Minimum<0>; groups: { group: GroupValue; top: ViewPosition }[] };
-export type ViewBlockLocation = { keyword?: string; selected?: UUIDString[]; top?: ViewPosition & { key?: string }; boardPosition?: BoardPosition; calendar?: CalendarLocation };
+export type ViewBlockLocation = {
+    keyword?: string;
+    selected?: UUIDString[];
+    top?: ViewPosition & { key?: string };
+    boardPosition?: BoardPosition;
+    calendar?: CalendarLocation;
+};
 export type ViewParams = {
     page: {
         page: { kind: "page"; id: UUIDString };

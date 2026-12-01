@@ -19,9 +19,19 @@ import { hasFailure } from "./failures";
 
 const schema = getSchema(documentExtensions);
 type ClipboardFixture = ReturnType<typeof createWorkspace> & {
-    service: Knowledge; history: History; purge: Purge; a: PageRecord; b: PageRecord;
-    parent: ContentBlock; child: ContentBlock; leaf: ContentBlock; clipboard: BlockClipboard; text: string; slice: Slice;
-    target: () => EditorState; paste: (current?: ContentBlock[]) => PageRecord;
+    service: Knowledge;
+    history: History;
+    purge: Purge;
+    a: PageRecord;
+    b: PageRecord;
+    parent: ContentBlock;
+    child: ContentBlock;
+    leaf: ContentBlock;
+    clipboard: BlockClipboard;
+    text: string;
+    slice: Slice;
+    target: () => EditorState;
+    paste: (current?: ContentBlock[]) => PageRecord;
 };
 function confirm(action: (token?: string) => CommitResult): void {
     const result = action();

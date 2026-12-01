@@ -14,8 +14,18 @@ import { type Tab } from "../../renderer/components/Tab/defs";
 type Data = ReturnType<typeof seedCalendarViews>;
 type Mode = "month" | "week" | "timeline";
 type Point = { x: number; y: number };
-type Move = { from: Point; to: Point; day: number; id: string };
-type Resize = { from: Point; to: Point; start: number; end: number };
+type Move = {
+    from: Point;
+    to: Point;
+    day: number;
+    id: string;
+};
+type Resize = {
+    from: Point;
+    to: Point;
+    start: number;
+    end: number;
+};
 
 async function connect(data: Data): Promise<void> {
     const tabAPI = "/components/Tab/api.ts", tabs = "/components/Tab/state.svelte.ts";

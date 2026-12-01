@@ -2,7 +2,15 @@ import { type WebContents } from "electron";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-type TraceEvent = { pid: number; tid: number; name: string; ph: string; ts: number; dur?: number; args?: { data?: { type?: string } } };
+type TraceEvent = {
+    pid: number;
+    tid: number;
+    name: string;
+    ph: string;
+    ts: number;
+    dur?: number;
+    args?: { data?: { type?: string } };
+};
 const p95 = (values: number[]): number => +values.sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1].toFixed(1);
 
 // The input goes through Chromium's native wheel path. The passive listener lets tracing

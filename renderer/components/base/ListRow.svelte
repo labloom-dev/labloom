@@ -20,7 +20,13 @@
     import Icon, { type IconName } from "../utils/Icon.svelte";
     import IconButton from "./IconButton.svelte";
 
-    type Action = { icon: IconName; label: string; shortcut?: string; disabled?: boolean; onclick: () => void };
+    type Action = {
+        icon: IconName;
+        label: string;
+        shortcut?: string;
+        disabled?: boolean;
+        onclick: () => void;
+    };
     let { icon, title, description, selected = false, focused = false, dragOver = false, actions = [], buttonProps, children, onclick, ...attributes }: {
         icon?: IconName;
         title: string;

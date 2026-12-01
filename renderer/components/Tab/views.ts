@@ -22,7 +22,11 @@ import { tableHeader, pageHeader } from "../Knowledge/pageHeader";
 import { pageTitle } from "./pageTitles";
 
 export type ViewProps<K extends keyof ViewParams> = {
-    tabId: string; viewType: K; params: ViewParams[K]; onparams: (params: ViewParams[K]) => void; source: HistorySource;
+    tabId: string;
+    viewType: K;
+    params: ViewParams[K];
+    onparams: (params: ViewParams[K]) => void;
+    source: HistorySource;
 };
 export type HeaderActions = {
     buttons: { icon: IconName; label: string; shortcut?: string; pressed?: boolean; onclick: () => void }[];

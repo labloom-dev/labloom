@@ -2,7 +2,14 @@ import { type Editor } from "@tiptap/core";
 import { type PageRecord } from "../../shared/types/content";
 import { type MediaFile } from "../../shared/content/media";
 
-type ImageMetrics = { open: number; viewer: number; shift: number; offscreen: number; opening: number[]; viewing: number[] };
+type ImageMetrics = {
+    open: number;
+    viewer: number;
+    shift: number;
+    offscreen: number;
+    opening: number[];
+    viewing: number[];
+};
 export async function browserChecks(ids: { photos: string; note: string; short: string; editing: string; ordinary: string; correction: string },
     foreignSource: { workspaceId: string; file: MediaFile }): Promise<ImageMetrics> {
     const wait = (ms = 10): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));

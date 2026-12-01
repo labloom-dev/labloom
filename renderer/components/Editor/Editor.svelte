@@ -238,13 +238,28 @@
             else restoreEditor();
         });
     }
-    type PasteChoice = { clipboard: BlockClipboard; bookmark: SelectionBookmark; x: number; y: number };
+    type PasteChoice = {
+        clipboard: BlockClipboard;
+        bookmark: SelectionBookmark;
+        x: number;
+        y: number;
+    };
     let pasteChoice = $state.raw<PasteChoice | null>(null);
     let pendingPaste: PasteChoice | null = null;
     let webChoice = $state.raw<{ url: string; bookmark: SelectionBookmark; x: number; y: number } | null>(null);
     const locked = $derived(readOnly || pasting || !!pasteChoice || !!webChoice || mediaInsertions.isCommitting()
         || readingTabs.has(tabId) || session.state.loading || !!session.state.page?.attributes.deleted);
-    type Handle = { id: string; pos: number; top: number; left: number; kind: ContentBlockKind; shared: boolean; folded: boolean; children: boolean; caption?: boolean };
+    type Handle = {
+        id: string;
+        pos: number;
+        top: number;
+        left: number;
+        kind: ContentBlockKind;
+        shared: boolean;
+        folded: boolean;
+        children: boolean;
+        caption?: boolean;
+    };
     let handle = $state.raw<Handle | null>(null);
     let menu = $state(false);
     let picker = $state<"inline" | "reference" | "sync" | null>(null);

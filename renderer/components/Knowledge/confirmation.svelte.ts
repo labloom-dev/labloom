@@ -3,7 +3,13 @@ import { type AttributeDefinition } from "../../../shared/types/attributes";
 import { type ChangePreview, type CommitResult } from "../../../shared/types/content";
 import * as i18n from "../../i18n.svelte";
 
-type Request = { heading: () => string; text: () => string; names: string[]; danger: boolean; resolve: (value: boolean) => void };
+type Request = {
+    heading: () => string;
+    text: () => string;
+    names: string[];
+    danger: boolean;
+    resolve: (value: boolean) => void;
+};
 export const confirmation = $state<{ current: Request | null }>({ current: null });
 export function ask(heading: () => string, text: () => string, names: string[] = [], danger = false): Promise<boolean> {
     if (confirmation.current) return Promise.resolve(false);

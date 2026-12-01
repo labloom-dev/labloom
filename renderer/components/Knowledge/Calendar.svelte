@@ -218,10 +218,21 @@
     import { type BlockView } from "../../../shared/workspace/viewBlock";
 
     type BlockProps = {
-        viewType: "user"; tabId: string; pageId: string; block: BlockView; source: HistorySource; readonly?: boolean;
-        onsettings: (view: BlockView) => void; onremove: () => void; onundo: (direction: "undo" | "redo") => void;
-        onexit?: () => void; onexpand?: () => void; initialFilter?: boolean; initialDefinitions?: AttributeDefinition[];
-        initialLocation?: CalendarLocation; onlocation?: (location: CalendarLocation) => void;
+        viewType: "user";
+        tabId: string;
+        pageId: string;
+        block: BlockView;
+        source: HistorySource;
+        readonly?: boolean;
+        onsettings: (view: BlockView) => void;
+        onremove: () => void;
+        onundo: (direction: "undo" | "redo") => void;
+        onexit?: () => void;
+        onexpand?: () => void;
+        initialFilter?: boolean;
+        initialDefinitions?: AttributeDefinition[];
+        initialLocation?: CalendarLocation;
+        onlocation?: (location: CalendarLocation) => void;
     };
 </script>
 
@@ -801,9 +812,18 @@
     }
 
     type Drag = {
-        page: CalendarPage; row: HTMLElement; pointer: number; origin: { x: number; y: number }; latest: { x: number; y: number };
-        events: AbortController; fieldKey: string; mode: "move" | "resize"; offset: number; place: typeof layout;
-        frame?: number; preview?: ReturnType<typeof dragPreview>;
+        page: CalendarPage;
+        row: HTMLElement;
+        pointer: number;
+        origin: { x: number; y: number };
+        latest: { x: number; y: number };
+        events: AbortController;
+        fieldKey: string;
+        mode: "move" | "resize";
+        offset: number;
+        place: typeof layout;
+        frame?: number;
+        preview?: ReturnType<typeof dragPreview>;
     };
     let drag: Drag | undefined, suppressClick = false;
     let draggedId = $state<string>();

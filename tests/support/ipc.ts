@@ -10,7 +10,9 @@ type Fixture = {
     call<Value>(channel: string, ...args: unknown[]): Promise<Value>;
     invoke(channel: string, ...args: unknown[]): Promise<IPCReply<unknown>>;
     send(channel: string, ...args: unknown[]): boolean;
-    contents: EventEmitter; sent: string[]; devTools: { opened: number };
+    contents: EventEmitter;
+    sent: string[];
+    devTools: { opened: number };
 };
 export function fixture(t?: TestContext): Fixture {
     const frame = {}, sent: string[] = [], messages = new EventEmitter();

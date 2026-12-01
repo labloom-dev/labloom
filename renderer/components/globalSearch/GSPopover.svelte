@@ -21,7 +21,11 @@
     import { kindIcons } from "../Knowledge/labels";
     import SearchList from "./SearchList.svelte";
 
-    type Lookup = { keyword: string; status: "waiting" | "ready" | "failed" | "cancelled"; enter?: { otherGroup: boolean } };
+    type Lookup = {
+        keyword: string;
+        status: "waiting" | "ready" | "failed" | "cancelled";
+        enter?: { otherGroup: boolean };
+    };
     let { query = $bindable(""), input = $bindable(), search, recent, formatTime, disabled = () => false, onchoose, onpage, onbrowse, label = t("quickOpen.input") }: {
         query?: string; input?: HTMLInputElement;
         search: (keyword: string, offset: number) => Promise<{ items: PageSearchResult[]; total: number }>;

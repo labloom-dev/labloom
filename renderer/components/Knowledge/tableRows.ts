@@ -3,9 +3,22 @@ import { type ViewResult } from "../../../shared/workspace/table";
 
 export type RetainedRow = { id: string; title: string; group?: GroupValue };
 export type TablePage = RetainedRow & { kind: "page"; key: string };
-export type TableGroup = { kind: "group"; key: string; value: GroupValue; count: number; collapsed: boolean; at: number; end: number };
+export type TableGroup = {
+    kind: "group";
+    key: string;
+    value: GroupValue;
+    count: number;
+    collapsed: boolean;
+    at: number;
+    end: number;
+};
 type TableRow = TablePage | TableGroup;
-export type TablePosition = { key?: string; id?: string; index: number; offset: number };
+export type TablePosition = {
+    key?: string;
+    id?: string;
+    index: number;
+    offset: number;
+};
 
 export type TableRows = {
     items: TableRow[];

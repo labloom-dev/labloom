@@ -5,9 +5,18 @@ import * as settings from "./settings/store";
 import * as session from "./session";
 import { t } from "./ui/i18n";
 
-type Runtime = { app: Pick<typeof app, "on" | "removeListener" | "quit">; dialog: Pick<typeof dialog, "showMessageBox">; platform: NodeJS.Platform };
+type Runtime = {
+    app: Pick<typeof app, "on" | "removeListener" | "quit">;
+    dialog: Pick<typeof dialog, "showMessageBox">;
+    platform: NodeJS.Platform;
+};
 type Pending = { id: string; result: Promise<boolean>; finish(block: boolean): void };
-type Binding = { window: BrowserWindow; started: boolean; allowClose: boolean; pending: Pending | null };
+type Binding = {
+    window: BrowserWindow;
+    started: boolean;
+    allowClose: boolean;
+    pending: Pending | null;
+};
 let runtime: Runtime;
 let binding: Binding | null = null;
 let allowQuit = false, quitRequested = false;

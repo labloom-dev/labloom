@@ -132,7 +132,12 @@ async function checkPDF(path: string): Promise<void> {
     }
 }
 
-type PathOptions = { signal?: AbortSignal; progress?: Progress; source?: SourceFile; pdfOnly?: boolean };
+type PathOptions = {
+    signal?: AbortSignal;
+    progress?: Progress;
+    source?: SourceFile;
+    pdfOnly?: boolean;
+};
 export async function importPath(path: string, options: PathOptions = {}): Promise<MediaFile> {
     const session = workspace.requireWorkspace();
     const signal = options.signal ? AbortSignal.any([session.controller.signal, options.signal]) : session.controller.signal;

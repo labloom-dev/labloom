@@ -4,7 +4,12 @@ import * as feedback from "./feedback.svelte";
 import * as i18n from "../../i18n.svelte";
 
 type Listener = (state: HistoryState) => void;
-type Watch = { source: HistorySource; listeners: Set<Listener>; revision: number; state?: HistoryState };
+type Watch = {
+    source: HistorySource;
+    listeners: Set<Listener>;
+    revision: number;
+    state?: HistoryState;
+};
 const watches = new Map<string, Watch>();
 const key = (source: HistorySource): string => source.kind === "page" ? "page:" + source.id : "workspace";
 let unsubscribe: (() => void) | undefined;

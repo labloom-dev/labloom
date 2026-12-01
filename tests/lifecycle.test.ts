@@ -21,9 +21,14 @@ async function until(check: () => boolean): Promise<void> {
     assert.ok(check(), "operation completed");
 }
 type LifecycleFixture = {
-    root: string; workspace: ReturnType<typeof session.open>; contents: EventEmitter;
+    root: string;
+    workspace: ReturnType<typeof session.open>;
+    contents: EventEmitter;
     state: { expectSaved: boolean; quit: number; closed: number; dialogs: number; response: number; destroyed: boolean; loading: boolean; contentsDestroyed: boolean; minimized: boolean; shown: number; focused: number; restored: number; hidden: number };
-    sent: { channel: string; id: string }[]; close(): void; quit(): void; reply(block: unknown, id?: string): void;
+    sent: { channel: string; id: string }[];
+    close(): void;
+    quit(): void;
+    reply(block: unknown, id?: string): void;
 };
 function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: session.SessionOptions = {}, startEditor = true): LifecycleFixture {
     const root = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "lifecycle-"));

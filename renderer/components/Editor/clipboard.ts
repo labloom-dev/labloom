@@ -8,7 +8,12 @@ import { type BlockMedia, type ContentBlock, type InlineNode } from "../../../sh
 import { codeLines, documentEdit, subtree, type DocumentEdit } from "./document";
 import { copyBlocks, syncInsert, wholeBlocks } from "./transactions";
 
-export type BlockClipboard = { workspaceId: string; slice: Slice; ids: string[]; files?: Record<string, MediaFile> };
+export type BlockClipboard = {
+    workspaceId: string;
+    slice: Slice;
+    ids: string[];
+    files?: Record<string, MediaFile>;
+};
 
 export function clipboardMedia(slice: Slice): string[] {
     const ids = new Set<string>();

@@ -3,8 +3,14 @@ import { type CalendarDateType, type CalendarPage } from "../../../shared/worksp
 import { calendarDuration, calendarPoint } from "../../../shared/workspace/calendarTime";
 
 export type WeekEntry = {
-    page: CalendarPage; day: number; time: number | null; from: number; to: number;
-    lane: number; lanes: number; last: boolean;
+    page: CalendarPage;
+    day: number;
+    time: number | null;
+    from: number;
+    to: number;
+    lane: number;
+    lanes: number;
+    last: boolean;
 };
 
 function placeOverlaps(entries: WeekEntry[]): void {

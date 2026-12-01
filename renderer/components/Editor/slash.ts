@@ -8,7 +8,14 @@ import { blockIcons } from "../Knowledge/labels";
 import { type IconName } from "../utils/Icon.svelte";
 
 type Reference = "inline" | "reference" | "sync";
-export type InsertItem = { kind: Exclude<ContentBlockKind, "view"> | Reference | "table-view" | "board-view" | "calendar-view"; label: string; icon: IconName; shortcut?: string; group: number; terms: string };
+export type InsertItem = {
+    kind: Exclude<ContentBlockKind, "view"> | Reference | "table-view" | "board-view" | "calendar-view";
+    label: string;
+    icon: IconName;
+    shortcut?: string;
+    group: number;
+    terms: string;
+};
 export type Trigger = { from: number; to: number; query: string };
 const aliases: Record<string, string> = { paragraph: "text plain", heading_1: "h1 #", heading_2: "h2 ##", heading_3: "h3 ###",
     unordered_list: "bullet", ordered_list: "numbered num", blockquote: "quote", hr: "divider div" };

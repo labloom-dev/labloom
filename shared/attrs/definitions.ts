@@ -3,7 +3,12 @@ import { type AttributeDefinition, type AttributeMetadata, type AttributeType } 
 import { builtinAttrs, editableBuiltinMetadata, isBuiltin } from "./builtins";
 import { record, validateDefinition, validateMetadata } from "./values";
 
-export type StoredAttributeDefinition = { id: string; type: string; name: string | null; metadata: unknown };
+export type StoredAttributeDefinition = {
+    id: string;
+    type: string;
+    name: string | null;
+    metadata: unknown;
+};
 
 // All database reads resolve constants and editable metadata through this function.
 export function resolveAttributeDefinition(row: StoredAttributeDefinition): AttributeDefinition {

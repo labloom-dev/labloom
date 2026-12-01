@@ -137,7 +137,15 @@
 
 <script module lang="ts">
     import { type IconName } from "../utils/Icon.svelte";
-    export type SearchRow = { id: string; title: string; detail?: string; snippet?: string; icon?: IconName; disabled?: boolean; depth?: number };
+    export type SearchRow = {
+        id: string;
+        title: string;
+        detail?: string;
+        snippet?: string;
+        icon?: IconName;
+        disabled?: boolean;
+        depth?: number;
+    };
 </script>
 
 

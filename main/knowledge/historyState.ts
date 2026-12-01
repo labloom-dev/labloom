@@ -7,12 +7,24 @@ import * as workspace from "../workspaceState";
 import { type RowChanges, type StoredState } from "./changes";
 import * as events from "./events";
 
-type Entry = RowChanges & { id: string; page: string; keys: string[]; dependencies: Set<string>; nodes: Map<Timeline, Node> };
+type Entry = RowChanges & {
+    id: string;
+    page: string;
+    keys: string[];
+    dependencies: Set<string>;
+    nodes: Map<Timeline, Node>;
+};
 type Node = { entry: Entry; previous: Node | null; next: Node | null };
 type Timeline = { source: HistorySource; first: Node | null; cursor: Node | null };
 export type Replay = { timeline: Timeline; node: Node; direction: "undo" | "redo" };
 export type Invalidation = { keys: string[]; permanent: boolean };
-export type Capture = { source: HistorySource; page: string; rows: RowChanges; dependencies?: Set<string>; replay?: Replay };
+export type Capture = {
+    source: HistorySource;
+    page: string;
+    rows: RowChanges;
+    dependencies?: Set<string>;
+    replay?: Replay;
+};
 
 const timelines = new Map<string, Timeline>();
 // Map iteration follows insertion order, including after unrelated records are removed.

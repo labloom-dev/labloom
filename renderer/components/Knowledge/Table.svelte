@@ -140,7 +140,12 @@
     import { type Tab } from "../Tab/defs";
     import { type TablePosition } from "./tableRows";
 
-    type Location = { selected: ReadonlySet<string>; keyword: string; top?: TablePosition; boardPosition?: BoardPosition };
+    type Location = {
+        selected: ReadonlySet<string>;
+        keyword: string;
+        top?: TablePosition;
+        boardPosition?: BoardPosition;
+    };
     // Splitting/moving a group remounts its components, but keeps its tab objects.
     const locations = new WeakMap<Tab, Location>();
     function tabLocation(tabId: string): Location {
@@ -205,13 +210,24 @@
     import { tableRows, type RetainedRow, type TablePage } from "./tableRows";
 
     type UserProps = {
-        tabId: string; viewType: "user"; pageId: string; blockId: string; block: BlockView; source: HistorySource; readonly?: boolean;
+        tabId: string;
+        viewType: "user";
+        pageId: string;
+        blockId: string;
+        block: BlockView;
+        source: HistorySource;
+        readonly?: boolean;
         params: Pick<TableParams, "infoWidth" | "showProperties">;
-        onparams: (params: UserProps["params"]) => void; onsettings: (view: BlockView) => void;
-        onundo: (direction: "undo" | "redo") => void; onexit?: () => void;
-        onexpand?: () => void; onremove: () => void; initialFilter?: boolean;
+        onparams: (params: UserProps["params"]) => void;
+        onsettings: (view: BlockView) => void;
+        onundo: (direction: "undo" | "redo") => void;
+        onexit?: () => void;
+        onexpand?: () => void;
+        onremove: () => void;
+        initialFilter?: boolean;
         initialDefinitions?: AttributeDefinition[];
-        initialLocation?: ViewBlockLocation; onlocation?: (location: ViewBlockLocation) => void;
+        initialLocation?: ViewBlockLocation;
+        onlocation?: (location: ViewBlockLocation) => void;
     };
     type Props = ViewProps<"library" | "papers"> | ViewProps<"trash"> | UserProps;
     let props: Props = $props();
@@ -290,7 +306,13 @@
     let retained = $state.raw<{ criteria: string; rows: RetainedRow[] }>({ criteria: "", rows: [] });
     const keptRows = $derived(retained.criteria === criteriaKey ? retained.rows : []);
     const unfolded: GroupValue[] = [];
-    type LayoutOptions = { grouped: boolean; board: boolean; collapsed: GroupValue[]; retained: RetainedRow[]; result: ReturnType<typeof tableRows> };
+    type LayoutOptions = {
+        grouped: boolean;
+        board: boolean;
+        collapsed: GroupValue[];
+        retained: RetainedRow[];
+        result: ReturnType<typeof tableRows>;
+    };
     const layouts = new WeakMap<ViewResult, LayoutOptions>();
     function layoutFor(index: ViewResult, grouped: boolean, collapsed: GroupValue[], retained: RetainedRow[]): ReturnType<typeof tableRows> {
         const previous = layouts.get(index);
@@ -310,7 +332,14 @@
             }
         });
     });
-    type CellDraft = { sequence: number; entry: TablePage; column: string; original: AttributeValue; value: AttributeValue; handoffs: string[] };
+    type CellDraft = {
+        sequence: number;
+        entry: TablePage;
+        column: string;
+        original: AttributeValue;
+        value: AttributeValue;
+        handoffs: string[];
+    };
     let editing = $state.raw<CellDraft>();
     let editSequence = 0;
     const creationWrites = new SvelteSet<string>();

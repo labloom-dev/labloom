@@ -48,7 +48,13 @@
     import { search, recent, blockList } from "../globalSearch/pageSearch";
     import { blockIcons } from "./labels";
 
-    type Location = { x: number; y: number; left: number; right: number; bottom: number };
+    type Location = {
+        x: number;
+        y: number;
+        left: number;
+        right: number;
+        bottom: number;
+    };
     const pageSearch = { search, recent, blockList };
     type Source = typeof pageSearch;
     let { mode = "reference", position, source = pageSearch, onselect, onclose }: {

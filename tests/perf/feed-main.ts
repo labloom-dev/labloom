@@ -17,7 +17,15 @@ app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-background-timer-throttling");
 app.on("window-all-closed", () => { /* The benchmark controls its lifetime. */ });
 
-type TraceEvent = { pid: number; tid: number; name: string; ph: string; ts: number; dur?: number; args?: { data?: { type?: string } } };
+type TraceEvent = {
+    pid: number;
+    tid: number;
+    name: string;
+    ph: string;
+    ts: number;
+    dur?: number;
+    args?: { data?: { type?: string } };
+};
 const p95 = (values: number[]): number => +values.sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1].toFixed(1);
 
 async function measureKeys(wc: WebContents): Promise<{ keyboard: number; keyWork: number; keyMax: number; item: string }> {

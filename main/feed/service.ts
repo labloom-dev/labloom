@@ -22,8 +22,20 @@ import * as workspaceSettings from "../workspaceSettings";
 import { type WorkspaceState } from "../workspaceState";
 import { FeedError, type FeedResult } from "./parser";
 
-type SourceRow = Omit<FeedSource, "unreadCount" | "refreshing"> & { failures: number; etag: string | null; lastModified: string | null; deleted: boolean };
-type Shared = { resolutions: Map<string, { input: FeedSourceInput; feed: FeedResult | null }>; pending: Map<string, Promise<void>>; pdfDownloads: Map<string, Promise<FeedDownload | null>>; pdfFailures: Map<string, FailureInfo>; active: number; waiting: (() => void)[] };
+type SourceRow = Omit<FeedSource, "unreadCount" | "refreshing"> & {
+    failures: number;
+    etag: string | null;
+    lastModified: string | null;
+    deleted: boolean;
+};
+type Shared = {
+    resolutions: Map<string, { input: FeedSourceInput; feed: FeedResult | null }>;
+    pending: Map<string, Promise<void>>;
+    pdfDownloads: Map<string, Promise<FeedDownload | null>>;
+    pdfFailures: Map<string, FailureInfo>;
+    active: number;
+    waiting: (() => void)[];
+};
 let state: Shared = newState();
 function newState(): Shared {
     return { resolutions: new Map(), pending: new Map(), pdfDownloads: new Map(), pdfFailures: new Map(), active: 0, waiting: [] };

@@ -63,7 +63,12 @@
         checked?: boolean;
         onselect: () => void;
     };
-    type Submenu = { label: string; icon?: IconName; disabled?: boolean; items: MenuItem[] };
+    type Submenu = {
+        label: string;
+        icon?: IconName;
+        disabled?: boolean;
+        items: MenuItem[];
+    };
     export type MenuItem = MenuCommand | Submenu | { separator: true };
 </script>
 

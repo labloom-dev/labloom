@@ -116,7 +116,13 @@
     import GSPopover, { type SearchChoice } from "../../components/globalSearch/GSPopover.svelte";
     import { type IconName } from "../../components/utils/Icon.svelte";
 
-    type ExampleTab = { id: string; title: string; icon: IconName; dirty?: boolean; syncing?: boolean };
+    type ExampleTab = {
+        id: string;
+        title: string;
+        icon: IconName;
+        dirty?: boolean;
+        syncing?: boolean;
+    };
     type Group = { id: number; active: string; tabs: ExampleTab[] };
     const pages = [
         { id: "A", title: "材料 A", kind: "editable", body: "材料改变后，重新记录测量值。" },

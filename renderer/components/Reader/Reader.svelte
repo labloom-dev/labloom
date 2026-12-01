@@ -354,9 +354,14 @@
     type Point = { x: number; y: number };
     type PagePoint = Point & { page: number };
     type SelectionDrag = {
-        at: PagePoint; origin: Point; pointer: number; unit: number; active: boolean;
+        at: PagePoint;
+        origin: Point;
+        pointer: number;
+        unit: number;
+        active: boolean;
         range?: { start: number; end: number; initial: [number, number] };
-        pendingMove?: Point; released?: boolean;
+        pendingMove?: Point;
+        released?: boolean;
     };
     let drag: SelectionDrag | null = null;
     let selecting = $state(false);

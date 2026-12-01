@@ -181,7 +181,14 @@
     let importing = $state(false);
     const downloads = new SvelteSet<string>();
 
-    type Decision = { title: string; body: string; confirmLabel: string; cancelLabel: string; danger?: boolean; run: () => void };
+    type Decision = {
+        title: string;
+        body: string;
+        confirmLabel: string;
+        cancelLabel: string;
+        danger?: boolean;
+        run: () => void;
+    };
     let confirmation = $state.raw<Decision>();
 
     function sourceOption(row: FeedSource): SelectOption {

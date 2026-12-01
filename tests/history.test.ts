@@ -19,12 +19,15 @@ import { fixture } from "./support/ipc";
 import { finish as recordHistory } from "../main/knowledge/historyState";
 
 type HistoryFixture = {
-    path: string; call: ReturnType<typeof fixture>["call"];
+    path: string;
+    call: ReturnType<typeof fixture>["call"];
     state(source: HistorySource): Promise<HistoryState>;
     apply(source: HistorySource, direction: "undo" | "redo"): Promise<CommitResult>;
-    read(id: string): Promise<PageRecord>; create(): Promise<PageRecord>;
+    read(id: string): Promise<PageRecord>;
+    create(): Promise<PageRecord>;
     edit(page: PageRecord, text: string, source?: HistorySource): Promise<void>;
-    text(page: PageRecord): Promise<string>; changed(...expected: HistorySource[]): void;
+    text(page: PageRecord): Promise<string>;
+    changed(...expected: HistorySource[]): void;
 };
 function setup(t: TestContext): HistoryFixture {
     const path = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "history-"));

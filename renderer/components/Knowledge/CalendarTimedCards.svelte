@@ -14,8 +14,14 @@
     export type TimedCardOptions = {
         id: (id: string, day: number) => string;
         complete: ReadonlySet<string>;
-        drag: boolean; resize: boolean; check: boolean; reopen: boolean; finish: boolean;
-        reopenLabel: string; finishLabel: string; untitled: string;
+        drag: boolean;
+        resize: boolean;
+        check: boolean;
+        reopen: boolean;
+        finish: boolean;
+        reopenLabel: string;
+        finishLabel: string;
+        untitled: string;
         toggle: (page: CalendarPage) => void;
     };
 </script>
@@ -32,8 +38,14 @@
     } = $props();
     let root: HTMLDivElement;
     type Card = {
-        box: HTMLDivElement; element: HTMLDivElement; clock: HTMLSpanElement; title: HTMLSpanElement;
-        check?: HTMLInputElement; resize?: HTMLSpanElement; entry?: WeekEntry; options?: TimedCardOptions;
+        box: HTMLDivElement;
+        element: HTMLDivElement;
+        clock: HTMLSpanElement;
+        title: HTMLSpanElement;
+        check?: HTMLInputElement;
+        resize?: HTMLSpanElement;
+        entry?: WeekEntry;
+        options?: TimedCardOptions;
     };
     // Mount nearby cards and retain them for the rest of the week.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Node ownership is managed inside the effects.

@@ -242,7 +242,12 @@
     import { type PageSession } from "./pageSession.svelte";
 
     type Point = { x: number; y: number };
-    type OpenAnnotation = { id: string; fileId: string; anchor: ReaderAnchor; position: Point | null };
+    type OpenAnnotation = {
+        id: string;
+        fileId: string;
+        anchor: ReaderAnchor;
+        position: Point | null;
+    };
     type AnnotationSlot = { note: OpenAnnotation | null };
     // A split can rebuild the group while its tab and page session survive.
     const annotationSlots = new WeakMap<PageSession, AnnotationSlot>();

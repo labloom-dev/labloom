@@ -1,7 +1,12 @@
 import { type BlockView } from "../../shared/workspace/viewBlock";
 import { type Editor } from "@tiptap/core";
 
-type Fixture = { plain: string; large: string; panel: string; blocks: string[] };
+type Fixture = {
+    plain: string;
+    large: string;
+    panel: string;
+    blocks: string[];
+};
 
 export async function viewBlocks(data: Fixture, runs: number, baseline: boolean): Promise<Record<string, number[]>> {
     const apiPath = "/components/Tab/api.ts", statePath = "/components/Tab/state.svelte.ts";

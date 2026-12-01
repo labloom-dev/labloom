@@ -5,7 +5,12 @@ import { blankBlock } from "./document";
 import { mediaNode, probeMedia, uploadImage, type MediaInsertions, type MediaJob } from "./mediaInsert";
 
 export type WebPart = { url: string } | { row: DocNode };
-type WebContent = { fragment: DocumentFragment; images: { url: string; element: Element }[]; imageCount: number; hasText: boolean };
+type WebContent = {
+    fragment: DocumentFragment;
+    images: { url: string; element: Element }[];
+    imageCount: number;
+    hasText: boolean;
+};
 
 export function readWebContent(html: string, base?: string): WebContent {
     const template = document.createElement("template");

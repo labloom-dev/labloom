@@ -406,8 +406,18 @@
         event.stopPropagation();
     }
 
-    type Drag = { entry: TablePage; card: HTMLElement; id: number; x: number; y: number; point: { x: number; y: number }; events: AbortController;
-        preview?: ReturnType<typeof dragPreview>; cards?: BoardMove["cards"]; frame?: number };
+    type Drag = {
+        entry: TablePage;
+        card: HTMLElement;
+        id: number;
+        x: number;
+        y: number;
+        point: { x: number; y: number };
+        events: AbortController;
+        preview?: ReturnType<typeof dragPreview>;
+        cards?: BoardMove["cards"];
+        frame?: number;
+    };
     let drag: Drag | undefined, suppressClick = false;
     let drop = $state<string>();
     let dragged = $state.raw<ReadonlySet<string>>(new Set());
