@@ -1,3 +1,4 @@
+import { omit } from "../../shared/utils/omit";
 import { type HistorySource } from "../../shared/history/ipc";
 import { eq, sql } from "drizzle-orm";
 import { readFileSync } from "node:fs";
@@ -139,7 +140,7 @@ export function files(ids?: string[]): Attachment[] {
     const rows = workspace.database().select().from(attachments).where(ids ? sql`${attachments.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))` : undefined).all();
     const byId = new Map(rows.map(file => [file.id, file]));
     const localFiles = ids ? ids.map(id => byId.get(id)).filter(file => file !== undefined) : rows;
-    return localFiles.map(({ storedName: _name, ...file }) => file);
+    return localFiles.map(file => omit(file, "storedName"));
 }
 
 function paperFiles(pageId: string): Attachment[] {

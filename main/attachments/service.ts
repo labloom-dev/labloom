@@ -15,6 +15,7 @@ import { attachments } from "../storage/tables";
 import * as workspace from "../workspaceState";
 import * as transfer from "./download";
 import * as metadata from "./metadata";
+import { omit } from "../../shared/utils/omit";
 
 type StoredAttachment = typeof attachments.$inferSelect;
 export function storedAttachment(id: string): StoredAttachment | undefined {
@@ -200,7 +201,7 @@ export async function stagePaths(paths: string[], pdfOnly: boolean, atomic = fal
         signal.throwIfAborted();
         const files = storing(store => session.database.transaction(() => pending.map(file => store(file.info, file.path)))());
         for (const file of files) protect(file.id, session.db);
-        return { files: files.map(({ path: _path, ...file }) => file), failures };
+        return { files: files.map(file => omit(file, "path")), failures };
     }
     finally {
         await Promise.all(pending.map(file => file.discard()));

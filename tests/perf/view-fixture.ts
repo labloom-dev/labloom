@@ -1,3 +1,4 @@
+import { omit } from "../../shared/utils/omit";
 import { type Database } from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { emptyValue, encodeValue } from "../../shared/attrs/values";
@@ -151,11 +152,10 @@ export function seedCalendarViews(f: ReturnType<typeof fixture>, today: number):
         for (const id of [timedEvent.id, ...panelRows]) attr.run(id, viewFields.project, panel.id);
     })();
     const views = [month, week, timeline].map((settings, i) => {
-        const { anchor: _anchor, conditions, scroll: _scroll, ...calendar } = settings;
         const view = defaultBlockView("calendar");
         view.height = 204;
-        view.calendar = calendar;
-        view.query.conditions = i === 1 ? [{ field: columnField(viewFields.project), operator: "in", values: [{ kind: "current-page" }] }] : conditions;
+        view.calendar = omit(settings, "anchor", "conditions", "scroll");
+        view.query.conditions = i === 1 ? [{ field: columnField(viewFields.project), operator: "in", values: [{ kind: "current-page" }] }] : settings.conditions;
         return view;
     });
     for (let i = 0; i < 7; i++) {

@@ -1,3 +1,4 @@
+import { omit } from "../../shared/utils/omit";
 import { diagnostic, LabloomError, toFailureInfo } from "../../shared/failure";
 import { type StartupState, type WorkspaceAction } from "../../shared/types/startup";
 import * as settings from "../settings/store";
@@ -41,7 +42,7 @@ export function restore(): StartupState {
 export function choose(path: string, action: WorkspaceAction): StartupState {
     // Workspace switching still needs the editor-save lifecycle from the next round.
     if (state.status === "ready" || !state.canChoose) return state;
-    const { error: previousError, ...previous } = state;
+    const previous = omit(state, "error");
     let created = false;
     try {
         const workspace = session.open(path, action);

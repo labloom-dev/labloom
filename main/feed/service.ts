@@ -1,3 +1,4 @@
+import { omit } from "../../shared/utils/omit";
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
 import { payload } from "../../shared/content/blocks";
@@ -71,8 +72,10 @@ export function getState(query: FeedQuery, around?: string): FeedState {
     const unread = knowledge.statement("SELECT source_id AS id,count(*) AS total FROM feed_items WHERE is_read=0 GROUP BY source_id").all() as { id: string; total: number }[];
     const counts = new Map(unread.map(({ id, total }) => [id, total]));
     const order = { enabled: 0, paused: 1, cancelled: 2 };
-    const localSources: FeedSource[] = sources().sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)).map(({ failures: _failures, etag: _etag, lastModified: _modified, deleted: _deleted, ...row }) => ({
-        ...row, unreadCount: counts.get(row.id) ?? 0, refreshing: state.pending.has(row.id)
+    const localSources: FeedSource[] = sources().sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)).map(row => ({
+        ...omit(row, "failures", "etag", "lastModified", "deleted"),
+        unreadCount: counts.get(row.id) ?? 0,
+        refreshing: state.pending.has(row.id)
     }));
     const localKeywords = keywords();
     const included = localSources.filter(source => query.sourceId ? source.id === query.sourceId : source.status !== "cancelled").map(source => source.id);

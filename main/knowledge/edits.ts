@@ -345,8 +345,10 @@ export function createPage(kind: PageKind = "editable", title = "", initial: Rec
         const pageKey = "page:" + id;
         let rows: RowChanges | undefined;
         if (history) {
-            const { [pageKey]: _before, ...before } = plan.rows.before;
-            const { [pageKey]: _after, ...after } = plan.rows.after;
+            const before = { ...plan.rows.before };
+            const after = { ...plan.rows.after };
+            delete before[pageKey];
+            delete after[pageKey];
             if (!parentId) {
                 const independence = (plan.rows.after[pageKey] as PagePatch | undefined)?.values?.independent;
                 before[pageKey] = { values: { independent: { value: 0 } } };

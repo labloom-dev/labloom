@@ -1,3 +1,4 @@
+import { omit } from "../../shared/utils/omit";
 import { eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, isBuiltin } from "../../shared/attrs/builtins";
@@ -114,8 +115,7 @@ function prepareDefinition(id: string, input: AttributeDefinition | null, before
             const normalized = options.map(option => {
                 if (!record(option)) return option;
                 if (grouped) return option.group === undefined ? { ...option, group: "incomplete" as const } : option;
-                const { group: _group, ...rest } = option;
-                return rest;
+                return omit(option, "group");
             });
             input = { ...input, metadata: { ...input.metadata, options: normalized } };
         }

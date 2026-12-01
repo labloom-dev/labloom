@@ -1,3 +1,4 @@
+import { omit } from "../utils/omit";
 import { record } from "../attrs/values";
 import { type AttributeDefinition } from "../types/attributes";
 import { type UUIDString } from "../types/UUIDString";
@@ -100,7 +101,7 @@ export function readBlockView(value: unknown): BlockView {
 export function switchBlockView(view: BlockView, type: BlockView["type"], definitions: Iterable<AttributeDefinition>): BlockView {
     if (view.type === type) return view;
     if (type === "calendar") return { ...view, type, calendar: defaultBlockView(type).calendar };
-    const { calendar: _calendar, ...other } = view;
+    const other = omit(view, "calendar");
     if (type === "table") {
         const title = view.columns.find(column => column.id === "title") ?? { id: "title" };
         return { ...other, type, columns: [title, ...view.columns.filter(column => column.id !== "title")] };

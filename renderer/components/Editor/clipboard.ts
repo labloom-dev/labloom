@@ -1,3 +1,4 @@
+import { omit } from "../../../shared/utils/omit";
 import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
 import { type EditorState } from "@tiptap/pm/state";
 import { record, validUUID } from "../../../shared/attrs/values";
@@ -58,7 +59,7 @@ export function remapClipboardMedia(slice: Slice, files: Map<string, BlockMedia>
             if (node.type.name === "pageBlock") return node.copy(remap(node.content));
             const media = node.type.name === "mediaBlock" && files.get(node.attrs.media?.fileId);
             if (!media) return node;
-            const { fileId: _source, name: _name, ...display } = node.attrs.media;
+            const display = omit(node.attrs.media, "fileId", "name");
             return node.type.create({ ...node.attrs, media: { ...display, ...media } }, node.content, node.marks);
         }));
     }

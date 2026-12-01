@@ -1,3 +1,4 @@
+import { omit } from "../shared/utils/omit";
 import { pageHistory } from "./support/history";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
@@ -64,7 +65,7 @@ test("settings snapshots are frozen, merge groups, flush durably and leave confi
 });
 
 test("existing settings without a history limit retain their layout and default to unlimited", () => {
-    const root = folder(), { history: _history, ...legacy } = defaultSettings;
+    const root = folder(), legacy = omit(defaultSettings, "history");
     const value = { ...legacy, appearance: { ...legacy.appearance, readingSize: 16 }, layout: { width: 311, collapsed: true } };
     writeFileSync(join(root, "settings.json"), JSON.stringify(value));
     assert.equal(settings.initialize(root).notice, undefined);
