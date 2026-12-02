@@ -1,3 +1,4 @@
+import { repairUserKeybindings } from "../content/keybindings";
 import { isAppearance } from "../types/appearance";
 import { type Workspace } from "../types/startup";
 import { type Settings, type SettingsPatch } from "./Settings";
@@ -30,13 +31,23 @@ function validHistory(value: unknown): value is Settings["history"] {
     return record(value) && keys(value, ["limit"]) && (value.limit === null || Number.isSafeInteger(value.limit) && Number(value.limit) > 0);
 }
 export function validSettings(value: unknown): value is Settings {
-    return record(value) && keys(value, ["version", "lastWorkspace", "appearance", "window", "layout", "history"])
+    return record(value) && keys(value, ["version", "lastWorkspace", "appearance", "window", "layout", "history", "keybindings"])
         && value.version === settingsVersion && validWorkspace(value.lastWorkspace)
         && record(value.appearance) && keys(value.appearance, ["theme", "readingSize", "motion", "timeZone", "language"])
-        && isAppearance(value.appearance) && validWindowSettings(value.window) && validLayout(value.layout) && validHistory(value.history);
+        && isAppearance(value.appearance) && validWindowSettings(value.window) && validLayout(value.layout) && validHistory(value.history) && record(value.keybindings);
+}
+function validKeybindingsPatch(value: unknown): boolean {
+    if (!record(value) || !Object.keys(value).length || !keys(value, ["win", "mac", "linux"])) return false;
+    for (const platform of ["win", "mac", "linux"] as const) {
+        if (!Object.hasOwn(value, platform)) continue;
+        const bindings = value[platform];
+        if (!record(bindings) || JSON.stringify(repairUserKeybindings(bindings, platform)) !== JSON.stringify(bindings)) return false;
+    }
+    return true;
 }
 export function validPatch(value: unknown, base: Settings): value is SettingsPatch {
-    if (!record(value) || !Object.keys(value).length || !keys(value, ["lastWorkspace", "appearance", "window", "layout", "history"])) return false;
+    if (!record(value) || !Object.keys(value).length || !keys(value, ["lastWorkspace", "appearance", "window", "layout", "history", "keybindings"])) return false;
+    if (Object.hasOwn(value, "keybindings") && !validKeybindingsPatch(value.keybindings)) return false;
     if (Object.hasOwn(value, "lastWorkspace") && !validWorkspace(value.lastWorkspace)) return false;
     const sections = ["appearance", "window", "layout", "history"] as const;
     const validators = { appearance: isAppearance, window: validWindowSettings, layout: validLayout, history: validHistory };

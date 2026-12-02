@@ -37,11 +37,6 @@ export default Mark.create({
             unsetUnderline: () => ({ commands }) => commands.unsetMark(this.name)
         };
     },
-    addKeyboardShortcuts() {
-        return {
-            "Mod-u": () => this.editor.commands.toggleUnderline()
-        };
-    },
     addInputRules() {
         return [markInputRule({
             find: /(?<!_)_([^\s_](?:[^_\r\n]*[^\s_])?)_(?!_)$/,

@@ -1,3 +1,5 @@
+import { blockShortcuts } from "../../../shared/content/commands";
+import { primaryModifier, otherModifier, localShortcut } from "../../keys";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import { type EditorView } from "@tiptap/pm/view";
@@ -14,13 +16,12 @@ export function codeKeys(view: EditorView, event: KeyboardEvent): boolean {
     if (!loc || kindOf(loc.node) !== "code") return false;
     const { $from, $to } = state.selection, depth = $from.depth - 1;
     if ($from.parent.type.name !== "codeLine" || $to.parent.type.name !== "codeLine" || $to.node(depth) !== loc.node) return false;
-    if (event.ctrlKey && event.altKey && event.code === "KeyL") {
+    if (localShortcut(event, blockShortcuts.language)) {
         (view.nodeDOM(loc.pos) as HTMLElement)?.querySelector<HTMLButtonElement>(".code-language")?.click();
         return true;
     }
     if (!view.editable) return false;
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && ["b", "i", "u", "e", "s", "r"].includes(event.key.toLowerCase())) return true;
-    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (primaryModifier(event) || otherModifier(event) || event.altKey) return false;
     const tr = state.tr;
     if (event.key === "Enter") {
         tr.deleteSelection();

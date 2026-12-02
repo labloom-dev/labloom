@@ -1,3 +1,4 @@
+import { blockShortcuts } from "../../../shared/content/commands";
 import zhCN from "../../../locales/zh-CN.json";
 import { Node as ExtensionNode, type JSONContent, type NodeViewRenderer } from "@tiptap/core";
 import { Document } from "@tiptap/extension-document";
@@ -163,7 +164,7 @@ const HardBreak = ExtensionNode.create({
     name: "hardBreak", inline: true, group: "inline", selectable: false,
     parseHTML: () => [{ tag: "br" }], renderHTML: () => ["br"],
     addKeyboardShortcuts() {
-        return { "Shift-Enter": () => this.editor.commands.insertContent({ type: "hardBreak" }) };
+        return { [blockShortcuts.lineBreak.replace("+", "-")]: () => this.editor.commands.insertContent({ type: "hardBreak" }) };
     }
 });
 export const referenceBlock = atom("blocked_reference");

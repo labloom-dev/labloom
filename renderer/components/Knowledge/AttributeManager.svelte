@@ -198,6 +198,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { tick } from "svelte";
     import { attributeTypes, type AttributeDefinition, type AttributeType } from "../../../shared/types/attributes";
     import { editableBuiltinMetadata, isBuiltin } from "../../../shared/attrs/builtins";
@@ -262,7 +263,7 @@
     }
 
     function move(event: KeyboardEvent, id: string): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        if (event.defaultPrevented || isComposingKey(event) || primaryModifier(event) || event.altKey || otherModifier(event) || event.shiftKey) return;
         const key = event.key;
         if (key !== attributeShortcuts.previous && key !== attributeShortcuts.next) return;
         event.preventDefault();

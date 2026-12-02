@@ -18,7 +18,7 @@
                 {#if !group.tabs.length}
                     <div class="empty-group"><img src={icon} alt="" />
                         {#each ["newPage", "search", "settings"] as const as id (id)}
-                            <div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commands[id].shortcut}</kbd></div>
+                            <div data-paragraph>{commandLabel(id)} <kbd class="ui-shortcut">{commandShortcut(id)}</kbd></div>
                         {/each}
                     </div>
                 {/if}
@@ -26,6 +26,7 @@
                     <Tabs.Content
                         value={tab.id}
                         aria-hidden={group.activeTabId !== tab.id}
+                        inert={group.activeTabId !== tab.id && tab.view.type !== "page"}
                         tabindex={group.activeTabId === tab.id ? 0 : -1}
                     >
                         {#if group.activeTabId === tab.id || visitedTabs.has(tab.id)}
@@ -103,10 +104,10 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
     import { acceptTabDrop, dropTab } from "./interactions";
     import icon from "../../assets/icon.png";
     import { commandLabel, t } from "../../i18n.svelte";
-    import { commands } from "../../../shared/content/commands";
     import { Tabs } from "bits-ui";
     import GroupHeader from "./GroupHeader.svelte";
     import { definitionFor } from "./views";

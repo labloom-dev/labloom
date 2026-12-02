@@ -1,4 +1,4 @@
-<header class={["titlebar", className]}>{@render children()}</header>
+<header class:mac={platform === "mac"} class={["titlebar", className]}>{@render children()}</header>
 
 
 <style>
@@ -13,10 +13,15 @@
         color: var(--ui-titlebar-foreground);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
     }
+    .titlebar.mac {
+        --system-controls: var(--ui-space-3);
+        padding-inline-start: var(--ui-titlebar-mac-controls);
+    }
 </style>
 
 
 <script lang="ts">
+    import { platform } from "../../keys";
     import { type Snippet } from "svelte";
 
     let { children, class: className }: { children: Snippet; class?: string } = $props();

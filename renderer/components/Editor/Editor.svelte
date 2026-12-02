@@ -11,6 +11,16 @@
         </div>
     {/if}
 {/each}
+{#if showFind && editor}
+    <PageFind
+        bind:this={findBox}
+        {editor}
+        initialQuery={findQuery}
+        onquery={value => findQuery = value}
+        onmatch={showMatch}
+        onclose={closeFind}
+    />
+{/if}
 <div
     class="editor editor-canvas"
     class:paper={session.state.page?.kind === "paper"}
@@ -82,7 +92,7 @@
             <IconButton
                 icon="gripper"
                 label={commandLabel("blockMenu")}
-                shortcut={commands.blockMenu.shortcut}
+                shortcut={commandShortcut("blockMenu")}
                 onpointerdown={handleDown}
                 onclick={event => {
                     if (!event.detail) setBlockMenu(true);
@@ -98,7 +108,7 @@
                     icon={handle.folded ? "chevron-right" : "chevron-down"}
                     aria-expanded={!handle.folded}
                     label={t(handle.folded ? "editor.unfold" : "editor.fold")}
-                    shortcut={blockShortcuts.fold}
+                    shortcut={shortcutText(blockShortcuts.fold)}
                     onpointerdown={event => event.preventDefault()}
                     onclick={() => toggleFold()}
                 />
@@ -157,7 +167,17 @@
     />
 {/if}
 {#if gallery}<ImageViewer images={gallery.images} start={gallery.start} onclose={closeImage} />{/if}
-{#if editor}<Toolbar {editor} history={session.state.history} dirty={session.state.dirty} />{/if}
+{#if editor}
+    <Toolbar bind:this={toolbar} {editor} history={session.state.history} dirty={session.state.dirty} onlink={openLink} />
+{/if}
+{#if linkEdit}
+    <LinkInput
+        initial={linkEdit.initial}
+        anchor={{ getBoundingClientRect: () => linkEdit?.bounds ?? new DOMRect() }}
+        onconfirm={confirmLink}
+        onclose={closeLink}
+    />
+{/if}
 
 
 <style>
@@ -238,6 +258,8 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
+    import { pressedStep, primaryModifier, otherModifier, localShortcut, shortcutText } from "../../keys";
     import Icon from "../utils/Icon.svelte";
     import { LabloomError } from "../../../shared/failure";
     import { mount, onMount, tick, unmount, untrack } from "svelte";
@@ -248,7 +270,7 @@
     import { type EditorView } from "@tiptap/pm/view";
     import { Mapping, type Step } from "@tiptap/pm/transform";
     import { commandLabel, t } from "../../i18n.svelte";
-    import { isComposingKey, commands, blockShortcuts, webLinkShortcut } from "../../../shared/content/commands";
+    import { isComposingKey, blockShortcuts, tableShortcuts } from "../../../shared/content/commands";
     import { registerEditing, type EditingCommand } from "../layout/commands";
     import { openPage, openTarget, openViewBlock } from "../layout/navigation";
     import Menu from "../base/Menu.svelte";
@@ -268,6 +290,9 @@
     import ReferencePreview from "./ReferencePreview.svelte";
     import TargetPicker from "../Knowledge/TargetPicker.svelte";
     import Toolbar from "./Toolbar.svelte";
+    import PageFind from "./PageFind.svelte";
+    import LinkInput from "./LinkInput.svelte";
+    import { matchRange, type Match } from "./pageFind";
     import SuggestionMenu from "../base/SuggestionMenu.svelte";
     import { codeKeys, pasteCode } from "./codeEdit";
     import { fold, reveal, skipFold, visibleCaret } from "./folding";
@@ -303,7 +328,15 @@
     let { session, tabId, pageAnchor = false, readOnly = false }: Props = $props();
     let root: HTMLDivElement;
     let host: HTMLDivElement;
+    const blockMovement: Record<string, "up" | "down" | "indent" | "outdent"> = {
+        [blockShortcuts.up]: "up", [blockShortcuts.down]: "down", [blockShortcuts.indent]: "indent", [blockShortcuts.outdent]: "outdent"
+    };
     let editor = $state.raw<Editor | null>(null);
+    let toolbar = $state<Toolbar>();
+    let findBox = $state<PageFind>();
+    let showFind = $state(false);
+    let findQuery = $state("");
+    let linkEdit = $state.raw<{ initial: string; bounds: DOMRect; bookmark: SelectionBookmark } | null>(null);
     let linkGlyph: HTMLSpanElement;
     let backlinkElement: HTMLDivElement | undefined;
     let workspaceId = "";
@@ -448,6 +481,89 @@
         session.checkpoint();
         literal = { before, after: instance.state };
     }
+    function formatAvailable(requireText = false): boolean {
+        if (!editor || locked || editor.view.composing || located(editor.state)?.node.type.name === "codeBlock") return false;
+        const { selection, doc } = editor.state;
+        return !requireText || selection instanceof TextSelection && !selection.empty && !!doc.textBetween(selection.from, selection.to);
+    }
+    function conversionTarget(): Location | null {
+        if (!editor || locked || editor.view.composing) return null;
+        const whole = wholeSelection(editor.state.selection);
+        const node = whole && editor.state.doc.nodeAt(whole.first);
+        const loc = whole && node ? { pos: whole.first, node } : located(editor.state);
+        if (!loc || loc.node.type.name === "pageTitle") return null;
+        return selectedBlocks(loc).some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view") ? null : loc;
+    }
+    function findPage(): void {
+        if (!editor || editor.view.composing) return;
+        if (showFind) {
+            findBox?.focusInput();
+            return;
+        }
+        const { doc, selection } = editor.state;
+        if (selection instanceof TextSelection && !selection.empty) {
+            const text = doc.textBetween(selection.from, selection.to, "\n", "\n");
+            if (text && !/[\r\n]/.test(text)) findQuery = text;
+        }
+        showFind = true;
+    }
+    function showMatch(match: Match, select: boolean): void {
+        if (!editor || editor.isDestroyed || editor.view.composing) return;
+        const tr = editor.state.tr, resolved = tr.doc.resolve(match.from);
+        for (let depth = 1; depth < resolved.depth; depth++) {
+            const node = resolved.node(depth);
+            if (node.attrs.collapsed && resolved.index(depth) > 0) fold(tr, { node, pos: resolved.before(depth) }, false);
+        }
+        if (select) tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
+        if (tr.docChanged) {
+            if (locked) tr.setMeta(remoteEdit, true);
+            else session.checkpoint();
+        }
+        if (tr.docChanged || select) editor.view.dispatch(tr);
+        if (tr.docChanged && !locked) session.checkpoint();
+    }
+    function closeFind(): void {
+        showFind = false;
+        const instance = editor;
+        void tick().then(() => {
+            if (!instance || instance.isDestroyed || instance.view.dom.closest("[data-tabs-content][hidden]")) return;
+            instance.view.dom.focus({ preventScroll: true });
+            instance.view.focus();
+        });
+    }
+    function openLink(): void {
+        if (!formatAvailable(true) || !editor) return;
+        const { selection, doc, schema } = editor.state;
+        let initial = "";
+        doc.nodesBetween(selection.from, selection.to, node => {
+            if (node.isText && !initial) initial = String(schema.marks.webLink.isInSet(node.marks)?.attrs.href ?? "");
+        });
+        const bounds = matchRange(editor.view, selection).getBoundingClientRect();
+        linkEdit = { initial, bounds, bookmark: selection.getBookmark() };
+    }
+    function closeLink(restore: boolean): void {
+        const edit = linkEdit;
+        linkEdit = null;
+        if (restore && edit) {
+            restoreBookmark(edit.bookmark);
+            void tick().then(restoreEditor);
+        }
+    }
+    function confirmLink(url: string | null): void {
+        if (!editor || !linkEdit || locked || editor.view.composing) return;
+        const current = editor.state, saved = linkEdit.bookmark.resolve(current.doc);
+        const { from, to } = saved;
+        const mark = current.schema.marks.webLink;
+        const tr = current.tr.setSelection(saved).removeMark(from, to, mark);
+        if (url) tr.addMark(from, to, mark.create({ href: url }));
+        if (tr.docChanged && !tr.doc.eq(current.doc)) {
+            session.checkpoint();
+            editor.view.dispatch(tr);
+            session.checkpoint();
+        }
+        closeLink(true);
+    }
+
     function editingCommand(command: EditingCommand): void {
         if (!editor) return;
         if (command === "blockMenu") {
@@ -756,13 +872,12 @@
         }
         void tick().then(restoreEditor);
     }
-    const webLinkModifier = webLinkShortcut[/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? "mac" : "other"];
     function followWebLink(event: MouseEvent): void {
         const link = event.target instanceof Element && event.target.closest("a.web-link");
         if (!link) return;
         event.preventDefault();
         if (event.button !== 0 || editor?.view.composing) return;
-        if (!event[webLinkModifier] && !readOnly && !session.state.page?.attributes.deleted) return;
+        if (!primaryModifier(event) && !readOnly && !session.state.page?.attributes.deleted) return;
         const url = link.getAttribute("href");
         if (url && /^https?:\/\//iu.test(url)) window.open(url, "_blank", "noopener,noreferrer");
     }
@@ -979,8 +1094,8 @@
             if (!instance.isDestroyed) instance.view.focus();
         });
     }
-    function convert(kind: ContentBlockKind): void {
-        const loc = target(), instance = editor;
+    function convert(kind: ContentBlockKind, loc = target()): void {
+        const instance = editor;
         const places = loc ? selectedBlocks(loc) : [];
         close();
         if (!instance || !places.length || places.some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view")) return;
@@ -1072,7 +1187,7 @@
             onopen: (id, otherGroup, anchorId) => openPage(id, { currentGroup: true, otherGroup, anchorId })
         } }) : null;
         const history = History.extend({
-            addProseMirrorPlugins: () => [], addCommands: () => ({
+            addKeyboardShortcuts: () => ({}), addProseMirrorPlugins: () => [], addCommands: () => ({
                 undo: () => ({ dispatch }) => {
                     const available = session.state.dirty || session.state.history.canUndo;
                     if (dispatch && available) void session.undo("undo");
@@ -1091,7 +1206,7 @@
             element: inputHost, content: pageDocument(page), editable: !locked,
             extensions: [...views, history, editing, Extension.create({ name: "syncBorders", addProseMirrorPlugins: () => [visibleCaret(), selectionDecorations(), borderPlugin(() => session.state.page?.sharedUses ?? {}), ...pageAnchor ? [backlinkRow(links, () => !!session.state.backlinks.length)] : []] })],
             editorProps: {
-                attributes: { tabindex: "0", class: "editor-document" },
+                attributes: { tabindex: "0", class: "editor-document", ...(pageAnchor && { "data-page-editor": "" }) },
                 handleKeyDown(_view, event) {
                     if (isComposingKey(event) || instance.view.composing) return false;
                     if (event.key === "Escape" && hasOpenLayer()) return false;
@@ -1103,13 +1218,7 @@
                         return true;
                     }
                     if (codeKeys(_view, event) || suggestionKey(event)) return true;
-                    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === "/") {
-                        if (keyboardBlock()) {
-                            event.preventDefault();
-                            return true;
-                        }
-                    }
-                    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+                    if (localShortcut(event, blockShortcuts.context) || localShortcut(event, blockShortcuts.menu)) {
                         event.preventDefault();
                         event.stopPropagation();
                         if (wholeSelection(instance.state.selection) && keyboardBlock()) return true;
@@ -1117,7 +1226,7 @@
                         host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left, clientY: rect.bottom }));
                         return true;
                     }
-                    if (!locked && event.ctrlKey && !event.altKey && !event.shiftKey && event.key === "Enter") {
+                    if (!locked && localShortcut(event, blockShortcuts.fold)) {
                         const loc = located(instance.state);
                         if (loc) {
                             const tr = fold(instance.state.tr, loc);
@@ -1128,7 +1237,7 @@
                     if (event.key.startsWith("Arrow") && skipFold(_view, event)) return true;
                     const selected = wholeSelection(instance.state.selection);
                     if (selected?.first === selected?.last && selected && instance.state.doc.nodeAt(selected.first)?.type.name === "view" &&
-                        !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+                        !event.shiftKey && !primaryModifier(event) && !event.altKey && !otherModifier(event)) {
                         if (event.key === "Enter") {
                             _view.nodeDOM(selected.first)?.dispatchEvent(new Event("labloom-focus-view"));
                             return true;
@@ -1143,7 +1252,7 @@
                         }
                         if (event.key.length === 1) return true;
                     }
-                    if (!selected && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && event.key.startsWith("Arrow")) {
+                    if (!selected && !event.shiftKey && !primaryModifier(event) && !event.altKey && !otherModifier(event) && event.key.startsWith("Arrow")) {
                         const loc = located(instance.state), forward = event.key === "ArrowDown" || event.key === "ArrowRight";
                         const direction = event.key.slice(5).toLowerCase() as "up" | "down" | "left" | "right";
                         if (loc && _view.endOfTextblock(direction)) {
@@ -1155,48 +1264,44 @@
                         }
                     }
                     if (selected) {
-                        if (event.ctrlKey && event.key.toLowerCase() === "a" && instance.state.doc.childCount > 1) {
+                        if (localShortcut(event, tableShortcuts.selectAll) && instance.state.doc.childCount > 1) {
                             const doc = instance.state.doc;
                             _view.dispatch(instance.state.tr.setSelection(new BlockSelection(doc, doc.firstChild!.nodeSize, doc.content.size - doc.lastChild!.nodeSize)));
                             return true;
                         }
-                        if (event.key === "Escape") {
+                        const step = pressedStep(event);
+                        if (step === blockShortcuts.select) {
                             _view.dispatch(selectionIn(instance.state.tr, selected.first + 1));
                             return true;
                         }
-                        if (event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+                        if (step === blockShortcuts.extendUp || step === blockShortcuts.extendDown) {
                             const dir = event.key === "ArrowUp" ? -1 : 1;
                             const next = adjacent(instance.state.doc, selected.last, dir, dir < 0);
                             if (next !== null) _view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, selected.first, next)).scrollIntoView());
                             return true;
                         }
-                        if (!locked && (event.key === "Tab" || event.altKey && ["ArrowUp", "ArrowDown"].includes(event.key))) {
+                        const movement = step && blockMovement[step];
+                        if (!locked && movement) {
                             const places = selected.places();
-                            relocate(places, relativeDrop(instance.state.doc, places, event.key === "Tab" ? (event.shiftKey ? "outdent" : "indent") : event.key === "ArrowUp" ? "up" : "down"), true);
+                            relocate(places, relativeDrop(instance.state.doc, places, movement), true);
                             return true;
                         }
-                        if (!locked && (event.key === "Delete" || event.key === "Backspace")) {
+                        if (!locked && (step === blockShortcuts.remove || step === blockShortcuts.backspace)) {
                             _view.dispatch(instance.state.tr.setSelection(selected).deleteSelection().scrollIntoView());
                             return true;
                         }
-                        if (!event.ctrlKey && !event.metaKey && !event.altKey && (event.key.length === 1 || event.key === "Enter")) {
+                        if (!primaryModifier(event) && !otherModifier(event) && !event.altKey && (event.key.length === 1 || event.key === "Enter")) {
                             _view.dispatch(selectionIn(instance.state.tr, selected.first + 2));
                             if (event.key === "Enter") return true;
                         }
                     }
                     if (locked) return false;
-                    if (event.altKey && !event.ctrlKey && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+                    if (localShortcut(event, blockShortcuts.up) || localShortcut(event, blockShortcuts.down)) {
                         handle = null;
                         move(event.key === "ArrowUp" ? -1 : 1);
                         return true;
                     }
-                    const key = event.code.replace("Digit", "");
-                    const kind = event.ctrlKey && event.altKey && !event.shiftKey ? ({ "0": "paragraph", "1": "heading_1", "2": "heading_2", "3": "heading_3" } as const)[key as "0"] : event.ctrlKey && event.shiftKey && !event.altKey ? ({ "7": "ordered_list", "8": "unordered_list" } as const)[key as "7"] : undefined;
-                    const loc = located(instance.state);
-                    if (!kind || !loc || loc.node.type.name === "pageTitle") return false;
-                    handle = { id: loc.node.attrs.blockId, pos: loc.pos, top: 0, left: 0, kind: kindOf(loc.node), shared: false, folded: false, children: false };
-                    convert(kind);
-                    return true;
+                    return false;
                 },
                 handleTextInput(view, from, to, text) {
                     if (locked || view.composing) return false;
@@ -1265,7 +1370,7 @@
                 handleClickOn(_view, _pos, node, _nodePos, event, direct) {
                     if (!direct || node.type.name !== "inlineReference") return false;
                     clearPreview();
-                    void perform(() => openTarget(node.attrs.target, event.ctrlKey));
+                    void perform(() => openTarget(node.attrs.target, primaryModifier(event)));
                     return true;
                 }
             },
@@ -1293,6 +1398,7 @@
                     if (caret) caret = caret.map(tr.mapping);
                     if (brackets) brackets = brackets.map(tr.mapping);
                     if (menuOrigin) menuOrigin = menuOrigin.map(tr.mapping);
+                    if (linkEdit && tr.docChanged) linkEdit = { ...linkEdit, bookmark: linkEdit.bookmark.map(tr.mapping) };
                     if (pendingPaste) pendingPaste.bookmark = pendingPaste.bookmark.map(tr.mapping);
                     if (webChoice && tr.docChanged) webChoice.bookmark = webChoice.bookmark.map(tr.mapping);
                     if (preview) {
@@ -1367,7 +1473,18 @@
             if (bands.length) paintBands(instance.view);
         });
         geometry.observe(host);
-        const offEditing = registerEditing(instance.view.dom, editingCommand);
+        const offEditing = registerEditing(instance.view.dom, editingCommand, {
+            history: true,
+            canEdit: direction => direction === "undo" ? session.state.dirty || session.state.history.canUndo : session.state.history.canRedo && !session.state.dirty,
+            canFormat: formatAvailable,
+            format: mark => instance.chain().focus().toggleMark(mark).run(),
+            canConvert: () => !!conversionTarget(),
+            convert: kind => convert(kind, conversionTarget()),
+            find: pageAnchor ? findPage : undefined,
+            link: openLink,
+            canReapplyColor: mark => formatAvailable() && !!toolbar?.canReapply(mark),
+            reapplyColor: mark => toolbar?.reapply(mark)
+        });
         const offTextSelection = followTextSelection(instance.view, root);
         const detachInput = session.input.attach(instance);
         if (!locked) session.input.replay();
@@ -1412,6 +1529,7 @@
             if (backlinks) void unmount(backlinks);
             pasteChoice = null;
             pendingPaste = null;
+            linkEdit = null;
             editor = null;
         };
     });

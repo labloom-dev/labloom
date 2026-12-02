@@ -41,7 +41,7 @@
             <IconButton
                 icon="chevron-left"
                 label={t("datePicker.previous")}
-                shortcut={keys.previousPage}
+                shortcut={shortcutText(keys.previousPage)}
                 disabled={pickerPageStart(precision, previous) === page}
                 onclick={() => cursor = previous}
             />
@@ -49,7 +49,7 @@
             <IconButton
                 icon="chevron-right"
                 label={t("datePicker.next")}
-                shortcut={keys.nextPage}
+                shortcut={shortcutText(keys.nextPage)}
                 disabled={pickerPageStart(precision, next) === page}
                 onclick={() => cursor = next}
             />
@@ -186,6 +186,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, shortcutText } from "../../keys";
     import { onMount, tick } from "svelte";
     import { datePickerShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import {
@@ -350,7 +351,7 @@
     }
 
     function gridKeydown(event: KeyboardEvent): void {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isComposingKey(event)) return;
+        if (event.defaultPrevented || event.altKey || primaryModifier(event) || otherModifier(event) || isComposingKey(event)) return;
         switch (event.key) {
             case keys.left: cursor = movePickerDay(precision, cursor, -1);
                 break;

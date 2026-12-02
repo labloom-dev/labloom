@@ -1,7 +1,8 @@
+import * as keybindings from "../../keybindings.svelte";
 import { type EditorState, type Transaction } from "@tiptap/pm/state";
 import { mediaKinds, type ContentBlockKind } from "../../../shared/types/content";
 import { convertibleKinds } from "../../../shared/content/blockLabels";
-import { conversionShortcuts } from "../../../shared/content/commands";
+import { conversionCommand } from "../../../shared/content/commands";
 import en from "../../../locales/en.json";
 import * as i18n from "../../i18n.svelte";
 import { blockIcons } from "../Knowledge/labels";
@@ -22,7 +23,7 @@ const aliases: Record<string, string> = { paragraph: "text plain", heading_1: "h
 
 export function insertItems(query: string): InsertItem[] {
     const rows: InsertItem[] = convertibleKinds.map(kind => ({ kind, label: i18n.t(`block.${kind}`), icon: blockIcons[kind],
-        shortcut: conversionShortcuts[kind], terms: en.block[kind] + " " + (aliases[kind] ?? ""), group: 0 }));
+        shortcut: keybindings.commandShortcut(conversionCommand(kind)), terms: en.block[kind] + " " + (aliases[kind] ?? ""), group: 0 }));
     rows.push({ kind: "table-view", label: i18n.t("viewBlock.table"), icon: "layout", terms: en.viewBlock.table, group: 0 },
         { kind: "board-view", label: i18n.t("viewBlock.board"), icon: "project", terms: en.viewBlock.board, group: 0 },
         { kind: "calendar-view", label: i18n.t("viewBlock.calendar"), icon: "calendar", terms: en.viewBlock.calendar, group: 0 });

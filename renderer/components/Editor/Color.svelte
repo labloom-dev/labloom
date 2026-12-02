@@ -15,7 +15,7 @@
                     {...mergeProps(button, props)}
                     icon="symbol-color"
                     label={t("editor.colors")}
-                    shortcut="Ctrl+R"
+                    shortcut={shortcutText(blockShortcuts.colors)}
                     pressed={open}
                     style={buttonStyle}
                 />
@@ -93,6 +93,7 @@
 
 
 <script module lang="ts">
+    import { localShortcut, shortcutText, primaryModifier, otherModifier } from "../../keys";
     import { type Editor } from "@tiptap/core";
 
     type ColorMark = "fgColor" | "bgColor";
@@ -102,7 +103,7 @@
 
 <script lang="ts">
     import { located } from "./transactions";
-    import { isComposingKey } from "../../../shared/content/commands";
+    import { blockShortcuts, isComposingKey } from "../../../shared/content/commands";
     import Icon, { type IconName } from "../utils/Icon.svelte";
     import { tick } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
@@ -119,7 +120,7 @@
     };
 
     let { editor, anchor, element = $bindable(null), open = $bindable(false) }: Props = $props();
-    const lastColors: Partial<Record<ColorMark, string | null>> = {};
+    const lastColors = $state<Partial<Record<ColorMark, string | null>>>({});
     type ActiveColor = string | null | undefined;
     type ColorFormatState = {
         name: ColorMark;
@@ -130,7 +131,6 @@
     };
     let attached = $state(false);
     let returnFocus: HTMLElement | null = null;
-    const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
     const caretAnchor = {
         getBoundingClientRect(): DOMRect {
             if (!editor || editor.isDestroyed) return new DOMRect();
@@ -152,6 +152,14 @@
     const buttonStyle = $derived(colorState.map(({ name, active }) => typeof active === "string"
         ? `${name === "fgColor" ? "color" : "background-color"}: var(--ui-editor-${name === "fgColor" ? "fg" : "bg"}-${CSS.escape(active)})`
         : "").join("; "));
+
+    export function canReapply(mark: ColorMark): boolean {
+        return lastColors[mark] !== undefined;
+    }
+    export function reapply(mark: ColorMark): void {
+        const color = lastColors[mark];
+        if (color !== undefined) applyColor(mark, color);
+    }
 
     function setOpen(value: boolean): void {
         if (editor && !editor.isDestroyed && editor.view.composing) return;
@@ -240,22 +248,12 @@
             const target = event.target as Node;
             const inside = instance.view.dom.contains(target) || anchor?.contains(target) || element?.contains(target);
             if (!inside) return;
-            const modifier = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-
-            if (modifier && !event.altKey && !event.shiftKey && ["KeyR", "KeyJ", "KeyK"].includes(event.code)) {
+            if (localShortcut(event, blockShortcuts.colors)) {
                 consume(event);
-                if (event.repeat) return;
-                if (event.code === "KeyR") {
-                    if (!open) setOpen(true);
-                }
-                else {
-                    const name = event.code === "KeyJ" ? "fgColor" : "bgColor";
-                    const color = lastColors[name];
-                    if (color !== undefined) applyColor(name, color);
-                }
+                if (!event.repeat && !open) setOpen(true);
                 return;
             }
-            if (!open || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            if (!open || primaryModifier(event) || otherModifier(event) || event.altKey || event.shiftKey) return;
             if (element && ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
                 const choices = Array.from(element.querySelectorAll<HTMLButtonElement>(".color-choice:not(:disabled)"));
                 const index = choices.indexOf(document.activeElement as HTMLButtonElement);

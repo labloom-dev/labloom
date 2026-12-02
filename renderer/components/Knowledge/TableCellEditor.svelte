@@ -76,6 +76,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { onMount, tick, type Snippet } from "svelte";
     import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
@@ -129,7 +130,7 @@
             event.stopPropagation();
             return;
         }
-        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        if (primaryModifier(event) || event.altKey || otherModifier(event)) return;
         let save = true, step: number | undefined;
         if (event.key === tableShortcuts.cancel) save = false;
         else if (event.key === tableShortcuts.nextCell) {

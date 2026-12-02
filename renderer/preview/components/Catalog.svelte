@@ -18,8 +18,8 @@
                 <Button variant="text" onclick={() => report("已选择查看")}>查看</Button>
             </div></div>
             <div><h3>图标按钮与复选框</h3><div class="examples">
-                <IconButton icon="search" label="查找" shortcut="Ctrl+F" onclick={() => report("已选择查找")} />
-                <IconButton icon="bold" label="加粗" shortcut="Ctrl+B" pressed={bold} onclick={() => bold = !bold} />
+                <IconButton icon="search" label="查找" shortcut={commandShortcut("find")} onclick={() => report("已选择查找")} />
+                <IconButton icon="bold" label="加粗" shortcut={commandShortcut("bold")} pressed={bold} onclick={() => bold = !bold} />
                 <Checkbox label="标记已读" />
             </div></div>
             <div><h3>文本输入</h3><div class="examples fields">
@@ -134,6 +134,7 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
     import Icon, { iconNames, fluentIcons } from "../../components/utils/Icon.svelte";
     import Button from "../../components/base/Button.svelte";
     import IconButton from "../../components/base/IconButton.svelte";

@@ -452,3 +452,12 @@
 .editor-document .syntax-function {
     color: var(--ui-syntax-function);
 }
+
+.editor-document::highlight(labloom-page-match) {
+    color: var(--ui-text);
+    background-color: var(--ui-editor-find-match);
+}
+.editor-document::highlight(labloom-current-match) {
+    color: var(--ui-text);
+    background-color: var(--ui-editor-find-current);
+}

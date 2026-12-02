@@ -42,7 +42,7 @@
                     buttonProps={{ id: uid + "-" + i, role: "option", tabindex: -1, "aria-selected": selected === i, "aria-posinset": i + 1, "aria-setsize": options.length, "aria-disabled": !!row.disabled,
                         onpointermove: () => selected = i, onmousedown: event => event.preventDefault() }}
                     actions={onbranch ? [{ icon: "chevron-right", label: t("editor.browseBlocks"), onclick: () => onbranch?.(i) }] : []}
-                    onclick={event => onchoose(i, event.ctrlKey, false)}
+                    onclick={event => onchoose(i, primaryModifier(event), false)}
                 >
                     <span class="result-copy"><span class="result-heading"><span class="result-title"><Highlight text={row.title} keyword={needle} /></span>
                         {#if row.detail}<span class="result-detail">{row.detail}</span>{/if}</span>
@@ -163,6 +163,7 @@
 
 
 <script module lang="ts">
+    import { primaryModifier } from "../../keys";
     import { type IconName } from "../utils/Icon.svelte";
     export type SearchRow = {
         id: string;
@@ -269,7 +270,7 @@
                 break;
             case "PageUp": move(screen(-1));
                 break;
-            case "Enter": onchoose(selected, event.ctrlKey, true);
+            case "Enter": onchoose(selected, primaryModifier(event), true);
                 break;
             case "ArrowRight": if (!onbranch) return;
                 onbranch(selected);

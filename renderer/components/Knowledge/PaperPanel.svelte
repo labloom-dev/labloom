@@ -320,6 +320,7 @@
 
 
 <script module lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { type ReaderAnchor } from "../Reader/defs";
     import { type PageSession } from "./pageSession.svelte";
 
@@ -602,7 +603,7 @@
         return true;
     }
     function navigateHighlightTools(event: KeyboardEvent & { currentTarget: HTMLButtonElement }): void {
-        if (isComposingKey(event) || event.ctrlKey || event.altKey || event.metaKey) return;
+        if (isComposingKey(event) || primaryModifier(event) || event.altKey || otherModifier(event)) return;
         const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1
             : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
         if (!direction) return;

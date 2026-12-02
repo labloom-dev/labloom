@@ -7,6 +7,8 @@ import * as startup from "./startup/startup";
 import * as session from "./session";
 import * as settingsEffects from "./settings/effects";
 import * as lifecycle from "./lifecycle";
+import { hostPlatform } from "../shared/app/hostPlatform";
+import { initializeMenu } from "./ui/menu";
 import * as windows from "./ui/window";
 import * as reminders from "./ui/reminders";
 import { openReminderPage } from "../shared/timers/ipc";
@@ -47,6 +49,7 @@ else {
     app.whenReady().then(() => {
         app.setAppUserModelId("dev.labloom.app");
         startup.restore();
+        initializeMenu();
         windows.createWindow(applicationLog);
     });
 
@@ -62,6 +65,6 @@ else {
 
     // Close the app when all windows are closed, except on macOS. There, it's common for applications and their menu bar to stay active until the user quits explicitly with Cmd + Q.
     app.on("window-all-closed", () => {
-        if (process.platform !== "darwin") app.quit();
+        if (hostPlatform !== "mac") app.quit();
     });
 }

@@ -15,6 +15,7 @@
     <div class="search" class:pending>
         <Input
             search
+            inputProps={{ "data-view-find": true }}
             clearLabel={t("shell.clearFilter")}
             label={t("feed.search")}
             placeholder={t("feed.search")}

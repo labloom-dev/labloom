@@ -3,6 +3,7 @@ import { resolveTimeZone } from "../../../shared/content/time";
 import { defaultSettings } from "../../../shared/settings/defaults";
 import { type SettingsPatch, type SettingsSnapshot } from "../../../shared/settings/Settings";
 import * as i18n from "../../i18n.svelte";
+import * as keybindings from "../../keybindings.svelte";
 import * as shell from "./shell.svelte";
 
 export const appearance = $state<Appearance>({ ...defaultAppearance });
@@ -48,6 +49,7 @@ function reconcile(): void {
 function receive(snapshot: SettingsSnapshot): void {
     if (latest && snapshot.revision < latest.revision) return;
     latest = snapshot;
+    keybindings.receiveKeybindings(snapshot);
     savedZone = snapshot.settings.appearance.timeZone;
     preferences.loaded = true;
     shell.applyPanel(snapshot.settings.layout, snapshot.revision);

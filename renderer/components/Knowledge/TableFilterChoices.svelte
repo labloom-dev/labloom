@@ -100,6 +100,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { tick } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
@@ -124,7 +125,7 @@
         onchange(values.includes(value) ? values.filter(item => item !== value) : [...values, value]);
     }
     function keys(event: KeyboardEvent): void {
-        if (isComposingKey(event) || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        if (isComposingKey(event) || primaryModifier(event) || event.altKey || otherModifier(event) || event.shiftKey) return;
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             highlighted = Math.max(0, Math.min(found.length - 1, highlighted + (event.key === "ArrowDown" ? 1 : -1)));
             list?.reveal(highlighted);

@@ -6,7 +6,7 @@
                 <li><TextButton
                     text={link.title || t("shell.untitled")}
                     icon={kindIcons[link.pageKind]}
-                    onclick={event => onopen(link.sourceId, event.ctrlKey, link.sourceBlockId)}
+                    onclick={event => onopen(link.sourceId, primaryModifier(event), link.sourceBlockId)}
                 /></li>
             {/each}
         </ul>
@@ -22,6 +22,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier } from "../../keys";
     import { isComposingKey } from "../../../shared/content/commands";
     import { type Backlink } from "../../../shared/types/content";
     import { t } from "../../i18n.svelte";

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { type Channels, type InvokeKeys } from "../shared/ipc/contract";
-import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, feedChanged, historyChanged, pagesChanged, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
+import { hostPlatform } from "../shared/app/hostPlatform";
+import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, feedChanged, historyChanged, pagesChanged, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
 
 function methods<API>(channels: Record<keyof API, string>, call: (channel: string, ...args: unknown[]) => unknown): API {
     return Object.fromEntries(Object.entries<string>(channels).map(([key, channel]) => [key, (...args: unknown[]) => call(channel, ...args)])) as API;
@@ -18,7 +19,8 @@ const { beforeQuitResult, ...commands } = appChannels;
 const api: BridgeAPI<AppAPI> = {
     app: {
         ...invokes<AppQueries>(appQueryChannels),
-        ...methods<Omit<AppCommands, "beforeQuit">>(commands, (channel, ...args) => ipcRenderer.send(channel, ...args)),
+        ...methods<Omit<AppCommands, "beforeQuit" | "onCommand">>(commands, (channel, ...args) => ipcRenderer.send(channel, ...args)),
+        onCommand: listener => subscribe(nativeCommand, listener),
         beforeQuit(check) {
             const listener = (_event: unknown, id: string): void => {
                 Promise.resolve().then(check).then(block => ipcRenderer.send(beforeQuitResult, id, block !== false))
@@ -46,4 +48,5 @@ const api: BridgeAPI<AppAPI> = {
 };
 
 contextBridge.exposeInMainWorld("bridge", api);
+contextBridge.exposeInMainWorld("labloomPlatform", hostPlatform);
 contextBridge.exposeInMainWorld("getPathForFile", (file: File) => webUtils.getPathForFile(file));

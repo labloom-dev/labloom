@@ -1,3 +1,4 @@
+import { primaryModifier, otherModifier } from "../../keys";
 import { type EditorView } from "@tiptap/pm/view";
 import { Selection } from "@tiptap/pm/state";
 import { adjacent } from "./blockSelection";
@@ -26,7 +27,7 @@ const textField = "[data-body], [data-code-line], [data-kind=title], [data-cell-
 export function followTextSelection(view: EditorView, root: HTMLElement): () => void {
     let cancel: (() => void) | undefined;
     function start(down: MouseEvent): void {
-        if (down.button !== 0 || down.detail !== 1 || down.defaultPrevented || down.ctrlKey || down.metaKey || view.composing) return;
+        if (down.button !== 0 || down.detail !== 1 || down.defaultPrevented || primaryModifier(down) || otherModifier(down) || view.composing) return;
         cancel?.();
         const movement = new AbortController();
         let frame = 0, point = { x: down.clientX, y: down.clientY };

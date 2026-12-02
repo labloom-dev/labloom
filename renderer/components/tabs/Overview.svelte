@@ -7,7 +7,7 @@
 
 <section class="overview">
     <header class="overview-actions">
-        <Button icon="add" onclick={() => runCommand("newPage")}>{commandLabel("newPage")} <kbd class="ui-shortcut">{commands.newPage.shortcut}</kbd></Button>
+        <Button icon="add" onclick={() => runCommand("newPage")}>{commandLabel("newPage")} <kbd class="ui-shortcut">{commandShortcut("newPage")}</kbd></Button>
         <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
         <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
     </header>
@@ -205,7 +205,7 @@
 
 <script lang="ts">
     import { onMount, tick, untrack, type Snippet } from "svelte";
-    import { commands } from "../../../shared/content/commands";
+    import { commandShortcut } from "../../keybindings.svelte";
     import { secondsToDay } from "../../../shared/content/time";
     import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { feedBatchSize, type FeedItem } from "../../../shared/types/feed";

@@ -130,6 +130,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, pressedStep, shortcutText } from "../../keys";
     import { tick, untrack } from "svelte";
     import { annotationColors } from "../../../shared/content/annotations";
     import { annotationShortcuts, isComposingKey } from "../../../shared/content/commands";
@@ -190,8 +191,8 @@
                 (Object.keys(annotationColors) as (keyof typeof annotationColors)[]).map(color => ({
                     label: t(`color.${color}`), checked: item.color === color, onselect: () => oncolor(item.id, color)
                 })) },
-            { label: t("reader.openAnnotation"), shortcut: annotationShortcuts.openTab, onselect: () => onopen(item.id) },
-            { label: t("reader.deleteAnnotation"), icon: "trash", shortcut: annotationShortcuts.remove, disabled: readOnly, onselect: () => onremove(item.id) }
+            { label: t("reader.openAnnotation"), shortcut: shortcutText(annotationShortcuts.openTab), onselect: () => onopen(item.id) },
+            { label: t("reader.deleteAnnotation"), icon: "trash", shortcut: shortcutText(annotationShortcuts.remove), disabled: readOnly, onselect: () => onremove(item.id) }
         ];
     });
 
@@ -245,18 +246,18 @@
         menu = true;
     }
     function keys(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.metaKey || event.altKey) return;
+        if (event.defaultPrevented || isComposingKey(event) || otherModifier(event) || event.altKey) return;
         const selected = rows[selectedIndex];
-        if (event.key === annotationShortcuts.next && !event.ctrlKey && !event.shiftKey) move(selectedIndex + 1);
-        else if (event.key === annotationShortcuts.previous && !event.ctrlKey && !event.shiftKey) move(selectedIndex < 0 ? rows.length - 1 : selectedIndex - 1);
+        if (event.key === annotationShortcuts.next && !primaryModifier(event) && !event.shiftKey) move(selectedIndex + 1);
+        else if (event.key === annotationShortcuts.previous && !primaryModifier(event) && !event.shiftKey) move(selectedIndex < 0 ? rows.length - 1 : selectedIndex - 1);
         else if (selected) {
-            const shortcut = `${event.ctrlKey ? "Ctrl+" : ""}${event.shiftKey ? "Shift+" : ""}${event.key}`;
+            const shortcut = pressedStep(event);
             if (shortcut === annotationShortcuts.edit) edit(selected);
             else if (shortcut === annotationShortcuts.openTab) onopen(selected.id);
             else if (shortcut === annotationShortcuts.remove) {
                 if (!readOnly) onremove(selected.id);
             }
-            else if (shortcut === annotationShortcuts.menu || event.key === "ContextMenu") {
+            else if (shortcut === annotationShortcuts.menu || shortcut === annotationShortcuts.context) {
                 const box = bounds(selected.id);
                 context(selected, box.left, box.bottom);
             }

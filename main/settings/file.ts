@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, renameSync } from "node:fs";
 import { mkdir, open, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { repairKeybindings } from "../../shared/content/keybindings";
 import { LabloomError } from "../../shared/failure";
 import { defaultSettings, settingsVersion } from "../../shared/settings/defaults";
 import { type Settings } from "../../shared/settings/Settings";
@@ -31,6 +32,9 @@ export function readSettings(path: string): LoadResult {
     }
     if (value && typeof value === "object" && "version" in value && typeof value.version === "number" && value.version > settingsVersion) throw new LabloomError({ kind: "config-newer-version" });
     if (value && typeof value === "object" && !("history" in value)) value = { ...value, history: defaultSettings.history };
+    if (value && typeof value === "object") {
+        value = { ...value, keybindings: repairKeybindings("keybindings" in value ? value.keybindings : undefined) };
+    }
     if (validSettings(value)) return { settings: value, savedText: JSON.stringify(value) };
     const backup = join(dirname(path), "settings.invalid-" + randomUUID() + ".json");
     renameSync(path, backup);

@@ -66,6 +66,10 @@
         </section>
 
         <section>
+            <Button onclick={() => openDestination("keybindings")}>{t("command.keybindings")}</Button>
+        </section>
+
+        <section>
             <h2>{t("settings.undo")}</h2>
             {#snippet historyLimit()}
                 <div class="limit">
@@ -179,6 +183,7 @@
 
 
 <script lang="ts">
+    import { openDestination } from "../layout/navigation";
     import { onMount, type Snippet } from "svelte";
     import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
     import { resolveTimeZone } from "../../../shared/content/time";

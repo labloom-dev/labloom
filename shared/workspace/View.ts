@@ -36,6 +36,7 @@ export type ViewParams = {
     attributes: { listWidth?: number & tags.Minimum<1> };
     feed: FeedParams;
     settings: NoParams;
+    keybindings: NoParams;
     about: NoParams;
 };
 export type View = { [K in keyof ViewParams]: { type: K; params: ViewParams[K] } }[keyof ViewParams];

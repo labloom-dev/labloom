@@ -730,7 +730,7 @@
         const offEditing = registerEditing(root, command => {
             if (command === "selectAll") (boardGrid ?? grid)?.selectAll();
             else if ((command === "undo" || command === "redo") && !readonly) user?.onundo(command);
-        });
+        }, { history: !!user });
         root.addEventListener("keydown", viewKeys);
         const flush = (): void => {
             if (editing) void finishEdit(true);
@@ -988,12 +988,7 @@
     }
     function viewKeys(event: KeyboardEvent): void {
         if (!user || event.defaultPrevented || isComposingKey(event)) return;
-        if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "z") {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!readonly) user.onundo(event.shiftKey ? "redo" : "undo");
-        }
-        else if (event.key === "Escape" && !hasOpenLayer() && !editing && !naming && user.onexit) {
+        if (event.key === "Escape" && !hasOpenLayer() && !editing && !naming && user.onexit) {
             event.preventDefault();
             event.stopPropagation();
             user.onexit();

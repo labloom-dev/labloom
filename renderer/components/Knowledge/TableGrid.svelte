@@ -106,14 +106,14 @@
                     const target = event.target as Element;
                     if (target.closest("[data-cell-editor]")) return;
                     const column = target.closest<HTMLElement>("[data-column]")?.dataset.column;
-                    const edit = column && selected.size === 1 && selected.has(id) && !event.shiftKey && !event.ctrlKey && event.detail < 2;
+                    const edit = column && selected.size === 1 && selected.has(id) && !event.shiftKey && !primaryModifier(event) && event.detail < 2;
                     focusGrid();
-                    choose(i, event.shiftKey, event.ctrlKey);
+                    choose(i, event.shiftKey, primaryModifier(event));
                     if (edit) onedit?.(entry, column);
                 }}
                 onkeydown={keys}
                 ondblclick={event => {
-                    if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], event.ctrlKey);
+                    if (!(event.target as Element).closest("[data-cell-editor]")) onopen([id], primaryModifier(event));
                 }}
                 oncontextmenu={event => {
                     if ((event.target as Element).closest("[data-cell-editor]")) return;
@@ -261,6 +261,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, pressedStep, shortcutText } from "../../keys";
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
@@ -475,8 +476,8 @@
     let contextEntry = $state.raw<TablePage>();
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived<MenuItem[]>(menu && contextRow ? [
-        ...actions(contextRow).map(a => ({ label: a.label, shortcut: tableShortcuts[a.id as keyof typeof tableShortcuts], onselect: a.run })),
-        ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), shortcut: tableShortcuts.editTitle, onselect: () => onedit?.(contextEntry!, "title") }] : [])
+        ...actions(contextRow).map(a => ({ label: a.label, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
+        ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(contextEntry!, "title") }] : [])
     ] : []);
     function context(i: number, x: number, y: number): void {
         const entry = layout.items[i];
@@ -497,25 +498,26 @@
     }
     function keys(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event) || (event.target !== ime && event.target !== grid)) return;
-        if (event.altKey || event.metaKey) return;
-        const i = focusedIndex(), entry = layout.items[i], key = event.key, { ctrlKey, shiftKey } = event;
+        if (event.altKey || otherModifier(event)) return;
+        const i = focusedIndex(), entry = layout.items[i], key = event.key, { shiftKey } = event;
+        const shortcut = pressedStep(event), primary = primaryModifier(event);
         const shortcuts = tableShortcuts, group = entry?.kind === "group" ? entry : entry?.group !== undefined ? layout.groups.get(entry.group) : undefined;
-        if (ctrlKey && !shiftKey && key.toLowerCase() === "a") selectAll();
-        else if (key === shortcuts.open && !shiftKey && selected.size) onopen([...selected], ctrlKey);
-        else if (key === shortcuts.editTitle && !ctrlKey && !shiftKey && selected.size === 1 && onedit) {
+        if (shortcut === shortcuts.selectAll) selectAll();
+        else if (key === shortcuts.open && !shiftKey && selected.size) onopen([...selected], primary);
+        else if (key === shortcuts.editTitle && !primary && !shiftKey && selected.size === 1 && onedit) {
             const page = entry?.kind === "page" && selected.has(entry.id) ? entry : layout.items[layout.firstOccurrences.get(selected.values().next().value ?? "") ?? -1];
             if (page?.kind === "page") onedit(page, "title");
         }
         else if (key === shortcuts.trash && selected.size) ondelete();
-        else if (ctrlKey && shiftKey && (key === "Enter" || key.toLowerCase() === "k")) {
+        else if (shortcut === shortcuts.restore || shortcut === shortcuts.pin) {
             const row = entry?.kind === "page" && rows.get(entry.id);
-            if (row) actions(row).find(a => a.id === (key === "Enter" ? "restore" : "pin"))?.run();
+            if (row) actions(row).find(a => a.id === (shortcut === shortcuts.restore ? "restore" : "pin"))?.run();
         }
-        else if (key === "ContextMenu" || (shiftKey && key === "F10")) {
+        else if (shortcut === shortcuts.context || shortcut === shortcuts.menu) {
             const row = grid.querySelector<HTMLElement>("[aria-rowindex=\"" + (i + 2) + "\"]")?.getBoundingClientRect() ?? grid.getBoundingClientRect();
             if (i >= 0) context(i, row.left, row.bottom);
         }
-        else if (ctrlKey || event.altKey || event.metaKey) return;
+        else if (primary) return;
         else if (group && (key === shortcuts.collapse || key === shortcuts.expand)) toggleGroup(group, key === shortcuts.collapse);
         else if (key === shortcuts.next || key === shortcuts.previous) {
             const step = key === shortcuts.next ? 1 : -1;

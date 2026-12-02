@@ -13,7 +13,7 @@
         {/snippet}
     </Menu>
 {:else if sample === "悬浮提示"}
-    <Tooltip text="拆分编辑器" shortcut="Ctrl+\" bind:open>
+    <Tooltip text="拆分编辑器" shortcut={commandShortcut("splitRight")} bind:open>
         {#snippet trigger({ props })}<Button {...props} icon="split-horizontal">拆分</Button>{/snippet}
     </Tooltip>
 {:else if sample === "对话框"}
@@ -63,6 +63,7 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
     import { onMount, tick } from "svelte";
     import Button from "../../components/base/Button.svelte";
     import Menu, { type MenuItem } from "../../components/base/Menu.svelte";

@@ -14,7 +14,7 @@
         <IconButton
             icon="chevron-left"
             label={t("editor.previousImage")}
-            shortcut={imageViewerShortcuts.previous}
+            shortcut={shortcutText(imageViewerShortcuts.previous)}
             disabled={index === 0}
             onclick={() => navigate(-1)}
         />
@@ -22,7 +22,7 @@
         <IconButton
             icon="chevron-right"
             label={t("editor.nextImage")}
-            shortcut={imageViewerShortcuts.next}
+            shortcut={shortcutText(imageViewerShortcuts.next)}
             disabled={index + 1 === images.length}
             onclick={() => navigate(1)}
         />
@@ -30,7 +30,7 @@
             class="image-viewer-close"
             icon="close"
             label={t("dialog.close")}
-            shortcut={imageViewerShortcuts.close}
+            shortcut={shortcutText(imageViewerShortcuts.close)}
             onclick={() => dialog.close()}
         />
     </header>
@@ -159,6 +159,7 @@
 
 
 <script module lang="ts">
+    import { primaryModifier, otherModifier, shortcutText } from "../../keys";
     import { type BlockMedia } from "../../../shared/types/content";
     export type ViewImage = { media: BlockMedia; name: string; caption: string };
 </script>
@@ -204,7 +205,7 @@
         y = 0;
     }
     function key(event: KeyboardEvent): void {
-        if (isComposingKey(event) || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (isComposingKey(event) || event.altKey || primaryModifier(event) || otherModifier(event)) return;
         if (event.key === imageViewerShortcuts.previous) navigate(-1);
         else if (event.key === imageViewerShortcuts.next) navigate(1);
         else if (event.key === imageViewerShortcuts.close) dialog.close();

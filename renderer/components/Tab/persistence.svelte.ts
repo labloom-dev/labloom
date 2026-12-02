@@ -1,5 +1,6 @@
 import { copyData } from "../copyData";
 import { destinationViews } from "../layout/navigation";
+import { recordFocusedTab } from "./api";
 import { getTabID, getGroupID } from "./ids";
 import * as state from "./state.svelte";
 import { restoreTabState } from "./restore";
@@ -26,6 +27,7 @@ export async function restoreTabs(): Promise<void> {
         const id = getGroupID(), tab = { id: getTabID(), view: copyData(destinationViews.overview) };
         Object.assign(state.tabState, { groups: [{ id, tabs: [tab], activeTabId: tab.id }], focusedGroupId: id, layout: { type: "group", groupId: id } });
     }
+    recordFocusedTab();
 }
 export function persistTabs(): Promise<void> {
     return window.api.workspace.saveTabs(copyData(state.tabState), copyData(navigationState));
