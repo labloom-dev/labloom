@@ -27,6 +27,7 @@ export const destinationViews: Record<Destination, View> = {
     calendar: { type: "calendar", params: defaultCalendar },
     feed: { type: "feed", params: {} },
     settings: { type: "settings", params: {} },
+    keybindings: { type: "keybindings", params: {} },
     attributes: { type: "attributes", params: {} },
     about: { type: "about", params: {} }
 };

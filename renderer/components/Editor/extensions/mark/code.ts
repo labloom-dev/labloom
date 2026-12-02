@@ -59,11 +59,6 @@ export default Mark.create({
             unsetCode: () => ({ commands }) => commands.unsetMark(this.name)
         };
     },
-    addKeyboardShortcuts() {
-        return {
-            "Mod-e": () => this.editor.commands.toggleCode()
-        };
-    },
     addInputRules() {
         return [markInputRule({
             find: /(?<!`)`([^`\r\n]+)`(?!`)$/,

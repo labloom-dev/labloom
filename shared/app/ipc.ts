@@ -1,3 +1,4 @@
+import { type Command } from "../content/commands";
 import { type Channels } from "../ipc/contract";
 
 export type AppInfo = {
@@ -15,17 +16,23 @@ export const appQueryChannels = { getInfo: "app:get-info" } as const satisfies C
 
 export type AppCommands = {
     openDevTools(): void;
+    toggleFullscreen(): void;
+    quit(): void;
+    onCommand(listener: (id: Command) => void): () => void;
     setFrameColors(color: string, symbolColor: string): void;
     editorStarted(): void;
     beforeQuit(check: () => Promise<boolean> | boolean): () => void;
 };
-export type AppMessages = Omit<AppCommands, "beforeQuit"> & {
+export type AppMessages = Omit<AppCommands, "beforeQuit" | "onCommand"> & {
     beforeQuitResult(id: string, blocked: boolean): void;
 };
 export const appChannels = {
     openDevTools: "app:open-devtools",
+    toggleFullscreen: "app:toggle-fullscreen",
+    quit: "app:quit",
     setFrameColors: "app:set-frame-colors",
     editorStarted: "app:editor-started",
     beforeQuitResult: "app:before-quit-result"
 } as const satisfies Record<keyof AppMessages, string>;
+export const nativeCommand = "app:native-command";
 export const beforeQuit = "app:before-quit";

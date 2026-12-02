@@ -1,3 +1,4 @@
+import { primaryModifier, otherModifier } from "../../keys";
 import { type Editor } from "@tiptap/core";
 import { deleteSelection, joinBackward, joinForward, selectNodeBackward, selectNodeForward, splitBlock } from "@tiptap/pm/commands";
 import { type Command } from "@tiptap/pm/state";
@@ -38,7 +39,7 @@ export class PendingInput {
     }
     key(event: Pick<KeyboardEvent, "key" | "keyCode" | "isComposing" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey" | "getModifierState">): void {
         if (event.isComposing || event.keyCode === 229 || event.key === "Dead" || event.key === "Process") return;
-        if ((event.ctrlKey || event.altKey || event.metaKey) && !event.getModifierState("AltGraph")) return;
+        if ((primaryModifier(event) || event.altKey || otherModifier(event)) && !event.getModifierState("AltGraph")) return;
         const key = event.key;
         if (key === "Backspace" || key === "Delete" || key === "Enter" || key === "Tab") this.queue.push({ key, shift: event.shiftKey });
         else if ([...key].length === 1) this.text(key);

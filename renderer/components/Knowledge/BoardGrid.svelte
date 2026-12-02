@@ -216,6 +216,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, shortcutText } from "../../keys";
     import { onDestroy, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import { isComposingKey, tableShortcuts } from "../../../shared/content/commands";
@@ -389,13 +390,13 @@
         if ((event.target as Element).closest("[data-cell-editor]")) return;
         const i = entryAt(event);
         if (i === undefined) return;
-        select(i, event.shiftKey, event.ctrlKey);
+        select(i, event.shiftKey, primaryModifier(event));
         focusGrid();
     }
     function openCard(event: MouseEvent): void {
         if ((event.target as Element).closest("[data-cell-editor]")) return;
         const i = entryAt(event), entry = i === undefined ? undefined : layout.items[i];
-        if (entry?.kind === "page") onopen([entry.id], event.ctrlKey);
+        if (entry?.kind === "page") onopen([entry.id], primaryModifier(event));
     }
     function moveFocus(i: number, key: string, shift: boolean): void {
         const entry = layout.items[i], group = entry?.kind === "page" ? groupOf(entry) : undefined;
@@ -442,8 +443,8 @@
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
         if (!menu || !entry || !page) return [];
-        return [...actions(page).map(action => ({ label: action.label, shortcut: tableShortcuts[action.id as keyof typeof tableShortcuts], onselect: action.run })),
-            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), shortcut: tableShortcuts.editTitle, onselect: () => onedit?.(entry, "title") }] : [])];
+        return [...actions(page).map(action => ({ label: action.label, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
+            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
     });
     function context(i: number, x: number, y: number): void {
         const entry = layout.items[i];
@@ -464,7 +465,7 @@
         context(i, event.clientX, event.clientY);
     }
     function keys(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.altKey || event.metaKey || event.target !== ime && event.target !== root) return;
+        if (event.defaultPrevented || isComposingKey(event) || event.altKey || otherModifier(event) || event.target !== ime && event.target !== root) return;
         const { key, ctrlKey, shiftKey } = event, i = focused(), entry = layout.items[i];
         if (ctrlKey && !shiftKey && key.toLowerCase() === "a") selectAll();
         else if (key === tableShortcuts.open && !shiftKey && selected.size) onopen([...selected], ctrlKey);
@@ -532,7 +533,7 @@
                 return;
             }
             const source = groupOf(state.entry), sourceValue = state.entry.group ?? null;
-            const ids = selected.has(state.entry.id) && !event.ctrlKey && !event.shiftKey ? selected : new Set([state.entry.id]);
+            const ids = selected.has(state.entry.id) && !primaryModifier(event) && !event.shiftKey ? selected : new Set([state.entry.id]);
             state.cards = [...ids].flatMap(id => {
                 const sameColumn = layout.positions.has("p:" + JSON.stringify(sourceValue) + ":" + id);
                 const index = layout.firstOccurrences.get(id), entry = index === undefined ? undefined : layout.items[index];

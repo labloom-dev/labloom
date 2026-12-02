@@ -105,6 +105,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { clockInputShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { secondsToMinute } from "../../../shared/content/time";
     import { t } from "../../i18n.svelte";
@@ -174,7 +175,7 @@
             return;
         }
         if (event.key === "Tab") open = false;
-        if (!open || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        if (!open || primaryModifier(event) || otherModifier(event) || event.altKey || event.shiftKey) return;
         if (event.key === keys.up || event.key === keys.down) {
             event.preventDefault();
             const step = event.key === keys.up ? -1 : 1;

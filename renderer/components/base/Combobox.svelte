@@ -95,6 +95,7 @@
 
 
 <script module lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { type SelectOption } from "./Select.svelte";
     type Option = Pick<SelectOption, "value" | "label"> & { detail?: string };
 </script>
@@ -168,7 +169,7 @@
     }
 
     function keys(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.defaultPrevented || isComposingKey(event) || event.altKey || primaryModifier(event) || otherModifier(event) || event.shiftKey) return;
         const key = event.key;
         if (key === comboboxShortcuts.select) {
             if (matches[active] && !event.repeat) choose(matches[active]);

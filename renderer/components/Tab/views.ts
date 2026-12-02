@@ -12,6 +12,7 @@ import AttributeManagement from "../Knowledge/AttributeManagement.svelte";
 import Overview from "../tabs/Overview.svelte";
 import About from "../tabs/About.svelte";
 import Settings from "../tabs/Settings.svelte";
+import Keybindings from "../tabs/Keybindings.svelte";
 import FeedView from "../Feed/FeedView.svelte";
 import { viewMenu } from "./viewMenu";
 import * as i18n from "../../i18n.svelte";
@@ -54,6 +55,7 @@ const views: { [K in keyof ViewParams]: Definition<K> } = {
     attributes: { component: AttributeManagement, title: named("command.attributes"), history: workspace, keepMounted: false },
     feed: { component: FeedView, title: named("shell.feedView"), history: workspace, keepMounted: true, header: id => ({ buttons: [], menu: viewMenu(id) }) },
     settings: { component: standalone(Settings), title: named("command.settings"), history: workspace, keepMounted: false },
+    keybindings: { component: standalone(Keybindings), title: named("command.keybindings"), history: workspace, keepMounted: false },
     about: { component: standalone(About), title: named("command.about"), history: workspace, keepMounted: false }
 };
 export function definitionFor<K extends keyof ViewParams>(type: K): Definition<K> {

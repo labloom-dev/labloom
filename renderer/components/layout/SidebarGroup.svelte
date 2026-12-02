@@ -8,7 +8,7 @@
                     title={caption}
                     selected={page.id === currentPage}
                     buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
-                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: event.ctrlKey })}
+                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: primaryModifier(event) })}
                 >
                     <Tooltip text={caption}>{#snippet trigger({ props: tip })}<span {...tip} class="ui-row-title">{caption}</span>{/snippet}</Tooltip>
                 </ListRow>
@@ -51,6 +51,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier } from "../../keys";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import { untrack } from "svelte";
     import { type PageSummary, type PageQuery } from "../../../shared/types/content";

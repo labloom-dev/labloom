@@ -4,7 +4,7 @@
             {...props}
             class="toolbar ui-popup"
             aria-label={t("editor.toolbar")}
-            aria-keyshortcuts="Alt+F10"
+            aria-keyshortcuts={shortcutAria(blockShortcuts.toolbar)}
             popover="manual"
             bind:this={element}
             onmousedown={keepSelection}
@@ -15,7 +15,7 @@
                         <IconButton
                             {...button}
                             label={t(`editor.${format.name}`)}
-                            shortcut={format.shortcut}
+                            shortcut={commandShortcut(format.name)}
                             icon={format.icon}
                             pressed={format.active}
                             onclick={() => editor.chain().focus().toggleMark(format.name).run()}
@@ -23,8 +23,15 @@
                     {/snippet}
                 </Toolbar.Button>
             {/each}
+            {#if onlink}
+                <Toolbar.Button disabled={!toolbarState.canLink}>
+                    {#snippet child({ props: button })}
+                        <IconButton {...button} icon="link" label={commandLabel("link")} shortcut={commandShortcut("link")} onclick={onlink} />
+                    {/snippet}
+                </Toolbar.Button>
+            {/if}
             <span class="separator"></span>
-            <Color {editor} anchor={element} bind:element={colorElement} bind:open={colorOpen} />
+            <Color bind:this={colors} {editor} anchor={element} bind:element={colorElement} bind:open={colorOpen} />
             <Toolbar.Button disabled={!toolbarState.canClear}>
                 {#snippet child({ props: button })}
                     <IconButton {...button} icon="clear-formatting" label={t("editor.clearFormat")} onclick={clearFormat} />
@@ -40,7 +47,7 @@
                             {...button}
                             icon={id}
                             label={commandLabel(id)}
-                            shortcut={commands[id].shortcut}
+                            shortcut={commandShortcut(id)}
                             onclick={() => editor.chain().focus()[id]().run()}
                         />
                     {/snippet}
@@ -83,8 +90,10 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
+    import { localShortcut, shortcutAria } from "../../keys";
     import { commandLabel, t } from "../../i18n.svelte";
-    import { isComposingKey, commands } from "../../../shared/content/commands";
+    import { isComposingKey, blockShortcuts } from "../../../shared/content/commands";
     import IconButton from "../base/IconButton.svelte";
     import { type Editor } from "@tiptap/core";
     import { located } from "./transactions";
@@ -94,17 +103,21 @@
     import Color from "./Color.svelte";
 
     import { type HistoryState } from "../../../shared/types/knowledge";
-    let { editor, history, dirty }: { editor: Editor; history: HistoryState; dirty: boolean } = $props();
+    type Props = { editor: Editor; history: HistoryState; dirty: boolean; onlink?: () => void };
+    let { editor, history, dirty, onlink }: Props = $props();
+    let colors = $state<Color>();
+    export const canReapply = (mark: "fgColor" | "bgColor"): boolean => !!colors?.canReapply(mark);
+    export const reapply = (mark: "fgColor" | "bgColor"): void => colors?.reapply(mark);
     let element = $state<HTMLDivElement>();
     let colorElement = $state<HTMLDivElement | null>(null);
     let colorOpen = $state(false);
 
     const formats = [
-        { name: "bold", shortcut: "Ctrl+B", icon: "bold" },
-        { name: "italic", shortcut: "Ctrl+I", icon: "italic" },
-        { name: "underline", shortcut: "Ctrl+U", icon: "underline" },
-        { name: "strike", shortcut: "Ctrl+S", icon: "strikethrough" },
-        { name: "code", shortcut: "Ctrl+E", icon: "code" }
+        { name: "bold", icon: "bold" },
+        { name: "italic", icon: "italic" },
+        { name: "underline", icon: "underline" },
+        { name: "strike", icon: "strikethrough" },
+        { name: "code", icon: "code" }
     ] as const;
     let toolbarState = $state(readState(null));
 
@@ -121,6 +134,7 @@
     function readState(instance: Editor | null): {
         formats: (typeof formats[number] & { active: boolean; disabled: boolean })[];
         canClear: boolean;
+        canLink: boolean;
         ready: boolean;
     } {
         const ready = instance !== null && !instance.isDestroyed && instance.isEditable;
@@ -131,6 +145,9 @@
                 disabled: !ready || !instance.can().toggleMark(format.name)
             })),
             canClear: ready && instance.can().unsetAllMarks(),
+            canLink: ready && instance.state.selection instanceof TextSelection && !instance.state.selection.empty &&
+                located(instance.state)?.node.type.name !== "codeBlock" &&
+                !!instance.state.doc.textBetween(instance.state.selection.from, instance.state.selection.to),
             ready
         };
     }
@@ -237,7 +254,7 @@
         }
 
         function pointerDown(event: PointerEvent): void {
-            const popup = event.target instanceof Element && event.target.closest(".menubar,[data-menubar-content],.ui-menu,.ui-popover,.target-picker,.handle,.group-header");
+            const popup = event.target instanceof Element && event.target.closest(".menubar,[data-menubar-content],.ui-menu,.ui-popover,.target-picker,.handle,.group-header,.search-launcher,.search-popup,.page-find");
             if (menu.contains(event.target as Node) || colorElement?.contains(event.target as Node) || popup && !popup.contains(dom)) return;
             const inside = dom.contains(event.target as Node);
             selecting = event.button === 0 && inside;
@@ -267,7 +284,7 @@
             if (event.defaultPrevented || isComposingKey(event) || instance?.view.composing || instance && located(instance.state)?.node.type.name === "codeBlock") return;
             const target = event.target as Node;
             if (!dom.contains(target) && !menu.contains(target) && !colorElement?.contains(target)) return;
-            if (event.altKey && !event.ctrlKey && event.key === "F10" && dom.contains(target) && menu.matches(":popover-open")) {
+            if (localShortcut(event, blockShortcuts.toolbar) && dom.contains(target) && menu.matches(":popover-open")) {
                 event.preventDefault();
                 event.stopPropagation();
                 menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });

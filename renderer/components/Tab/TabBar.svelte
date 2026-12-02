@@ -23,16 +23,16 @@
     <IconButton
         icon={alt ? "split-vertical" : "split-horizontal"}
         label={commandLabel(splitId)}
-        shortcut={commands[splitId].shortcut}
+        shortcut={commandShortcut(splitId)}
         onpointerenter={event => alt = event.altKey}
         onclick={event => onsplit(event.altKey || alt)}
     />
     <Menu
         items={[
             ...focused && header?.menu.length ? [...header.menu, { separator: true } as const] : [],
-            { label: commandLabel("splitDown"), onselect: () => onsplit(true) },
-            { label: commandLabel("mergeGroup"), disabled: !canMerge, onselect: onmerge },
-            { label: t("shell.closeAll"), disabled: !hasTabs, onselect: oncloseall }
+            { label: commandLabel("splitDown"), shortcut: commandShortcut("splitDown"), onselect: () => onsplit(true) },
+            { label: commandLabel("mergeGroup"), shortcut: commandShortcut("mergeGroup"), disabled: !canMerge, onselect: onmerge },
+            { label: t("shell.closeAll"), shortcut: commandShortcut("closeAllTabs"), disabled: !hasTabs, onselect: oncloseall }
         ]}
     >
         {#snippet trigger({ props })}
@@ -68,9 +68,9 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
     import { Tabs } from "bits-ui";
     import { type Snippet } from "svelte";
-    import { commands } from "../../../shared/content/commands";
     import { commandLabel, t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
     import { type HeaderActions } from "./views";

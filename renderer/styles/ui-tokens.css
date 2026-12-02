@@ -173,6 +173,7 @@
     --ui-font-body: 14px;
     --ui-font-title: 20px;
     --ui-titlebar-height: 32px;
+    --ui-titlebar-mac-controls: 76px;
     --ui-activity-width: 48px;
     --ui-activity-item-height: 48px;
     --ui-tabbar-height: 35px;
@@ -222,6 +223,9 @@
     --ui-properties-width: 300px;
     --ui-editor-preview-width: 320px;
     --ui-editor-drag-preview-height: 200px;
+    --ui-editor-find-width: 420px;
+    --ui-editor-find-match: color-mix(in srgb, var(--ui-warning) 24%, var(--ui-surface-window));
+    --ui-editor-find-current: color-mix(in srgb, var(--ui-warning) 52%, var(--ui-surface-window));
     --ui-editor-block-selection: color-mix(in srgb, var(--ui-accent) 22%, transparent);
     --ui-editor-sync-border: var(--ui-text-match);
     --ui-editor-fg-gray: var(--ui-p-ink-gray);

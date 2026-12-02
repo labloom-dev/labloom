@@ -1,5 +1,6 @@
 <section
     class="page-view"
+    bind:this={element}
     class:reader-page={page?.kind === "paper" && !gone}
     class:feed-page={page?.kind === "feed" && !gone}
 >
@@ -69,6 +70,9 @@
         color: var(--ui-text);
         container-type: inline-size;
     }
+    :global([data-tabs-content][hidden]) > .page-view {
+        content-visibility: hidden;
+    }
     .reader-page, .feed-page {
         height: 100%;
         min-height: 0;
@@ -125,7 +129,7 @@
     import PageStatus from "./PageStatus.svelte";
     import { toggleTrash } from "./pageHeader";
     import { dirtyPages } from "../Tab/dirty.svelte";
-    import { untrack } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { type ViewProps } from "../Tab/views";
     import TargetPicker from "./TargetPicker.svelte";
     import { session } from "./pageSessions";
@@ -138,6 +142,17 @@
     import PaperPanel from "./PaperPanel.svelte";
     let { tabId, params, source, onparams }: ViewProps<"page"> = $props();
     let picking = $state(false);
+    let element: HTMLElement;
+    onMount(() => {
+        const pane = element.closest<HTMLElement>("[data-tabs-content]");
+        if (!pane) return;
+        const measure = new ResizeObserver(([entry]) => {
+            // Keep the scroll range while rendering of the parked contents is suspended.
+            if (!pane.hidden) element.style.containIntrinsicBlockSize = entry.contentRect.height + "px";
+        });
+        measure.observe(element);
+        return () => measure.disconnect();
+    });
     const pageId = $derived(params.page.id);
     $effect(() => {
         const dirty = current.state.dirty || current.state.saving;

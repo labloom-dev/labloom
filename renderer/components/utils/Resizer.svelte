@@ -67,6 +67,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { isComposingKey } from "../../../shared/content/commands";
     import { type XYDirection } from "../XYDirection";
 
@@ -111,7 +112,7 @@
         return direction === "horizontal" ? event.clientY : event.clientX;
     }
     function onkeydown(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        if (event.defaultPrevented || isComposingKey(event) || primaryModifier(event) || event.altKey || otherModifier(event) || event.shiftKey) return;
         const decreaseKey = direction === "vertical" ? "ArrowLeft" : "ArrowUp";
         const increaseKey = direction === "vertical" ? "ArrowRight" : "ArrowDown";
         if (event.key !== decreaseKey && event.key !== increaseKey) return;

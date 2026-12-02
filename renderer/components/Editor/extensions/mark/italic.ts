@@ -36,11 +36,6 @@ export default Mark.create({
             unsetItalic: () => ({ commands }) => commands.unsetMark(this.name)
         };
     },
-    addKeyboardShortcuts() {
-        return {
-            "Mod-i": () => this.editor.commands.toggleItalic()
-        };
-    },
     addInputRules() {
         return [markInputRule({
             find: /(?<!\*)\*([^\s*](?:[^*\r\n]*[^\s*])?)\*(?!\*)$/,

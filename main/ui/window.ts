@@ -7,6 +7,8 @@ import * as settings from "../settings/store";
 import * as lifecycle from "../lifecycle";
 import { registerIPCs } from "../register";
 import { attach } from "./windowFrame";
+import { hostPlatform } from "../../shared/app/hostPlatform";
+import { ignoreNativeShortcut } from "../../shared/content/nativeMenu";
 
 let mainWindowRef: BrowserWindow | undefined;
 function openExternal(url: string): void {
@@ -18,8 +20,8 @@ function openExternal(url: string): void {
 export function createWindow(applicationLog: LogFile | null): void {
     const bounds = settings.get().settings.window;
     const mainWindow = new BrowserWindow({
-        ...(process.platform !== "darwin" ? {
-            titleBarOverlay: { height: 32, ...(process.platform === "win32" ? { color: "#00000000" } : {}) }
+        ...(hostPlatform !== "mac" ? {
+            titleBarOverlay: { height: 32, ...(hostPlatform === "win" ? { color: "#00000000" } : {}) }
         } : {}),
         width: bounds.width,
         height: bounds.height,
@@ -79,33 +81,11 @@ export function createWindow(applicationLog: LogFile | null): void {
     });
 
     contents.on("before-input-event", (event, input) => {
-        const command = input.control || input.meta;
-        const zoom = input.code === "Minus" || input.code === "Equal" || input.code === "NumpadAdd" || input.code === "NumpadSubtract";
-        // Keep native shortcuts from consuming the reader and tab key events.
-        contents.setIgnoreMenuShortcuts(
-            command && (input.code === "KeyR" || input.code === "KeyW" || zoom)
-        );
-
-        if (input.code === "F11") {
-            event.preventDefault();
-            return;
-        }
+        // Cocoa still registers menu equivalents when registerAccelerator is false.
+        // The fixed text editing keys retain their native menu roles.
+        if (hostPlatform === "mac") contents.setIgnoreMenuShortcuts(ignoreNativeShortcut(hostPlatform, input));
         if (input.type !== "keyDown" || input.isComposing) return;
-
-        if (input.code === "F12") {
-            event.preventDefault();
-            if (!input.isAutoRepeat) {
-                if (!app.isPackaged && !contents.isDevToolsOpened()) {
-                    contents.openDevTools({ mode: "undocked" });
-                }
-                else contents.toggleDevTools();
-            }
-            return;
-        }
-
-        if (app.isPackaged && input.code === "KeyI" && ((input.control && input.shift) || (input.meta && input.alt))) {
-            event.preventDefault();
-        }
+        if (app.isPackaged && input.code === "KeyI" && input.control && input.shift) event.preventDefault();
     });
 
     // HMR support, do not remove

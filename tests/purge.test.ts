@@ -12,7 +12,8 @@ import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { type CommitResult } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { createI18n } from "../shared/i18n";
-import { commands, menus, shortcutCommand, type Command } from "../shared/content/commands";
+import { commandIds, commandMenus, commands, defaultShortcuts, isFixedCommand } from "../shared/content/commands";
+import { dispatchShortcut, resolveKeybindings, shortcutTree } from "../shared/content/keybindings";
 
 function fixture(t: TestContext): ReturnType<typeof createWorkspace> & { service: Knowledge; history: History; papers: Papers; purge: Purge } {
     const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "purge-")));
@@ -250,22 +251,19 @@ test("a failed permanent deletion rolls back rows and keeps every page's history
     assert.deepEqual(history.state(pageHistory(other.id)), before);
     assert.deepEqual(history.state(workspaceHistory), trash);
 });
-test("menus and shortcut dispatch use the same table, respect editor handling and ignore composing input", () => {
-    const event = (key: string, overrides = {}): Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey" | "isComposing" | "keyCode" | "defaultPrevented"> => ({ key, keyCode: 0, ctrlKey: true, altKey: false, shiftKey: false, metaKey: false, isComposing: false, defaultPrevented: false, ...overrides });
-    for (const [id, definition] of Object.entries(commands)) {
-        if (!definition.shortcut) continue;
-        const parts = definition.shortcut.split("+"), key = parts.at(-1)!;
-        assert.equal(shortcutCommand(event(key, { ctrlKey: parts.includes("Ctrl"), altKey: parts.includes("Alt"), shiftKey: parts.includes("Shift") })), id);
-        assert.equal(shortcutCommand(event(key, { isComposing: true })), undefined);
-        assert.equal(shortcutCommand(event(key, { keyCode: 229 })), undefined);
-    }
-    assert.equal(shortcutCommand(event("b")), undefined);
-    assert.equal(shortcutCommand(event("n", { defaultPrevented: true })), undefined);
-    assert.equal(shortcutCommand(event("n", { isComposing: true })), undefined);
+test("menus and default dispatch share a translated command table", () => {
     const zh = createI18n("zh-CN"), en = createI18n("en");
-    assert.deepEqual(menus.map(menu => zh.t(`menu.${menu.id}`)), ["文件", "编辑", "视图", "前往", "帮助"]);
-    assert.deepEqual(menus.map(menu => en.t(`menu.${menu.id}`)), ["File", "Edit", "View", "Go", "Help"]);
-    const items = menus.flatMap<Command>(menu => [...menu.items]);
-    for (const id of ["attributes", "mergeGroup", "commandPalette"] as const) assert.ok(items.includes(id));
-    for (const id of items) for (const language of ["zh-CN", "en"]) assert.ok(en.getResource(language, "translation", `command.${id}`));
+    const menus = commandMenus("win");
+    assert.deepEqual(menus.map(menu => zh.t("menu." + menu.id)), ["文件", "编辑", "格式", "视图", "前往", "帮助"]);
+    assert.deepEqual(menus.map(menu => en.t("menu." + menu.id)), ["File", "Edit", "Format", "View", "Go", "Help"]);
+    const items = menus.flatMap(menu => menu.items.flatMap(item => typeof item === "string" ? [item] : item.items));
+    for (const id of ["attributes", "mergeGroup", "commandPalette", "convert:paragraph"] as const) assert.ok(items.includes(id));
+    const tree = shortcutTree(resolveKeybindings("win", {}));
+    for (const id of commandIds) {
+        const label = commands[id].label ?? "command." + id;
+        for (const language of ["zh-CN", "en"]) assert.ok(en.getResource(language, "translation", label));
+        for (const shortcut of isFixedCommand(id) ? [] : defaultShortcuts(id, "win")) {
+            assert.deepEqual(dispatchShortcut(tree, undefined, shortcut), { kind: "command", command: id });
+        }
+    }
 });

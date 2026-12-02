@@ -3,13 +3,14 @@
         <IconButton
             icon="layout-sidebar-left"
             label={commandLabel("sidebar")}
-            shortcut={commands.sidebar.shortcut}
+            shortcut={commandShortcut("sidebar")}
             pressed={!collapsed}
             onclick={() => oncommand("sidebar")}
         />
-        <Menu {oncommand} {disabled} {onremember} />
+        {#if platform !== "mac"}<Menu {oncommand} {disabled} {onremember} />{/if}
     </div>
-    <div class="search-launcher">{@render children()}</div>
+    <div class="search-launcher" class:waiting={!!sequence}>{@render children()}</div>
+    <div class="shortcut-status" class:waiting={!!sequence} role="status" title={waiting}>{waiting}</div>
 </TitleBar>
 
 
@@ -29,13 +30,33 @@
         min-width: 0;
         -webkit-app-region: no-drag;
     }
+    .search-launcher.waiting {
+        visibility: hidden;
+    }
+    .shortcut-status.waiting {
+        grid-row: 1;
+        grid-column: 2 / -1;
+    }
+    .shortcut-status {
+        min-width: 0;
+        margin-inline-end: var(--system-controls);
+        overflow: hidden;
+        text-align: end;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--ui-font-small);
+        user-select: none;
+    }
 </style>
 
 
 <script lang="ts">
     import { type Snippet } from "svelte";
-    import { commands, type Command } from "../../../shared/content/commands";
-    import { commandLabel } from "../../i18n.svelte";
+    import { platform, shortcutText } from "../../keys";
+    import { commandShortcut } from "../../keybindings.svelte";
+    import { shortcutStatus } from "./commands";
+    import { type Command } from "../../../shared/content/commands";
+    import { commandLabel, t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Menu from "./Menu.svelte";
     import TitleBar from "./TitleBar.svelte";
@@ -49,4 +70,6 @@
     };
 
     let { collapsed, oncommand, disabled, onremember, children }: Props = $props();
+    const sequence = $derived(shortcutStatus.get("sequence"));
+    const waiting = $derived(sequence ? t("keybindings.waiting", { keys: shortcutText(sequence) }) : "");
 </script>

@@ -101,6 +101,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, localShortcut } from "../../keys";
     import { tick } from "svelte";
     import { feedShortcuts, isComposingKey } from "../../../shared/content/commands";
     import { type FeedSource } from "../../../shared/types/feed";
@@ -172,18 +173,18 @@
             return;
         }
         const current = button.dataset.scope as FeedScope, key = event.key;
-        if (key === "ContextMenu" || event.shiftKey && key === feedShortcuts.menu) {
+        if (localShortcut(event, feedShortcuts.context) || localShortcut(event, feedShortcuts.menu)) {
             if (current === "followed") return;
             const rect = button.getBoundingClientRect();
             showMenu(current, button, rect.left, rect.bottom);
         }
-        else if (event.ctrlKey && key === "Enter" || key === "Delete") {
+        else if (localShortcut(event, feedShortcuts.openSide) || localShortcut(event, feedShortcuts.trash)) {
             const source = active.find(row => row.id === current) ?? cancelled.find(row => row.id === current);
             const item = source && pageActions(source).find(item => item.id === (key === "Delete" ? "trash" : "openSide"));
             if (!item) return;
             item.run();
         }
-        else if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        else if (primaryModifier(event) || otherModifier(event) || event.altKey || event.shiftKey) return;
         else if (key === feedShortcuts.previous || key === feedShortcuts.next) {
             const nav = event.currentTarget as HTMLElement;
             const rows = Array.from(nav.querySelectorAll<HTMLElement>("[data-scope]"));

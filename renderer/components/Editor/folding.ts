@@ -1,3 +1,4 @@
+import { primaryModifier, otherModifier } from "../../keys";
 import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { type EditorView } from "@tiptap/pm/view";
 import { adjacent } from "./blockSelection";
@@ -19,7 +20,7 @@ export function reveal(tr: Transaction, pos: number): Transaction {
 }
 export function skipFold(view: EditorView, event: KeyboardEvent): boolean {
     const { state } = view;
-    if (!(state.selection instanceof TextSelection) || !state.selection.empty || event.shiftKey || event.ctrlKey || event.altKey) return false;
+    if (!(state.selection instanceof TextSelection) || !state.selection.empty || event.shiftKey || primaryModifier(event) || otherModifier(event) || event.altKey) return false;
     const place = located(state);
     if (!place) return false;
     const dir = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;

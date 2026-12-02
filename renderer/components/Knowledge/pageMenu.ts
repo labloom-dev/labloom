@@ -1,3 +1,5 @@
+import { tableShortcuts } from "../../../shared/content/commands";
+import { shortcutText } from "../../keys";
 import * as i18n from "../../i18n.svelte";
 import { type HistorySource } from "../../../shared/history/ipc";
 import { type PageSummary } from "../../../shared/types/content";
@@ -18,9 +20,9 @@ export function pageMenu(page: Pick<PageSummary, "id" | "attributes">, source: H
         { id: "purge", label: i18n.t("pageAction.purge"), run: () => run(() => purgePages(ids)) }
     ];
     return [
-        { id: "open", label: i18n.t("pageAction.open"), shortcut: "Enter", run: () => openPage(page.id, { currentGroup }) },
-        { id: "openSide", label: i18n.t("pageAction.openSide"), shortcut: "Ctrl+Enter", run: () => openPage(page.id, { otherGroup: true }) },
+        { id: "open", label: i18n.t("pageAction.open"), shortcut: shortcutText(tableShortcuts.open), run: () => openPage(page.id, { currentGroup }) },
+        { id: "openSide", label: i18n.t("pageAction.openSide"), shortcut: shortcutText(tableShortcuts.openSide), run: () => openPage(page.id, { otherGroup: true }) },
         { id: "pin", label: i18n.t(page.attributes.pinned ? "pageAction.unpin" : "pageAction.pin"), run: () => run(() => window.api.pages.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { pinned: !page.attributes.pinned } }, source)) },
-        { id: "trash", label: i18n.t("pageAction.trash"), shortcut: "Delete", run: () => run(() => confirmation.confirmed(token => window.api.pages.trash(ids, source, token))) }
+        { id: "trash", label: i18n.t("pageAction.trash"), shortcut: shortcutText(tableShortcuts.trash), run: () => run(() => confirmation.confirmed(token => window.api.pages.trash(ids, source, token))) }
     ];
 }

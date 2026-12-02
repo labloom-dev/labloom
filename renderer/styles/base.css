@@ -65,11 +65,6 @@ body {
     overflow-wrap: break-word;
 }
 
-/* Parked tab panels keep their layout. Their controls stay outside keyboard navigation. */
-.group-content [data-tabs-content][hidden] :is(button, input, textarea, select, a, summary, [tabindex]:not(.ProseMirror)) {
-    interactivity: inert;
-}
-
 button, input, textarea, select {
     color: inherit;
     font: inherit;

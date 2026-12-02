@@ -1,3 +1,5 @@
+import { platform, primaryModifier } from "../../keys";
+
 // Keep a single tab stop across independently loaded groups, including after filtering or pagination.
 export function panelNavigation(list: HTMLElement): () => void {
     const selector = "button[data-panel-node]";
@@ -36,7 +38,7 @@ export function panelNavigation(list: HTMLElement): () => void {
                 else if (header.ariaExpanded === "true") header.click();
                 break;
             case "Enter":
-                if (event.ctrlKey && target.dataset.panelNode === "page") target.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
+                if (primaryModifier(event) && target.dataset.panelNode === "page") target.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: platform !== "mac", metaKey: platform === "mac" }));
                 else return;
                 break;
             default: return;

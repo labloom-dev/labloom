@@ -93,6 +93,7 @@
 
 
 <script module lang="ts">
+    import { localShortcut } from "../../keys";
     import { type IconName } from "../utils/Icon.svelte";
     type MenuCommand = {
         label: string;
@@ -113,7 +114,7 @@
 
 
 <script lang="ts">
-    import { isComposingKey } from "../../../shared/content/commands";
+    import { isComposingKey, tabShortcuts } from "../../../shared/content/commands";
     import { tick } from "svelte";
     import { ContextMenu, DropdownMenu } from "bits-ui";
     import Icon from "../utils/Icon.svelte";
@@ -156,8 +157,9 @@
     }
     function contextKey(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event)) return;
-        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        if (!localShortcut(event, tabShortcuts.context) && !localShortcut(event, tabShortcuts.menu)) return;
         event.preventDefault();
+        event.stopPropagation();
         const target = event.currentTarget as HTMLElement;
         const rect = target.getBoundingClientRect();
         target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left, clientY: rect.bottom }));

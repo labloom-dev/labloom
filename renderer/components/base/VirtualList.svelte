@@ -110,6 +110,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier } from "../../keys";
     import { onDestroy, tick, untrack, type Snippet } from "svelte";
     import { SvelteMap } from "svelte/reactivity";
     import { feedShortcuts, isComposingKey } from "../../../shared/content/commands";
@@ -319,7 +320,7 @@
     }
     function keys(event: KeyboardEvent): void {
         if (!onopen || event.defaultPrevented || isComposingKey(event) || pending || !ids.length) return;
-        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        if (primaryModifier(event) || event.altKey || otherModifier(event)) return;
         const index = ids.indexOf(focused), key = event.key;
         let move = index;
         if (key === "ContextMenu" || event.shiftKey && key === feedShortcuts.menu) {

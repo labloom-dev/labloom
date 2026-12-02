@@ -1,5 +1,10 @@
 {#if startup?.status === "ready"}
-    <NavBar collapsed={shell.collapsed} oncommand={runCommand} disabled={commandDisabled} onremember={prepareCommands}><GSLauncher /></NavBar>
+    <NavBar
+        collapsed={shell.collapsed}
+        oncommand={nativeMenuCommand}
+        disabled={commandDisabled}
+        onremember={prepareCommands}
+    ><GSLauncher /></NavBar>
     <div class="container">
         <Sidebar />
         <Main />
@@ -22,7 +27,8 @@
 
 <script lang="ts">
     import { copyData } from "../copyData";
-    import { commandDisabled, globalShortcut, prepareCommands, runCommand } from "./commands";
+    import { cancelShortcut, captureShortcut, commandDisabled, globalShortcut, nativeMenuCommand, pointerNavigate, prepareCommands, rememberFocus } from "./commands";
+    import { refreshKeyboardLayout } from "../../keys";
     import { shell } from "./shell.svelte";
     import { openPage } from "./navigation";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
@@ -112,7 +118,23 @@
         const keyboard = (event: KeyboardEvent): void => {
             if (startup?.status === "ready") globalShortcut(event);
         };
+        const capture = (event: KeyboardEvent): void => {
+            if (startup?.status === "ready") captureShortcut(event);
+        };
+        const mouse = (event: MouseEvent): void => {
+            if (startup?.status === "ready") pointerNavigate(event);
+        };
+        const focusIn = (event: FocusEvent): void => {
+            if (event.target instanceof Element) rememberFocus(event.target);
+        };
+        window.addEventListener("keydown", capture, true);
         window.addEventListener("keydown", keyboard);
+        window.addEventListener("auxclick", mouse);
+        window.addEventListener("focusin", focusIn);
+        void refreshKeyboardLayout();
+        const stopCommands = window.api.app.onCommand(id => {
+            if (startup?.status === "ready") nativeMenuCommand(id);
+        });
         tabLifecycle.close = async id => {
             try {
                 return await closeSession(id);
@@ -129,12 +151,14 @@
         });
         const stopReminders = window.api.timers.onOpenNotice(id => reminderPage = id);
         function blur(): void {
+            cancelShortcut();
             if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
             window.dispatchEvent(new Event("workspace-flush"));
             windowFocused = false;
             focusTab(null);
         }
         function focus(): void {
+            void refreshKeyboardLayout();
             windowFocused = true;
             focusTab(focusedTab);
         }
@@ -158,7 +182,11 @@
         });
         void run(() => window.api.startup.getState());
         return () => {
+            window.removeEventListener("keydown", capture, true);
             window.removeEventListener("keydown", keyboard);
+            window.removeEventListener("auxclick", mouse);
+            window.removeEventListener("focusin", focusIn);
+            stopCommands();
             stopAppearance();
             stopChanges();
             stopReminders();

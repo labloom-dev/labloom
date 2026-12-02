@@ -10,6 +10,7 @@
             if (!composingSearch) keyword = value;
         }}
         inputProps={{
+            "data-view-find": true,
             oncompositionstart: () => composingSearch = true,
             oncompositionend: () => {
                 composingSearch = false;
@@ -59,7 +60,7 @@
     {#if oncreate}
         <Button
             data-table-create
-            aria-keyshortcuts={commands.newPage.shortcut}
+            aria-keyshortcuts={commandAria("newPage")}
             disabled={busy}
             onclick={oncreate}
             onkeydown={composing}
@@ -125,9 +126,10 @@
 
 
 <script lang="ts">
+    import { commandAria } from "../../keybindings.svelte";
     import { untrack, type Snippet } from "svelte";
     import { type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
-    import { commands, isComposingKey } from "../../../shared/content/commands";
+    import { isComposingKey } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
     import Button from "../base/Button.svelte";

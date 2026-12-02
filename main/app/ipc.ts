@@ -1,3 +1,4 @@
+import { hostPlatform } from "../../shared/app/hostPlatform";
 import { app, type BrowserWindow } from "electron";
 import { machine, type as osType } from "node:os";
 import typia from "typia";
@@ -19,10 +20,15 @@ export function registerAppIPCs(window: BrowserWindow): void {
         }))
     } satisfies Routes<AppQueries>);
     register(contents, appChannels, {
-        openDevTools: route(typia.createAssert<Args<"openDevTools">>(invalid), () => contents.openDevTools({ mode: "detach" })),
+        openDevTools: route(typia.createAssert<Args<"openDevTools">>(invalid), () => {
+            if (contents.isDevToolsOpened()) contents.closeDevTools();
+            else contents.openDevTools({ mode: "undocked" });
+        }),
+        toggleFullscreen: route(typia.createAssert<Args<"toggleFullscreen">>(invalid), () => window.setFullScreen(!window.isFullScreen())),
+        quit: route(typia.createAssert<Args<"quit">>(invalid), () => app.quit()),
         setFrameColors: route(typia.createAssert<Args<"setFrameColors">>(invalid), (color, symbolColor) => {
-            if (process.platform === "darwin" || window.isDestroyed()) return;
-            window.setTitleBarOverlay(process.platform === "win32" ? { symbolColor } : { color, symbolColor });
+            if (hostPlatform === "mac" || window.isDestroyed()) return;
+            window.setTitleBarOverlay(hostPlatform === "win" ? { symbolColor } : { color, symbolColor });
         }),
         editorStarted: route(typia.createAssert<Args<"editorStarted">>(invalid), () => lifecycle.editorStarted(contents)),
         beforeQuitResult: route(typia.createAssert<Args<"beforeQuitResult">>(invalid), (id, blocked) => lifecycle.saveResult(contents, id, blocked))

@@ -8,7 +8,10 @@
         focusGroup(group.id);
         runCommand("mergeGroup");
     }}
-    oncloseall={() => closeTabs(group.tabs)}
+    oncloseall={() => {
+        focusGroup(group.id);
+        runCommand("closeAllTabs");
+    }}
     oncreate={() => {
         focusGroup(group.id);
         createPage();
@@ -48,7 +51,7 @@
     import { kindIcons } from "../Knowledge/labels";
     import { destinationIcons } from "../layout/destinations";
     import { commandLabel, t } from "../../i18n.svelte";
-    import { runCommand } from "../layout/commands";
+    import { commandDisabled, runCommand } from "../layout/commands";
     import { pageKind } from "./pageTitles";
     import { observeViewBlock, viewBlockIcons } from "../Knowledge/viewBlockState";
     import { type XYDirection } from "../XYDirection";
@@ -57,7 +60,8 @@
     import { type Tab, type TabGroup, type TabID } from "./defs";
     import { activateTab, focusGroup, removeTab } from "./api";
     import { createPage, splitCurrent } from "../layout/navigation";
-    import { commands } from "../../../shared/content/commands";
+    import { type Command } from "../../../shared/content/commands";
+    import { commandShortcut } from "../../keybindings.svelte";
     import { fromStore } from "svelte/store";
     import { definitionFor } from "./views";
     import { tabState } from "./state.svelte";
@@ -102,16 +106,20 @@
             focusTabGroup(id);
         }
     }
-    function closeTabs(tabs: Tab[]): void {
-        for (const tab of [...tabs]) removeTab(tab.id);
-    }
     function tabMenu(id: TabID): MenuItem[] {
+        function item(command: Command, label = commandLabel(command)): MenuItem {
+            return { label, shortcut: commandShortcut(command), disabled: commandDisabled(command, id), onselect: () => runCommand(command, id) };
+        }
         return [
-            { label: t("shell.close"), shortcut: commands.closeTab.shortcut, onselect: () => removeTab(id) },
-            { label: t("shell.closeOthers"), onselect: () => closeTabs(group.tabs.filter(tab => tab.id !== id)) },
-            { label: t("shell.closeRight"), onselect: () => closeTabs(group.tabs.slice(group.tabs.findIndex(tab => tab.id === id) + 1)) },
-            { label: commandLabel("splitRight"), shortcut: commands.splitRight.shortcut, onselect: () => void split("horizontal", id) },
-            { label: commandLabel("splitDown"), onselect: () => void split("vertical", id) }
+            item("closeTab", t("shell.close")),
+            item("closeOtherTabs"),
+            item("closeTabsRight"),
+            item("closeAllTabs"),
+            { separator: true },
+            item("splitRight"),
+            item("splitDown"),
+            { separator: true },
+            item("reopenTab")
         ];
     }
 </script>

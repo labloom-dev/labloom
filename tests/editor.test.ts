@@ -10,6 +10,7 @@ import { clipboardRows, copyBlocks, identityPlugin, indent, split, syncInsert } 
 import { BlockSelection } from "../renderer/components/Editor/blockSelection";
 import { moveBlocks } from "../renderer/components/Editor/blockMove";
 import { fold, reveal } from "../renderer/components/Editor/folding";
+import { findInDocument } from "../renderer/components/Editor/pageFind";
 import { inputAction, convertPrefix, restoreLiteral } from "../renderer/components/Editor/inputConversion";
 import { inverse, patchDocument, replay } from "../renderer/components/Editor/reconcile";
 import { PageWrites, restoreOccurrences, reviewEdit } from "../renderer/components/Knowledge/pageWrites";
@@ -310,4 +311,19 @@ test("an in-flight page write preserves both sides of a queued conversion bounda
     release();
     await pending;
     assert.deepEqual(commits, ["paragraph/A", "paragraph/# ", "heading_1/"]);
+});
+
+test("page find covers folded children, title, code lines and cells without mixing blocks or matching captions", () => {
+    const parent = block("Fo"), nested = block("Find folded"), code = block("FIND script\nplain line", "code");
+    const media = block("find caption", "image"), table = block("", "table"), ending = block("o");
+    parent.payload.collapsed = true;
+    parent.children = [nested.id];
+    table.payload.table = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [
+        { type: "paragraph", content: [{ type: "text", text: "Find" }] }
+    ] }] }] };
+    const data = page([parent, nested, code, media, table, ending], [parent.id, code.id, media.id, table.id, ending.id]);
+    data.blocks[data.titleBlockId].payload.inline = [{ type: "text", text: "Find" }];
+    const { doc } = state(data);
+    assert.deepEqual(findInDocument(doc, "find").map(hit => doc.textBetween(hit.from, hit.to)), ["Find", "Find", "FIND", "Find"]);
+    assert.deepEqual(findInDocument(doc, "foo"), []);
 });

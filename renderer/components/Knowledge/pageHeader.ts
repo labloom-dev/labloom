@@ -1,4 +1,4 @@
-import * as shortcuts from "../../../shared/content/commands";
+import * as keybindings from "../../keybindings.svelte";
 import { type ViewParams } from "../../../shared/workspace/View";
 import * as i18n from "../../i18n.svelte";
 import * as tabs from "../Tab/api";
@@ -25,7 +25,7 @@ export function toggleTrash(session: pageSession.PageSession): void {
 
 export function pageActions(shown: boolean, deleted: boolean | undefined, busy: boolean, toggle: () => void, trash: () => void): HeaderActions {
     return {
-        buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: shortcuts.commands.toggleProperties.shortcut, pressed: shown, onclick: toggle }],
+        buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: keybindings.commandShortcut("toggleProperties"), pressed: shown, onclick: toggle }],
         menu: deleted === undefined ? [] : [{ label: i18n.t(deleted ? "editor.restore" : "pageAction.trash"), icon: deleted ? "undo" : "trash", disabled: busy, onselect: trash }]
     };
 }
@@ -48,7 +48,7 @@ export function toggleTableProperties(id: TabID, params: ViewParams["library" | 
     tabs.setViewParams(id, { ...params, showProperties: params.showProperties === false });
 }
 export function tableHeader(id: TabID, params: ViewParams["library" | "trash"], trash = false): HeaderActions {
-    return { buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: shortcuts.commands.toggleProperties.shortcut,
+    return { buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: keybindings.commandShortcut("toggleProperties"),
         pressed: params.showProperties !== false, onclick: () => toggleTableProperties(id, params) }],
     menu: trash ? [] : [{ label: i18n.t("table.openTrash"), icon: "trash", onselect: () => openDestination("trash") }] };
 }

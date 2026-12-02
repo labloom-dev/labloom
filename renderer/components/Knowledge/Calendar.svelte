@@ -60,13 +60,13 @@
             <IconButton
                 icon="chevron-left"
                 label={t(layout === "month" ? "calendar.previousMonth" : "calendar.previousWeek")}
-                shortcut={keys.previousPage}
+                shortcut={shortcutText(keys.previousPage)}
                 onclick={() => shift(-1)}
             />
             <IconButton
                 icon="chevron-right"
                 label={t(layout === "month" ? "calendar.nextMonth" : "calendar.nextWeek")}
-                shortcut={keys.nextPage}
+                shortcut={shortcutText(keys.nextPage)}
                 onclick={() => shift(1)}
             />
             <Button aria-keyshortcuts={keys.today} onclick={goToday}>{t(layout === "month" ? "calendar.today" : "datePicker.now")}</Button>
@@ -94,7 +94,7 @@
             <Button
                 class="calendar-create"
                 data-calendar-create
-                aria-keyshortcuts={commands.newPage.shortcut}
+                aria-keyshortcuts={commandAria("newPage")}
                 variant="primary"
                 icon="add"
                 disabled={readonly || !fields.date || !!fields.date.readonly || pending || busy || !!draft}
@@ -347,6 +347,8 @@
 
 
 <script module lang="ts">
+    import { commandAria } from "../../keybindings.svelte";
+    import { primaryModifier, otherModifier, localShortcut, shortcutText } from "../../keys";
     import { type HistorySource } from "../../../shared/history/ipc";
     import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { type CalendarLocation } from "../../../shared/workspace/calendar";
@@ -374,7 +376,7 @@
 
 <script lang="ts">
     import { onMount, tick, untrack } from "svelte";
-    import { calendarShortcuts as keys, commands, isComposingKey } from "../../../shared/content/commands";
+    import { calendarShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, startOfWeek, validTimeSeconds } from "../../../shared/content/time";
     import { type AttributeValue, type AttributeType } from "../../../shared/types/attributes";
     import { type PageRecord } from "../../../shared/types/content";
@@ -653,7 +655,7 @@
         const menu = props.viewType === "calendar" ? registerViewMenu(props.tabId, header) : undefined;
         const editing = user && registerEditing(root, command => {
             if (!readonly && (command === "undo" || command === "redo")) user?.onundo(command);
-        });
+        }, { history: !!user });
         const flush = (): void => {
             if (draft) void finishTitle(true, false);
         };
@@ -733,7 +735,7 @@
         const date = Number(cell.dataset.day);
         const id = hit.closest<HTMLElement>("[data-calendar-page]")?.dataset.calendarPage;
         const entry = columns[weekDays.indexOf(date)]?.find(row => row.page.id === id);
-        if (entry) chooseEntry(entry, event.ctrlKey);
+        if (entry) chooseEntry(entry, primaryModifier(event));
         else {
             selectDay(date);
             const point = layout === "timeline" && week?.pointAt(event.clientX, event.clientY);
@@ -775,15 +777,15 @@
         return true;
     }
     function gridKeys(event: KeyboardEvent): void {
-        if (event.defaultPrevented || isComposingKey(event) || event.altKey || event.metaKey ||
+        if (event.defaultPrevented || isComposingKey(event) || event.altKey || otherModifier(event) ||
             (event.target as Element).closest(".ui-check, [data-cell-editor]")) return;
         const key = event.key, id = active ?? [...selected].at(-1);
         if (key === keys.open && id && pageIndex.has(id) && layout !== "month") {
-            if (!event.repeat) openPage(id, { currentGroup: !event.ctrlKey, otherGroup: event.ctrlKey });
+            if (!event.repeat) openPage(id, { currentGroup: !primaryModifier(event), otherGroup: primaryModifier(event) });
         }
-        else if (event.ctrlKey) return;
+        else if (primaryModifier(event)) return;
         else if (key === keys.trash && selected.size && !readonly) removePages([...selected]);
-        else if ((key === keys.context || event.shiftKey && key === keys.contextKey) && id) {
+        else if ((localShortcut(event, keys.context) || localShortcut(event, keys.menu)) && id) {
             const row = document.getElementById(entryId(id, day));
             const rect = (row ?? event.currentTarget as HTMLElement).getBoundingClientRect();
             context(id, rect.left, rect.bottom, false);
@@ -797,13 +799,7 @@
     }
     function sectionKeys(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event)) return;
-        if (user && event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "z" &&
-            !(event.target as Element).closest("input, textarea")) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!readonly) user.onundo(event.shiftKey ? "redo" : "undo");
-        }
-        else if (user?.onexit && event.key === keys.cancel && !hasOpenLayer() && !draft && !naming) {
+        if (user?.onexit && event.key === keys.cancel && !hasOpenLayer() && !draft && !naming) {
             event.preventDefault();
             event.stopPropagation();
             user.onexit();

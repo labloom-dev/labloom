@@ -21,7 +21,7 @@ export function fixture(t?: TestContext): Fixture {
     const contents = Object.assign(new EventEmitter(), { mainFrame: frame, isDestroyed: () => false, send: (channel: string, ...args: unknown[]) => {
         sent.push(channel);
         contents.emit(channel, ...args);
-    }, openDevTools: () => devTools.opened++, ipc: Object.assign(messages, { handle: handlers.set.bind(handlers) }) });
+    }, isDevToolsOpened: () => false, openDevTools: () => devTools.opened++, ipc: Object.assign(messages, { handle: handlers.set.bind(handlers) }) });
     registerIPCs({ webContents: contents } as unknown as BrowserWindow, () => { });
     const invoke = (channel: string, ...args: unknown[]): Promise<IPCReply<unknown>> => handlers.get(channel)!({ senderFrame: frame }, ...args);
     async function call<Value>(channel: string, ...args: unknown[]): Promise<Value> {

@@ -1,5 +1,5 @@
 <div class="code-tools" contenteditable="false">
-    <Tooltip text={t("editor.language")} shortcut={blockShortcuts.language}>
+    <Tooltip text={t("editor.language")} shortcut={shortcutText(blockShortcuts.language)}>
         {#snippet trigger({ props })}
             <Button
                 {...props}
@@ -73,6 +73,7 @@
 
 
 <script lang="ts">
+    import { shortcutText } from "../../keys";
     import { codeLanguages, type CodeLanguage } from "../../../shared/content/codeLanguages";
     import { blockShortcuts } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";

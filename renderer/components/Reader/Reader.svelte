@@ -161,10 +161,11 @@
 
 
 <script lang="ts">
+    import { primaryModifier, otherModifier, localShortcut, pressedStep, platform } from "../../keys";
     import { type FailureInfo } from "../../../shared/failure";
     import { message, t } from "../../i18n.svelte";
     import { onMount, untrack, type Snippet } from "svelte";
-    import { isComposingKey } from "../../../shared/content/commands";
+    import { isComposingKey, readerShortcuts } from "../../../shared/content/commands";
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";
     import Toolbar from "./Toolbar.svelte";
@@ -733,7 +734,7 @@
     }
 
     function onwheel(event: WheelEvent): void {
-        if (!(event.ctrlKey || event.metaKey)) return;
+        if (!primaryModifier(event) && !(platform === "mac" && otherModifier(event))) return;
         event.preventDefault();
         if (!pdf || status.kind !== "ready") return;
         const rect = container.getBoundingClientRect();
@@ -747,21 +748,26 @@
 
     function onkeydown(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event)) return;
-        if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        if (event.key === "Tab" && !event.shiftKey && !primaryModifier(event) && !event.altKey && !otherModifier(event) &&
             event.target === container && focusSelectionTools?.()) {
             event.preventDefault();
             return;
         }
-        if (event.key === "Escape") clearSelection();
-        if (!(event.ctrlKey || event.metaKey)) return;
-        if (event.key.toLowerCase() === "f") {
+        if (localShortcut(event, readerShortcuts.clearSelection)) clearSelection();
+        if (localShortcut(event, readerShortcuts.find)) {
             event.preventDefault();
             toolbar?.focusSearch();
         }
-        if (!pdf || status.kind !== "ready" || error || event.altKey) return;
-        if (event.key === "+" || event.key === "=" || event.key === "-") {
+        if (!pdf || status.kind !== "ready" || error) return;
+        const step = pressedStep(event);
+        if (step === readerShortcuts.zoomOut || step === readerShortcuts.zoomOutNumpad) {
             event.preventDefault();
-            pdf.viewer.updateScale({ steps: event.key === "-" ? -1 : 1, drawingDelay: zoomDrawingDelay });
+            pdf.viewer.updateScale({ steps: -1, drawingDelay: zoomDrawingDelay });
+        }
+        else if (step === readerShortcuts.zoomIn || step === readerShortcuts.zoomInEqual ||
+            step === readerShortcuts.zoomInShifted || step === readerShortcuts.zoomInNumpad) {
+            event.preventDefault();
+            pdf.viewer.updateScale({ steps: 1, drawingDelay: zoomDrawingDelay });
         }
     }
 

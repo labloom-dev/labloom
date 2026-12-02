@@ -27,7 +27,7 @@
                             icon={page.kind === "paper" ? "book" : "edit"}
                             selected={group.active === page.id}
                             buttonProps={{ tabindex: -1, "data-panel-node": "page", "data-panel-key": page.id }}
-                            onclick={event => choose({ page: page.id, otherGroup: event.ctrlKey })}
+                            onclick={event => choose({ page: page.id, otherGroup: primaryModifier(event) })}
                         />
                     {/each}
                 </PanelGroup>
@@ -137,6 +137,7 @@
 
 
 <script lang="ts">
+    import { primaryModifier } from "../../keys";
     import { Tabs } from "bits-ui";
     import { type Command } from "../../../shared/content/commands";
     import { secondsToMinute } from "../../../shared/content/time";

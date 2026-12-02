@@ -1,3 +1,4 @@
+import { primaryModifier, otherModifier } from "../../keys";
 import { isComposingKey } from "../../../shared/content/commands";
 import { Extension } from "@tiptap/core";
 import { Fragment, Slice, type Node as DocNode } from "@tiptap/pm/model";
@@ -155,7 +156,7 @@ export function identityPlugin(): Plugin {
 export const editing = Extension.create({
     name: "workspaceEditing", priority: 1200,
     addProseMirrorPlugins: () => [identityPlugin(), new Plugin({ props: { handleKeyDown(view, event) {
-        if (view.composing || isComposingKey(event) || event.ctrlKey || event.metaKey || event.altKey || !view.editable) return false;
+        if (view.composing || isComposingKey(event) || primaryModifier(event) || otherModifier(event) || event.altKey || !view.editable) return false;
         const { state } = view;
         if (event.key === "Escape") {
             const place = located(state);

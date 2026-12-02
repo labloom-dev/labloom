@@ -29,7 +29,7 @@
         <IconButton
             icon="zoom-out"
             label={t("reader.zoomOut")}
-            shortcut={readerShortcuts.zoomOut}
+            shortcut={shortcutText(readerShortcuts.zoomOut)}
             {disabled}
             onclick={zoomOut}
         />
@@ -42,7 +42,13 @@
                 if (value && value !== "custom") setScale(isScalePreset(value) ? value : Number(value));
             }}
         />
-        <IconButton icon="zoom-in" label={t("reader.zoomIn")} shortcut={readerShortcuts.zoomIn} {disabled} onclick={zoomIn} />
+        <IconButton
+            icon="zoom-in"
+            label={t("reader.zoomIn")}
+            shortcut={shortcutText(readerShortcuts.zoomIn)}
+            {disabled}
+            onclick={zoomIn}
+        />
         <IconButton icon="rotate-clockwise" label={t("reader.rotate")} {disabled} onclick={rotate} />
     </div>
     <div class="group search">
@@ -120,6 +126,7 @@
 
 
 <script lang="ts">
+    import { shortcutText } from "../../keys";
     import { type Snippet } from "svelte";
     import { isComposingKey, readerShortcuts } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";

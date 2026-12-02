@@ -4,7 +4,7 @@
             icon={destinationIcons[id]}
             size="var(--ui-icon-large)"
             label={commandLabel(id)}
-            shortcut={commands[id].shortcut}
+            shortcut={commandShortcut(id)}
             pressed={active === id}
             onclick={() => onopen(id)}
         />
@@ -15,7 +15,7 @@
         icon={destinationIcons.settings}
         size="var(--ui-icon-large)"
         label={commandLabel("settings")}
-        shortcut={commands.settings.shortcut}
+        shortcut={commandShortcut("settings")}
         pressed={active === "settings"}
         onclick={() => onopen("settings")}
     />
@@ -60,9 +60,9 @@
 
 
 <script lang="ts">
+    import { commandShortcut } from "../../keybindings.svelte";
     import { type Snippet } from "svelte";
     import { type Destination, destinationIcons } from "./destinations";
-    import { commands } from "../../../shared/content/commands";
     import { commandLabel, t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
 

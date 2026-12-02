@@ -25,7 +25,8 @@
 
 
 <script lang="ts">
-    import { commands, menus } from "../../../shared/content/commands";
+    import { commandShortcut } from "../../keybindings.svelte";
+    import { commandIds } from "../../../shared/content/commands";
     import { isBuiltin } from "../../../shared/attrs/builtins";
     import { onMount } from "svelte";
     import { commandLabel, t, failure, message, type ErrorValue } from "../../i18n.svelte";
@@ -63,7 +64,6 @@
         onbrowse,
         label = t("quickOpen.input")
     }: Props = $props();
-    const commandIds: Command[] = menus.flatMap<Command>(menu => [...menu.items]);
     let pages = $state.raw<PageOption[]>([]);
     let selected = $state(0);
     let shown = $state("");
@@ -85,7 +85,7 @@
     const commandMode = $derived(!onpage && query.startsWith(">"));
     const needle = $derived(commandMode ? query.slice(1).trim() : shown);
     const options = $derived(commandMode ? commandIds.map(id => ({
-        id, title: commandLabel(id), detail: commands[id].shortcut, snippet: "", icon: undefined, disabled: disabled(id), choice: { command: id } as SearchChoice
+        id, title: commandLabel(id), detail: commandShortcut(id), snippet: "", icon: undefined, disabled: disabled(id), choice: { command: id } as SearchChoice
     })).filter(row => row.title.toLocaleLowerCase().includes(needle.toLocaleLowerCase())) : pages.map(page => ({
         id: page.id, title: page.title || t("shell.untitled"), icon: kindIcons[page.kind], detail: detail(page),
         snippet: page.match && page.match.field !== "title" ? page.match.snippet : "",
