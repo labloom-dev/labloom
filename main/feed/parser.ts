@@ -1,4 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { authorList } from "../../shared/papers/bibliography";
 import Parser from "rss-parser";
 import { type FeedEntry } from "../../shared/types/feed";
 import { feedURL } from "../../shared/utils/feed";
@@ -147,8 +148,8 @@ export async function parseFeed(xml: string, sourceURL: string): Promise<{ title
         if (item.id?.startsWith("http://arxiv.org/api/errors") || item.id?.startsWith("https://arxiv.org/api/errors")) {
             throw new FeedError({ kind: "feed-arxiv-query", diagnostic: item.summary }, false);
         }
-        const authors = item.atomAuthors?.flatMap(author => author.name ?? []).join(", ")
-            || item.creators?.join(", ") || item.creator || item.author || "";
+        const authors = authorList(item.atomAuthors?.flatMap(author => author.name ?? []) ?? [])
+            || authorList(item.creators ?? []) || item.creator || item.author || "";
         const encoded = item["content:encoded"];
         const body = (typeof encoded === "string" && encoded) || (atom && item.content) || "";
         const excerpt = atom ? typeof item.abstract === "string" ? item.abstract : "" : item.content ?? "";
@@ -198,7 +199,7 @@ export function parseJSONFeed(json: string, sourceURL: string): { title: string;
             title: title(item.title, summary),
             url,
             pdfURL: pdfURL(url, attachments, sourceURL),
-            authors: people.map(person => clean((person as { name?: unknown })?.name)).filter(Boolean).join(", "),
+            authors: authorList(people.map(person => clean((person as { name?: unknown })?.name))),
             summary,
             content: html,
             fullContent: Boolean(html || text),

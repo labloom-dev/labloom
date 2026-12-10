@@ -52,6 +52,7 @@
                 {/if}
             </div>
         </div>
+        {#if definition.id === "paper_type" && paperTitle}{@render paperTitle()}{/if}
     {/each}
     <Popover
         label={t("property.add")}
@@ -139,7 +140,8 @@
 
 
 <script lang="ts">
-    import { tick } from "svelte";
+    import { tick, type Snippet } from "svelte";
+    import { bibliographyFields } from "../../../shared/papers/bibliography";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import { isTimeType } from "../../../shared/content/time";
     import { isBuiltin } from "../../../shared/attrs/builtins";
@@ -167,6 +169,7 @@
         session?: PageSession;
         disabled?: boolean;
         exclude?: readonly string[];
+        paperTitle?: Snippet;
         onattr: (id: string, value: AttributeValue) => void;
         ondetach: (id: string) => void;
     };
@@ -178,6 +181,7 @@
         session,
         disabled = false,
         exclude = [],
+        paperTitle,
         onattr,
         ondetach
     }: Props = $props();
@@ -217,7 +221,14 @@
         };
     });
     const visible = $derived(definitions.filter(item => Object.hasOwn(page.attributes, item.id) && !item.hidden && item.id !== "deleted" && !exclude.includes(item.id))
-        .sort((a, b) => Number(["created_at", "modified_at"].includes(a.id)) - Number(["created_at", "modified_at"].includes(b.id))));
+        .sort((a, b) => propertyOrder(a.id) - propertyOrder(b.id)));
+    function propertyOrder(id: string): number {
+        if (paperTitle) {
+            const index = bibliographyFields.findIndex(field => field === id);
+            if (index !== -1) return index - bibliographyFields.length;
+        }
+        return Number(id === "created_at" || id === "modified_at");
+    }
     let adding = $state(false);
     let query = $state("");
     let name = $state("");

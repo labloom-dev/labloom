@@ -85,7 +85,7 @@
         "horizontal-rule", "info", "italic", "keyboard", "layout", "layout-sidebar-left", "layout-sidebar-right", "library", "link", "link-external", "loading",
         "list-ordered", "list-unordered", "ellipsis", "music", "play-circle", "project", "quote", "refresh", "rss", "search",
         "settings-gear", "split-horizontal", "split-vertical", "strikethrough", "symbol-color",
-        "sync", "table", "trash", "warning", "zoom-in", "zoom-out"
+        "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out"
     ] as const;
 
     const fluent = {

@@ -29,7 +29,7 @@ export type Capture = {
 const timelines = new Map<string, Timeline>();
 // Map iteration follows insertion order, including after unrelated records are removed.
 const entries = new Map<string, Entry>();
-const objects = new Map<string, Map<Timeline, Set<Node>>>();
+const objects = new Map<string, Set<Entry>>();
 // A replay also needs its context page and the blocks named by stored child lists
 // to exist. Editing their contents is safe, physically deleting them is not.
 const dependents = new Map<string, Set<Entry>>();
@@ -79,13 +79,6 @@ function attach(timeline: Timeline, entry: Entry): void {
     timeline.cursor = node;
     timelines.set(sourceKey(timeline.source), timeline);
     entry.nodes.set(timeline, node);
-    for (const key of entry.keys) {
-        let holders = objects.get(key);
-        if (!holders) objects.set(key, holders = new Map());
-        let nodes = holders.get(timeline);
-        if (!nodes) holders.set(timeline, nodes = new Set());
-        nodes.add(node);
-    }
 }
 function remove(timeline: Timeline, node: Node): void {
     if (node.previous) node.previous.next = node.next;
@@ -101,20 +94,21 @@ function remove(timeline: Timeline, node: Node): void {
             records.delete(entry);
             if (!records.size) dependents.delete(key);
         }
-    }
-    for (const key of entry.keys) {
-        const holders = objects.get(key)!, nodes = holders.get(timeline)!;
-        nodes.delete(node);
-        if (!nodes.size) holders.delete(timeline);
-        if (!holders.size) objects.delete(key);
+        for (const key of entry.keys) {
+            const holders = objects.get(key)!;
+            holders.delete(entry);
+            if (!holders.size) objects.delete(key);
+        }
     }
     if (!timeline.first) timelines.delete(sourceKey(timeline.source));
 }
 function invalidate(keys: Iterable<string>, changed: Set<Timeline>, except?: Set<Timeline>): void {
-    for (const key of keys) for (const [timeline, nodes] of objects.get(key) ?? []) {
+    const affected = new Set<Entry>();
+    for (const key of keys) for (const entry of objects.get(key) ?? []) affected.add(entry);
+    for (const entry of affected) for (const [timeline, node] of entry.nodes) {
         if (except?.has(timeline)) continue;
         changed.add(timeline);
-        for (const node of nodes) remove(timeline, node);
+        remove(timeline, node);
     }
 }
 function mergeState(target: StoredState, state: StoredState): void {
@@ -162,6 +156,11 @@ function capture(inputs: Capture[], pages: string[], changed: Set<Timeline>): vo
     const entry: Entry = { ...structuredClone(rows), id: randomUUID(), page: inputs[0].page, keys: [...keys], dependencies,
         nodes: new Map() };
     entries.set(entry.id, entry);
+    for (const key of entry.keys) {
+        let holders = objects.get(key);
+        if (!holders) objects.set(key, holders = new Set());
+        holders.add(entry);
+    }
     for (const key of dependencies) {
         let records = dependents.get(key);
         if (!records) dependents.set(key, records = new Set());

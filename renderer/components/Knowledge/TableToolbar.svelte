@@ -69,7 +69,25 @@
         </Button>
     {/if}
     {#if onimport}
-        <Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>
+        <div class="import-actions">
+            <Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>
+            {#if onbibtex}
+                <Menu items={[{ label: t("command.importBibTeX"), onselect: onbibtex }]}>
+                    {#snippet trigger({ props })}
+                        <IconButton {...props} icon="chevron-down" label={t("bibliography.importOptions")} disabled={busy} />
+                    {/snippet}
+                </Menu>
+            {/if}
+        </div>
+    {/if}
+    {#if onidentifier}
+        <IconButton
+            data-paper-identifier
+            icon="wand"
+            label={t("command.addByIdentifier")}
+            disabled={busy}
+            onclick={onidentifier}
+        />
     {/if}
     {#if onempty}
         <Button disabled={busy || empty} onclick={onempty}>{t("library.emptyTrash")}</Button>
@@ -79,6 +97,10 @@
 
 
 <style>
+    .import-actions {
+        display: flex;
+        align-items: center;
+    }
     .library-toolbar {
         display: flex;
         align-items: center;
@@ -133,6 +155,8 @@
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
     import Button from "../base/Button.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import Menu from "../base/Menu.svelte";
     import Popover from "../base/Popover.svelte";
 
     type Props = {
@@ -153,6 +177,8 @@
         addConditionFocus?: string;
         oncreate?: () => void;
         onimport?: () => void;
+        onidentifier?: () => void;
+        onbibtex?: () => void;
         onempty?: () => void;
     };
 
@@ -174,6 +200,8 @@
         addConditionFocus,
         oncreate,
         onimport,
+        onidentifier,
+        onbibtex,
         onempty
     }: Props = $props();
     let draft = $state(untrack(() => keyword));

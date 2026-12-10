@@ -33,6 +33,7 @@ const api: FeedAPI = {
     markAllRead: id => request("markAllRead", id),
     setPosition: (id, progress) => request("setPosition", id, progress),
     setKeywords: keywords => request("setKeywords", keywords),
+    preparePaperImport: (id, replace) => request("preparePaperImport", id, replace),
     importItem: (id, replace) => request("importItem", id, replace),
     fetchPDF: id => request("fetchPDF", id),
     onChanged: listener => {

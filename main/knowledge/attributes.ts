@@ -10,6 +10,7 @@ import { recurrenceMinutes } from "../../shared/content/timers";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
 import { pageKinds, type PageKind } from "../../shared/types/content";
+import { normalizeDOI } from "../../shared/papers/bibliography";
 import { feedURL } from "../../shared/utils/feed";
 import { attachments, attrsMeta, blocks, pageAttrs, pages } from "../storage/tables";
 import * as workspace from "../workspaceState";
@@ -51,6 +52,7 @@ export function prepareValues(pageId: string, values: Record<string, AttributeVa
         }
         else if (!internal && (localDefinition.readonly || id === "deleted")) throw new LabloomError({ kind: "attribute-readonly" });
         let value = values[id];
+        if (id === "paper_doi" && typeof value === "string") value = normalizeDOI(value);
         if (!removing && id === "feed_url" && value !== "") {
             value = feedURL(String(value));
             const duplicate = statement(`SELECT 1 FROM page_attrs p JOIN page_attrs d ON d.page_id=p.page_id AND d.attr_id='deleted' AND d.value=0

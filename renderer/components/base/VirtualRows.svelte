@@ -5,7 +5,7 @@
     bind:clientHeight={height}
     onscroll={event => scroll = event.currentTarget.scrollTop}
 >
-    <div class="metric" aria-hidden="true" bind:offsetHeight={measured}></div>
+    <div class="metric" style:height={rowHeight} aria-hidden="true" bind:offsetHeight={measured}></div>
     <div aria-hidden="true" style:height={start * size + "px"}></div>
     {#each items.slice(start, end) as item, offset (itemKey ? itemKey(item) : start + offset)}
         {@render row(item, start + offset)}
@@ -36,10 +36,11 @@
     type Props = HTMLAttributes<HTMLDivElement> & {
         items: readonly Item[];
         row: Snippet<[item: Item, index: number]>;
+        rowHeight?: string;
         itemKey?: (item: Item) => string;
     };
 
-    let { items, row, itemKey, ...attributes }: Props = $props();
+    let { items, row, rowHeight, itemKey, ...attributes }: Props = $props();
 
     let viewport: HTMLDivElement;
     let height = $state(0);

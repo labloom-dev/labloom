@@ -20,6 +20,7 @@ const routes = {
     markAllRead: route(typia.createAssert<Args<"markAllRead">>(invalid), feed.markAllRead),
     setPosition: route(typia.createAssert<Args<"setPosition">>(invalid), feed.setPosition),
     setKeywords: route(typia.createAssert<Args<"setKeywords">>(invalid), feed.setKeywords),
+    preparePaperImport: route(typia.createAssert<Args<"preparePaperImport">>(invalid), feed.preparePaperImport),
     importItem: route(typia.createAssert<Args<"importItem">>(invalid), feed.importItem),
     fetchPDF: route(typia.createAssert<Args<"fetchPDF">>(invalid), feed.fetchPDF),
     openItem: route(typia.createAssert<Args<"openItem">>(invalid), id => shell.openExternal(feed.itemURL(id)))

@@ -101,7 +101,7 @@ test("RSS and Atom retain identities, all authors, summaries and safe links", as
     assert.equal(item.publishedAt, Date.UTC(2026, 9, 7, 10));
     const { entries } = await parseFeed(atom, "https://rss.arxiv.org/atom/cs.AI");
     assert.equal(entries[0].title, "Language models");
-    assert.equal(entries[0].authors, "Alice, Bob");
+    assert.equal(entries[0].authors, "Alice; Bob");
     assert.equal(entries[0].summary, "A & B");
     assert.notEqual(entries[0].externalId, entries[1].externalId);
     assert.equal(entries[1].url, null);
@@ -109,7 +109,7 @@ test("RSS and Atom retain identities, all authors, summaries and safe links", as
     const { entries: [announcement] } = await parseFeed(`<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
         <entry><id>oai:arXiv.org:2610.00001v1</id><title>Daily announcement</title>
         <dc:creator>Alice</dc:creator><dc:creator>Bob</dc:creator><summary>Research update.</summary></entry></feed>`, "https://rss.arxiv.org/atom/cs.AI");
-    assert.equal(announcement.authors, "Alice, Bob");
+    assert.equal(announcement.authors, "Alice; Bob");
     assert.equal(announcement.externalId, "oai:arXiv.org:2610.00001v1");
 });
 
@@ -156,7 +156,7 @@ test("JSON Feed items are read with their identifiers, authors, content and exte
     assert.equal(title, "Notes");
     assert.equal(entries.length, 3);
     assert.deepEqual(entries[0], {
-        externalId: "42", title: "First", url: "https://example.org/posts/42", pdfURL: null, authors: "Alice, Bob", summary: "Hello there",
+        externalId: "42", title: "First", url: "https://example.org/posts/42", pdfURL: null, authors: "Alice; Bob", summary: "Hello there",
         content: "<p>Hello <b>there</b></p>", fullContent: true, publishedAt: Date.UTC(2026, 9, 7, 10)
     });
     assert.equal(entries[1].url, "https://other.example/page");
@@ -802,7 +802,7 @@ test("an item becomes a real paper and only replaces a recycled or missing paper
     let current = service.importItem(item.id);
     assert.equal(papers.state(current), "saved");
     assert.equal(knowledge.get(current).attributes.paper_abstract.length, 4001);
-    assert.equal(knowledge.get(current).attributes.source_snapshot.feedURL, "https://rss.arxiv.org/atom/cs.LG");
+    assert.equal(knowledge.get(current).attributes.source_snapshot.raw.feedURL, "https://rss.arxiv.org/atom/cs.LG");
     assert.equal(service.importItem(item.id), current);
     for (const state of ["recycled", "missing"]) {
         const trash = knowledge.trash([current], { kind: "workspace" });

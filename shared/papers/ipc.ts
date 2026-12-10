@@ -1,3 +1,4 @@
+import { type PaperAcquisition, type PaperBibliography, type PaperCandidate, type PaperExportScope, type PaperReport, type PaperImport, type PaperImportResult, type DuplicateCheck } from "./import";
 import { type HistorySource } from "../history/ipc";
 import { type CommitResult } from "../types/content";
 import { type AttributeValue } from "../types/attributes";
@@ -8,9 +9,21 @@ import { type tags } from "typia";
 type SelectedAnnotation = Omit<AnnotationInput, "rectangles"> & { rectangles: AnnotationInput["rectangles"] & tags.MinItems<1> };
 
 export type PapersAPI = {
+    duplicates(candidates: PaperCandidate[]): Promise<DuplicateCheck>;
+    bibliographies(ids: string[]): Promise<PaperBibliography[]>;
+    writeBibliographies(input: PaperImport, source: HistorySource): Promise<PaperImportResult>;
+    exportBibTeX(scope: PaperExportScope): Promise<PaperReport[]>;
+    referencePapers(scope: PaperExportScope): Promise<PaperBibliography[]>;
+    saveReferences(text: string): Promise<boolean>;
+    chooseBibTeX(): Promise<string[]>;
+    recognizePDF(id: string, request: string): Promise<PaperAcquisition>;
+    readBibTeX(path: string, request: string): Promise<PaperAcquisition>;
+    metadata(doi: string, request: string): Promise<PaperCandidate>;
+    cancelAcquisition(request: string): Promise<void>;
+    downloadPDF(url: string, generation: number): Promise<string | null>;
     importPrepared(ids: string[], source: HistorySource, pageId?: string, initial?: Record<string, AttributeValue>): Promise<string[]>;
     attachImported(ids: string[], pageId: string, attributeId: string, source: HistorySource): Promise<Attachment[]>;
-    attachFile(pageId: string, attributeId: string, fileId: string, source: HistorySource): Promise<void>;
+    attachFile(pageId: string, attributeId: string, fileId: string, source: HistorySource, generation?: number): Promise<void>;
     files(ids?: string[]): Promise<Attachment[]>;
     openFile(fileId: string): Promise<void>;
     resources(pageId: string, fileId?: string): Promise<PaperResources>;
@@ -25,6 +38,18 @@ export type PapersAPI = {
 };
 
 export const papersChannels = {
+    duplicates: "papers:duplicates",
+    bibliographies: "papers:bibliographies",
+    writeBibliographies: "papers:write-bibliographies",
+    exportBibTeX: "papers:export-bibtex",
+    referencePapers: "papers:reference-papers",
+    saveReferences: "papers:save-references",
+    chooseBibTeX: "papers:choose-bibtex",
+    recognizePDF: "papers:recognize-pdf",
+    readBibTeX: "papers:read-bibtex",
+    metadata: "papers:metadata",
+    cancelAcquisition: "papers:cancel-acquisition",
+    downloadPDF: "papers:download-pdf",
     importPrepared: "papers:import-prepared",
     attachImported: "papers:attach-imported",
     attachFile: "papers:attach-file",

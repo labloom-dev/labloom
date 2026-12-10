@@ -1,0 +1,23 @@
+A bibliography exported by an editor.
+@string{abbr = "Coastal"}
+@string{journal = abbr # " Research"}
+@comment{Ignore a nested {test} and @book{fake, title = {Fake}}}
+@preamble{"\newcommand{\test}{x}"}
+@article{coast,
+    author = {Garc{\'i}a, Ana and Bj{\"o}rn Berg and {Sea and Shore Observatory} and 张, 晓明},
+    title = "An {Ocean} Study of {CO2}, Caf{\'e} \& Sand",
+    journal = journal,
+    year = 2021,
+    month = sep,
+    pages = {14--20},
+    volume = {6},
+    number = {2},
+    publisher = {Research Press},
+    doi = {https://doi.org/10.5555/Book},
+    url = {https://example.org/coast}
+}
+Unstructured words between entries.
+@book{broken, title = {The group never closes
+@inproceedings(after, author = "Doe, Jane", title = "Resilient Parsing", booktitle = "Proceedings", year = 2024, month = jan)
+@misc{preprint, title = {Preprint}, eprint = {2401.01234v2}, archivePrefix = {arXiv}, file = {C:/private/reference.pdf}, unknown = {Retain only in source}}
+@article{empty, title = {Sparse}}

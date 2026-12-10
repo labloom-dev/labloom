@@ -1,0 +1,51 @@
+[
+    {
+        "id": "zh",
+        "fields": {
+            "paper_type": "journalArticle",
+            "title": "潮间带观测",
+            "paper_authors": "张明; 王华; 王丽; 陈静",
+            "paper_venue": "海洋观测",
+            "paper_volume": "7",
+            "paper_issue": "2",
+            "paper_pages": "11–20",
+            "paper_year": "2024"
+        },
+        "fileIds": []
+    },
+    {
+        "id": "en",
+        "fields": {
+            "paper_type": "journalArticle",
+            "title": "Marine observations",
+            "paper_authors": "Jane Doe; Rory Nguyen; Leila Díaz; Jade Kim",
+            "paper_venue": "Coastal Research",
+            "paper_volume": "9",
+            "paper_issue": "1",
+            "paper_pages": "3–8",
+            "paper_year": "2023",
+            "paper_doi": "10.1234/example"
+        },
+        "fileIds": []
+    },
+    {
+        "id": "sparse",
+        "fields": {
+            "paper_type": "bookSection",
+            "title": "A sparse chapter",
+            "paper_pages": "11"
+        },
+        "fileIds": []
+    },
+    {
+        "id": "many",
+        "fields": {
+            "paper_type": "book",
+            "title": "Many authors",
+            "paper_authors": "Ann Name1; Ann Name2; Ann Name3; Ann Name4; Ann Name5; Ann Name6; Ann Name7; Ann Name8; Ann Name9; Ann Name10; Ann Name11; Ann Name12; Ann Name13; Ann Name14; Ann Name15; Ann Name16; Ann Name17; Ann Name18; Ann Name19; Ann Name20; Ann Name21",
+            "paper_publisher": "Field Press",
+            "paper_year": "2022"
+        },
+        "fileIds": []
+    }
+]

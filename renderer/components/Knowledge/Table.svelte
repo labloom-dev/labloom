@@ -34,6 +34,8 @@
         empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
         onimport={canImport ? () => importPDF() : undefined}
+        onidentifier={canImport ? addByIdentifier : undefined}
+        onbibtex={canImport ? addBibTeX : undefined}
         onempty={trash ? () => remove(true) : undefined}
     >
         {#snippet head()}
@@ -193,6 +195,7 @@
                 ongroup={toggleGroup}
                 onfiles={canImport && !busy ? importPDF : undefined}
                 {actions}
+                paperActions={trash || user ? undefined : paperActions}
                 onopen={open}
                 ondelete={() => remove()}
                 onedit={trash || readonly ? undefined : beginEdit}
@@ -325,7 +328,12 @@
     import TableGrid from "./TableGrid.svelte";
     import BoardGrid from "./BoardGrid.svelte";
     import TableColumns from "./TableColumns.svelte";
-    import { importedPages, importPaperFiles } from "./libraryImport.svelte";
+    import { registerViewMenu } from "../Tab/viewMenu";
+    import { bibliographyActions, registerPaperScope } from "./paperExport";
+    import { type PaperExportScope } from "../../../shared/papers/import";
+    import { refreshBibliography } from "./paperRefresh";
+    import { importIdentifiers } from "./identifierImport";
+    import { importBibTeX, importedPages, importPaperFiles } from "./libraryImport.svelte";
     import TableToolbar from "./TableToolbar.svelte";
     import TableFilters from "./TableFilters.svelte";
     import TableSorts from "./TableSorts.svelte";
@@ -576,7 +584,7 @@
         if (!needed.length) return;
         needed.forEach(id => batch.add(id));
         try {
-            const updates = await window.api.pages.listUpdates({ ids: needed, limit: needed.length, deleted: trash }, [], columns.map(c => c.id));
+            const updates = await window.api.pages.listUpdates({ ids: needed, limit: needed.length, deleted: trash }, [], columns.map(c => c.id), paper);
             if (!alive || generation !== version) return;
             if (updates.names) names = { ...names, ...updates.names };
             for (const page of updates.items) rows.set(page.id, page);
@@ -841,6 +849,26 @@
         void operate(() => write(() => trash ? purgePages(all ? null : ids)
             : confirmed(token => window.api.pages.trash(ids, props.source, token))));
     }
+    function exportScope(): PaperExportScope {
+        return { kind: "papers", ids: index.ids };
+    }
+    $effect(() => {
+        if (user || trash) return;
+        const stopMenu = registerViewMenu(tabId, () => bibliographyActions(exportScope, resultsPending || !index.ids.length));
+        const stopScope = registerPaperScope(tabId, exportScope);
+        return () => {
+            stopMenu();
+            stopScope();
+        };
+    });
+    function paperActions(ids: string[], hasDOI: boolean): import("../base/Menu.svelte").MenuItem[] {
+        const papers = new SvelteSet(ids), ordered = index.ids.filter(id => papers.delete(id)).concat([...papers]);
+        return [
+            { label: t("command.refreshBibliography"), icon: "refresh", disabled: readonly || !hasDOI,
+                onselect: () => void operate(() => refreshBibliography(ordered, props.source)) },
+            ...bibliographyActions(() => ({ kind: "papers", ids: ordered }))
+        ];
+    }
     function actions(row: PageSummary): ReturnType<typeof pageMenu> {
         const ids = selected.has(row.id) ? [...selected] : [row.id];
         return pageMenu(row, props.source, ids, true).filter(item => !readonly || item.id === "open" || item.id === "openSide")
@@ -895,7 +923,7 @@
     }
     async function placeImported(ids: string[], criteria: string, value?: GroupValue): Promise<void> {
         if (!ids.length || !alive || criteria !== criteriaKey) return;
-        const { items, names: references } = await window.api.pages.listUpdates({ ids, limit: ids.length }, [], columns.map(c => c.id));
+        const { items, names: references } = await window.api.pages.listUpdates({ ids, limit: ids.length }, [], columns.map(c => c.id), paper);
         const byId = new Map(items.map(item => [item.id, item]));
         const ordered = ids.flatMap(id => byId.has(id) ? [byId.get(id)!] : []);
         if (!retainPages(ordered, criteria, value)) return;
@@ -904,14 +932,19 @@
         grid?.focusPage(ordered[0].id);
         selected = new SvelteSet(ordered.map(item => item.id));
     }
+    function addBibTeX(): void {
+        const criteria = criteriaKey;
+        void operate(() => importBibTeX(props.source, ids => placeImported(ids, criteria)));
+    }
+    function addByIdentifier(): void {
+        const criteria = criteriaKey;
+        void operate(() => importIdentifiers(props.source, ids => placeImported(ids, criteria)));
+    }
     function importPDF(paths?: string[], pageId?: string, fromDrop?: GroupValue): void {
         const criteria = criteriaKey, value = groupForNew(fromDrop);
-        const { initial } = viewCreation(query, defs, zone, nowSeconds(), value, "paper");
-        void operate(async () => {
-            const { pages } = await importPaperFiles(pageId ? { kind: "page", id: pageId } : props.source,
-                { paths, pageId, initial: pageId ? undefined : copyData(initial) });
-            if (!pageId) await placeImported(pages, criteria, value);
-        });
+        void operate(() => importPaperFiles(pageId ? { kind: "page", id: pageId } : props.source, {
+            paths, pageId, select: ids => placeImported(ids, criteria, value)
+        }));
     }
     $effect(() => {
         const ids = importedPages.get(tabId);

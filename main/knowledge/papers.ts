@@ -65,7 +65,7 @@ async function pageText(fileId: string, pageNumber: number): Promise<PageText> {
     return result;
 }
 
-async function loadPDF(data: Uint8Array, password?: string): Promise<PDFDocumentProxy> {
+async function loadPDF(data: Uint8Array, password?: string, signal?: AbortSignal): Promise<PDFDocumentProxy> {
     const session = workspace.requireWorkspace();
     const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     if (!workspace.isCurrent(session)) throw new LabloomError({ kind: "workspace-not-ready" });
@@ -73,12 +73,17 @@ async function loadPDF(data: Uint8Array, password?: string): Promise<PDFDocument
     // import.meta.resolve is available in the app; bundled CJS tests use their project directory.
     const packageFile = typeof import.meta.resolve === "function" ? fileURLToPath(import.meta.resolve("pdfjs-dist/package.json")) : require.resolve("pdfjs-dist/package.json");
     const assets = dirname(packageFile);
+    signal?.throwIfAborted();
     const task = getDocument({
         data, password, disableFontFace: true, useSystemFonts: false,
         cMapUrl: `${assets}/cmaps/`, cMapPacked: true, standardFontDataUrl: `${assets}/standard_fonts/`,
         wasmUrl: `${assets}/wasm/`
     });
     loadingTasks.add(task);
+    const abort = (): void => {
+        void task.destroy().catch(() => {});
+    };
+    signal?.addEventListener("abort", abort, { once: true });
     try {
         return await task.promise;
     }
@@ -87,7 +92,32 @@ async function loadPDF(data: Uint8Array, password?: string): Promise<PDFDocument
         throw new LabloomError(toFailureInfo(error), { cause: error });
     }
     finally {
+        signal?.removeEventListener("abort", abort);
         loadingTasks.delete(task);
+    }
+}
+
+export async function inspectPDF(fileId: string, signal: AbortSignal): Promise<{
+    info: AttributeValue; xmp: string; text: string;
+}> {
+    requirePDF(fileId);
+    const document = await loadPDF(read(fileId), undefined, signal);
+    try {
+        const metadata = await document.getMetadata();
+        const info = JSON.parse(JSON.stringify(metadata.info ?? {})) as AttributeValue;
+        const xmp = metadata.metadata?.getRaw() ?? "";
+        const text = [typeof info === "object" && info ? Object.values(info).flatMap(value =>
+            typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).filter(part => typeof part === "string") : []).join("\n") : "", xmp];
+        for (let number = 1; number <= Math.min(2, document.numPages); number++) {
+            signal.throwIfAborted();
+            const page = await document.getPage(number), content = await page.getTextContent();
+            text.push(content.items.map(item => "str" in item ? item.str : "").join(" "));
+        }
+        signal.throwIfAborted();
+        return { info, xmp, text: text.join("\n") };
+    }
+    finally {
+        await document.loadingTask.destroy();
     }
 }
 

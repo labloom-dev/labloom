@@ -15,6 +15,12 @@ type Direction = -1 | 1;
 export type CommandContext = {
     newPage(): void;
     importPDF(): void;
+    addByIdentifier(): void;
+    importBibTeX(): void;
+    refreshBibliography(): void;
+    canRefreshBibliography(): boolean;
+    canExportBibliography(): boolean;
+    exportBibliography(action: "exportBibTeX" | "generateBibliography"): void;
     open(destination: Destination): void;
     canClose(scope: TabClose): boolean;
     close(scope: TabClose): void;
@@ -90,6 +96,11 @@ const conversions = Object.fromEntries((Object.keys(conversionKeys) as Conversio
 export const commands = {
     newPage: define("file", ["Mod+N"], context => context.newPage()),
     importPDF: define("file", [], context => context.importPDF()),
+    addByIdentifier: define("file", [], context => context.addByIdentifier()),
+    importBibTeX: define("file", [], context => context.importBibTeX()),
+    refreshBibliography: define(null, [], context => context.refreshBibliography(), { enabled: context => context.canRefreshBibliography() }),
+    exportBibTeX: define(null, [], context => context.exportBibliography("exportBibTeX"), { enabled: context => context.canExportBibliography() }),
+    generateBibliography: define(null, [], context => context.exportBibliography("generateBibliography"), { enabled: context => context.canExportBibliography() }),
     closeTab: define("file", ["Mod+W"], context => context.close("single"), { enabled: context => context.canClose("single") }),
     reopenTab: define("file", ["Shift+Mod+T"], context => context.reopen(), { enabled: context => context.canReopen() }),
     settings: destination("settings", "file", ["Mod+,"], { appMenu: true }),

@@ -13,11 +13,15 @@ import { toggleTableProperties, toggleProperties } from "../Knowledge/pageHeader
 import * as dirty from "../Tab/dirty.svelte";
 import { workspaceHistory, type HistorySource } from "../../../shared/history/ipc";
 import * as feedback from "../Knowledge/feedback.svelte";
-import { write } from "../Knowledge/pageSessions";
+import { mountedSession, write } from "../Knowledge/pageSessions";
 import { activateTab, canNavigateTabs, closeGroup, closeTabs, focusGroup, navigateTabs, reopenTab, tabsToClose } from "../Tab/api";
 import { type LayoutNode, type TabID } from "../Tab/defs";
 import * as state from "../Tab/state.svelte";
 import { createPage, openDestination, splitCurrent } from "./navigation";
+import { exportPapers, viewPaperScope } from "../Knowledge/paperExport";
+import { type PaperExportScope } from "../../../shared/papers/import";
+import { refreshBibliography } from "../Knowledge/paperRefresh";
+import { importIdentifiers } from "../Knowledge/identifierImport";
 import * as libraryImport from "../Knowledge/libraryImport.svelte";
 import { focusTabGroup } from "../Tab/interactions";
 import * as shell from "./shell.svelte";
@@ -160,6 +164,14 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
         return active && pane()?.contains(active) && active.matches(".tiptap[contenteditable=true]") ? editorAt(active) : undefined;
     };
     const blockEditor = (): EditorActions | undefined => focusedEditor() ?? editorAt(pane()?.querySelector(".tiptap[contenteditable=true]") ?? null);
+    const bibliographyScope = (): PaperExportScope | undefined => {
+        if (target && isTableView(view?.type)) return viewPaperScope(target);
+        if (target && view?.type === "page" && mountedSession(target, view.params.page.id)?.state.page?.kind === "editable")
+            return { kind: "references", pageId: view.params.page.id };
+        return undefined;
+    };
+    const paperSource = (): typeof workspaceHistory | { kind: "page"; id: string } => view?.type === "page" && pane()?.querySelector(".page-view .tiptap[data-page-editor][contenteditable=true]")
+        ? { kind: "page" as const, id: view.params.page.id } : workspaceHistory;
     return {
         newPage() {
             const area = pane(), active = origin();
@@ -172,8 +184,26 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
         importPDF: () => void feedback.perform(async () => {
             const button = isTableView(view?.type) && pane()?.querySelector<HTMLButtonElement>("[data-table-import]");
             if (button) button.click();
-            else await libraryImport.importPapers(workspaceHistory);
+            else await libraryImport.importPapers(paperSource());
         }),
+        addByIdentifier: () => void feedback.perform(async () => {
+            const button = isTableView(view?.type) && pane()?.querySelector<HTMLButtonElement>("[data-paper-identifier]");
+            if (button) button.click();
+            else await importIdentifiers(paperSource());
+        }),
+        importBibTeX: () => void feedback.perform(() => libraryImport.importBibTeX(paperSource())),
+        canRefreshBibliography: () => view?.type === "page" && !!target &&
+            !!mountedSession(target, view.params.page.id)?.state.page?.attributes.paper_doi,
+        refreshBibliography: () => {
+            if (view?.type !== "page" || !target) return;
+            const session = mountedSession(target, view.params.page.id);
+            if (session && !session.state.page?.attributes.deleted) void feedback.perform(() => refreshBibliography([view.params.page.id], session.source));
+        },
+        canExportBibliography: () => !!bibliographyScope(),
+        exportBibliography: action => {
+            const scope = bibliographyScope();
+            if (scope) exportPapers(action, scope);
+        },
         open: openDestination,
         canClose: scope => !!group && tabsToClose(group, target ?? null, scope).length > 0,
         close: scope => void closeTabs(tabsToClose(group, target ?? null, scope)),
