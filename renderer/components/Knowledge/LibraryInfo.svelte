@@ -2,12 +2,26 @@
     {#if current.state.error}
         <div data-paragraph role="alert">{message(current.state.error)} <Button onclick={() => void settleTab(tabId)}>{t("dialog.retry")}</Button></div>
     {:else if page}
+        {#if page.kind === "paper"}
+            <div class="paper-menu">
+                <Menu
+                    items={[{ label: t("command.refreshBibliography"), icon: "refresh",
+                        disabled: locked || !page.attributes.paper_doi, onselect: refresh }]}
+                    align="end"
+                >
+                    {#snippet trigger({ props })}
+                        <IconButton {...props} data-paper-options icon="ellipsis" label={t("shell.more")} />
+                    {/snippet}
+                </Menu>
+            </div>
+        {/if}
         <Properties
             {page}
             session={current}
             definitions={current.state.definitions}
             disabled={locked}
-            exclude={page.kind === "paper" ? ["paper_abstract", "paper_files"] : []}
+            exclude={page.kind === "paper" ? ["paper_files"] : []}
+            paperTitle={page.kind === "paper" ? paperTitle : undefined}
             sourcePaper={current.state.backlinks.find(link => link.sourceFields?.includes("paper_annotations"))}
             onattr={current.attr}
             ondetach={current.detach}
@@ -23,21 +37,15 @@
                         openPaperPDF={fileId => openPage(pageId, { duplicate: true, fileId })}
                         onchange={value => current.attr("paper_files", value)}
                     />
+                    {#if transfer?.state === "downloading"}
+                        <div class="paper-download">{t("feed.fetchingPDF")}</div>
+                    {:else if transfer?.state === "failed"}
+                        <div class="paper-download">{message(transfer.error)}
+                            <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
+                        </div>
+                    {/if}
                 </section>
             {/if}
-            <section class="abstract"><h3>{t("attributeName.paper_abstract")}</h3>
-                {#if readonly || page.attributes.deleted}
-                    <div data-paragraph>{page.attributes.paper_abstract}</div>
-                {:else}
-                    <Input
-                        label={t("attributeName.paper_abstract")}
-                        multiline={4}
-                        value={String(page.attributes.paper_abstract ?? "")}
-                        disabled={locked}
-                        onchange={value => current.attr("paper_abstract", value)}
-                    />
-                {/if}
-            </section>
         {/if}
     {:else}
         <div data-paragraph>{t("library.loading")}</div>
@@ -46,6 +54,11 @@
 
 
 <style>
+    .paper-menu {
+        display: flex;
+        justify-content: flex-end;
+        padding-inline: var(--ui-space-3);
+    }
     .library-info {
         font-size: var(--ui-font-small);
     }
@@ -57,19 +70,6 @@
         font-size: var(--ui-font-small);
         color: var(--ui-text-secondary);
     }
-    .abstract :global(.ui-field) {
-        width: 100%;
-    }
-    .abstract :global(textarea) {
-        field-sizing: content;
-    }
-    .abstract :where([data-paragraph]) {
-        padding: 0;
-        margin: 0;
-        white-space: pre-wrap;
-        user-select: text;
-        overflow-wrap: anywhere;
-    }
     [role="alert"] {
         color: var(--ui-danger);
     }
@@ -77,14 +77,18 @@
 
 
 <script lang="ts">
-    import { onDestroy, untrack } from "svelte";
+    import { onDestroy, untrack, type Snippet } from "svelte";
     import { type HistorySource } from "../../../shared/history/ipc";
     import { t, message } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
-    import Input from "../base/Input.svelte";
+    import IconButton from "../base/IconButton.svelte";
+    import Menu from "../base/Menu.svelte";
+    import { perform } from "./feedback.svelte";
+    import { refreshBibliography } from "./paperRefresh";
     import { openPage } from "../layout/navigation";
     import { inspectPage } from "./pageSessions";
     import { settleTab } from "../Tab/activity.svelte";
+    import { fetchFullText, paperTransfers } from "./paperImport";
     import Properties from "./Properties.svelte";
     import FileInput from "./FileInput.svelte";
 
@@ -93,13 +97,21 @@
         pageId: string;
         source?: HistorySource;
         readonly?: boolean;
+        paperTitle?: Snippet;
     };
 
-    let { tabId, pageId, source, readonly = false }: Props = $props();
+    let { tabId, pageId, source, readonly = false, paperTitle }: Props = $props();
     const inspection = untrack(() => inspectPage(tabId, pageId, source)), current = inspection.current;
     const historyPage = $derived(source?.kind === "page" ? source.id : pageId);
     onDestroy(inspection.release);
     const page = $derived(current.state.page);
     const attachments = $derived(current.state.definitions.find(def => def.id === "paper_files"));
     const locked = $derived(readonly || current.state.loading || !!page?.attributes.deleted);
+    const transfer = $derived(paperTransfers.get(pageId));
+    function refresh(): void {
+        void perform(() => refreshBibliography([pageId], current.source));
+    }
+    function retry(): void {
+        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source);
+    }
 </script>

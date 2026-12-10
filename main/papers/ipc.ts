@@ -1,17 +1,89 @@
-import { shell, type BrowserWindow } from "electron";
+import { app, dialog, shell, type BrowserWindow } from "electron";
 import typia from "typia";
 import { papersChannels, type PapersAPI } from "../../shared/papers/ipc";
 import { invalid, register, route, type Routes } from "../ipc";
 import * as papers from "../knowledge/papers";
+import * as bibliography from "../knowledge/bibliography";
+import { exportBibTeX } from "../../shared/papers/bibtexExport";
+import { exportScope, saveBibliographyFile } from "./export";
+import { localPDFCandidate } from "./pdf";
+import { readBibTeX } from "./bibtex";
+import { t } from "../ui/i18n";
+import { fetchPaperMetadata, paperUserAgent } from "./metadata";
+import * as workspace from "../workspaceState";
+import { download } from "../attachments/service";
 import { LabloomError } from "../../shared/failure";
 
 type Args<Key extends keyof typeof papersChannels> = Parameters<PapersAPI[Key]>;
 
+function inWorkspace(generation: number): boolean {
+    return workspace.ready() && workspace.requireWorkspace().generation === generation;
+}
+
 export function registerPapersIPCs(window: BrowserWindow): void {
+    const pending = new Map<string, AbortController>();
+    async function acquire<T>(key: string, load: (signal: AbortSignal, session: workspace.WorkspaceState) => Promise<T>): Promise<T> {
+        const session = workspace.requireWorkspace(), controller = new AbortController();
+        if (pending.has(key)) throw new LabloomError({ kind: "invalid-argument" });
+        pending.set(key, controller);
+        try {
+            const value = await load(AbortSignal.any([controller.signal, session.controller.signal]), session);
+            if (!workspace.isCurrent(session)) throw new LabloomError({ kind: "workspace-not-ready" });
+            return value;
+        }
+        finally {
+            pending.delete(key);
+        }
+    }
+    window.webContents.once("destroyed", () => {
+        for (const controller of pending.values()) controller.abort();
+    });
     const routes = {
+        exportBibTeX: route(typia.createAssert<Args<"exportBibTeX">>(invalid), async scope => {
+            const session = workspace.requireWorkspace(), papers = exportScope(scope);
+            if (!papers.length) throw new LabloomError({ kind: "paper-export-empty" });
+            const destination = await dialog.showSaveDialog(window, { defaultPath: t("bibliography.exportedItems") + ".bib",
+                filters: [{ name: t("bibliography.bibtex"), extensions: ["bib"] }] });
+            if (destination.canceled || !destination.filePath) return [];
+            if (!workspace.isCurrent(session)) throw new LabloomError({ kind: "workspace-not-ready" });
+            const result = exportBibTeX(papers);
+            await saveBibliographyFile(destination.filePath, result.text);
+            return result.warnings.map(warning => ({ ...warning, reason: "missingFields" as const }));
+        }),
+        referencePapers: route(typia.createAssert<Args<"referencePapers">>(invalid), exportScope),
+        saveReferences: route(typia.createAssert<Args<"saveReferences">>(invalid), async text => {
+            const destination = await dialog.showSaveDialog(window, { defaultPath: t("bibliography.references") + ".txt",
+                filters: [{ name: t("bibliography.textFile"), extensions: ["txt"] }] });
+            if (destination.canceled || !destination.filePath) return false;
+            await saveBibliographyFile(destination.filePath, text);
+            return true;
+        }),
+        chooseBibTeX: route(typia.createAssert<Args<"chooseBibTeX">>(invalid), async () => {
+            const selected = await dialog.showOpenDialog(window, { properties: ["openFile", "multiSelections"],
+                filters: [{ name: t("bibliography.bibtex"), extensions: ["bib"] }] });
+            return selected.canceled ? [] : selected.filePaths;
+        }),
+        recognizePDF: route(typia.createAssert<Args<"recognizePDF">>(invalid), (id, key) => acquire(key, (signal, session) => {
+            const [file] = papers.files([id]);
+            if (!file || file.mediaType !== "application/pdf") throw new LabloomError({ kind: "attachment-pdf-required" });
+            return localPDFCandidate(file, app.getVersion(), session.fetchAttachment, signal);
+        })),
+        readBibTeX: route(typia.createAssert<Args<"readBibTeX">>(invalid), (path, key) =>
+            acquire(key, signal => readBibTeX(path, signal))),
+        metadata: route(typia.createAssert<Args<"metadata">>(invalid), (doi, key) =>
+            acquire(key, (signal, session) => fetchPaperMetadata(doi, app.getVersion(), session.fetchAttachment, signal))),
+        cancelAcquisition: route(typia.createAssert<Args<"cancelAcquisition">>(invalid), key => pending.get(key)?.abort()),
+        duplicates: route(typia.createAssert<Args<"duplicates">>(invalid), bibliography.findDuplicates),
+        bibliographies: route(typia.createAssert<Args<"bibliographies">>(invalid), ids => bibliography.bibliographies(ids)),
+        writeBibliographies: route(typia.createAssert<Args<"writeBibliographies">>(invalid), bibliography.writeBibliographies),
+        downloadPDF: route(typia.createAssert<Args<"downloadPDF">>(invalid), (url, generation) => inWorkspace(generation) ? download(url, {
+            expectedType: "application/pdf", userAgent: paperUserAgent(app.getVersion())
+        }) : null),
         importPrepared: route(typia.createAssert<Args<"importPrepared">>(invalid), papers.importPrepared),
         attachImported: route(typia.createAssert<Args<"attachImported">>(invalid), papers.attachImported),
-        attachFile: route(typia.createAssert<Args<"attachFile">>(invalid), papers.attachFile),
+        attachFile: route(typia.createAssert<Args<"attachFile">>(invalid), (pageId, attributeId, fileId, source, generation?: number) => {
+            if (generation === undefined || inWorkspace(generation)) papers.attachFile(pageId, attributeId, fileId, source);
+        }),
         files: route(typia.createAssert<Args<"files">>(invalid), papers.files),
         openFile: route(typia.createAssert<Args<"openFile">>(invalid), async id => {
             const error = await shell.openPath(papers.externalPath(id));

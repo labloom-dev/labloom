@@ -19,7 +19,7 @@ export type PagesAPI = {
     viewBlock(pageId: UUIDString, blockId: UUIDString): Promise<ContentBlock | null>;
     moveViewCards(input: BoardMove, confirmation?: string, writeId?: string): Promise<CommitResult>;
     trashIndex(lookup: TrashLookup, initialColumns?: string[]): Promise<ViewResult>;
-    listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[]): Promise<PageList & { order: string[]; names?: Record<string, string> }>;
+    listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[], paperSummary?: boolean): Promise<PageList & { order: string[]; names?: Record<string, string> }>;
     overviewIndex(query: OverviewQuery): Promise<OverviewIndex>;
     overviewRows(ids: UUIDString[], date?: string): Promise<OverviewPage[]>;
     calendarIndex(lookup: CalendarLookup): Promise<CalendarResult>;

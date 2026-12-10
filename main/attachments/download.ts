@@ -8,12 +8,14 @@ import * as metadata from "./metadata";
 
 export type DownloadOptions = {
     expectedType?: string;
+    userAgent?: string;
     timeoutMs?: number;
     signal?: AbortSignal;
     progress?: (bytes: number, total?: number) => void;
 };
 type Request = DownloadOptions & { directory: string; fetcher: typeof fetch; signal: AbortSignal };
 
+export const downloadTimeoutMs = 30_000;
 export const pdfHeader = Buffer.from("%PDF-");
 const active = new Set<string>();
 
@@ -71,7 +73,7 @@ export async function receive<T>(url: string, request: Request, save: (path: str
     const controller = new AbortController(), signal = AbortSignal.any([request.signal, controller.signal]);
     let idle: ReturnType<typeof setTimeout> | undefined;
     const startWaiting = (): void => {
-        idle = setTimeout(() => controller.abort(new LabloomError({ kind: "download-timeout" })), request.timeoutMs ?? 30_000);
+        idle = setTimeout(() => controller.abort(new LabloomError({ kind: "download-timeout" })), request.timeoutMs ?? downloadTimeoutMs);
     };
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     let total: number | undefined;
@@ -110,7 +112,7 @@ export async function receive<T>(url: string, request: Request, save: (path: str
     startWaiting();
     try {
         signal.throwIfAborted();
-        const response = await request.fetcher(address, { credentials: "omit", headers: { Accept: expected ?? "*/*" }, signal }).catch(networkFailure);
+        const response = await request.fetcher(address, { credentials: "omit", headers: { Accept: expected ?? "*/*", ...(request.userAgent ? { "User-Agent": request.userAgent } : {}) }, signal }).catch(networkFailure);
         clearTimeout(idle);
         reader = response.body?.getReader();
         signal.throwIfAborted();

@@ -1,3 +1,5 @@
+<PaperDialogs />
+
 {#if knowledgeState.error || knowledgeState.notice}
     {@const error = knowledgeState.error}
     {@const close = error ? clearError : clearNotice}
@@ -107,6 +109,7 @@
     import { answer, confirmation } from "./confirmation.svelte";
     import { knowledgeState, notify } from "./feedback.svelte";
     import { message, t } from "../../i18n.svelte";
+    import PaperDialogs from "./PaperDialogs.svelte";
     import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import IconButton from "../base/IconButton.svelte";
     import TopLayer from "../base/TopLayer.svelte";

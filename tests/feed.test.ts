@@ -83,10 +83,12 @@ test("a subscription item becomes a paper page in the library and stays linked t
     assert.deepEqual([page.kind, page.title, page.attributes.deleted], ["paper", "Language models", false]);
     assert.deepEqual([page.attributes.paper_authors, page.attributes.paper_url, page.attributes.paper_abstract, page.attributes.paper_year],
         ["Alice, Bob", "https://arxiv.org/abs/2610.00001v1", "We study models.", "2026-10-07"]);
-    assert.deepEqual(page.attributes.source_snapshot, {
-        kind: "feed", itemId: item.id, sourceId: source, sourceName: "arXiv cs.AI", feedURL: "https://rss.arxiv.org/atom/cs.LG",
-        externalId: "http://arxiv.org/abs/2610.00001v1", url: "https://arxiv.org/abs/2610.00001v1"
-    });
+    const snapshot = page.attributes.source_snapshot as { kind: string; identity: unknown; raw: Record<string, unknown> };
+    assert.deepEqual(snapshot.identity, { kind: "feed", id: item.id });
+    assert.equal(snapshot.kind, "feed");
+    assert.deepEqual([snapshot.raw.id, snapshot.raw.sourceId, snapshot.raw.sourceName, snapshot.raw.feedURL, snapshot.raw.externalId, snapshot.raw.url],
+        [item.id, source, "arXiv cs.AI", "https://rss.arxiv.org/atom/cs.LG", "http://arxiv.org/abs/2610.00001v1", "https://arxiv.org/abs/2610.00001v1"]);
+    assert.equal(page.attributes.paper_doi, "10.48550/arxiv.2610.00001");
     assert.ok(knowledge.list({ kind: "paper" }).items.some(row => row.id === pageId));
     assert.equal(papers.state(pageId), "saved");
     assert.equal(service.importItem(item.id), pageId);

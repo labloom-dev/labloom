@@ -4,7 +4,7 @@
         <TopLayer>
             <Dialog.Overlay class="ui-scrim" />
             <Dialog.Content
-                class="ui-popup ui-dialog"
+                class={wide ? "ui-popup ui-dialog wide" : "ui-popup ui-dialog"}
                 bind:ref={content}
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusInput}
@@ -20,6 +20,13 @@
 </Dialog.Root>
 
 
+<style>
+    :global(.ui-dialog.wide) {
+        width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-5)));
+    }
+</style>
+
+
 <script lang="ts">
     import { Dialog } from "bits-ui";
     import { tick, type Snippet } from "svelte";
@@ -30,12 +37,13 @@
         title: string;
         open?: boolean;
         locked?: boolean;
+        wide?: boolean;
         trigger?: NonNullable<Dialog.TriggerProps["child"]>;
         children: Snippet;
         restoreFocus?: () => HTMLElement | null | undefined;
     };
 
-    let { title, open = $bindable(false), locked = false, trigger, children, restoreFocus }: Props = $props();
+    let { title, open = $bindable(false), locked = false, wide = false, trigger, children, restoreFocus }: Props = $props();
 
     let content: HTMLElement | null = $state(null);
 

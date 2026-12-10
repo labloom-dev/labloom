@@ -172,6 +172,7 @@
     import { registerViewMenu } from "../Tab/viewMenu";
     import { feedRequests } from "./navigation";
     import { downloadAttachment, saveSubscription } from "./operations";
+    import { confirmImport, paperTask } from "../Knowledge/paperImport";
     import { sourceMenu } from "./sourceMenu";
     import SourceForm from "./SourceForm.svelte";
 
@@ -509,9 +510,30 @@
         importing = true;
         try {
             await operate(async () => {
-                const result = await write(() => api.importItem(id, replace));
-                if (result.downloadPDF) void fetchPDF(id);
-                queueReload();
+                if (!window.api || replace) {
+                    const result = await write(() => api.importItem(id, replace));
+                    if (result.downloadPDF) void fetchPDF(id);
+                    queueReload();
+                    return;
+                }
+                await paperTask(async () => {
+                    const prepared = await api.preparePaperImport(id);
+                    if ("pageId" in prepared) {
+                        openPaper?.(prepared.pageId);
+                        return;
+                    }
+                    let usedExisting = false;
+                    const result = await confirmImport([prepared.candidate], { kind: "workspace" }, {
+                        commit: async input => {
+                            usedExisting = input.choices[0].action === "use";
+                            const saved = await api.importItem(id, false, input);
+                            if (saved.downloadPDF) void fetchPDF(id);
+                            return { pageIds: [saved.pageId], created: [] };
+                        }
+                    });
+                    if (result && usedExisting) openPaper?.(result.pageIds[0]);
+                    queueReload();
+                });
             });
         }
         finally {

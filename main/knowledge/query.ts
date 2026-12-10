@@ -14,7 +14,7 @@ import { repairPaperQuery, tableBatchSize, type QueryGroup, type TrashLookup, ty
 import * as workspace from "../workspaceState";
 import { definitions } from "./attributes";
 import { subscribe } from "./events";
-import { statement, summariesForIds, summaryNames, targetNames, viewSearch } from "./records";
+import { paperSummaryFields, statement, summariesForIds, summaryNames, targetNames, viewSearch } from "./records";
 
 type Stored = string | number | null;
 type Operand = Exclude<QueryValue, null>;
@@ -356,7 +356,7 @@ function lookup(input: Lookup, columns?: string[], visibleGroups?: number): View
             for (let i = start; i < start + Math.min(count, limit) && first.size < tableBatchSize; i++) first.add(ordered[i].id);
             if (first.size >= tableBatchSize) break;
         }
-        const initial = summariesForIds([...first].filter(id => !known?.has(id)));
+        const initial = summariesForIds([...first].filter(id => !known?.has(id)), type === "papers" ? paperSummaryFields(columns) : undefined);
         Object.assign(names, summaryNames(initial, columns));
         result.initial = initial;
     }

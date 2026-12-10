@@ -1,4 +1,5 @@
 import { type FeedQuery, type FeedSourceInput, type FeedSourceAction, type FeedState, type FeedItem, type FeedItemDetail, type FeedImport, type FeedDownload } from "../types/feed";
+import { type PaperCandidate, type PaperImport } from "../papers/import";
 import { type Channels } from "../ipc/contract";
 
 export type FeedAPI = {
@@ -14,7 +15,8 @@ export type FeedAPI = {
     markAllRead(sourceId?: string): Promise<number>;
     setPosition(id: string, progress: number): Promise<void>;
     setKeywords(keywords: string[]): Promise<string[]>;
-    importItem(id: string, replace?: boolean): Promise<FeedImport>;
+    preparePaperImport(id: string, replace?: boolean): Promise<{ pageId: string } | { candidate: PaperCandidate }>;
+    importItem(id: string, replace?: boolean, input?: PaperImport): Promise<FeedImport>;
     fetchPDF(id: string): Promise<FeedDownload | null>;
     openItem(id: string): Promise<void>;
     onChanged(listener: () => void): () => void;
@@ -33,6 +35,7 @@ export const feedChannels = {
     markAllRead: "feed:mark-all-read",
     setPosition: "feed:set-position",
     setKeywords: "feed:set-keywords",
+    preparePaperImport: "feed:prepare-paper-import",
     importItem: "feed:import-item",
     fetchPDF: "feed:fetch-pdf",
     openItem: "feed:open-item"

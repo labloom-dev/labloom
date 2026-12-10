@@ -1,3 +1,4 @@
+import { paperTypes } from "../../../shared/papers/bibliography";
 import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
 import * as formatting from "../../../shared/attrs/format";
 import * as attrs from "../../../shared/attrs/builtins";
@@ -11,6 +12,8 @@ export function propertyOption(definition: AttributeDefinition, option: { id: st
     if (definition.id === "feed_status" && (id === "enabled" || id === "paused" || id === "cancelled")) return i18n.t(`property.${id}`);
     if (definition.id === "recycle_reason" && (id === "manual_delete" || id === "unreachable")) return i18n.t(id === "manual_delete" ? "property.manualDelete" : "property.unreachable");
     if (definition.id === "annotation_color" && (id === "yellow" || id === "green" || id === "purple" || id === "pink")) return i18n.t(`color.${id}`);
+    const paperType = definition.id === "paper_type" && paperTypes.find(type => type === id);
+    if (paperType) return i18n.t(`paperType.${paperType}`);
     return option.name;
 }
 

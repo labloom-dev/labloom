@@ -4,6 +4,7 @@
         <textarea
             class="ui-field-input"
             rows={multiline}
+            onkeydown={textareaKeydown}
             aria-label={label}
             aria-invalid={invalid}
             {placeholder}
@@ -74,7 +75,7 @@
 
 
 <script lang="ts">
-    import { type HTMLInputAttributes } from "svelte/elements";
+    import { type HTMLInputAttributes, type HTMLTextareaAttributes } from "svelte/elements";
     import Icon from "../utils/Icon.svelte";
     import "./controls.css";
     import { fromPointer } from "./modality";
@@ -90,6 +91,7 @@
         input?: HTMLInputElement;
         multiline?: number;
         inputProps?: HTMLInputAttributes;
+        textareaKeydown?: HTMLTextareaAttributes["onkeydown"];
         type?: HTMLInputAttributes["type"];
         onchange?: (value: string) => void;
         oninput?: (value: string) => void;
@@ -105,6 +107,7 @@
         clearLabel,
         input = $bindable(),
         inputProps,
+        textareaKeydown,
         multiline,
         type = "text",
         oninput,

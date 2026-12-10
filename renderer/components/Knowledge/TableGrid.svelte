@@ -295,6 +295,7 @@
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
         actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
+        paperActions?: (ids: string[], hasDOI: boolean) => MenuItem[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
         onfiles?: (paths: string[], pageId?: string, group?: GroupValue) => void;
@@ -322,6 +323,7 @@
         onrange,
         ongroup,
         actions,
+        paperActions,
         onopen,
         ondelete,
         onfiles,
@@ -471,12 +473,16 @@
         }
     }
     let menu = $state(false);
+    let paperIDs = $state.raw<string[]>([]);
+    let hasDOI = $state(false);
+    let contextRequest = 0;
     let point = $state({ x: 0, y: 0 });
     let contextRow = $state.raw<PageSummary>();
     let contextEntry = $state.raw<TablePage>();
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived<MenuItem[]>(menu && contextRow ? [
         ...actions(contextRow).map(a => ({ label: a.label, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
+        ...(paperActions && paperIDs.length ? [{ separator: true } as const, ...paperActions(paperIDs, hasDOI)] : []),
         ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(contextEntry!, "title") }] : [])
     ] : []);
     function context(i: number, x: number, y: number): void {
@@ -490,6 +496,16 @@
         contextRow = row;
         point = { x, y };
         menu = true;
+        const request = ++contextRequest;
+        paperIDs = selected.size > 1 ? [...selected] : row.kind === "paper" ? [row.id] : [];
+        hasDOI = !!row.attributes.paper_doi;
+        if (paperActions && (!hasDOI || selected.size > 1)) {
+            void window.api.papers.bibliographies([...selected]).then(papers => {
+                if (!menu || request !== contextRequest) return;
+                paperIDs = papers.map(paper => paper.id);
+                hasDOI = papers.some(paper => !!paper.fields.paper_doi);
+            }).catch(() => {});
+        }
     }
     function toggleGroup(group: TableGroup, collapsed = !group.collapsed): void {
         cursor = group.key;

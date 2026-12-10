@@ -9,6 +9,7 @@ import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
 import * as sessions from "./pageSessions";
 import * as pageSession from "./pageSession.svelte";
+import { bibliographyActions } from "./paperExport";
 import { openDestination } from "../layout/navigation";
 
 export function toggleProperties(id: TabID, params: ViewParams["page"]): void {
@@ -41,6 +42,7 @@ export function pageHeader(id: TabID, params: ViewParams["page"]): HeaderActions
     );
     const subscription = page?.kind === "feed" ? viewMenu(id) : [];
     if (subscription.length) actions.menu.push({ separator: true }, ...subscription);
+    if (page?.kind === "editable") actions.menu.push({ separator: true }, ...bibliographyActions(() => ({ kind: "references", pageId: page.id })));
     return actions;
 }
 
@@ -48,7 +50,13 @@ export function toggleTableProperties(id: TabID, params: ViewParams["library" | 
     tabs.setViewParams(id, { ...params, showProperties: params.showProperties === false });
 }
 export function tableHeader(id: TabID, params: ViewParams["library" | "trash"], trash = false): HeaderActions {
-    return { buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: keybindings.commandShortcut("toggleProperties"),
-        pressed: params.showProperties !== false, onclick: () => toggleTableProperties(id, params) }],
-    menu: trash ? [] : [{ label: i18n.t("table.openTrash"), icon: "trash", onselect: () => openDestination("trash") }] };
+    const commands = viewMenu(id);
+    return {
+        buttons: [{ icon: "layout-sidebar-right", label: i18n.t("editor.properties"), shortcut: keybindings.commandShortcut("toggleProperties"),
+            pressed: params.showProperties !== false, onclick: () => toggleTableProperties(id, params) }],
+        menu: trash ? [] : [
+            ...commands, ...(commands.length ? [{ separator: true } as const] : []),
+            { label: i18n.t("table.openTrash"), icon: "trash", onselect: () => openDestination("trash") }
+        ]
+    };
 }

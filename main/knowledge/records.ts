@@ -193,11 +193,13 @@ export function title(id: string, fallback = "未命名"): string {
     return row?.title || fallback;
 }
 
-export function valuesFor(ids: string[]): Map<string, Record<string, AttributeValue>> {
+export function valuesFor(ids: string[], fields?: string[]): Map<string, Record<string, AttributeValue>> {
     workspace.requireWorkspace();
     const values = new Map<string, Record<string, AttributeValue>>();
+    const selection = fields ? " AND v.attr_id IN (SELECT value FROM json_each(?))" : "";
+    const params = fields ? [JSON.stringify(ids), JSON.stringify(fields)] : [JSON.stringify(ids)];
     const rows = statement(`SELECT v.page_id AS pageId, v.attr_id AS id, v.value, a.type, a.name, a.metadata FROM page_attrs v
-        JOIN attrs_meta a ON a.id = v.attr_id WHERE v.page_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { pageId: string; id: string; type: AttributeDefinition["type"]; name: string | null; metadata: string; value: unknown }[];
+        JOIN attrs_meta a ON a.id = v.attr_id WHERE v.page_id IN (SELECT value FROM json_each(?))` + selection).all(...params) as { pageId: string; id: string; type: AttributeDefinition["type"]; name: string | null; metadata: string; value: unknown }[];
     const definitions = new Map<string, AttributeDefinition>();
     for (const row of rows) {
         let localDefinition = definitions.get(row.id);
@@ -405,10 +407,10 @@ function listRows(query: PageQuery): { selected: ListRow[]; total: number } {
     return { selected, total };
 }
 
-function summaries(selected: ListRow[]): PageSummary[] {
+function summaries(selected: ListRow[], fields?: string[]): PageSummary[] {
     const heads = selected.map(p => ({ ...p, children: (JSON.parse(p.children) as string[]).slice(0, 4) }));
     const blocks = Object.fromEntries(readBatch([...new Set(heads.flatMap(p => [p.titleBlockId, ...p.children]))]).map(b => [b.id, b]));
-    const attrs = valuesFor(heads.map(p => p.id));
+    const attrs = valuesFor(heads.map(p => p.id), fields);
     return heads.map(p => ({
         id: p.id, kind: p.kind, title: blocks[p.titleBlockId] ? blockText(blocks[p.titleBlockId]) : "",
         excerpt: excerpt(p.children, blocks), attributes: attrs.get(p.id) ?? {}
@@ -508,11 +510,15 @@ export function targetNames(entries: Iterable<[AttributeDefinition, AttributeVal
     return names;
 }
 
-export function summariesForIds(ids: string[]): PageSummary[] {
+export function summariesForIds(ids: string[], fields?: string[]): PageSummary[] {
     if (!ids.length) return [];
     const heads = statement(`SELECT p.id,p.kind,p.title_block_id AS titleBlockId,p.children FROM json_each(?) j
         CROSS JOIN pages p ON p.id=j.value ORDER BY j.key`).all(JSON.stringify(ids)) as ListRow[];
-    return summaries(heads);
+    return summaries(heads, fields);
+}
+
+export function paperSummaryFields(columns: string[]): string[] {
+    return [...new Set([...columns, "deleted", "independent", "pinned", "paper_doi"])];
 }
 
 export function summaryNames(items: PageSummary[], columns?: string[]): Record<string, string> | undefined {
@@ -554,11 +560,11 @@ export function overviewRows(ids: string[], date?: string): OverviewPage[] {
     return rows.map(row => ({ ...row, pinned: !!row.pinned }));
 }
 
-export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[]): PageList & { order: string[]; names?: Record<string, string> } {
+export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[], paperSummary = false): PageList & { order: string[]; names?: Record<string, string> } {
     workspace.requireWorkspace();
     if (!Array.isArray(unchanged) || !unchanged.every(validUUID)) throw new LabloomError({ kind: "page-invalid-ids" });
     const { selected, total } = listRows(query), keep = new Set(unchanged);
-    const items = summaries(selected.filter(row => !keep.has(row.id)));
+    const items = summaries(selected.filter(row => !keep.has(row.id)), paperSummary ? paperSummaryFields(labelColumns ?? []) : undefined);
     const names = summaryNames(items, labelColumns);
     return { order: selected.map(row => row.id), items, total, ...(names ? { names } : {}) };
 }

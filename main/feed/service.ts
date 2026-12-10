@@ -9,6 +9,9 @@ import {
     feedIntervals, feedBatchSize,
     type FeedDownload, type FeedImport, type FeedEntry, type FeedItem, type FeedItemDetail, type FeedPaperState, type FeedQuery, type FeedSource, type FeedSourceAction, type FeedSourceInput, type FeedState
 } from "../../shared/types/feed";
+import { arxivNumber, extractIdentifiers } from "../../shared/papers/identifiers";
+import { type PaperCandidate, type PaperImport } from "../../shared/papers/import";
+import { writeBibliographies } from "../knowledge/bibliography";
 import { feedURL, normalizeURL } from "../../shared/utils/feed";
 import * as commit from "../knowledge/commit";
 import * as edits from "../knowledge/edits";
@@ -275,35 +278,49 @@ export function setKeywords(keywords: string[]): string[] {
     return workspaceSettings.update({ feedKeywords: keywords }).feedKeywords;
 }
 
-export function importItem(id: string, replace = false): FeedImport {
-    workspace.requireWorkspace();
+export function preparePaperImport(id: string, replace = false): { pageId: string } | { candidate: PaperCandidate } {
     const localItem = item(id);
     const state = paperState(localItem.paperId);
-    if (state === "saved") return { pageId: localItem.paperId!, downloadPDF: false };
-    // A recycled or missing page is never replaced by guessing; the reader confirms first.
+    if (state === "saved") return { pageId: localItem.paperId! };
     if (state !== "none" && !replace) throw new LabloomError({ kind: "feed-reimport-confirmation" });
     const localSource = source(localItem.sourceId);
-    const pageId = commit.run({ feed: true, history: false, updateModified: false }, () => {
-        const page = papers.createReference({
-            title: localItem.title,
-            authors: localItem.authors,
-            url: localItem.url,
-            abstract: localItem.summary.length > abstractLimit ? `${localItem.summary.slice(0, abstractLimit)}…` : localItem.summary,
-            published: localItem.publishedAt === null ? null : new Date(localItem.publishedAt).toISOString().slice(0, 10),
-            origin: {
-                kind: "feed",
-                itemId: localItem.id,
-                sourceId: localItem.sourceId,
-                sourceName: localSource?.name ?? null,
-                feedURL: localSource?.url ?? null,
-                externalId: localItem.externalId,
-                url: localItem.url
+    const identifiers = extractIdentifiers([localItem.url, localItem.externalId].filter(Boolean).join("\n"));
+    const doi = identifiers[0];
+    return {
+        candidate: {
+            name: localItem.title,
+            fields: {
+                title: localItem.title, paper_authors: localItem.authors, paper_url: localItem.url ?? undefined,
+                paper_doi: doi, paper_type: doi && arxivNumber(doi) ? "preprint" : undefined,
+                paper_abstract: localItem.summary.length > abstractLimit ? localItem.summary.slice(0, abstractLimit) + "…" : localItem.summary,
+                paper_year: localItem.publishedAt === null ? undefined : new Date(localItem.publishedAt).toISOString().slice(0, 10)
+            },
+            source: {
+                kind: "feed", identity: { kind: "feed", id: localItem.id },
+                raw: {
+                    ...localItem, sourceName: localSource.name, feedURL: localSource.url
+                }
             }
-        });
-        workspace.database().update(feedItems).set({ paperId: page }).where(eq(feedItems.id, localItem.id)).run();
-        return page;
+        }
+    };
+}
+
+export function importItem(id: string, replace = false, input?: PaperImport): FeedImport {
+    const session = workspace.requireWorkspace(), prepared = preparePaperImport(id, replace);
+    if ("pageId" in prepared) return { pageId: prepared.pageId, downloadPDF: false };
+    const candidate = prepared.candidate, choice = input?.choices[0];
+    if (input && (input.choices.length !== 1 || input.parentId || !choice || choice.action === "skip"))
+        throw new LabloomError({ kind: "invalid-argument" });
+    const localItem = item(id);
+    return commit.run({ feed: true, history: false, updateModified: false }, () => {
+        const result = writeBibliographies({
+            generation: input?.generation ?? session.generation, patches: input?.patches ?? [],
+            choices: [choice?.action === "use" ? choice : { action: "create", candidate }]
+        }, { kind: "workspace" });
+        const pageId = result.pageIds[0];
+        workspace.database().update(feedItems).set({ paperId: pageId }).where(eq(feedItems.id, id)).run();
+        return { pageId, downloadPDF: !!result.created.length && !!localItem.pdfURL };
     });
-    return { pageId, downloadPDF: !!localItem.pdfURL };
 }
 
 export function itemURL(id: string): string {
