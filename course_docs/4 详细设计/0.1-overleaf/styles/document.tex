@@ -1,7 +1,7 @@
 \usepackage{styles/labloom-dd}
 
 % 设计基线：撰写时核对的源码提交
-\newcommand{\lbbaseline}{\code{f651bd8}（2026-12-01）}
+\newcommand{\lbbaseline}{\ifdefined\lbPThreeRevision \code{b28896f}（2026-12-10）\else \code{f651bd8}（2026-12-01）\fi{}}
 \ExplSyntaxOn
 \NewExpandableDocumentCommand{\ifpackage}{m +m}
   {\str_if_eq:eeTF{\lbpackage}{all}{#2}{\str_if_eq:eeT{\lbpackage}{#1}{#2}}}
