@@ -1,3 +1,5 @@
+import * as settings from "../settings/store";
+import { fullTextURL } from "../papers/metadata";
 import { omit } from "../../shared/utils/omit";
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
@@ -206,7 +208,7 @@ export function saveSource(key: string): string {
     if (other && other.id !== existing?.id) throw new LabloomError({ kind: "feed-duplicate" });
     const name = input.name.trim() || existing?.name || feed?.title || new URL(address).hostname;
     const refresh = input.autoRefresh ?? existing?.autoRefresh ?? true;
-    const values = { feed_url: address, feed_refresh: refresh ? { every: input.intervalMinutes ?? existing?.intervalMinutes ?? feedIntervals.default, unit: "minute" } : null };
+    const values = { feed_url: address, feed_refresh: refresh ? { every: input.intervalMinutes ?? existing?.intervalMinutes ?? settings.get().settings.feed.intervalMinutes, unit: "minute" } : null };
     return commit.run({ feed: true, history: false, updateModified: false }, () => {
         let id: string;
         if (existing) {
@@ -289,6 +291,7 @@ export function preparePaperImport(id: string, replace = false): { pageId: strin
     return {
         candidate: {
             name: localItem.title,
+            fullTextURL: fullTextURL(doi, localItem),
             fields: {
                 title: localItem.title, paper_authors: localItem.authors, paper_url: localItem.url ?? undefined,
                 paper_doi: doi, paper_type: doi && arxivNumber(doi) ? "preprint" : undefined,
@@ -311,7 +314,6 @@ export function importItem(id: string, replace = false, input?: PaperImport): Fe
     const candidate = prepared.candidate, choice = input?.choices[0];
     if (input && (input.choices.length !== 1 || input.parentId || !choice || choice.action === "skip"))
         throw new LabloomError({ kind: "invalid-argument" });
-    const localItem = item(id);
     return commit.run({ feed: true, history: false, updateModified: false }, () => {
         const result = writeBibliographies({
             generation: input?.generation ?? session.generation, patches: input?.patches ?? [],
@@ -319,7 +321,7 @@ export function importItem(id: string, replace = false, input?: PaperImport): Fe
         }, { kind: "workspace" });
         const pageId = result.pageIds[0];
         workspace.database().update(feedItems).set({ paperId: pageId }).where(eq(feedItems.id, id)).run();
-        return { pageId, downloadPDF: !!result.created.length && !!localItem.pdfURL };
+        return { pageId, downloadPDF: settings.get().settings.papers.downloadPDF && !!result.created.length && !!candidate.fullTextURL };
     });
 }
 
@@ -481,9 +483,10 @@ export function fetchPDF(id: string): Promise<FeedDownload | null> {
     if (pending) return pending;
     const row = item(id);
     if (!row.paperId || paperState(row.paperId) !== "saved") throw new LabloomError({ kind: "feed-paper-required" });
-    if (!row.pdfURL) throw new LabloomError({ kind: "feed-no-pdf" });
     if (papers.hasPDF(row.paperId)) return Promise.resolve(null);
-    const pageId = row.paperId, url = feedURL(row.pdfURL);
+    const address = row.pdfURL ?? papers.pdfDownload(row.paperId)?.url;
+    if (!address) throw new LabloomError({ kind: "feed-no-pdf" });
+    const pageId = row.paperId, url = feedURL(address);
     active.pdfFailures.delete(id);
     const attempt = attachments.download(url, { expectedType: "application/pdf" }).then(fileId => {
         if (!fileId || !workspace.isCurrent(session) || item(id).paperId !== pageId || paperState(pageId) !== "saved") return null;

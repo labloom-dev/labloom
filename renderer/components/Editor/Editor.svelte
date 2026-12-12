@@ -23,6 +23,8 @@
 {/if}
 <div
     class="editor editor-canvas"
+    style:--code-indent={values.editor.codeIndent}
+    class:full-width={values.appearance.pageWidth === "full"}
     class:paper={session.state.page?.kind === "paper"}
     bind:this={root}
     role="presentation"
@@ -40,7 +42,12 @@
         clearPreview();
     }}
 >
-    <Menu context bind:open={bodyOpen} items={bodyItems(editingCommand, !locked)} onrestore={restoreEditor}>
+    <Menu
+        context
+        bind:open={bodyOpen}
+        items={[...spellingItems, ...bodyItems(editingCommand, !locked)]}
+        onrestore={restoreEditor}
+    >
         {#snippet trigger({ props })}
             <div
                 {...props}
@@ -236,6 +243,10 @@
         margin-inline-start: max(0px, (100% - var(--ui-editor-content-width)) / 2,
             2 * var(--ui-button-height) + var(--handle-gap) - var(--ui-editor-gutter));
     }
+    .full-width .editor-column {
+        max-width: none;
+        margin-inline-start: max(0px, 2 * var(--ui-button-height) + var(--handle-gap) - var(--ui-editor-gutter));
+    }
     .marquee {
         position: absolute;
         z-index: 1;
@@ -273,7 +284,7 @@
     import { isComposingKey, blockShortcuts, tableShortcuts } from "../../../shared/content/commands";
     import { registerEditing, type EditingCommand } from "../layout/commands";
     import { openPage, openTarget, openViewBlock } from "../layout/navigation";
-    import Menu from "../base/Menu.svelte";
+    import Menu, { type MenuItem } from "../base/Menu.svelte";
     import { hasOpenLayer } from "../base/topLayer";
     import IconButton from "../base/IconButton.svelte";
     import Button from "../base/Button.svelte";
@@ -285,6 +296,7 @@
     import { type PageSession } from "../Knowledge/pageSession.svelte";
     import { perform } from "../Knowledge/feedback.svelte";
     import { readingTabs } from "../Tab/activity.svelte";
+    import { values } from "../layout/preferences.svelte";
     import { tabState } from "../Tab/state.svelte";
     import ReferenceView from "../Knowledge/ReferenceView.svelte";
     import ReferencePreview from "./ReferencePreview.svelte";
@@ -584,18 +596,76 @@
         if (command === "selectAll") editor.commands.selectAll();
         else document.execCommand(command);
     }
+    let spellingItems = $state.raw<MenuItem[]>([]);
+    let nativeSpelling: (() => void) | undefined;
+    let forwarding = false;
+    function setMenuOrigin(instance: Editor, pos?: number): void {
+        const { selection } = instance.state;
+        if (pos !== undefined && (pos < selection.from || pos > selection.to)) instance.view.dispatch(selectionIn(instance.state.tr, pos));
+        menuOrigin = instance.state.selection.getBookmark();
+    }
+    function checkSpelling(instance: Editor, pos: number, event: MouseEvent): boolean {
+        const doc = instance.state.doc, point = doc.resolve(pos);
+        if (!point.parent.isTextblock || point.parent.type.name === "codeLine") return false;
+        const text = point.parent.textBetween(0, point.parent.content.size, "", "\ufffc");
+        const match = [...text.matchAll(/[a-z]+(?:['’][a-z]+)*/gi)].find(m => m.index <= point.parentOffset && m.index + m[0].length >= point.parentOffset);
+        if (!match) return false;
+        const word = match[0], start = point.start() + match.index;
+        const setItems = (suggestions: string[]): void => {
+            spellingItems = [
+                ...suggestions.map(label => ({ label, onselect() {
+                    if (locked || editor !== instance || instance.state.doc !== doc) return;
+                    session.checkpoint();
+                    menuOrigin = null;
+                    instance.view.dispatch(instance.state.tr.insertText(label, start, start + word.length).scrollIntoView());
+                    session.checkpoint();
+                } })),
+                { label: t("editor.addToDictionary"), onselect: () => window.api.app.addToDictionary(word) },
+                { separator: true }
+            ];
+        };
+        const suggestions = window.spellingSuggestions(word);
+        if (suggestions) setItems(suggestions);
+        else if (event.isTrusted) {
+            // Windows can supply suggestions only through the native context-menu event.
+            const { clientX, clientY } = event;
+            const stop = window.api.app.onSpelling((misspelled, alternatives) => {
+                nativeSpelling?.();
+                if (instance !== editor || instance.state.doc !== doc || !host.isConnected) return;
+                if (misspelled === word) setItems(alternatives);
+                setMenuOrigin(instance, pos);
+                forwarding = true;
+                host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY }));
+                forwarding = false;
+            });
+            nativeSpelling = () => {
+                stop();
+                nativeSpelling = undefined;
+            };
+            event.stopPropagation();
+            return true;
+        }
+        return false;
+    }
+    $effect(() => {
+        const instance = editor, enabled = values.editor.spellcheck;
+        if (instance) instance.view.dom.spellcheck = enabled;
+        return () => nativeSpelling?.();
+    });
     function context(event: MouseEvent): void {
+        if (forwarding) return;
+        nativeSpelling?.();
+        spellingItems = [];
         if (!editor || !(event.target instanceof Element) || event.target.closest(".handle,.view-block")) return;
         if (editor.view.composing || event.target.closest(".editor-backlinks")) {
             event.preventDefault();
             event.stopPropagation();
             return;
         }
-        if (event.target !== host) {
-            const pos = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-            if (pos !== undefined && (pos < editor.state.selection.from || pos > editor.state.selection.to)) editor.view.dispatch(selectionIn(editor.state.tr, pos));
-        }
-        menuOrigin = editor.state.selection.getBookmark();
+        const pos = event.target === host ? undefined : editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        if (pos !== undefined && values.editor.spellcheck && !locked && host.contains(event.target)
+            && checkSpelling(editor, pos, event)) return;
+        setMenuOrigin(editor, pos);
         if (!host.contains(event.target)) {
             event.preventDefault();
             host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY }));
@@ -1217,7 +1287,7 @@
                         session.checkpoint();
                         return true;
                     }
-                    if (codeKeys(_view, event) || suggestionKey(event)) return true;
+                    if (codeKeys(_view, event, values.editor.codeIndent) || suggestionKey(event)) return true;
                     if (localShortcut(event, blockShortcuts.context) || localShortcut(event, blockShortcuts.menu)) {
                         event.preventDefault();
                         event.stopPropagation();

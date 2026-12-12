@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell } from "electron";
 import { join } from "node:path";
 import icon from "../../resources/labloom-2x-trs.png?asset";
-import { minWindowWidth, minWindowHeight } from "../../shared/settings/defaults";
+import { applyWindowSettings, windowScale } from "../settings/effects";
 import { type LogFile } from "../logging";
 import * as settings from "../settings/store";
 import * as lifecycle from "../lifecycle";
@@ -19,19 +19,21 @@ function openExternal(url: string): void {
 
 export function createWindow(applicationLog: LogFile | null): void {
     const bounds = settings.get().settings.window;
+    const { factor, titleHeight, minWidth, minHeight } = windowScale();
     const mainWindow = new BrowserWindow({
         ...(hostPlatform !== "mac" ? {
-            titleBarOverlay: { height: 32, ...(hostPlatform === "win" ? { color: "#00000000" } : {}) }
+            titleBarOverlay: { height: titleHeight, ...(hostPlatform === "win" ? { color: "#00000000" } : {}) }
         } : {}),
-        width: bounds.width,
-        height: bounds.height,
-        minWidth: minWindowWidth,
-        minHeight: minWindowHeight,
+        width: Math.max(minWidth, bounds.width),
+        height: Math.max(minHeight, bounds.height),
+        minWidth,
+        minHeight,
         show: false,
         autoHideMenuBar: true,
         titleBarStyle: "hidden",
         icon,
         webPreferences: {
+            zoomFactor: factor,
             preload: join(__dirname, "../preload/index.cjs"),
             contextIsolation: true,
             nodeIntegration: false,
@@ -43,8 +45,8 @@ export function createWindow(applicationLog: LogFile | null): void {
     for (let attempt = 0; attempt < 3; attempt++) {
         const actual = mainWindow.getBounds();
         if (actual.width === bounds.width && actual.height === bounds.height) break;
-        width = Math.max(minWindowWidth, width + bounds.width - actual.width);
-        height = Math.max(minWindowHeight, height + bounds.height - actual.height);
+        width = Math.max(minWidth, width + bounds.width - actual.width);
+        height = Math.max(minHeight, height + bounds.height - actual.height);
         mainWindow.setSize(width, height);
     }
     mainWindowRef = mainWindow;
@@ -62,12 +64,8 @@ export function createWindow(applicationLog: LogFile | null): void {
     lifecycle.registerWindowLifecycle(mainWindow);
     if (bounds.maximized) mainWindow.maximize();
 
-    mainWindow.once("ready-to-show", () => {
-        const [, windowHeight] = mainWindow.getSize();
-        const [, contentHeight] = mainWindow.getContentSize();
-        mainWindow.setMinimumSize(minWindowWidth, minWindowHeight + windowHeight - contentHeight);
-        mainWindow.show();
-    });
+    applyWindowSettings(mainWindow);
+    mainWindow.once("ready-to-show", () => mainWindow.show());
 
     contents.setWindowOpenHandler(({ url }) => {
         openExternal(url);

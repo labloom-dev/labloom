@@ -1,7 +1,7 @@
-import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import { type Channels, type InvokeKeys } from "../shared/ipc/contract";
 import { hostPlatform } from "../shared/app/hostPlatform";
-import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, feedChanged, historyChanged, pagesChanged, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
+import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, spelling, feedChanged, historyChanged, pagesChanged, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
 
 function methods<API>(channels: Record<keyof API, string>, call: (channel: string, ...args: unknown[]) => unknown): API {
     return Object.fromEntries(Object.entries<string>(channels).map(([key, channel]) => [key, (...args: unknown[]) => call(channel, ...args)])) as API;
@@ -19,7 +19,8 @@ const { beforeQuitResult, ...commands } = appChannels;
 const api: BridgeAPI<AppAPI> = {
     app: {
         ...invokes<AppQueries>(appQueryChannels),
-        ...methods<Omit<AppCommands, "beforeQuit" | "onCommand">>(commands, (channel, ...args) => ipcRenderer.send(channel, ...args)),
+        ...methods<Omit<AppCommands, "beforeQuit" | "onCommand" | "onSpelling">>(commands, (channel, ...args) => ipcRenderer.send(channel, ...args)),
+        onSpelling: listener => subscribe(spelling, listener),
         onCommand: listener => subscribe(nativeCommand, listener),
         beforeQuit(check) {
             const listener = (_event: unknown, id: string): void => {
@@ -47,6 +48,8 @@ const api: BridgeAPI<AppAPI> = {
     feed: { ...invokes<AppAPI["feed"]>(feedChannels), onChanged: listener => subscribe(feedChanged, listener) }
 };
 
+contextBridge.exposeInMainWorld("spellingSuggestions", (word: string) =>
+    webFrame.isWordMisspelled(word) ? webFrame.getWordSuggestions(word) : null);
 contextBridge.exposeInMainWorld("bridge", api);
 contextBridge.exposeInMainWorld("labloomPlatform", hostPlatform);
 contextBridge.exposeInMainWorld("getPathForFile", (file: File) => webUtils.getPathForFile(file));

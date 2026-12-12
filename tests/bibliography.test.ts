@@ -138,10 +138,22 @@ test("BibTeX preserves the raw entry, handles arXiv and ignores local file refer
     const result = bibTeXCandidates(bib, "parser.bib"), preprint = result.candidates[2];
     assert.equal(preprint.fields.paper_doi, "10.48550/arxiv.2401.01234");
     assert.equal(preprint.fullTextURL, "https://arxiv.org/pdf/2401.01234");
-    assert.deepEqual(preprint.source.raw, { key: "preprint", entry: parseBibTeX(bib).entries[2].raw });
+    assert.deepEqual(preprint.source.raw, { key: "preprint", entry: parseBibTeX(bib).entries[2].raw, pdfURL: preprint.fullTextURL });
     assert.equal(preprint.source.identity, undefined);
     assert.deepEqual(result.reports[1], { name: "parser.bib (preprint)", reason: "bibtexFile" });
     assert.equal(parseBibTeX(loadFixture("1000.bib")).entries.length, 1000);
+});
+test("BibTeX retains the journal DOI and the arXiv PDF address after import", async t => {
+    fixture(t);
+    const { call } = ipcFixture(t);
+    const entry = "@article{a, title={T}, doi={10.1103/PhysRevLett.116.061102}, eprint={1602.03837}, archivePrefix={arXiv}}";
+    const [item] = bibTeXCandidates(entry, "input.bib").candidates;
+    assert.equal(item.fields.paper_doi, "10.1103/physrevlett.116.061102");
+    assert.equal(item.fields.paper_type, "preprint");
+    assert.equal(item.fullTextURL, "https://arxiv.org/pdf/1602.03837");
+    const { generation } = findDuplicates([item]);
+    const { pageIds: [id] } = writeBibliographies({ generation, choices: [{ action: "create", candidate: item }], patches: [] }, workspaceHistory);
+    assert.deepEqual(await call(papersChannels.pdfDownload, id), { url: item.fullTextURL, generation });
 });
 test("BibTeX export makes unique Zotero-style keys and round-trips escapes and current fields", () => {
     const fields: Bibliography = {
@@ -193,6 +205,21 @@ test("three staged PDFs recognize publication identifiers or retain the filename
     }
     finally {
         releaseHandoffs(files.map(file => file.id));
+    }
+});
+
+test("the paper panel resolves only a saved arXiv DOI or a valid source PDF", async t => {
+    const { knowledge } = fixture(t);
+    const { call } = ipcFixture(t);
+    const { generation } = findDuplicates([]);
+    for (const [doi, url, expected] of [
+        ["10.48550/arXiv.2401.01234v2", "", "https://arxiv.org/pdf/2401.01234"],
+        ["10.1234/paper", "https://example.org/a.pdf", "https://example.org/a.pdf"],
+        ["10.1234/test", "file:///bad.pdf", ""]
+    ]) {
+        const raw = { link: [{ "content-type": "application/pdf", URL: url }] };
+        const paper = knowledge.create("paper", doi, { paper_doi: doi, source_snapshot: { kind: "doi", raw } });
+        assert.deepEqual(await call(papersChannels.pdfDownload, paper.id), expected ? { url: expected, generation } : null);
     }
 });
 

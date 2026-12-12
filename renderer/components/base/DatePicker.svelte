@@ -198,8 +198,10 @@
     import IconButton from "./IconButton.svelte";
     import Input from "./Input.svelte";
     import Popover from "./Popover.svelte";
-    import { clampPickerDay, movePickerDay, pickerDay, pickerHeading, pickerPageStart, pickerRows, pickerValueText, shiftPickerPage, weekdays } from "./datePicker";
+    import { clampPickerDay, movePickerDay, pickerDay, pickerHeading, pickerPageStart, pickerRows, pickerValueText, shiftPickerPage, weekLabels } from "./datePicker";
+    import { currentWeekStart } from "../layout/preferences.svelte";
 
+    const weekdays = $derived(weekLabels(currentWeekStart()));
     type Props = {
         label: string;
         precision: TimePrecision;
@@ -244,7 +246,7 @@
     const clock = $derived(timed && formatted ? formatted.slice(-5) : defaultClock);
     const page = $derived(pickerPageStart(precision, cursor));
     const heading = $derived(pickerHeading(precision, page));
-    const rows = $derived(pickerRows(precision, page));
+    const rows = $derived(pickerRows(precision, page, currentWeekStart()));
     const previous = $derived(shiftPickerPage(precision, cursor, -1));
     const next = $derived(shiftPickerPage(precision, cursor, 1));
 

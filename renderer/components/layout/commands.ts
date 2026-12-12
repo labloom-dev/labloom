@@ -1,3 +1,4 @@
+import * as preferences from "./preferences.svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { tick } from "svelte";
 import { definitionFor } from "../Tab/views";
@@ -259,6 +260,8 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             if (!shell.isSearchOpen()) prepareCommands(active);
             shell.showSearch(palette, active);
         },
+        zoom: () => preferences.values.appearance.zoom,
+        setZoom: zoom => void preferences.savePreferences({ appearance: { zoom } }),
         fullscreen: () => window.api.app.toggleFullscreen(),
         canNavigate: canNavigateTabs,
         navigate(direction) {
@@ -336,6 +339,11 @@ function dispatch(event: KeyboardEvent, continuing: boolean, step: string | unde
         const id = result.command;
         if (shell.isSearchOpen() && id !== "commandPalette" && id !== "search") return continuing;
         const target = event.target instanceof Element ? event.target : null;
+        if ((id === "zoomIn" || id === "zoomOut") && target?.closest(".reader")) {
+            if (!continuing) consume(event);
+            target.closest(".reader")?.dispatchEvent(new CustomEvent("reader-zoom", { detail: id === "zoomIn" ? 1 : -1 }));
+            return true;
+        }
         if (id === "blockMenu" && (!target?.closest(".tiptap[contenteditable=true]") || target.closest(".view-block"))) return continuing;
         if (!shell.isSearchOpen()) {
             if (target === document.body) focus.delete("origin");

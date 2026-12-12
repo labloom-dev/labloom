@@ -76,6 +76,7 @@ export function registerPapersIPCs(window: BrowserWindow): void {
         duplicates: route(typia.createAssert<Args<"duplicates">>(invalid), bibliography.findDuplicates),
         bibliographies: route(typia.createAssert<Args<"bibliographies">>(invalid), ids => bibliography.bibliographies(ids)),
         writeBibliographies: route(typia.createAssert<Args<"writeBibliographies">>(invalid), bibliography.writeBibliographies),
+        pdfDownload: route(typia.createAssert<Args<"pdfDownload">>(invalid), papers.pdfDownload),
         downloadPDF: route(typia.createAssert<Args<"downloadPDF">>(invalid), (url, generation) => inWorkspace(generation) ? download(url, {
             expectedType: "application/pdf", userAgent: paperUserAgent(app.getVersion())
         }) : null),

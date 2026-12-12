@@ -11,6 +11,7 @@ import { dateBounds, dateGroup, groupDateValue } from "../../shared/workspace/qu
 import { calendarDefinitions, type CalendarLookup, type CalendarPage, type CalendarResult } from "../../shared/workspace/calendar";
 import { calendarDuration, calendarPoint } from "../../shared/workspace/calendarTime";
 import { repairPaperQuery, tableBatchSize, type QueryGroup, type TrashLookup, type ViewLookup, type ViewResult } from "../../shared/workspace/table";
+import * as settings from "../settings/store";
 import * as workspace from "../workspaceState";
 import { definitions } from "./attributes";
 import { subscribe } from "./events";
@@ -27,6 +28,7 @@ type Row = {
 };
 type QueryContext = {
     zone: string;
+    weekStartsOn: 0 | 1;
     now: number;
     language: Language;
     compare: Intl.Collator["compare"];
@@ -78,8 +80,8 @@ subscribe(event => {
     for (const calendar of calendars.values()) for (const id of affected) calendar.dirty.add(id);
 });
 
-function timeTest(operator: QueryOperator, precision: TimePrecision, values: Operand[], { zone, now }: QueryContext): Clause {
-    const ranges = (values as QueryDate[]).map(value => dateBounds(value, precision, zone, now));
+function timeTest(operator: QueryOperator, precision: TimePrecision, values: Operand[], { zone, now, weekStartsOn }: QueryContext): Clause {
+    const ranges = (values as QueryDate[]).map(value => dateBounds(value, precision, zone, now, weekStartsOn));
     const min = (i: 0 | 1): number => ranges.reduce((result, range) => Math.min(result, range[i]), Infinity);
     const max = (i: 0 | 1): number => ranges.reduce((result, range) => Math.max(result, range[i]), -Infinity);
     switch (operator) {
@@ -140,7 +142,7 @@ function conditionClause(condition: ViewCondition, defs: Definitions, context: Q
 }
 
 function queryContext(language: Language): QueryContext {
-    return { zone: resolveTimeZone(workspace.timeZone()), now: workspace.seconds(), language,
+    return { zone: resolveTimeZone(workspace.timeZone()), now: workspace.seconds(), language, weekStartsOn: settings.get().settings.time.weekStartsOn,
         compare: new Intl.Collator(language === "zh-CN" ? "zh-CN-u-co-pinyin" : language, { numeric: true }).compare,
         t: (key, options) => locale.t(key, { ...options, lng: language }) };
 }
@@ -248,7 +250,7 @@ function grouped(rows: Row[], group: ViewGroup, defs: Definitions, values: Value
         const cached = keys.get(raw);
         if (cached) return cached;
         const value = decodeValue(def, raw) as Exclude<GroupValue, null> | GroupValue[];
-        const result = isTimeType(def.type) ? [dateGroup(value as number, def.type, groupGranularity(def.type, granularity), context.zone)]
+        const result = isTimeType(def.type) ? [dateGroup(value as number, def.type, groupGranularity(def.type, granularity), context.zone, context.weekStartsOn)]
             : Array.isArray(value) ? value.length ? value : [null] : [value];
         keys.set(raw, result);
         return result;
@@ -303,7 +305,7 @@ function lookup(input: Lookup, columns?: string[], visibleGroups?: number): View
     const missingPages = type === "user" ? missingFilterPages(query.conditions, defs) : [];
     if (missingPages.length) query = repairFilterPages(query, defs, new Set(missingPages));
     const conditions = (type === "user" ? resolveCurrentPage(query, input.pageId) : query).conditions.filter(conditionReady);
-    const criteria = JSON.stringify([type, conditions, language, zone, secondsToDay(context.now, zone)]);
+    const criteria = JSON.stringify([type, conditions, language, zone, context.weekStartsOn, secondsToDay(context.now, zone)]);
     let projection = input.session ? projections.get(input.session) : undefined;
     let known: Set<string> | undefined;
     const attrs = new Set(query.sort.flatMap(({ field }) => field.kind === "attribute" && field.id !== "modified_at" ? [field.id] : []));
@@ -472,10 +474,10 @@ export function calendarIndex(input: CalendarLookup): CalendarResult {
     const timed = date.type === "minute" || date.type === "hour";
     const range: CalendarRange = { date: date.id, start: timed ? null : start?.id ?? null, end: end?.id ?? null, status: status?.id ?? null,
         duration: calendarDuration(date.type),
-        from: timed ? groupDateValue(input.from, date.type, "day", zone) : input.from,
-        to: timed ? groupDateValue(input.to, date.type, "day", zone) : input.to };
+        from: timed ? groupDateValue(input.from, date.type, "day", zone, context.weekStartsOn) : input.from,
+        to: timed ? groupDateValue(input.to, date.type, "day", zone, context.weekStartsOn) : input.to };
     const keyword = input.keyword?.trim().toLocaleLowerCase();
-    const criteria = JSON.stringify([range, conditions, keyword, input.language, zone, secondsToDay(now, zone)]);
+    const criteria = JSON.stringify([range, conditions, keyword, input.language, zone, context.weekStartsOn, secondsToDay(now, zone)]);
     let projection = input.session ? calendars.get(input.session) : undefined;
     if (projection?.criteria === criteria) {
         if (projection.dirty.size) {

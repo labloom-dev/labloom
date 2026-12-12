@@ -1,4 +1,4 @@
-import { app, BrowserWindow, net } from "electron";
+import { app, BrowserWindow, net, session as browserSession } from "electron";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import * as logging from "./logging";
@@ -49,6 +49,7 @@ else {
     app.whenReady().then(() => {
         app.setAppUserModelId("dev.labloom.app");
         startup.restore();
+        settingsEffects.initializeSpelling(browserSession.defaultSession);
         initializeMenu();
         windows.createWindow(applicationLog);
     });

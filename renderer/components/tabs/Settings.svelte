@@ -1,166 +1,219 @@
-<div class="settings">
-    <div class="content">
+<div class="settings" bind:this={root}>
+    <div class="search">
+        <Input
+            search
+            label={t("settings.search")}
+            placeholder={t("settings.search")}
+            clearLabel={t("settings.clear")}
+            value={query}
+            oninput={filter}
+            inputProps={{ "data-view-find": true }}
+        />
         {#if preferences.error}
-            <div class="save-error" role="alert">
+            <div class="save-error">
                 <div>{message(preferences.error)}</div>
                 <Button disabled={preferences.saving} onclick={() => preferences.loaded ? savePreferences() : loadAppearance()}>{t("dialog.retry")}</Button>
             </div>
         {/if}
-
-        <section>
-            <h2>{t("settings.appearance")}</h2>
-            {#snippet language()}
-                <Select
-                    label={t("language.label")}
-                    value={appearance.language}
-                    options={[...languages]}
-                    disabled={!preferences.loaded}
-                    onchange={value => change("language", value === "en" ? "en" : "zh-CN")}
-                />
-            {/snippet}
-            {@render field(t("language.label"), t("language.hint"), language)}
-            {#snippet theme()}
-                <Select
-                    label={t("settings.theme")}
-                    value={appearance.theme}
-                    disabled={!preferences.loaded}
-                    options={themes.map(value => ({ value, label: t(`settings.${value}`) }))}
-                    onchange={value => change("theme", value as Appearance["theme"])}
-                />
-            {/snippet}
-            {@render field(t("settings.theme"), t("settings.themeHint"), theme)}
-            {#snippet readingSize()}
-                <Select
-                    label={t("settings.readingSize")}
-                    value={String(appearance.readingSize)}
-                    disabled={!preferences.loaded}
-                    options={sizeOptions}
-                    onchange={value => change("readingSize", Number(value) as Appearance["readingSize"])}
-                />
-            {/snippet}
-            {@render field(t("settings.readingSize"), t("settings.readingSizeHint"), readingSize)}
-            {#snippet motion()}
-                <Checkbox
-                    label={t("settings.motion")}
-                    hideLabel
-                    checked={appearance.motion}
-                    disabled={!preferences.loaded}
-                    onchange={value => change("motion", value)}
-                />
-            {/snippet}
-            {@render field(t("settings.motion"), t("settings.motionHint"), motion)}
-        </section>
-
-        <section>
-            <h2>{t("settings.time")}</h2>
-            {#snippet timeZone()}
-                <div class="zone"><Combobox
-                    label={t("settings.timeZone")}
-                    options={zones}
-                    value={appearance.timeZone}
-                    disabled={!preferences.loaded}
-                    onchange={value => change("timeZone", value)}
-                /></div>
-            {/snippet}
-            {@render field(t("settings.timeZone"), t("settings.timeZoneHint"), timeZone)}
-        </section>
-
-        <section>
-            <Button onclick={() => openDestination("keybindings")}>{t("command.keybindings")}</Button>
-        </section>
-
-        <section>
-            <h2>{t("settings.undo")}</h2>
-            {#snippet historyLimit()}
-                <div class="limit">
-                    <Input
-                        label={t("settings.historyLimit")}
-                        placeholder={t("settings.unlimited")}
-                        invalid={invalidLimit}
-                        disabled={!preferences.loaded}
-                        value={limitText ?? String(preferences.historyLimit ?? "")}
-                        oninput={value => {
-                            limitText = value;
-                            invalidLimit = false;
-                        }}
-                        inputProps={{ inputmode: "numeric", onblur: applyLimit, onkeydown: limitKeys,
-                            "aria-describedby": invalidLimit ? limitErrorId : undefined }}
-                    />
-                </div>
-                {#if invalidLimit}
-                    <div class="error" id={limitErrorId} role="alert">{t("settings.invalidHistoryLimit")}</div>
-                {/if}
-            {/snippet}
-            {@render field(t("settings.historyLimit"), t("settings.historyLimitHint"), historyLimit)}
-        </section>
-
-        <section>
-            <h2>{t("settings.workspace")}</h2>
-            {#if workspace}
-                <div class="name">{workspace.name}</div>
-                <div class="path">{workspace.path}</div>
+    </div>
+    <div class="body">
+        <nav>
+            {#each groups as group (group.id)}
+                <ListRow title={group.title} selected={current === group.id} onclick={() => jump(group.id)} />
+            {/each}
+        </nav>
+        <div class="results" bind:this={viewport} onscroll={syncCategory}>
+            {#each groups as group (group.id)}
+                <section data-category={group.id}>
+                    <h2>{group.title}</h2>
+                    {#each group.fields as field (field.key)}
+                        {@const value = field.value()}
+                        {@const modified = value !== field.initial}
+                        <div class="field" class:modified data-setting={field.key}>
+                            <div class="name">
+                                {field.name}
+                                {#if modified}
+                                    <IconButton
+                                        icon="undo"
+                                        label={t("settings.reset")}
+                                        onclick={() => {
+                                            if (field.key === "limit") clearLimit();
+                                            field.change(field.initial);
+                                        }}
+                                    />
+                                {/if}
+                            </div>
+                            {#if typeof value === "boolean"}
+                                <Checkbox label={field.hint} checked={value} disabled={!preferences.loaded} onchange={field.change} />
+                            {:else}
+                                <div class="hint">{field.hint}</div>
+                                <div class="control" class:limit={field.key === "limit"}>
+                                    {#if field.key === "timeZone"}
+                                        <Combobox
+                                            label={field.name}
+                                            options={zones}
+                                            value={String(value)}
+                                            disabled={!preferences.loaded}
+                                            onchange={field.change}
+                                        />
+                                    {:else if field.key === "limit"}
+                                        <Input
+                                            label={field.name}
+                                            placeholder={t("settings.unlimited")}
+                                            invalid={invalidLimit}
+                                            disabled={!preferences.loaded}
+                                            value={limitText ?? String(value ?? "")}
+                                            oninput={text => {
+                                                limitText = text;
+                                                invalidLimit = false;
+                                            }}
+                                            inputProps={{ inputmode: "numeric", onblur: applyLimit, onkeydown: limitKeys }}
+                                        />
+                                        {#if invalidLimit}<div class="error">{t("settings.invalidHistoryLimit")}</div>{/if}
+                                    {:else}
+                                        <Select
+                                            label={field.name}
+                                            options={field.options}
+                                            value={String(value)}
+                                            disabled={!preferences.loaded}
+                                            onchange={text => field.change(typeof value === "number" ? Number(text) : text)}
+                                        />
+                                    {/if}
+                                </div>
+                            {/if}
+                        </div>
+                    {/each}
+                    {#if group.id === "keybindings"}
+                        <div class="field">
+                            <div class="hint">{t("settings.keybindingsHint")}</div>
+                            <Button onclick={() => openDestination("keybindings")}>{t("command.keybindings")}</Button>
+                        </div>
+                    {:else if group.id === "workspace"}
+                        <div class="field">
+                            {#if workspace}
+                                <div class="name">{workspace.name}</div>
+                                <div class="hint">{t("settings.workspaceHint")}</div>
+                                <div class="path">{workspace.path}</div>
+                                <Button onclick={showFolder}>{folderLabel}</Button>
+                                {#if workspaceError}<div class="error">{message(workspaceError)}</div>{/if}
+                            {:else}
+                                <div class={workspaceError ? "error" : "hint"}>{workspaceError ? message(workspaceError) : t("settings.workspaceLoading")}</div>
+                            {/if}
+                        </div>
+                    {/if}
+                </section>
             {:else}
-                <div class={workspaceError ? "error" : "hint"} role="status">{workspaceError ? message(workspaceError) : t("settings.workspaceLoading")}</div>
-            {/if}
-        </section>
+                <div class="empty">{t("settings.empty")}</div>
+            {/each}
+        </div>
     </div>
 </div>
-
-{#snippet field(name: string, hint: string, control: Snippet)}
-    <div class="field">
-        <div class="name">{name}</div>
-        <div class="hint">{hint}</div>
-        <div class="control">{@render control()}</div>
-    </div>
-{/snippet}
 
 
 <style>
     .settings {
+        display: flex;
+        flex-direction: column;
         height: 100%;
-        overflow: auto;
+        min-width: 0;
+        container-type: inline-size;
         background: var(--ui-surface-window);
         color: var(--ui-text);
         font-size: var(--ui-font-body);
+        user-select: none;
     }
-    .content {
-        max-width: var(--ui-editor-content-width);
-        padding: var(--ui-space-6);
+    .search {
+        padding: var(--ui-space-4);
+    }
+    .body {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+    }
+    nav {
+        display: flex;
+        flex-direction: column;
+        flex: none;
+        width: 15em;
+        padding-inline: var(--ui-space-3);
+        overflow: auto;
+        border-inline-end: var(--ui-stroke) solid var(--ui-divider);
+    }
+    nav :global(.ui-row) {
+        flex: none;
+    }
+    @container (width < 620px) {
+        nav {
+            display: none;
+        }
+    }
+    .results {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        overflow-anchor: none;
+        padding-inline: var(--ui-space-4);
+        padding-block-end: var(--ui-space-6);
+        overflow-wrap: anywhere;
     }
     section + section {
-        margin-top: var(--ui-space-6);
+        margin-block-start: var(--ui-space-5);
     }
     h2 {
-        margin: 0 0 var(--ui-space-3);
-        font-size: var(--ui-font-body);
+        margin: 0;
+        padding: var(--ui-space-2) var(--ui-space-4);
+        font-size: var(--ui-font-title);
         font-weight: 600;
     }
-    .field + .field {
-        margin-top: var(--ui-space-4);
+    .field, .empty {
+        padding: var(--ui-space-3) var(--ui-space-4);
+        position: relative;
+    }
+    .field:hover, .field:focus-within {
+        background: var(--ui-hover);
+    }
+    .modified::before {
+        content: "";
+        position: absolute;
+        inset: var(--ui-space-3) auto var(--ui-space-3) 0;
+        width: var(--ui-space-1);
+        background: var(--ui-accent);
     }
     .name {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-height: var(--ui-button-height);
         font-weight: 600;
     }
-    .hint, .path {
+    .field:not(:hover, :focus-within) .name :global(.ui-icon-button) {
+        opacity: 0;
+    }
+    .hint, .path, .field :global(.ui-check), .empty {
         color: var(--ui-text-secondary);
+        font-size: var(--ui-font-body);
     }
-    .hint, .path, .error, .save-error {
-        font-size: var(--ui-font-small);
+    .field :global(.ui-check) {
+        text-align: start;
+        height: auto;
+        min-height: var(--ui-button-height);
     }
-    .hint, .path {
-        margin-top: var(--ui-space-1);
-    }
-    .path {
-        overflow-wrap: anywhere;
+    .path, .settings :global(input) {
         user-select: text;
     }
-    .control {
+    .control, .field > :global(.ui-control), .error, .save-error {
         margin-top: var(--ui-space-2);
     }
-    .zone {
-        width: min(17em, 100%);
+    .field > :global(.ui-control) {
+        white-space: normal;
+        height: auto;
+        min-height: var(--ui-button-height);
+        max-width: 100%;
     }
-    .zone :global(.ui-select) {
+    .control {
+        width: min(18em, 100%);
+    }
+    .control :global(.ui-select), .settings :global(.ui-field) {
         width: 100%;
     }
     .limit {
@@ -169,76 +222,141 @@
     .error, .save-error {
         color: var(--ui-text-danger);
     }
-    .error {
-        margin-top: var(--ui-space-2);
-    }
     .save-error {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--ui-space-3);
-        margin-bottom: var(--ui-space-5);
     }
 </style>
 
 
 <script lang="ts">
-    import { openDestination } from "../layout/navigation";
-    import { onMount, type Snippet } from "svelte";
+    import { onMount } from "svelte";
     import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
     import { resolveTimeZone } from "../../../shared/content/time";
+    import { definitions } from "../../../shared/settings/definitions";
     import { type Workspace } from "../../../shared/types/startup";
-    import { readingSizes, type Appearance } from "../../../shared/types/appearance";
-    import { appearance, loadAppearance, preferences, savePreferences } from "../layout/preferences.svelte";
+    import { platform } from "../../keys";
+    import { openDestination } from "../layout/navigation";
+    import { values, loadAppearance, preferences, savePreferences } from "../layout/preferences.svelte";
     import { message, t, failure, type ErrorValue } from "../../i18n.svelte";
+    import { categories, categoryName, rows } from "./settingsRows";
     import Button from "../base/Button.svelte";
     import Checkbox from "../base/Checkbox.svelte";
     import Combobox from "../base/Combobox.svelte";
+    import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
+    import ListRow from "../base/ListRow.svelte";
     import Select from "../base/Select.svelte";
 
-    const languages = [{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }] as const;
-    const themes = ["light", "dark", "system"] as const;
-    const sizeOptions = readingSizes.map(size => ({ value: String(size), label: size + " px" }));
+    const folderLabel = $derived(t(`settings.folder.${platform}`));
+    async function showFolder(): Promise<void> {
+        workspaceError = "";
+        try {
+            await window.api.workspace.showFolder();
+        }
+        catch (error) {
+            workspaceError = failure(error);
+        }
+    }
+
     const supportedZones = Intl.supportedValuesOf("timeZone");
     let systemZone = $state(resolveTimeZone("system"));
     const zones = $derived([
         { value: "system", label: t("settings.system"), detail: systemZone },
-        ...[...new Set(["UTC", ...supportedZones, appearance.timeZone])].filter(name => name !== "system").sort()
+        ...[...new Set(["UTC", ...supportedZones, values.appearance.timeZone])].filter(name => name !== "system").sort()
             .map(name => ({ value: name, label: name }))
     ]);
-
-    const limitErrorId = $props.id();
     let limitText = $state<string | null>(null);
     let invalidLimit = $state(false);
     let workspace = $state<Workspace | null>(null);
     let workspaceError = $state<ErrorValue>("");
+    let query = $state("");
+    let root: HTMLDivElement;
+    let viewport: HTMLDivElement;
+    let current = $state<string>(categories[0]);
+    let pinned: number | undefined;
+    const entries = $derived(rows.map(row => ({ ...row, ...row.describe() })));
+    const groups = $derived.by(() => {
+        const words = query.trim().toLowerCase().split(/\s+/);
+        const matches = (...parts: string[]): boolean => {
+            const text = parts.join(" ").toLowerCase();
+            return words.every(word => text.includes(word));
+        };
+        return categories.flatMap(id => {
+            const title = categoryName(id);
+            const fields = entries.filter(item => {
+                if (item.category !== id) return false;
+                const options = item.key === "timeZone" ? zones : item.options;
+                return matches(title, item.name, item.hint, ...options.map(option => option.label));
+            });
+            const showAction = id === "keybindings" && matches(title, t("settings.keybindingsHint"), t("command.keybindings"))
+                || id === "workspace" && matches(title, folderLabel, t("settings.workspaceHint"), workspace?.name ?? "", workspace?.path ?? "");
+            return fields.length || showAction ? [{ id, title, fields }] : [];
+        });
+    });
+
+    function filter(text: string): void {
+        query = text;
+        pinned = undefined;
+        viewport.scrollTop = 0;
+        current = groups[0]?.id ?? "";
+    }
+
+    function jump(id: string): void {
+        const section = viewport.querySelector<HTMLElement>(`[data-category="${id}"]`);
+        if (!section) return;
+        viewport.scrollTop += section.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+        pinned = viewport.scrollTop;
+        current = id;
+    }
+
+    function syncCategory(): void {
+        if (!viewport || pinned === viewport.scrollTop || !viewport.clientHeight) return;
+        pinned = undefined;
+        const top = viewport.getBoundingClientRect().top + 1;
+        const active = [...viewport.querySelectorAll<HTMLElement>("section")].findLast(section => section.getBoundingClientRect().top <= top);
+        current = active?.dataset.category ?? groups[0]?.id ?? "";
+    }
 
     onMount(() => {
         const refreshZone = (): void => {
             systemZone = resolveTimeZone("system");
         };
+        const escape = (event: KeyboardEvent): void => {
+            if (event.key !== "Escape" || !query || event.defaultPrevented || isComposingKey(event)) return;
+            if (event.target instanceof Node && root.contains(event.target)) {
+                event.preventDefault();
+                filter("");
+            }
+        };
         window.addEventListener("focus", refreshZone);
+        window.addEventListener("keydown", escape);
         void window.api.startup.getState().then(state => {
             if (state.status === "ready") workspace = state.workspace;
             else workspaceError = { kind: "workspace-not-ready" };
         }).catch(error => {
             workspaceError = failure(error);
         });
-        return () => window.removeEventListener("focus", refreshZone);
+        return () => {
+            window.removeEventListener("focus", refreshZone);
+            window.removeEventListener("keydown", escape);
+        };
     });
 
-    function change<K extends keyof Appearance>(key: K, value: Appearance[K]): void {
-        void savePreferences({ appearance: { [key]: value } });
+    function clearLimit(): void {
+        limitText = null;
+        invalidLimit = false;
     }
 
     function applyLimit(): void {
         if (limitText === null) return;
         const text = limitText.trim(), limit = text ? Number(text) : null;
-        invalidLimit = limit !== null && (!/^\d+$/.test(text) || !Number.isSafeInteger(limit) || limit <= 0);
+        invalidLimit = !definitions.history.limit.valid(limit) || !!text && !/^\d+$/.test(text);
         if (invalidLimit) return;
-        limitText = null;
-        if (limit !== preferences.historyLimit) void savePreferences({ history: { limit } });
+        clearLimit();
+        if (limit !== values.history.limit) void savePreferences({ history: { limit } });
     }
 
     function limitKeys(event: KeyboardEvent): void {

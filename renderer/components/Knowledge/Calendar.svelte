@@ -396,7 +396,7 @@
     import { dragPreview } from "../Editor/dragPreview";
     import { registerEditing } from "../layout/commands";
     import { openPage } from "../layout/navigation";
-    import { currentTimeZone } from "../layout/preferences.svelte";
+    import { currentTimeZone, currentWeekStart } from "../layout/preferences.svelte";
     import { registerViewMenu } from "../Tab/viewMenu";
     import { type ViewProps } from "../Tab/views";
     import { propertyName } from "./attributeLabels";
@@ -441,6 +441,7 @@
     let filterFocus = $state<{ index: number }>();
     let naming = $state(false);
     let now = $state(nowSeconds());
+    const weekStartsOn = $derived(currentWeekStart());
     const zone = $derived(currentTimeZone());
     const language = $derived(currentLanguage());
     const clock = $derived(calendarPoint(now, zone));
@@ -451,14 +452,14 @@
     const fields = $derived(calendarDefinitions(settings, defs));
     const precision = $derived(definitions.length ? fields.date?.type ?? "day" : settings.date.type);
     const layout = $derived(precision === "day" ? settings.layout : "timeline");
-    const period = $derived(layout === "month" ? pickerPageStart("day", anchor ?? today) : startOfWeek(anchor ?? today));
+    const period = $derived(layout === "month" ? pickerPageStart("day", anchor ?? today) : startOfWeek(day ?? anchor ?? today, weekStartsOn));
     const selectedDay = $derived(day ?? (layout === "month" ? (pickerPageStart("day", today) === period ? today : period) : undefined));
     const lookupQuery = $derived(repairViewQuery({ conditions: settings.conditions, sort: [] }, defs));
     let missing = $state.raw<ReadonlySet<string>>(new Set());
     let names = $state.raw<Record<string, string>>({});
     const query = $derived(repairFilterPages(lookupQuery, defs, missing));
     const lookupKey = $derived(JSON.stringify([period, layout, settings.date, settings.start, settings.end, settings.status,
-        lookupQuery.conditions, applied, zone, language, lookupQuery.conditions.some(condition => condition.values.some(value =>
+        lookupQuery.conditions, applied, zone, weekStartsOn, language, lookupQuery.conditions.some(condition => condition.values.some(value =>
             value && typeof value === "object" && value.kind === "relative")) ? today : null]));
     const choices = $derived(["title", "kind", ...definitions.filter(def => !def.hidden).map(def => def.id)]);
     let response = $state.raw<{ key: string; period: number; layout: typeof layout; rows: CalendarPage[] }>();
@@ -612,7 +613,7 @@
                 }
             }
             const key = lookupKey, at = period, mode = layout;
-            const days = mode === "month" ? pickerRows("day", at).flat().filter(date => date !== null) : [at, at + 6 * secondsPerDay];
+            const days = mode === "month" ? pickerRows("day", at, weekStartsOn).flat().filter(date => date !== null) : [at, at + 6 * secondsPerDay];
             const { date, start, end, status } = settings;
             const result = await window.api.pages.calendarIndex(copyData({ session, pageId: user?.pageId, language, keyword: applied,
                 conditions: lookupQuery.conditions, date, start, end, status, from: days[0], to: days.at(-1)! + secondsPerDay }));
@@ -827,7 +828,7 @@
             const first = period, to = layout === "month" ? shiftPickerPage("day", first, 1) : first + 7 * secondsPerDay;
             const point = layout === "month" && selectedDay !== undefined ? { day: selectedDay, minute: 0 } : calendarCreationPoint(precision, first, to, clock,
                 selectedDay !== undefined && (precision === "day" || minute !== undefined) ? { day: selectedDay, minute: minute ?? 0 } : undefined);
-            const creation = calendarCreation({ ...settings, conditions: query.conditions }, defs, point, zone, now, user?.pageId);
+            const creation = calendarCreation({ ...settings, conditions: query.conditions }, defs, point, zone, now, weekStartsOn, user?.pageId);
             const { date, start, end, status } = fields;
             if (!creation || !date) return;
             busy = true;
@@ -966,7 +967,7 @@
         return !!(!readonly && fields.date && !fields.date.readonly && (precision !== "day" || page.start === null || !fields.start?.readonly));
     }
     function dragFields(): string {
-        return JSON.stringify([fields.date?.id, fields.start?.id, fields.end?.id, precision, zone]);
+        return JSON.stringify([fields.date?.id, fields.start?.id, fields.end?.id, precision, zone, weekStartsOn]);
     }
     function pointUnder(x: number, y: number): CalendarPoint | undefined {
         if (layout !== "month") return week?.pointAt(x, y);

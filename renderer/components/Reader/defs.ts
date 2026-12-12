@@ -1,3 +1,4 @@
+import { definitions } from "../../../shared/settings/definitions";
 import { type AnnotationInput } from "../../../shared/types/papers";
 
 export type ReaderSource = {
@@ -5,7 +6,7 @@ export type ReaderSource = {
     data: Uint8Array;
 };
 
-export const scalePresets = ["auto", "page-actual", "page-width", "page-fit"] as const;
+export const scalePresets = definitions.papers.pdfScale.options;
 export type ReaderScalePreset = typeof scalePresets[number];
 export type ReaderScale = number | ReaderScalePreset;
 

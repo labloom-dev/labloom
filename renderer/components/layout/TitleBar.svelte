@@ -15,7 +15,7 @@
     }
     .titlebar.mac {
         --system-controls: var(--ui-space-3);
-        padding-inline-start: var(--ui-titlebar-mac-controls);
+        padding-inline-start: calc(var(--ui-titlebar-mac-controls) / var(--ui-window-scale, 1));
     }
 </style>
 

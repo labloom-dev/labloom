@@ -1,8 +1,8 @@
-import { repairUserKeybindings } from "../content/keybindings";
-import { isAppearance } from "../types/appearance";
+import { repairKeybindings, repairUserKeybindings } from "../content/keybindings";
+import { definitions, sections } from "./definitions";
 import { type Workspace } from "../types/startup";
 import { type Settings, type SettingsPatch } from "./Settings";
-import { maxPanelWidth, maxWindowDimension, minPanelWidth, minWindowHeight, minWindowWidth, settingsVersion } from "./defaults";
+import { defaultSettings, maxPanelWidth, maxWindowDimension, minPanelWidth, minWindowHeight, minWindowWidth } from "./defaults";
 
 function record(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === "object" && !Array.isArray(value);
@@ -27,14 +27,30 @@ function validLayout(value: unknown): value is Settings["layout"] {
         && typeof value.width === "number" && Number.isFinite(value.width) && value.width >= minPanelWidth && value.width <= maxPanelWidth
         && typeof value.collapsed === "boolean";
 }
-function validHistory(value: unknown): value is Settings["history"] {
-    return record(value) && keys(value, ["limit"]) && (value.limit === null || Number.isSafeInteger(value.limit) && Number(value.limit) > 0);
-}
-export function validSettings(value: unknown): value is Settings {
-    return record(value) && keys(value, ["version", "lastWorkspace", "appearance", "window", "layout", "history", "keybindings"])
-        && value.version === settingsVersion && validWorkspace(value.lastWorkspace)
-        && record(value.appearance) && keys(value.appearance, ["theme", "readingSize", "motion", "timeZone", "language"])
-        && isAppearance(value.appearance) && validWindowSettings(value.window) && validLayout(value.layout) && validHistory(value.history) && record(value.keybindings);
+export function readFields(value: Record<string, unknown>): Settings {
+    function field<T>(key: string, valid: (item: unknown) => item is T, fallback: T): T {
+        if (!Object.hasOwn(value, key)) return fallback;
+        const item = value[key];
+        if (valid(item)) return item;
+        console.warn("Invalid setting, using default:", key);
+        return fallback;
+    }
+    const result = structuredClone(defaultSettings);
+    for (const section of sections) {
+        const group = field(section, record, {});
+        for (const [key, definition] of Object.entries(definitions[section])) {
+            if (!Object.hasOwn(group, key)) continue;
+            if (definition.valid(group[key])) Object.assign(result[section], { [key]: group[key] });
+            else console.warn("Invalid setting, using default:", section + "." + key);
+        }
+    }
+    return {
+        ...result,
+        lastWorkspace: field("lastWorkspace", validWorkspace, null),
+        window: field("window", validWindowSettings, result.window),
+        layout: field("layout", validLayout, result.layout),
+        keybindings: repairKeybindings(value.keybindings)
+    };
 }
 function validKeybindingsPatch(value: unknown): boolean {
     if (!record(value) || !Object.keys(value).length || !keys(value, ["win", "mac", "linux"])) return false;
@@ -46,16 +62,23 @@ function validKeybindingsPatch(value: unknown): boolean {
     return true;
 }
 export function validPatch(value: unknown, base: Settings): value is SettingsPatch {
-    if (!record(value) || !Object.keys(value).length || !keys(value, ["lastWorkspace", "appearance", "window", "layout", "history", "keybindings"])) return false;
+    if (!record(value) || !Object.keys(value).length || !keys(value, ["lastWorkspace", "window", "layout", "keybindings", ...sections])) return false;
     if (Object.hasOwn(value, "keybindings") && !validKeybindingsPatch(value.keybindings)) return false;
     if (Object.hasOwn(value, "lastWorkspace") && !validWorkspace(value.lastWorkspace)) return false;
-    const sections = ["appearance", "window", "layout", "history"] as const;
-    const validators = { appearance: isAppearance, window: validWindowSettings, layout: validLayout, history: validHistory };
     for (const section of sections) {
         if (!Object.hasOwn(value, section)) continue;
         const patch = value[section];
+        if (!record(patch) || !Object.keys(patch).length || !keys(patch, Object.keys(definitions[section]))) return false;
+        for (const [key, item] of Object.entries(definitions[section])) {
+            if (Object.hasOwn(patch, key) && !item.valid(patch[key])) return false;
+        }
+    }
+    for (const section of ["window", "layout"] as const) {
+        if (!Object.hasOwn(value, section)) continue;
+        const patch = value[section];
+        const validate = section === "window" ? validWindowSettings : validLayout;
         if (!record(patch) || !Object.keys(patch).length || !keys(patch, Object.keys(base[section]))
-            || !validators[section]({ ...base[section], ...patch } as never)) return false;
+            || !validate({ ...base[section], ...patch })) return false;
     }
     return true;
 }

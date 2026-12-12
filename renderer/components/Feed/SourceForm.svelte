@@ -103,7 +103,9 @@
 
 <script lang="ts">
     import { untrack } from "svelte";
-    import { feedIntervals, type FeedSource, type FeedSourceInput } from "../../../shared/types/feed";
+    import { definitions } from "../../../shared/settings/definitions";
+    import { values } from "../layout/preferences.svelte";
+    import { type FeedSource, type FeedSourceInput } from "../../../shared/types/feed";
     import { arxivURL, feedURL } from "../../../shared/utils/feed";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
@@ -139,8 +141,8 @@
     let categories = $state("");
     let keyword = $state("");
     let autoRefresh = $state(untrack(() => source?.autoRefresh ?? true));
-    let intervalMinutes = $state(untrack(() => source?.intervalMinutes ?? feedIntervals.default));
-    const intervals = $derived([...new Set([15, 30, 60, 120, 180, 360, 720, 1440, intervalMinutes])].sort((a, b) => a - b)
+    let intervalMinutes = $state(untrack(() => source?.intervalMinutes ?? values.feed.intervalMinutes));
+    const intervals = $derived([...new Set([...definitions.feed.intervalMinutes.options, intervalMinutes])].sort((a, b) => a - b)
         .map(minutes => ({ value: String(minutes), label: intervalLabel(minutes) })));
     const address = $derived.by(() => {
         if (kind === "url" && !url.trim() || kind === "arxiv" && !categories.trim() && !keyword.trim()) return { url: "", error: "" };

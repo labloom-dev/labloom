@@ -20,6 +20,7 @@ export type PapersAPI = {
     readBibTeX(path: string, request: string): Promise<PaperAcquisition>;
     metadata(doi: string, request: string): Promise<PaperCandidate>;
     cancelAcquisition(request: string): Promise<void>;
+    pdfDownload(pageId: string): Promise<{ url: string; generation: number } | null>;
     downloadPDF(url: string, generation: number): Promise<string | null>;
     importPrepared(ids: string[], source: HistorySource, pageId?: string, initial?: Record<string, AttributeValue>): Promise<string[]>;
     attachImported(ids: string[], pageId: string, attributeId: string, source: HistorySource): Promise<Attachment[]>;
@@ -49,6 +50,7 @@ export const papersChannels = {
     readBibTeX: "papers:read-bibtex",
     metadata: "papers:metadata",
     cancelAcquisition: "papers:cancel-acquisition",
+    pdfDownload: "papers:pdf-download",
     downloadPDF: "papers:download-pdf",
     importPrepared: "papers:import-prepared",
     attachImported: "papers:attach-imported",

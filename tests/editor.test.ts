@@ -7,6 +7,8 @@ import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { blockData, blankTable, documentEdit, documentExtensions, indexDoc, pageDocument, removesReference } from "../renderer/components/Editor/document";
 import { clipboardRows, copyBlocks, identityPlugin, indent, split, syncInsert } from "../renderer/components/Editor/transactions";
+import { codeKeys } from "../renderer/components/Editor/codeEdit";
+import { type EditorView } from "@tiptap/pm/view";
 import { BlockSelection } from "../renderer/components/Editor/blockSelection";
 import { moveBlocks } from "../renderer/components/Editor/blockMove";
 import { fold, reveal } from "../renderer/components/Editor/folding";
@@ -276,6 +278,32 @@ test("dragging between two visible occurrences of the same synced parent reorder
     const s = state(page([a, b, c], [a.id, a.id])), entries = indexDoc(s.doc);
     const moved = moveBlocks(s, [entries.get(b.id)![0]], entries.get(a.id)![1].pos + s.doc.child(1).nodeSize - 1)!;
     assert.deepEqual(s.apply(moved.tr).doc.content.content.slice(1).map(n => blockData(n).children), [[c.id, b.id], [c.id, b.id]]);
+});
+
+test("code Tab and Shift+Tab respect the selected indent for a caret and a line range", () => {
+    for (const width of [2, 4]) {
+        const code = block("one\n  two\nthree", "code");
+        let current = select(state(page([code])), code.id);
+        const tab = (shiftKey = false): void => {
+            const view = { state: current, editable: true, dispatch: (tr: Transaction) => current = current.apply(tr) };
+            const event = { code: "Tab", key: "Tab", shiftKey, getModifierState: () => false };
+            assert.ok(codeKeys(view as EditorView, event as KeyboardEvent, width));
+        };
+        const spaces = " ".repeat(width);
+        tab();
+        assert.equal(current.selection.$from.parent.textContent, spaces + "one");
+        tab(true);
+        const from = current.selection.$from.start();
+        current = current.apply(current.tr.setSelection(TextSelection.create(current.doc, from, from + 8)));
+        tab();
+        assert.equal(current.selection.$from.parent.textContent, spaces + "one");
+        assert.equal(current.selection.$to.parent.textContent, spaces + "  two");
+        tab(true);
+        assert.equal(current.selection.$from.parent.textContent, "one");
+        assert.equal(current.selection.$to.parent.textContent, "  two");
+        tab(true);
+        assert.equal(current.selection.$to.parent.textContent, "two");
+    }
 });
 
 test("code languages round-trip through blocks", () => {

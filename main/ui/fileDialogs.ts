@@ -11,7 +11,7 @@ export async function selectPDF(window: BrowserWindow): Promise<string[]> {
 let choosingWorkspace = false;
 
 export function retryWorkspace(): StartupState {
-    return choosingWorkspace ? startup.state : startup.restore();
+    return choosingWorkspace ? startup.state : startup.restore(true);
 }
 export async function chooseWorkspace(window: BrowserWindow, action: WorkspaceAction): Promise<StartupState> {
     if (choosingWorkspace || startup.state.status === "ready" || !startup.state.canChoose) return startup.state;

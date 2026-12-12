@@ -3,9 +3,9 @@ import { type AttributeType } from "../types/attributes";
 
 export const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 export const secondsPerDay = 86400;
-export const weekStartsOn = 1;
 
-export function startOfWeek(day: number): number {
+
+export function startOfWeek(day: number, weekStartsOn: 0 | 1): number {
     const weekday = new Date(day * 1000).getUTCDay();
     return day - (weekday - weekStartsOn + 7) % 7 * secondsPerDay;
 }

@@ -46,11 +46,11 @@ export function calendarCreationPoint(precision: CalendarDateType, first: number
 }
 
 export function calendarCreation(settings: CalendarSettings, definitions: ReadonlyMap<string, AttributeDefinition>, point: CalendarPoint,
-    zone: string, now: number, pageId?: string): ReturnType<typeof viewCreation> | undefined {
+    zone: string, now: number, weekStartsOn: 0 | 1, pageId?: string): ReturnType<typeof viewCreation> | undefined {
     const { date, end } = calendarDefinitions(settings, definitions);
     if (!date || date.readonly) return;
     const query = { conditions: settings.conditions, sort: [] };
-    const creation = viewCreation(pageId ? resolveCurrentPage(query, pageId) : query, definitions, zone, now);
+    const creation = viewCreation(pageId ? resolveCurrentPage(query, pageId) : query, definitions, zone, now, weekStartsOn);
     const value = date.type === "day" ? point.day : atTime(point, zone);
     creation.initial[date.id] = value;
     if (end && !end.readonly) creation.initial[end.id] = value + calendarDuration(date.type);

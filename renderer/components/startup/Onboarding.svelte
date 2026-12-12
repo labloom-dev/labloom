@@ -24,6 +24,12 @@
                         disabled={pending || !startup.canChoose}
                         onclick={() => choose("open")}
                     />
+                    {#if startup.lastWorkspace}
+                        <Button class="recent-workspace" variant="text" disabled={pending || !startup.canChoose} onclick={retry}>
+                            <span>{startup.lastWorkspace.name}</span>
+                            <span class="recent-path">{startup.lastWorkspace.path}</span>
+                        </Button>
+                    {/if}
                 </div>
             </section>
             {#if startup.notice}
@@ -98,6 +104,21 @@
     }
     .actions :global(.workspace-link) {
         padding-inline: 0 var(--ui-space-3);
+    }
+    .actions :global(.recent-workspace) {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        width: 100%;
+        height: auto;
+        min-height: var(--ui-button-height);
+        padding-inline: 0;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: var(--ui-text-match);
+    }
+    .recent-path {
+        color: var(--ui-text-secondary);
     }
     .message {
         margin-top: var(--ui-space-5);

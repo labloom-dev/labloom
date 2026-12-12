@@ -112,7 +112,7 @@
     }
     h2 {
         margin: 0 0 var(--ui-space-4);
-        font: 700 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family);
+        font: 700 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-editor-font-family);
         overflow-wrap: anywhere;
     }
     .metadata {
@@ -131,7 +131,7 @@
         padding: var(--ui-space-1) var(--ui-space-2);
     }
     .feed-content {
-        font: var(--ui-editor-font-body)/var(--ui-editor-line-height) var(--ui-font-family);
+        font: var(--ui-editor-font-body)/var(--ui-editor-line-height) var(--ui-editor-font-family);
         overflow-wrap: anywhere;
     }
     .plain {

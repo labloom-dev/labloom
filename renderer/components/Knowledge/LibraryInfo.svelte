@@ -39,10 +39,12 @@
                     />
                     {#if transfer?.state === "downloading"}
                         <div class="paper-download">{t("feed.fetchingPDF")}</div>
-                    {:else if transfer?.state === "failed"}
+                    {:else if download && transfer?.state === "failed" && transfer.url === download.url}
                         <div class="paper-download">{message(transfer.error)}
                             <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
                         </div>
+                    {:else if download}
+                        <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source)}>{t("bibliography.downloadPDF")}</Button>
                     {/if}
                 </section>
             {/if}
@@ -108,6 +110,22 @@
     const attachments = $derived(current.state.definitions.find(def => def.id === "paper_files"));
     const locked = $derived(readonly || current.state.loading || !!page?.attributes.deleted);
     const transfer = $derived(paperTransfers.get(pageId));
+    let download = $state.raw<{ url: string; generation: number } | null>(null);
+    const downloadKey = $derived(page?.kind === "paper" && !locked
+        ? JSON.stringify([page.id, page.attributes.paper_doi, page.attributes.paper_files]) : "");
+    $effect(() => {
+        download = null;
+        if (!downloadKey) return;
+        let active = true;
+        void window.api.papers.pdfDownload(pageId).then(result => {
+            if (active) download = result;
+        }).catch(error => {
+            if (active) console.error("Could not read PDF source", error);
+        });
+        return () => {
+            active = false;
+        };
+    });
     function refresh(): void {
         void perform(() => refreshBibliography([pageId], current.source));
     }

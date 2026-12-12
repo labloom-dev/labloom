@@ -17,6 +17,7 @@
         flex-direction: column;
         flex: none;
         min-width: 0;
+        max-width: max(170px, calc(100% - var(--ui-activity-width) - 24em));
         min-height: 0;
         color: var(--ui-text);
         background: var(--ui-surface-panel);

@@ -2,13 +2,17 @@ import { hostPlatform } from "../../shared/app/hostPlatform";
 import { app, type BrowserWindow } from "electron";
 import { machine, type as osType } from "node:os";
 import typia from "typia";
-import { appChannels, appQueryChannels, type AppMessages, type AppQueries } from "../../shared/app/ipc";
+import { appChannels, appQueryChannels, spelling, type AppMessages, type AppQueries } from "../../shared/app/ipc";
 import { invalid, on, register, route, type Messages, type Routes } from "../ipc";
+import * as settings from "../settings/store";
 import * as lifecycle from "../lifecycle";
 
 type Args<Key extends keyof AppMessages> = Parameters<AppMessages[Key]>;
 export function registerAppIPCs(window: BrowserWindow): void {
     const contents = window.webContents;
+    contents.on("context-menu", (_event, params) => {
+        if (settings.get().settings.editor.spellcheck) contents.send(spelling, params.misspelledWord, params.dictionarySuggestions);
+    });
     register(contents, appQueryChannels, {
         getInfo: route(typia.createAssert<Parameters<AppQueries["getInfo"]>>(invalid), () => ({
             version: app.getVersion(),
@@ -20,6 +24,9 @@ export function registerAppIPCs(window: BrowserWindow): void {
         }))
     } satisfies Routes<AppQueries>);
     register(contents, appChannels, {
+        addToDictionary: route(typia.createAssert<Args<"addToDictionary">>(invalid), word => {
+            if (settings.get().settings.editor.spellcheck && /^[a-z]+(?:['’][a-z]+)*$/i.test(word)) contents.session.addWordToSpellCheckerDictionary(word);
+        }),
         openDevTools: route(typia.createAssert<Args<"openDevTools">>(invalid), () => {
             if (contents.isDevToolsOpened()) contents.closeDevTools();
             else contents.openDevTools({ mode: "undocked" });
