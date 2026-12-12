@@ -17,7 +17,7 @@ import * as history from "../main/knowledge/history";
 import * as commit from "../main/knowledge/commit";
 import * as events from "../main/knowledge/events";
 import { defaultSettings, minWindowHeight, minWindowWidth } from "../shared/settings/defaults";
-import { readingSizes } from "../shared/types/appearance";
+import { definitions, sections } from "../shared/settings/definitions";
 import { dayToSeconds } from "../shared/content/time";
 import { randomUUID } from "node:crypto";
 import { hasFailure } from "./failures";
@@ -72,7 +72,48 @@ test("existing settings without a history limit retain their layout and default 
     assert.deepEqual(settings.get().settings, { ...value, history: { limit: null } });
 });
 
+test("missing preferences use defaults and one invalid value does not discard other settings", t => {
+    const root = folder(), log = t.mock.method(console, "warn", () => {});
+    writeFileSync(join(root, "settings.json"), JSON.stringify({
+        version: 1, appearance: { theme: "dark", language: "en", zoom: 101 }, history: { limit: 9 }
+    }));
+    assert.equal(settings.initialize(root).notice, undefined);
+    assert.deepEqual(settings.get().settings, {
+        ...defaultSettings, appearance: { ...defaultSettings.appearance, theme: "dark", language: "en" }, history: { limit: 9 }
+    });
+    assert.equal(log.mock.calls.length, 1);
+    assert.match(log.mock.calls[0].arguments.join(" "), /appearance.zoom/);
+});
+
+test("every setting validates individual choices, rejects invalid values and resets on disk", async t => {
+    const root = fixture(t);
+    for (const section of sections) for (const [key, item] of Object.entries(definitions[section])) {
+        const change = (value: unknown): boolean => settings.update({ [section]: { [key]: value } }).success;
+        const options = "options" in item ? item.options : typeof item.initial === "boolean" ? [true, false]
+            : key === "limit" ? [null, 1, Number.MAX_SAFE_INTEGER] : ["system", "UTC", "Asia/Singapore"];
+        for (const option of options) assert.equal(change(option), true, key);
+        for (const bad of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, "invalid", {}, undefined]) assert.equal(change(bad), false, key);
+        assert.equal(change(options.find(option => option !== item.initial)), true);
+    }
+    await settings.flush(settings.get().settingsRevision);
+    assert.notDeepEqual(stored(root), defaultSettings);
+    for (const section of sections) assert.ok(settings.update({ [section]: defaultSettings[section] }).success);
+    await settings.flush(settings.get().settingsRevision);
+    assert.deepEqual(stored(root), defaultSettings);
+});
+
+test("non-object settings are backed up intact", () => {
+    for (const text of ["[]", "null", "42"]) {
+        const root = folder();
+        writeFileSync(join(root, "settings.json"), text);
+        const { notice } = settings.initialize(root);
+        assert.equal(readFileSync(notice!.path, "utf8"), text);
+        assert.deepEqual(settings.get().settings, defaultSettings);
+    }
+});
+
 test("five rapid changes write once within 600ms of the final theme update", async t => {
+    const readingSizes = definitions.appearance.readingSize.options;
     const root = fixture(t), saved: number[] = [];
     let previous = settings.get().savedRevision, completed = 0;
     t.after(settings.subscribe(snapshot => {
@@ -166,7 +207,7 @@ test("newer and unreadable settings are rejected without replacing their files",
 });
 
 test("invalid settings are backed up intact and startup reports the backup path", () => {
-    const root = folder(), text = "{\"version\":1,\"appearance\":{\"theme\":\"bad\"}}";
+    const root = folder(), text = "{\"version\":1,";
     writeFileSync(join(root, "settings.json"), text);
     startup.initialize(root);
     const state = startup.restore();
@@ -237,6 +278,20 @@ test("invalid workspace tab layout falls back independently of valid keywords an
     session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.get(), { tabs: null, feedKeywords: ["AI"] });
     assert.ok(warnings.mock.callCount() > 0);
+});
+
+test("startup can stop before opening a valid last workspace and still honor a manual retry", t => {
+    const root = folder(), { info } = session.open(folder(), "create");
+    session.close();
+    writeFileSync(join(root, "settings.json"), JSON.stringify({ version: 1, lastWorkspace: info, startup: { openLastWorkspace: false } }));
+    startup.initialize(root);
+    t.after(() => startup.close());
+    const state = startup.restore();
+    assert.ok(state.status === "needs-workspace" && state.canChoose);
+    assert.deepEqual(state.lastWorkspace, info);
+    assert.equal(session.ready(), false);
+    assert.deepEqual(startup.restore(true), { status: "ready", workspace: info });
+    assert.equal(startup.restore().status, "ready");
 });
 
 test("retrying workspace restore keeps accepted settings that have not reached disk yet", async t => {

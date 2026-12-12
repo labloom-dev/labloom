@@ -1,3 +1,4 @@
+import * as preferences from "../layout/preferences.svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { type FailureInfo } from "../../../shared/failure";
 import { type HistorySource } from "../../../shared/history/ipc";
@@ -104,7 +105,7 @@ export async function finishImport(acquired: PaperAcquisition, result: Confirmed
     select: (ids: string[], single: boolean) => Promise<void>): Promise<void> {
     const { candidates, reports } = acquired;
     if (result) {
-        void downloadFullTexts(result, candidates, source);
+        if (preferences.values.papers.downloadPDF) void downloadFullTexts(result, candidates, source);
         if (result.pageIds.length) await select(result.pageIds, result.pageIds.length === 1 && !reports.some(report =>
             report.reason === "failed" || report.reason === "unprocessed" || report.reason === "bibtexSyntax"));
     }
@@ -113,6 +114,7 @@ export async function finishImport(acquired: PaperAcquisition, result: Confirmed
 
 async function downloadFullTexts({ created, generation }: ConfirmedImport, candidates: PaperCandidate[], source: HistorySource): Promise<void> {
     for (const { index, pageId, hasPDF } of created) {
+        if (!preferences.values.papers.downloadPDF) break;
         const url = candidates[index].fullTextURL;
         if (!hasPDF && url && !await fetchFullText(pageId, { url, generation }, source)) return;
     }

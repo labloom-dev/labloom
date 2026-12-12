@@ -11,7 +11,7 @@ export function pasteCode(view: EditorView, text: string): void {
     const lines = text.split(/\r\n?|\n/u).map(line => schema.nodes.codeLine.create(null, line ? schema.text(line) : undefined));
     view.dispatch(tr.replaceSelection(new Slice(Fragment.fromArray(lines), 1, 1)).setStoredMarks([]).scrollIntoView());
 }
-export function codeKeys(view: EditorView, event: KeyboardEvent): boolean {
+export function codeKeys(view: EditorView, event: KeyboardEvent, indent: number): boolean {
     const { state } = view, loc = located(state);
     if (!loc || kindOf(loc.node) !== "code") return false;
     const { $from, $to } = state.selection, depth = $from.depth - 1;
@@ -28,17 +28,18 @@ export function codeKeys(view: EditorView, event: KeyboardEvent): boolean {
         tr.split(tr.selection.from);
     }
     else if (event.key === "Tab") {
-        if (!event.shiftKey && state.selection.empty) tr.replaceSelectionWith(state.schema.text("    "), false);
+        const spaces = " ".repeat(indent);
+        if (!event.shiftKey && state.selection.empty) tr.replaceSelectionWith(state.schema.text(spaces), false);
         else {
             const first = $from.index(depth), last = $to.index(depth) - ($from.index(depth) !== $to.index(depth) && $to.parentOffset === 0 ? 1 : 0);
             let start = $from.start();
             for (let i = first; i <= last; i++) {
                 const line = loc.node.child(i), pos = tr.mapping.map(start);
                 if (event.shiftKey) {
-                    const length = /^(?:\t| {1,4})/u.exec(line.textContent)?.[0].length ?? 0;
+                    const length = /^(?:\t| +)/u.exec(line.textContent.slice(0, indent))?.[0].length ?? 0;
                     if (length) tr.delete(pos, pos + length);
                 }
-                else tr.insertText("    ", pos);
+                else tr.insertText(spaces, pos);
                 start += line.nodeSize;
             }
             tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(state.selection.anchor), tr.mapping.map(state.selection.head)));

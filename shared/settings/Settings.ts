@@ -1,24 +1,20 @@
 import { type ShortcutPlatform } from "../app/platform";
 import { type KeybindingSettings, type UserKeybindings } from "../content/keybindings";
-import { type Appearance } from "../types/appearance";
+import { type PreferencePatch, type Preferences } from "./definitions";
 import { type Workspace } from "../types/startup";
 import { type FailureInfo } from "../failure";
 
-export type Settings = {
+export type Settings = { readonly [S in keyof Preferences]: Readonly<Preferences[S]> } & {
     readonly version: 1;
     readonly lastWorkspace: Workspace | null;
-    readonly appearance: Readonly<Appearance>;
     readonly window: { readonly width: number; readonly height: number; readonly maximized: boolean };
     readonly keybindings: KeybindingSettings;
-    readonly history: { readonly limit: number | null };
     readonly layout: { readonly width: number; readonly collapsed: boolean };
 };
-export type SettingsPatch = {
+export type SettingsPatch = PreferencePatch & {
     readonly lastWorkspace?: Workspace | null;
-    readonly appearance?: Partial<Appearance>;
     readonly window?: Partial<Settings["window"]>;
     readonly keybindings?: Partial<Record<ShortcutPlatform, UserKeybindings>>;
-    readonly history?: Partial<Settings["history"]>;
     readonly layout?: Partial<Settings["layout"]>;
 };
 export type SettingsSnapshot = {

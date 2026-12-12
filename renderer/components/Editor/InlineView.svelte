@@ -1,4 +1,4 @@
-<div class="inline-view">
+<div class="inline-view" spellcheck="false">
     <div class="inline-view-content">
         {#if block.type === "calendar"}
             <Calendar
@@ -60,6 +60,7 @@
         }
     }
     .inline-view {
+        font-family: var(--ui-font-family);
         display: flex;
         flex-direction: column;
         height: 100%;

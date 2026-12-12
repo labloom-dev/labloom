@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { commandIds, commandMenus, defaultShortcuts } from "../shared/content/commands";
+import { commandIds, commandMenus, defaultShortcuts, zoomTarget } from "../shared/content/commands";
 import { dispatchShortcut, repairKeybindings, replaceKeybinding, resolveKeybindings, shortcutConflict, shortcutTree } from "../shared/content/keybindings";
 import { formatShortcut, keyStep, normalizeShortcut, validFirstStep } from "../shared/content/keys";
 import { ignoreNativeShortcut, nativeMenu } from "../shared/content/nativeMenu";
@@ -13,6 +13,22 @@ import { validPatch } from "../shared/settings/validate";
 import { readSettings } from "../main/settings/file";
 
 const platforms = ["win", "mac", "linux"] as const;
+
+test("zoom supports punctuation and number pad shortcuts and stops at both bounds", () => {
+    for (const platform of platforms) {
+        const tree = shortcutTree(resolveKeybindings(platform, {}));
+        for (const [id, steps] of Object.entries({
+            zoomIn: ["Mod+=", "Mod++", "Shift+Mod+=", "Mod+NumpadAdd"], zoomOut: ["Mod+-", "Mod+NumpadSubtract"], resetZoom: ["Mod+0", "Mod+Numpad0"]
+        })) for (const step of steps) {
+            const result = dispatchShortcut(tree, undefined, step);
+            assert.ok(result.kind === "command" && result.command === id);
+        }
+    }
+    assert.equal(zoomTarget("zoomOut", 80), 80);
+    assert.equal(zoomTarget("zoomIn", 150), 150);
+    assert.equal(zoomTarget("resetZoom", 150), 100);
+    assert.equal(zoomTarget("resetZoom", 100), 100);
+});
 
 test("key notation normalizes Ctrl on Windows and displays modifiers using the current platform", () => {
     assert.equal(normalizeShortcut("Shift+Ctrl+k Mod+w", "win"), "Shift+Mod+K Mod+W");

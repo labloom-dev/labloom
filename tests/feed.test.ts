@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { type FeedResult } from "../main/feed/parser";
 import { payload } from "../shared/content/blocks";
 import { createWorkspace, openTest } from "./support/session";
+import * as settings from "../main/settings/store";
 import * as feed from "../main/feed/service";
 import { downloadAttachment, saveSubscription } from "../renderer/components/Feed/operations";
 import { PageWrites } from "../renderer/components/Knowledge/pageWrites";
@@ -294,6 +295,40 @@ test("manual and scheduled refreshes in one session share an in-flight source re
     assert.equal(calls, 2);
     assert.equal(second.getState({}).sources[0].refreshing, false);
     assert.equal(ws.database.prepare("SELECT due_at FROM timers WHERE page_id=?").pluck().get(id), Math.floor(clock.now / 1000) + 3600);
+});
+
+test("feed defaults apply to new sources only and disabling automatic PDFs preserves a manual download", async t => {
+    const root = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-preferences-"));
+    settings.initialize(root);
+    t.after(() => {
+        settings.initialize(root);
+    });
+    let requests = 0;
+    openTest(t, {
+        loadFeed: async ({ url }) => ({ title: "Feed", url, entries: [entry({ externalId: url, pdfURL: "https://example.org/test.pdf" })], etag: null, lastModified: null }),
+        fetchAttachment: async () => {
+            requests++;
+            return new Response(Buffer.from(knownCoordinatePdf()));
+        }
+    });
+    const service = feedServices(), papers = paperServices();
+    const first = await service.saveSource({ name: "First", url: "https://example.org/first" });
+    assert.ok(settings.update({ feed: { intervalMinutes: 180 }, papers: { downloadPDF: false } }).success);
+    const second = await service.saveSource({ name: "Second", url: "https://example.org/second" });
+    const { sources, items } = service.getState({});
+    assert.equal(sources.find(item => item.id === first)?.intervalMinutes, 60);
+    assert.equal(sources.find(item => item.id === second)?.intervalMinutes, 180);
+    const item = items[0].id, result = feed.importItem(item);
+    assert.equal(result.downloadPDF, false);
+    assert.equal(requests, 0);
+    assert.equal(service.getItem(item).pdfStatus, "idle");
+    assert.equal(papers.pdfDownload(result.pageId)?.url, "https://example.org/test.pdf");
+    const file = await service.fetchPDF(item);
+    assert.ok(file);
+    papers.attachFile(file.pageId, "paper_files", file.fileId, workspaceHistory);
+    assert.equal(requests, 1);
+    assert.equal(service.getItem(item).pdfStatus, "saved");
+    assert.equal(papers.pdfDownload(result.pageId), null);
 });
 
 test("a slow PDF leaves other writes free and appends only after the page buffer is saved", async t => {

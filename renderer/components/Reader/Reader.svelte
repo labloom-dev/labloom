@@ -164,6 +164,7 @@
     import { primaryModifier, otherModifier, localShortcut, pressedStep, platform } from "../../keys";
     import { type FailureInfo } from "../../../shared/failure";
     import { message, t } from "../../i18n.svelte";
+    import { values } from "../layout/preferences.svelte";
     import { onMount, untrack, type Snippet } from "svelte";
     import { isComposingKey, readerShortcuts } from "../../../shared/content/commands";
     import Button from "../base/Button.svelte";
@@ -312,7 +313,7 @@
 
         eventBus.on("pagesinit", () => {
             if (viewState) applyViewState(viewer, viewState);
-            else viewer.currentScaleValue = "auto";
+            else viewer.currentScaleValue = values.papers.pdfScale;
             restoring = false;
             const target = pendingHighlight;
             pendingHighlight = null;
@@ -349,6 +350,24 @@
         });
 
         pdf = created;
+        const reader = container.closest(".reader")!;
+        const zoom = (event: Event): void => {
+            if (status.kind === "ready" && !error) viewer.updateScale({ steps: (event as CustomEvent<number>).detail, drawingDelay: zoomDrawingDelay });
+        };
+        reader.addEventListener("reader-zoom", zoom);
+        let resolution: MediaQueryList;
+        function watchDensity(): void {
+            resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+            resolution.addEventListener("change", redraw, { once: true });
+        }
+        function redraw(): void {
+            watchDensity();
+            if (!pdfDocument || restoring) return;
+            // Recompute the canvas output scale even for a fixed percentage.
+            viewer.refresh();
+            refreshAnchor();
+        }
+        watchDensity();
         let resizeTimer: ReturnType<typeof setTimeout> | undefined;
         const observeSize = new ResizeObserver(() => {
             refreshAnchor();
@@ -364,6 +383,8 @@
             clearTimeout(resizeTimer);
             cancelAnimationFrame(anchorFrame);
             observeSize.disconnect();
+            reader.removeEventListener("reader-zoom", zoom);
+            resolution.removeEventListener("change", redraw);
             window.removeEventListener("workspace-flush", reportViewState);
         };
     });

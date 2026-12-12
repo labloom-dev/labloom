@@ -1,3 +1,4 @@
+import { fullTextURL } from "./metadata";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { bibTeXMonth, parseBibTeX, type BibTeXEntry } from "../../shared/papers/bibtex";
@@ -34,11 +35,14 @@ function importedEntry(entry: BibTeXEntry, name: string): PaperCandidate {
         paper_publisher: value("publisher") || value("school") || value("institution"), paper_doi: normalizeDOI(value("doi")) || arxivDOI,
         paper_url: url, paper_abstract: value("abstract"), paper_keywords: value("keywords")
     };
+    const raw: Record<string, string> = { key: entry.key, entry: entry.raw };
+    const pdfURL = fullTextURL(arxivDOI);
+    if (pdfURL) raw.pdfURL = pdfURL;
     return {
         name, fields: Object.fromEntries(Object.entries(fields).filter(([, text]) => text)),
-        source: { kind: "bibtex", raw: { key: entry.key, entry: entry.raw } },
+        source: { kind: "bibtex", raw },
         authorNames: authors,
-        fullTextURL: arxiv ? "https://arxiv.org/pdf/" + arxiv : undefined
+        fullTextURL: fullTextURL(fields.paper_doi, raw)
     };
 }
 

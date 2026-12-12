@@ -2,12 +2,11 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, renameSync } from "node:fs";
 import { mkdir, open, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { repairKeybindings } from "../../shared/content/keybindings";
 import { LabloomError } from "../../shared/failure";
 import { defaultSettings, settingsVersion } from "../../shared/settings/defaults";
 import { type Settings } from "../../shared/settings/Settings";
 import { type StartupState } from "../../shared/types/startup";
-import { validSettings } from "../../shared/settings/validate";
+import { readFields } from "../../shared/settings/validate";
 
 export type LoadResult = {
     settings: Settings;
@@ -31,11 +30,10 @@ export function readSettings(path: string): LoadResult {
         value = null;
     }
     if (value && typeof value === "object" && "version" in value && typeof value.version === "number" && value.version > settingsVersion) throw new LabloomError({ kind: "config-newer-version" });
-    if (value && typeof value === "object" && !("history" in value)) value = { ...value, history: defaultSettings.history };
-    if (value && typeof value === "object") {
-        value = { ...value, keybindings: repairKeybindings("keybindings" in value ? value.keybindings : undefined) };
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+        const settings = readFields(value as Record<string, unknown>);
+        return { settings, savedText: JSON.stringify(settings) };
     }
-    if (validSettings(value)) return { settings: value, savedText: JSON.stringify(value) };
     const backup = join(dirname(path), "settings.invalid-" + randomUUID() + ".json");
     renameSync(path, backup);
     return { settings: structuredClone(defaultSettings), savedText: null, notice: { kind: "config-backup", path: backup } };

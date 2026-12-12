@@ -56,6 +56,7 @@ test("every group rejects malformed IPC arguments before side effects and accept
         [historyChannels.apply, [[workspaceHistory, "wrong"], [], ["", "undo"]]],
         [papersChannels.position, [["A", "B", { page: "1" }], ["A", "B", {}], ["A", "B", { page: 1, scale: false, rotation: 0, left: 0, top: 0 }]]],
         [timersChannels.set, [["A", "B", false, 4, "C"], [], ["A", null, 0, true, "C"]]],
+        [workspaceChannels.showFolder, [["C:/other"]]],
         [workspaceChannels.saveTabs, [[{ groups: "A", layout: {}, focusedGroupId: "B" }], [{ groups: [] }], [{ groups: [], layout: { type: "group", groupId: null }, focusedGroupId: "B" }]]],
         [settingsChannels.update, [[{ window: { width: "A" } }], [{ lastWorkspace: { id: "A", name: "B" } }], [{ appearance: { timeZone: false } }]]],
         [startupChannels.chooseWorkspace, [[null], [], ["other"]]],

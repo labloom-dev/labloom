@@ -305,10 +305,12 @@
     import { secondsToDay } from "../../../shared/content/time";
     import { calendarClock, type CalendarPoint } from "../../../shared/workspace/calendarTime";
     import { t } from "../../i18n.svelte";
-    import { weekdays } from "../base/datePicker";
+    import { weekLabels } from "../base/datePicker";
+    import { currentWeekStart } from "../layout/preferences.svelte";
     import CalendarTimedCards, { type TimedCardOptions } from "./CalendarTimedCards.svelte";
     import { type WeekEntry } from "./calendarWeek";
 
+    const weekdays = $derived(weekLabels(currentWeekStart()));
     type Props = {
         days: number[];
         columns: WeekEntry[][];

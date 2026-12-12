@@ -214,10 +214,12 @@
     import { type CalendarPage } from "../../../shared/workspace/calendar";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
-    import { pickerRows, weekdays } from "../base/datePicker";
+    import { pickerRows, weekLabels } from "../base/datePicker";
+    import { currentWeekStart } from "../layout/preferences.svelte";
     import VirtualList from "../base/VirtualList.svelte";
     import Resizer from "../utils/Resizer.svelte";
 
+    const weekdays = $derived(weekLabels(currentWeekStart()));
     type Props = {
         month: number;
         selected: number;
@@ -266,7 +268,7 @@
     const ids = $derived(dayList.map(page => page.id));
     const pageIndex = $derived(new Map(dayList.map(page => [page.id, page])));
     const heading = $derived(secondsToMonth(month));
-    const rows = $derived(pickerRows("day", month));
+    const rows = $derived(pickerRows("day", month, currentWeekStart()));
     let asidePreview = $state<number>();
     const aside = $derived(Math.min(width * .65, Math.max(width * .2, asidePreview ?? agendaWidth ?? width / 3)));
     const capacity = $state([1, 1, 1, 1, 1, 1]);

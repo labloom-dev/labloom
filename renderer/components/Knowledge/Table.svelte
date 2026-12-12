@@ -313,7 +313,7 @@
     import { hasOpenLayer } from "../base/topLayer";
     import { registerEditing } from "../layout/commands";
     import { openPage } from "../layout/navigation";
-    import { currentTimeZone } from "../layout/preferences.svelte";
+    import { currentTimeZone, currentWeekStart } from "../layout/preferences.svelte";
     import { settleTab } from "../Tab/activity.svelte";
     import { type ViewProps } from "../Tab/views";
     import { copyData } from "../copyData";
@@ -435,7 +435,7 @@
     let naming = $state(false);
     let propertiesOpen = $state(false);
     const criteriaKey = $derived(JSON.stringify([applied, query.conditions, sort, group?.field, group?.granularity]));
-    const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, language]));
+    const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, currentWeekStart(), language]));
     const columnKey = $derived(columns.map(c => c.id).join("\n"));
     let retained = $state.raw<{ criteria: string; rows: RetainedRow[] }>({ criteria: "", rows: [] });
     const keptRows = $derived(retained.criteria === criteriaKey ? retained.rows : []);
@@ -892,7 +892,7 @@
     function newRow(): void {
         if (trash || readonly) return;
         const criteria = criteriaKey, value = groupForNew();
-        const { kind, initial } = viewCreation(user ? resolveCurrentPage(query, user.pageId) : query, defs, zone, nowSeconds(), value, paper ? "paper" : undefined);
+        const { kind, initial } = viewCreation(user ? resolveCurrentPage(query, user.pageId) : query, defs, zone, nowSeconds(), currentWeekStart(), value, paper ? "paper" : undefined);
         void operate(async () => {
             const id = crypto.randomUUID(), writeId = crypto.randomUUID();
             creationWrites.add(writeId);

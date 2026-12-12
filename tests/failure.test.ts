@@ -10,7 +10,6 @@ import en from "../locales/en.json";
 import { createI18n, type Translate } from "../shared/i18n";
 import { failureText, LabloomError, toFailureInfo, type FailureInfo } from "../shared/failure";
 import { connectAPI, type IPCReply } from "../shared/ipc/bridge";
-import { defaultAppearance } from "../shared/types/appearance";
 import { type StartupState } from "../shared/types/startup";
 import { type Language } from "../shared/locale";
 import { defaultSettings } from "../shared/settings/defaults";
@@ -116,7 +115,7 @@ test("startup distinguishes a non-workspace folder, a missing folder and an inco
     for (const language of ["zh-CN", "en"] as const) {
         const profile = join(root, language);
         mkdirSync(profile);
-        writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultAppearance, language } }));
+        writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultSettings.appearance, language } }));
         const startup = startupServices(profile);
         startup.restore();
         t.after(() => startup.close());
@@ -151,7 +150,7 @@ test("English startup language survives an app restart with an incompatible last
     session.close();
     const profile = join(root, "profile");
     mkdirSync(profile);
-    writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultAppearance, language: "en" }, lastWorkspace: workspace.info }));
+    writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultSettings.appearance, language: "en" }, lastWorkspace: workspace.info }));
     const startup = startupServices(profile);
     t.after(() => startup.close());
     assert.equal(failure(startup.restore()).kind, "workspace-incompatible");

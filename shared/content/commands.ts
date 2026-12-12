@@ -1,3 +1,4 @@
+import { definitions } from "../settings/definitions";
 import { type Translate } from "../i18n";
 import { type ShortcutPlatform } from "../app/platform";
 import { type ViewParams } from "../workspace/View";
@@ -48,6 +49,8 @@ export type CommandContext = {
     mergeGroup(): void;
     showSearch(palette: boolean): void;
     fullscreen(): void;
+    zoom(): Zoom;
+    setZoom(value: Zoom): void;
     canNavigate(direction: Direction): boolean;
     navigate(direction: Direction): void;
     canCycleTab(): boolean;
@@ -93,6 +96,19 @@ const conversions = Object.fromEntries((Object.keys(conversionKeys) as Conversio
     define("convert", conversionKeys[kind], context => context.convert(kind), { enabled: context => context.canConvert(), label: "block." + kind })
 ])) as Record<ConversionCommand, CommandDefinition>;
 
+const zoomLevels = definitions.appearance.zoom;
+type Zoom = typeof zoomLevels.initial;
+export type ZoomCommand = "zoomIn" | "zoomOut" | "resetZoom";
+export function zoomTarget(id: ZoomCommand, value: Zoom): Zoom {
+    if (id === "resetZoom") return zoomLevels.initial;
+    return zoomLevels.options[zoomLevels.options.indexOf(value) + (id === "zoomIn" ? 1 : -1)] ?? value;
+}
+function zoomCommand(id: ZoomCommand, keys: string[]): CommandDefinition {
+    return define("view", keys, context => context.setZoom(zoomTarget(id, context.zoom())), {
+        enabled: context => context.zoom() !== zoomTarget(id, context.zoom())
+    });
+}
+
 export const commands = {
     newPage: define("file", ["Mod+N"], context => context.newPage()),
     importPDF: define("file", [], context => context.importPDF()),
@@ -127,6 +143,9 @@ export const commands = {
     splitDown: define("view", [], context => context.split("vertical")),
     mergeGroup: define("view", [], context => context.mergeGroup(), { enabled: context => context.groupCount() > 1 }),
     commandPalette: define("view", ["Shift+Mod+P"], context => context.showSearch(true)),
+    zoomIn: zoomCommand("zoomIn", ["Mod+=", "Mod++", "Shift+Mod+=", "Mod+NumpadAdd"]),
+    zoomOut: zoomCommand("zoomOut", ["Mod+-", "Mod+NumpadSubtract"]),
+    resetZoom: zoomCommand("resetZoom", ["Mod+0", "Mod+Numpad0"]),
     fullscreen: define("view", ["F11"], context => context.fullscreen(), { mac: ["Ctrl+Mod+F"] }),
     overview: destination("overview", "go"),
     feed: destination("feed", "go"),

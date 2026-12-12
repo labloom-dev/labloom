@@ -8,16 +8,16 @@ import { dateBounds, dateGroup, groupDateValue } from "./queryTime";
 
 const multiple = (def: AttributeDefinition): boolean => def.type === "multiselect" || def.type === "page-links";
 
-function dateValue(value: QueryDate, def: AttributeDefinition, zone: string, now: number): number | undefined {
+function dateValue(value: QueryDate, def: AttributeDefinition, zone: string, now: number, weekStartsOn: 0 | 1): number | undefined {
     if (!isTimeType(def.type)) return undefined;
     if (value.kind === "absolute") return value.seconds;
-    const [start, end] = dateBounds(value, def.type, zone, now);
-    const [unitStart, unitEnd] = dateBounds({ kind: "absolute", precision: def.type, seconds: start }, def.type, zone, now);
+    const [start, end] = dateBounds(value, def.type, zone, now, weekStartsOn);
+    const [unitStart, unitEnd] = dateBounds({ kind: "absolute", precision: def.type, seconds: start }, def.type, zone, now, weekStartsOn);
     if (value.period === "today" || value.period === "yesterday" || value.period === "tomorrow" || unitStart === start && unitEnd === end) return start;
     return undefined;
 }
 
-function conditionValue(condition: ViewCondition, def: AttributeDefinition, zone: string, now: number): AttributeValue | undefined {
+function conditionValue(condition: ViewCondition, def: AttributeDefinition, zone: string, now: number, weekStartsOn: 0 | 1): AttributeValue | undefined {
     if (condition.operator === "empty" && nullable(def.type)) return emptyValue(def.type);
     if (def.type === "status" && (condition.operator === "complete" || condition.operator === "incomplete")) {
         const options = def.metadata.options?.filter(option => option.group === condition.operator);
@@ -30,10 +30,10 @@ function conditionValue(condition: ViewCondition, def: AttributeDefinition, zone
     if (values.length !== 1 || (condition.operator !== "equals" && condition.operator !== "in")) return undefined;
     const value = values[0];
     if (typeof value !== "object") return value;
-    return value.kind === "current-page" ? undefined : dateValue(value, def, zone, now);
+    return value.kind === "current-page" ? undefined : dateValue(value, def, zone, now, weekStartsOn);
 }
 
-export function viewCreation(query: ViewQuery, definitions: ReadonlyMap<string, AttributeDefinition>, zone: string, now: number,
+export function viewCreation(query: ViewQuery, definitions: ReadonlyMap<string, AttributeDefinition>, zone: string, now: number, weekStartsOn: 0 | 1,
     group?: GroupValue, forcedKind?: PageKind): { kind: PageKind; initial: Record<string, AttributeValue> } {
     const conditions = query.conditions.filter(conditionReady);
     const constrained = new Set(conditions.flatMap(({ field, operator, values }) => {
@@ -53,7 +53,7 @@ export function viewCreation(query: ViewQuery, definitions: ReadonlyMap<string, 
         if (condition.field.kind !== "attribute") continue;
         const { id } = condition.field, def = writable(id);
         if (!def || ambiguous.has(id)) continue;
-        const value = conditionValue(condition, def, zone, now);
+        const value = conditionValue(condition, def, zone, now, weekStartsOn);
         if (value === undefined) continue;
         const before = chosen.get(id);
         if (Array.isArray(value) && Array.isArray(before)) chosen.set(id, [...new Set([...before, ...value])]);
@@ -73,8 +73,8 @@ export function viewCreation(query: ViewQuery, definitions: ReadonlyMap<string, 
             }
             else if (isTimeType(def.type) && typeof group === "number") {
                 const granularity = groupGranularity(def.type, query.group.granularity);
-                if (typeof before !== "number" || dateGroup(before, def.type, granularity, zone) !== group)
-                    chosen.set(id, groupDateValue(group, def.type, granularity, zone));
+                if (typeof before !== "number" || dateGroup(before, def.type, granularity, zone, weekStartsOn) !== group)
+                    chosen.set(id, groupDateValue(group, def.type, granularity, zone, weekStartsOn));
             }
             else if (multiple(def)) chosen.set(id, [...new Set([...(Array.isArray(before) ? before : []), group])]);
             else chosen.set(id, group);

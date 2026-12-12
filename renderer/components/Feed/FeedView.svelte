@@ -126,7 +126,7 @@
     }
     .source-heading h1 {
         margin: 0;
-        font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-font-family);
+        font: 600 var(--ui-editor-font-title)/var(--ui-editor-heading-line-height) var(--ui-editor-font-family);
     }
     .feed-error {
         display: flex;

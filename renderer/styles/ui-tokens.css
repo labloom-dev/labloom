@@ -206,6 +206,7 @@
     --ui-focus-width: 1px;
     --ui-focus-offset: 1px;
 
+    --ui-editor-font-family: var(--ui-font-family), "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei";
     --ui-editor-font-body: 15px;
     --ui-editor-font-title: 30px;
     --ui-editor-font-h1: 24px;
@@ -262,4 +263,11 @@
 :root[data-motion="off"] {
     --ui-duration-fast: 0ms;
     --ui-duration-normal: 0ms;
+}
+
+:root[data-reading-font="serif"] {
+    --ui-editor-font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", SimSun, "Noto Serif CJK SC", "Source Han Serif SC", "AR PL UMing CN", serif;
+}
+:root[data-reading-font="mono"] {
+    --ui-editor-font-family: var(--ui-font-code), "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
 }

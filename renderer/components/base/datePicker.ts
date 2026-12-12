@@ -1,10 +1,12 @@
 import {
-    dayToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToYear, secondsPerDay as day, startOfWeek, weekStartsOn, type TimePrecision
+    dayToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToYear, secondsPerDay as day, startOfWeek, type TimePrecision
 } from "../../../shared/content/time";
 
 const firstDay = dayToSeconds("0000-01-01"), lastDay = dayToSeconds("9999-12-31");
 const weekdaysByIndex = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
-export const weekdays = [...weekdaysByIndex.slice(weekStartsOn), ...weekdaysByIndex.slice(0, weekStartsOn)];
+export function weekLabels(weekStartsOn: 0 | 1): (typeof weekdaysByIndex[number])[] {
+    return [...weekdaysByIndex.slice(weekStartsOn), ...weekdaysByIndex.slice(0, weekStartsOn)];
+}
 
 function utcDay(year: number, month = 0, date = 1): number {
     const value = new Date(0);
@@ -43,9 +45,9 @@ export function pickerPageStart(precision: TimePrecision, date: number): number 
     return pickerDay("month", date);
 }
 
-export function pickerRows(precision: TimePrecision, start: number): (number | null)[][] {
+export function pickerRows(precision: TimePrecision, start: number, weekStartsOn: 0 | 1): (number | null)[][] {
     const first = new Date(start * 1000), year = first.getUTCFullYear();
-    const week = startOfWeek(start);
+    const week = startOfWeek(start, weekStartsOn);
     const columns = precision === "year" || precision === "month" ? 3 : 7;
     return Array.from({ length: columns === 3 ? 4 : 6 }, (_, row) => Array.from({ length: columns }, (_, column) => {
         const i = row * columns + column;

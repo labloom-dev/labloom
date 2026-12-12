@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import * as settings from "../main/settings/store";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { releaseHandoffs, stagePaths } from "../main/attachments/service";
@@ -228,12 +229,47 @@ test("calendar sessions combine search, workspace conditions, current-page opera
     assert.deepEqual(ids(right), []);
 });
 
+test("Sunday start changes cross-month and cross-year weeks, cached queries and board creation", t => {
+    for (const [sunday, previous] of [["2027-01-03", "2026-12-28"], ["2026-11-01", "2026-10-26"]]) {
+        assert.equal(startOfWeek(dayToSeconds(sunday), 1), dayToSeconds(previous));
+        assert.equal(startOfWeek(dayToSeconds(sunday), 0), dayToSeconds(sunday));
+    }
+    const now = dayToSeconds("2027-01-03"), sunday = now, previous = now - day;
+    const { service, definitions } = fixture(t, () => "UTC", () => now * 1000);
+    settings.initialize(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "week-")));
+    t.after(() => {
+        settings.update({ time: { weekStartsOn: 1 } });
+    });
+    const a = service.create("editable", "Saturday", { schedule_date: previous });
+    const b = service.create("editable", "Sunday", { schedule_date: sunday });
+    const field = columnField("schedule_date");
+    const conditions = [condition(field, "equals", { kind: "relative", period: "this-week" })];
+    const query: ViewQuery = { conditions, sort: [], group: { field, granularity: "week", collapsed: [] } };
+    const input: ViewLookup = { type: "user", pageId: a.id, language: "en", board: true, session: randomUUID(), query };
+    const calendar = calendarLookup({ ...defaultCalendar, conditions }, { session: randomUUID(), from: previous, to: now + 2 * day });
+    const before = viewIndex(input);
+    assert.deepEqual(new Set(before.ids), new Set([a.id, b.id]));
+    assert.equal(before.groups?.find(group => group.count)?.value, now - 6 * day);
+    assert.equal(calendarIndex(calendar).rows.length, 2);
+    assert.equal(viewCreation(query, definitions(), "UTC", now, 1).initial.schedule_date, undefined);
+    assert.ok(settings.update({ time: { weekStartsOn: 0 } }).success);
+    const after = viewIndex(input);
+    assert.deepEqual(after.ids, [b.id]);
+    assert.deepEqual(calendarIndex(calendar).rows.map(row => row.id), [b.id]);
+    const group = after.groups?.find(group => group.count)?.value;
+    assert.equal(group, sunday);
+    const creation = viewCreation({ ...query, conditions: [] }, definitions(), "UTC", now, 0, group);
+    const added = service.create(creation.kind, "New card", creation.initial);
+    assert.equal(service.get(added.id).attributes.schedule_date, sunday);
+    assert.ok(viewIndex(input).ids.includes(added.id));
+});
+
 test("timed calendars use local half-open weeks, index overlaps and split events at midnight", t => {
     let zone = "Asia/Singapore";
     const { service } = fixture(t, () => zone);
     const before = monday - day;
-    assert.equal(startOfWeek(before), monday - 7 * day);
-    assert.equal(startOfWeek(monday + 5 * day), monday);
+    assert.equal(startOfWeek(before, 1), monday - 7 * day);
+    assert.equal(startOfWeek(monday + 5 * day, 1), monday);
     const at = (text: string): number => timeToSeconds("minute", text, zone);
     const a = service.create("editable", "A", { schedule_start: at("2026-11-22 23:45"), schedule_end: at("2026-11-23 00:30") });
     const b = service.create("editable", "B", { schedule_start: at("2026-11-15 08:00"), schedule_end: at("2026-12-01 07:00") });
@@ -323,7 +359,7 @@ test("calendar creation writes location and inferred conditions across layouts",
     const weekPoint = calendarCreationPoint("day", first, to, clock);
     const timedPoint = calendarCreationPoint("minute", first, to, clock);
     const create = (settings: CalendarSettings, point: typeof clock): ReturnType<typeof service.create> => {
-        const values = calendarCreation(settings, definitions(), point, zone, now, host.id)!;
+        const values = calendarCreation(settings, definitions(), point, zone, now, 1, host.id)!;
         return service.create(values.kind, "", values.initial);
     };
     const a = create(month, monthPoint), b = create(week, weekPoint), c = create(timed, timedPoint);
@@ -337,7 +373,7 @@ test("calendar creation writes location and inferred conditions across layouts",
         assert.deepEqual(page.attributes.links, [host.id]);
     }
     assert.deepEqual(calendarCreationPoint("hour", first + 7 * day, to + 7 * day, clock), { day: first + 7 * day, minute: 480 });
-    assert.equal(calendarCreation({ ...month, date: { kind: "attribute", type: "minute", id: "created_at" } }, definitions(), clock, zone, now), undefined);
+    assert.equal(calendarCreation({ ...month, date: { kind: "attribute", type: "minute", id: "created_at" } }, definitions(), clock, zone, now, 1), undefined);
 });
 
 test("repairing calendar settings only affects the display and switching preserves the saved day layout and columns", t => {
@@ -504,7 +540,7 @@ test("relative dates use fresh time, Monday and calendar boundaries in the appli
     eq(absolute("day", dayToSeconds("2026-12-31")), [2, 3], civil);
     now += day;
     eq(period("today"), []);
-    const dst = dateBounds(period("today"), "minute", "America/New_York", seconds("2026-03-08T16:00:00Z"));
+    const dst = dateBounds(period("today"), "minute", "America/New_York", seconds("2026-03-08T16:00:00Z"), 1);
     assert.deepEqual(dst, [seconds("2026-03-08T05:00:00Z"), seconds("2026-03-09T04:00:00Z")]);
 });
 
@@ -718,7 +754,7 @@ test("in-place creation writes inferred attributes and one undo, with cell edits
             condition(columnField(text), "contains", "ignored"), condition(columnField(number), "between", 0, 5)],
         sort: [], group: { field: columnField(tags), collapsed: [] }
     };
-    const { kind, initial } = viewCreation(query, definitions(), "Asia/Singapore", now, "b");
+    const { kind, initial } = viewCreation(query, definitions(), "Asia/Singapore", now, 1, "b");
     assert.equal(kind, "paper");
     assert.deepEqual(initial, { [tags]: ["a", "b"], [status]: "todo", [date]: expectedDate, [checked]: true });
     const identity = { id: randomUUID(), writeId: randomUUID() };
@@ -744,6 +780,6 @@ test("in-place creation writes inferred attributes and one undo, with cell edits
 
     const ambiguous = viewCreation({ conditions: [condition(columnField("kind"), "in", "editable", "paper"), condition(columnField(text), "equals", "A"),
         condition(columnField(text), "equals", "B"), condition(columnField(date), "before", absolute("day", expectedDate))], sort: [] },
-    definitions(), "UTC", now);
+    definitions(), "UTC", now, 1);
     assert.deepEqual(ambiguous, { kind: "editable", initial: {} } satisfies { kind: string; initial: Record<string, AttributeValue> });
 });

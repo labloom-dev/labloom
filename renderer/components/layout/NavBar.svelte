@@ -20,6 +20,18 @@
         grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--ui-search-width)) minmax(var(--system-controls), 1fr);
         column-gap: var(--ui-space-3);
     }
+    @media (width < 720px) {
+        :global(.workspace-titlebar) {
+            column-gap: var(--ui-space-1);
+        }
+        .tools :global(.menu-trigger) {
+            padding-inline: var(--ui-space-1);
+        }
+        .search-launcher :global(.search-trigger) {
+            padding-inline: var(--ui-space-1);
+            overflow: hidden;
+        }
+    }
     .tools {
         display: flex;
         align-items: center;

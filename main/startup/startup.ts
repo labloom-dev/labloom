@@ -15,7 +15,7 @@ export function initialize(value: string): void {
     notice = undefined;
     state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
 }
-export function restore(): StartupState {
+export function restore(manual = false): StartupState {
     if (state.status === "ready") return state;
     state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
     try {
@@ -26,7 +26,7 @@ export function restore(): StartupState {
         const config = { lastWorkspace: settings.get().settings.lastWorkspace, notice };
         setLocale(settings.get().settings.appearance.language);
         state = { status: "needs-workspace", canChoose: true, ...config };
-        if (config.lastWorkspace) {
+        if (config.lastWorkspace && (manual || settings.get().settings.startup.openLastWorkspace)) {
             const workspace = session.open(config.lastWorkspace.path, "open", undefined, config.lastWorkspace.id);
             settings.update({ lastWorkspace: workspace.info });
             state = { status: "ready", workspace: workspace.info };

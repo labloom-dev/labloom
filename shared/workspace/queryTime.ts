@@ -30,9 +30,9 @@ function zonedStart(date: number, zone: string): number {
     return low;
 }
 
-function calendarStart(date: number, unit: GroupGranularity): number {
+function calendarStart(date: number, unit: GroupGranularity, weekStartsOn: 0 | 1): number {
     if (unit === "day") return utcDay(date);
-    if (unit === "week") return startOfWeek(utcDay(date));
+    if (unit === "week") return startOfWeek(utcDay(date), weekStartsOn);
     const value = new Date(date * 1000);
     value.setUTCMonth(unit === "year" ? 0 : value.getUTCMonth(), 1);
     value.setUTCHours(0, 0, 0, 0);
@@ -43,7 +43,7 @@ function nextPeriod(start: number, unit: GroupGranularity): number {
     return unit === "year" ? addMonths(start, 12) : unit === "month" ? addMonths(start, 1) : start + (unit === "week" ? 7 : 1) * day;
 }
 
-function relativeBounds(value: RelativeDate, today: number): Bounds {
+function relativeBounds(value: RelativeDate, today: number, weekStartsOn: 0 | 1): Bounds {
     switch (value.period) {
         case "today": return [today, today + day];
         case "yesterday": return [today - day, today];
@@ -51,7 +51,7 @@ function relativeBounds(value: RelativeDate, today: number): Bounds {
         case "past-days": return [Math.max(-dateLimit, today - (value.days - 1) * day), today + day];
         case "next-days": return [today, Math.min(dateLimit, today + value.days * day)];
         case "this-week": case "last-week": case "next-week": {
-            const start = startOfWeek(today) + (value.period === "last-week" ? -7 : value.period === "next-week" ? 7 : 0) * day;
+            const start = startOfWeek(today, weekStartsOn) + (value.period === "last-week" ? -7 : value.period === "next-week" ? 7 : 0) * day;
             return [start, start + 7 * day];
         }
         case "this-month": case "last-month": case "next-month": {
@@ -61,7 +61,7 @@ function relativeBounds(value: RelativeDate, today: number): Bounds {
     }
 }
 
-export function dateBounds(value: QueryDate, precision: TimePrecision, zone: string, now: number): Bounds {
+export function dateBounds(value: QueryDate, precision: TimePrecision, zone: string, now: number, weekStartsOn: 0 | 1): Bounds {
     const timed = precision === "minute" || precision === "hour";
     if (value.kind === "absolute") {
         if (!timed) {
@@ -72,19 +72,19 @@ export function dateBounds(value: QueryDate, precision: TimePrecision, zone: str
         const start = value.seconds - Number(local.slice(-2)) - (precision === "hour" ? Number(local.slice(-5, -3)) * 60 : 0);
         return [start, start + (precision === "hour" ? 3600 : 60)];
     }
-    const [from, to] = relativeBounds(value, civilDay(now, zone));
+    const [from, to] = relativeBounds(value, civilDay(now, zone), weekStartsOn);
     if (timed) return [zonedStart(from, zone), zonedStart(to, zone)];
     if (precision === "day") return [from, to];
-    const start = calendarStart(from, precision), end = nextPeriod(calendarStart(to - day, precision), precision);
+    const start = calendarStart(from, precision, weekStartsOn), end = nextPeriod(calendarStart(to - day, precision, weekStartsOn), precision);
     return [Number.isFinite(start) ? start : -dateLimit, Number.isFinite(end) ? end : dateLimit + 1];
 }
 
-export function dateGroup(value: number, precision: TimePrecision, granularity: GroupGranularity, zone: string): number {
-    return calendarStart(civilDay(value, precision === "minute" || precision === "hour" ? zone : "UTC"), granularity);
+export function dateGroup(value: number, precision: TimePrecision, granularity: GroupGranularity, zone: string, weekStartsOn: 0 | 1): number {
+    return calendarStart(civilDay(value, precision === "minute" || precision === "hour" ? zone : "UTC"), granularity, weekStartsOn);
 }
 
-export function groupDateValue(start: number, precision: TimePrecision, granularity: GroupGranularity, zone: string): number {
+export function groupDateValue(start: number, precision: TimePrecision, granularity: GroupGranularity, zone: string, weekStartsOn: 0 | 1): number {
     if (precision === "minute" || precision === "hour") return zonedStart(start, zone);
-    const unit = calendarStart(start, precision), after = nextPeriod(unit, precision);
+    const unit = calendarStart(start, precision, weekStartsOn), after = nextPeriod(unit, precision);
     return unit < start && after < nextPeriod(start, granularity) ? after : unit;
 }

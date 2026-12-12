@@ -1,3 +1,5 @@
+import { definitions } from "../../shared/settings/definitions";
+import { fullTextURL } from "../papers/metadata";
 import { omit } from "../../shared/utils/omit";
 import { type HistorySource } from "../../shared/history/ipc";
 import { eq, sql } from "drizzle-orm";
@@ -180,6 +182,13 @@ function paperFiles(pageId: string): Attachment[] {
 
 function requirePDF(id: string): void {
     if (files([id])[0]?.mediaType !== "application/pdf") throw new LabloomError({ kind: "attachment-pdf-required" });
+}
+
+export function pdfDownload(pageId: string): { url: string; generation: number } | null {
+    if (hasPDF(pageId)) return null;
+    const { paper_doi, source_snapshot } = paper(pageId).attributes;
+    const url = fullTextURL(paper_doi, record(source_snapshot) ? source_snapshot.raw : undefined);
+    return url ? { url, generation: workspace.requireWorkspace().generation } : null;
 }
 
 export function hasPDF(pageId: string): boolean {
@@ -409,7 +418,7 @@ export function position(pageId: string, fileId: string, position: ReadingPositi
     workspace.requireWorkspace();
     commit.run({ history: false, updateModified: false }, context => {
         const page = paper(pageId, true);
-        if (!paperFiles(pageId).some(file => file.id === fileId && file.mediaType === "application/pdf") || !record(position) || !Number.isInteger(position.page) || position.page < 1 || ![0, 90, 180, 270].includes(position.rotation) || !Number.isFinite(position.left) || !Number.isFinite(position.top) || !(typeof position.scale === "number" && position.scale > 0 && position.scale <= 10 || ["auto", "page-width", "page-fit", "page-actual"].includes(String(position.scale)))) throw new LabloomError({ kind: "paper-invalid-position" });
+        if (!paperFiles(pageId).some(file => file.id === fileId && file.mediaType === "application/pdf") || !record(position) || !Number.isInteger(position.page) || position.page < 1 || ![0, 90, 180, 270].includes(position.rotation) || !Number.isFinite(position.left) || !Number.isFinite(position.top) || !(typeof position.scale === "number" && position.scale > 0 && position.scale <= 10 || definitions.papers.pdfScale.valid(position.scale))) throw new LabloomError({ kind: "paper-invalid-position" });
         edits.writeAttributes(pageId, { reading_position: { ...(record(page.attributes.reading_position) ? page.attributes.reading_position : {}), [fileId]: position as unknown as AttributeValue } }, true);
         context.change({ pages: [pageId] });
     });

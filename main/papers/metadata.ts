@@ -50,6 +50,22 @@ function safeLink(value: string): string | undefined {
     }
 }
 
+export function fullTextURL(doi: unknown, source?: unknown): string | undefined {
+    const arxiv = arxivNumber(normalizeDOI(word(doi)));
+    if (arxiv) return "https://arxiv.org/pdf/" + arxiv;
+    if (!record(source)) return;
+    const direct = safeLink(word(source.pdfURL));
+    if (direct) return direct;
+    const metadata = record(source.metadata) ? source.metadata : source;
+    if (!Array.isArray(metadata.link)) return;
+    for (const link of metadata.link) {
+        if (!record(link) || word(link["content-type"]).toLowerCase().split(";")[0] !== "application/pdf") continue;
+        const url = safeLink(word(link.URL));
+        if (url) return url;
+    }
+    return undefined;
+}
+
 export function candidateFromCSL(doi: string, raw: { [key: string]: AttributeValue }): PaperCandidate {
     const arxiv = arxivNumber(doi), type = word(raw.type);
     const authors: AuthorName[] = !Array.isArray(raw.author) ? [] : raw.author.flatMap(author => {
@@ -70,14 +86,11 @@ export function candidateFromCSL(doi: string, raw: { [key: string]: AttributeVal
         paper_url: arxiv ? "https://arxiv.org/abs/" + arxiv : safeLink(word(raw.URL)), paper_abstract: abstractText(word(raw.abstract)),
         paper_keywords: keywords, paper_type: arxiv ? "preprint" : type ? types[type] ?? "document" : undefined
     };
-    const pdfLink = Array.isArray(raw.link) ? raw.link.find(link => record(link)
-        && word(link["content-type"]).toLowerCase().split(";")[0] === "application/pdf" && safeLink(word(link.URL))) : undefined;
-    const fullTextURL = arxiv ? "https://arxiv.org/pdf/" + arxiv : record(pdfLink) ? safeLink(word(pdfLink.URL)) : undefined;
     return {
         name: fields.title || doi,
         fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => !!value)),
         source: { kind: "doi", identity: { kind: "doi", id: doi }, raw },
-        fullTextURL, authorNames: authors
+        fullTextURL: fullTextURL(doi, raw), authorNames: authors
     };
 }
 

@@ -108,7 +108,7 @@ export function seedCalendarViews(f: ReturnType<typeof fixture>, today: number):
     monday: number; month: CalendarParams; week: CalendarParams; timeline: CalendarParams; panel: string; blocks: string[];
     monthEvent: string; timedEvent: string;
 } {
-    const { sql } = f, monday = startOfWeek(today);
+    const { sql } = f, monday = startOfWeek(today, 1);
     const monthStart = new Date(today * 1000);
     monthStart.setUTCDate(1);
     const span = new Date(monthStart), after = new Date(monthStart);
