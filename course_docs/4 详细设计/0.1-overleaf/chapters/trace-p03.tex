@@ -1,0 +1,69 @@
+% LB-P03 0.2，按需求0.5表3.2.2与概要设计1.8表14.1排序。
+\traceentry{LB-SRS-1-1}{添加订阅源}{解析来源，预览后保存订阅页。}{\traceunits{p03}{P03-FEED、P03-EDT、P03-ATT}}
+\traceentry{LB-SRS-1-2}{修改订阅源地址}{改址前校验来源并检查地址重复。}{\traceunits{p03}{P03-FEED、P03-ATT}}
+\traceentry{LB-SRS-1-3}{暂停恢复或取消订阅}{变更来源状态并更新刷新计划。}{\traceunits{p03}{P03-FEED、P03-TMR、P03-WSS}}
+\traceentry{LB-SRS-1-4}{配置自动刷新}{保存自动刷新开关和间隔，重算下次到期时间。}{\traceunits{p03}{P03-FEED、P03-TMR、P03-ATT}}
+\traceentry{LB-SRS-1-5}{手动刷新订阅内容}{按来源刷新，将结果归并到条目列表。}{\traceunits{p03}{P03-FEED、P03-CMT}}
+\traceentry{LB-SRS-1-6}{按计划刷新订阅内容}{按来源合并到期请求，打开工作区时检查错过的计划。}{\traceunits{p03}{P03-TMR、P03-SCH、P03-FEED、P03-CMT}}
+\traceentry{LB-SRS-1-7}{归并订阅条目}{先匹配条目标识及地址，再按可用元数据归并。}{\traceunits{p03}{P03-FEED、P03-REC、P03-CMT}}
+\traceentry{LB-SRS-1-8}{浏览与阅读订阅条目}{筛选条目、记录已读和阅读位置。}{\traceunits{p03}{P03-FEED、P03-WSS}}
+\traceentry{LB-SRS-1-9}{从订阅条目手动入库}{确认后关联文献，按返回标记另行下载 PDF。}{\traceunits{p03}{P03-FEED、P03-PAP、P03-CMT}}
+\traceentry{LB-SRS-2-1}{导入本地PDF及附件}{暂存本地文件，关联文献页和文件属性。}{\traceunits{p03}{P03-PAP、P03-ATM、P03-ATT}}
+\traceentry{LB-SRS-2-2}{通过DOI获取文献}{按 DOI 获取候选，由界面确认写入。}{\traceunits{p03}{P03-PAP、P03-ATT}}
+\traceentry{LB-SRS-2-3}{导入BibTeX书目}{逐条解析并报告错误，提交选中的书目。}{\traceunits{p03}{P03-PAP、P03-ATT}}
+\traceentry{LB-SRS-2-4}{判断重复并确认补充差异}{查询重复项，提交前复核候选与原字段。}{\traceunits{p03}{P03-PAP、P03-REC}}
+\traceentry{LB-SRS-2-5}{编辑文献书目信息}{以文献页的预设属性保存书目信息。}{\traceunits{p03}{P03-ATT、P03-EDT}}
+\traceentry{LB-SRS-2-6}{重新获取书目候选}{按 DOI 重新获取，核对差异后写入选定字段。}{\traceunits{p03}{P03-PAP}}
+\traceentry{LB-SRS-2-7}{使用文献表格视图}{对文献页筛选、排序和分组，编辑可写列。}{\traceunits{p03}{P03-VQ、P03-ATT}}
+\traceentry{LB-SRS-2-8}{阅读PDF并恢复位置}{读取 PDF，按文献与文件恢复阅读位置。}{\traceunits{p03}{P03-PAP、P03-ATT}}
+\traceentry{LB-SRS-2-9}{导出书目或参考文献清单}{读取选中文献书目，支持 BibTeX 导出与参考文献生成。}{\traceunits{p03}{P03-PAP、P03-REC}}
+\traceentry{LB-SRS-3-1}{创建页面}{建立独立页面、标题块与预设属性。}{\traceunits{p03}{P03-EDT、P03-ATT、P03-CMT}}
+\traceentry{LB-SRS-3-2}{编辑页面正文}{将编辑器差异转换为块和位置的变更。}{\traceunits{p03}{P03-EDT、P03-CHG、P03-CMT}}
+\traceentry{LB-SRS-3-3}{编辑页面属性值}{校验、编码并保存页面属性。}{\traceunits{p03}{P03-ATT、P03-EDT}}
+\traceentry{LB-SRS-3-4}{维护自定义属性定义}{维护定义，评估定义变更影响。}{\traceunits{p03}{P03-ATT、P03-EDT、P03-CMT}}
+\traceentry{LB-SRS-3-5}{管理共享标签}{通过共享标签属性组织和查询页面。}{\traceunits{p03}{P03-ATT、P03-REC、P03-EDT}}
+\traceentry{LB-SRS-3-6}{组织知识库和常用入口}{用侧栏分组、置顶与知识库视图组织入口。}{\traceunits{p03}{P03-REC、P03-VQ、P03-ATT}}
+\traceentry{LB-SRS-3-7}{调整页面独立性}{改变独立性后重新计算保留范围。}{\traceunits{p03}{P03-RET、P03-ATT、P03-CMT}}
+\traceentry{LB-SRS-3-8}{删除页面并计算回收影响}{预览受影响页，确认后在事务中回收。}{\traceunits{p03}{P03-EDT、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-3-9}{查看回收关系网络}{部分。回收站支持检索、排序和查看详情。逐层展开回收关系网络属规划。}{\traceunits{p03}{P03-RET、P03-VQ、P03-REC}}
+\traceentry{LB-SRS-3-10}{恢复回收页面}{评估恢复范围并提交页面状态变更。}{\traceunits{p03}{P03-EDT、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-3-11}{永久删除回收页面}{确认永久删除的范围并清理相关记录。}{\traceunits{p03}{P03-PRG、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-4-1}{插入和配置引用}{从编辑器选择引用目标，保存目标并支持跳转。}{\traceunits{p03}{P03-EDT、P03-REC}}
+\traceentry{LB-SRS-4-2}{插入同步块}{插入已有块位置，校验包含关系。}{\traceunits{p03}{P03-EDT、P03-CHG、P03-CMT}}
+\traceentry{LB-SRS-4-3}{在同步位置编辑块}{变更按块保存，通过事件使各使用位置重读。}{\traceunits{p03}{P03-EDT、P03-REC、P03-EVT}}
+\traceentry{LB-SRS-4-4}{为当前块创建独立副本}{在所选位置换用新块标识，保留其他位置。}{\traceunits{p03}{P03-EDT、P03-CHG、P03-CMT}}
+\traceentry{LB-SRS-4-5}{移除当前位置}{移除当前块位置并重算保留关系。}{\traceunits{p03}{P03-EDT、P03-RET}}
+\traceentry{LB-SRS-4-6}{删除块的所有使用位置}{确定全部使用位置后处理删除及影响。}{\traceunits{p03}{P03-EDT、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-5-1}{创建修改或删除高亮}{记录页码和选区矩形，支持改色、删除。}{\traceunits{p03}{P03-PAP、P03-EDT}}
+\traceentry{LB-SRS-5-2}{创建和编辑批注页}{从选区建立批注页，通过页面编辑器编辑。}{\traceunits{p03}{P03-PAP、P03-EDT、P03-CMT}}
+\traceentry{LB-SRS-5-3}{在原文与批注间双向定位}{通过文献、文件和批注标识定位原文。}{\traceunits{p03}{P03-PAP、P03-REC}}
+\traceentry{LB-SRS-5-4}{手动修复批注锚点}{规划。对失效锚点重新选区，确认后替换。}{\traceunits{p03}{P03-PAP、P03-CMT}}
+\traceentry{LB-SRS-5-5}{组织阅读笔记}{按文献和批注关系查询阅读笔记。}{\traceunits{p03}{P03-PAP、P03-REC}}
+\traceentry{LB-SRS-6-1}{创建和维护任务}{使用普通页、日期与状态属性表示任务。}{\traceunits{p03}{P03-EDT、P03-VQ、P03-ATT}}
+\traceentry{LB-SRS-6-2}{创建和维护日程}{使用起止属性表示日程，可在日历查看或改期。}{\traceunits{p03}{P03-EDT、P03-VQ、P03-ATT}}
+\traceentry{LB-SRS-6-3}{管理重复任务和日程实例}{规划。由前台发起实例写入，与下一到期值共同提交。}{\traceunits{p03}{P03-TMR、P03-EDT、P03-CMT}}
+\traceentry{LB-SRS-6-4}{设置日期提醒}{根据日期属性和提前量登记提醒。}{\traceunits{p03}{P03-TMR、P03-ATT、P03-CMT}}
+\traceentry{LB-SRS-6-5}{修改日期提醒}{日期变化或提醒设置调整后重算到期时间。}{\traceunits{p03}{P03-TMR、P03-ATT、P03-CMT}}
+\traceentry{LB-SRS-6-6}{停用提醒}{关闭设置，或在完成、回收等状态下停用。}{\traceunits{p03}{P03-TMR、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-6-7}{触发一次提醒}{按到期时刻派发，原子记录通知。重开时补做，重复唤醒不重发。}{\traceunits{p03}{P03-TMR、P03-SCH、P03-EVT}}
+\traceentry{LB-SRS-6-8}{管理通知和访问目标}{读取、标记和清理通知，点击可打开目标页。}{\traceunits{p03}{P03-EVT、P03-TMR}}
+\traceentry{LB-SRS-7-1}{打开工作区}{恢复上次工作区，或在引导页选择目录。}{\traceunits{p03}{P03-SES、P03-STA、P03-APP}}
+\traceentry{LB-SRS-7-2}{切换工作区}{部分。可关闭并打开会话，目标失败后自动重开原目录待实现。}{\traceunits{p03}{P03-SES、P03-STA、P03-LIF}}
+\traceentry{LB-SRS-7-3}{查看和配置总览页}{部分。总览显示最近页面、待办与未读订阅。自定义面板布局属规划。}{\traceunits{p03}{P03-REC、P03-VQ、P03-WSS}}
+\traceentry{LB-SRS-7-4}{执行全局搜索}{检索未回收页面的标题、正文和属性，返回片段及命中位置。}{\traceunits{p03}{P03-REC}}
+\traceentry{LB-SRS-7-5}{管理标签页及关闭状态}{打开、移动或关闭标签，保存布局。}{\traceunits{p03}{P03-WSS、P03-EDT}}
+\traceentry{LB-SRS-7-6}{使用和清理浏览历史}{部分。保存并展示最近访问记录。完整的历史浏览与清理流程属规划。}{\traceunits{p03}{P03-WSS}}
+\traceentry{LB-SRS-7-7}{重开后恢复标签页}{读取本工作区布局并核对目标，恢复有效标签及活动项。}{\traceunits{p03}{P03-WSS}}
+\traceentry{LB-SRS-7-8}{自动保存编辑}{汇集待写变更，收到提交回执后更新页面状态。}{\traceunits{p03}{P03-EDT、P03-CMT}}
+\traceentry{LB-SRS-7-9}{安全撤销和重做}{按来源回放整次提交，历史限当前会话。}{\traceunits{p03}{P03-HIS、P03-CMT、P03-EVT}}
+\traceentry{LB-SRS-7-10}{管理应用偏好}{校验并保存偏好，广播外观、语言或时区变化。}{\traceunits{p03}{P03-SET}}
+\traceentry{LB-SRS-7-11}{查看和控制后台操作}{部分。附件传输与订阅刷新有各自反馈。统一后台任务控制属规划。}{\traceunits{p03}{P03-FEED、P03-EVT、P03-ATM}}
+\traceentry{LB-SRS-7-12}{创建工作区}{选择目录后建立数据库、附件目录与初始数据。}{\traceunits{p03}{P03-STA、P03-SES}}
+\traceentry{LB-SRS-7-13}{清空当前工作区}{规划。当前永久删除仅作用于回收页。整库清空前需保护备份。}{\traceunits{p03}{P03-PRG、P03-BAK、P03-CMT}}
+\traceentry{LB-SRS-7-14}{退出应用}{关闭前请求界面保存，随后释放会话。}{\traceunits{p03}{P03-LIF、P03-SES、P03-SET、P03-APP}}
+\traceentry{LB-SRS-8-1}{导出可恢复页面包}{规划。计算页面闭包，导出对象、附件和清单。}{\traceunits{p03}{P03-XCH、P03-REC}}
+\traceentry{LB-SRS-8-2}{将页面包导入为新副本}{规划。导入前校验并分配新标识，重映射包内引用。}{\traceunits{p03}{P03-XCH、P03-CMT}}
+\traceentry{LB-SRS-8-3}{按原身份局部恢复页面包}{规划。核对同源身份、覆盖范围与冲突后恢复。}{\traceunits{p03}{P03-XCH、P03-RET、P03-CMT}}
+\traceentry{LB-SRS-8-4}{备份完整工作区}{规划。对数据库和附件取一致副本并校验清单。}{\traceunits{p03}{P03-BAK}}
+\traceentry{LB-SRS-8-5}{校验并打开备份工作区}{规划。验证备份完整性后作为工作区打开。}{\traceunits{p03}{P03-BAK、P03-SES}}
+\traceentry{LB-SRS-8-6}{数据库故障保护与用户重启}{部分。已有启动检查，运行时停止写入、保全材料与用户重启待完善。}{\traceunits{p03}{P03-SES、P03-LIF}}

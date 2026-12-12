@@ -17,6 +17,21 @@ P03 在 Electron 主进程内维护活动工作区。调用者通过服务函数
 
 退出时，P03-LIF 对已经就绪的编辑器发出带编号的保存请求。重复关闭共享同一次操作。渲染进程重载、消失或回报保存受阻时，主进程保留窗口。等待超时后由用户决定继续关闭或留下。通过保存检查后，主进程等待应用设置写盘，再按平台约定关闭窗口或退出应用。
 
+\begin{dtable}{启动、会话与退出的接口规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-APP \code{configureNetwork} & \code{configureNetwork(fetcher)} & 在测试或应用装配阶段注入网络函数，供订阅解析和附件下载共用。该方法只替换进程级适配器，不打开工作区；工作区关闭时不保留上一会话的请求。 \\ \hline
+P03-STA \code{restore} & \code{restore(): StartupState} & 读取应用设置、应用语言并尝试打开上次工作区。成功返回 \code{ready}；路径不存在、身份不符或数据库损坏时保留 \code{needs-workspace}，同时返回结构化错误和可重新选择标志。 \\ \hline
+P03-STA \code{choose} & \code{choose(path, action): StartupState} & 仅在启动状态允许选择时调用 \code{session.open}。成功后写入最近工作区；设置写入失败会关闭刚打开的会话并返回 \code{workspace-created-config-failed} 或对应故障。 \\ \hline
+P03-SES \code{open} & \code{open(path, action, options, expectedId)} & 先关闭旧会话，再由 P05 创建或打开工作区，初始化记录、工作区设置、附件恢复和孤立块清理，最后启动调度器。任一步失败都释放已创建的会话、数据库连接和锁。 \\ \hline
+P03-SES \code{close} & \code{close(): void} & 可重复调用。先停止调度并撤销会话控制器，再释放订阅、文献、附件、提交、历史、查询和记录模块，最后关闭 P05 的工作区句柄。异步结果通过会话代次检查后丢弃。 \\ \hline
+P03-LIF \code{registerWindowLifecycle} & \code{registerWindowLifecycle(window)} & 为窗口注册关闭拦截。关闭请求共享同一个保存操作，向已启动的编辑器发送唯一请求编号；编辑器返回阻塞结果或超时后由用户决定继续关闭。 \\ \hline
+P03-LIF \code{editorStarted}、\code{saveResult} & \code{editorStarted(contents)}、\code{saveResult(contents,id,blocked)} & 只接受登记窗口的内容对象，并按请求编号匹配回执。窗口销毁、页面重载或回执来源不匹配时保留窗口，避免将其他窗口的保存结果用于当前关闭操作。 \\
+\end{dtable}
+
+\blk{切换与故障恢复（LB-SRS-7-2、8-6）}
+切换前由 P03-STA 预检目标目录，P03-LIF 请求界面保存。校验失败或仍有未保存输入时保留原会话。进入切换后，记录原路径和身份，停止原调度，取消异步任务，释放锁，再调用 \code{open}。若目标打开失败，底层会话已关闭，启动层应尝试重开原目录。重开仍失败则保留两次错误并返回目录选择界面。现有会话接口只负责资源释放与打开，完整回退流程待实现。
+
+严重数据库错误发生后，设计要求阻止新提交，保留原始异常和界面未保存内容，在故障库之外逐项写出恢复材料。数据库可读时尝试一致快照，否则保留可读取的主文件及必要的 WAL 文件并标注未验证。空间不足或权限失败时允许改选位置。仅当用户选择重启后才执行重启。
+
 \subsection{应用与工作区设置}
 \blk{接口和环境}
 \file{main/settings/store.ts} 和 \file{main/settings/effects.ts}（P03-SET）服务于应用偏好、启动与退出。\file{main/workspaceSettings.ts}（P03-WSS）服务于标签恢复、导航和订阅词筛选。
@@ -24,6 +39,14 @@ P03 在 Electron 主进程内维护活动工作区。调用者通过服务函数
 \begin{dtable}{设置单元的数据边界}{|P{0.22}|P{0.35}|P{0.43}|}{单元与接口 & 状态归属 & 写入与失败}
 应用偏好 \code{get}、\code{update}、\code{flush} & 应用数据目录中的配置文件。内存持有当前设置、已保存修订号、待保存队列与监听器。 & 校验补丁后生成快照并排队落盘。写入失败通过结果和快照报告，退出时可按修订号等待保存。语言变化更新主进程文案，时区变化重算当前工作区的提醒。 \\ \hline
 工作区设置 \code{get}、\code{update}、\code{saveTabs} & 数据库中 \code{workspace_meta.settings} 保存布局、最近页面、展开组和关注词。缓存仅在本次工作区内有效。 & 事务内重读设置再合并补丁，提交后更新缓存。打开时按字段解码，损坏的布局或关注词取相应默认值；写入时拒绝非法布局或未知键。 \\
+\end{dtable}
+
+\begin{dtable}{设置单元的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-SET \code{initialize} & \code{initialize(root): LoadResult} & 读取应用目录中的设置文件，建立当前文本、修订号和串行写入队列。文件不存在时使用默认值；文本损坏时返回可恢复提示或抛出结构化配置错误，不把半写文件作为当前设置。 \\ \hline
+P03-SET \code{get}、\code{update} & \code{get(): SettingsSnapshot}\newline \code{update(patch): SettingsResult} & \code{update} 先校验补丁，再合并设置并增加修订号，返回不可变快照。未知键、类型错误或设置尚未初始化时返回失败结果，监听器只接收完整快照。 \\ \hline
+P03-SET \code{flush} & \code{flush(target): Promise<SettingsResult>} & 捕获目标修订号对应的设置文本，按写入队列顺序落盘。超过当前修订号、配置未加载或文件写入失败时返回错误；旧代次的异步写入不能覆盖新会话的设置。 \\ \hline
+P03-WSS \code{initialize}、\code{get} & \code{initialize(): void}\newline \code{get(): WorkspaceSettings} & 从 \code{workspace_meta.settings} 解码标签树、展开组、最近页面和订阅关注词。损坏字段分别退回默认值，读取结果深复制后交给调用方，避免界面修改缓存。 \\ \hline
+P03-WSS \code{update}、\code{saveTabs} & \code{update(patch): WorkspaceSettings}\newline \code{saveTabs(value,navigation)} & 在统一提交事务内重读设置并合并补丁。标签布局、导航和关注词使用同一工作区事务保存；非法布局、未知键和不合法关注词在写入前拒绝。 \\
 \end{dtable}
 
 \subsection{记录读取与视图查询}
@@ -34,6 +57,20 @@ P03 在 Electron 主进程内维护活动工作区。调用者通过服务函数
 编辑器打开页面时，\code{get(id)} 按页面标识组装标题、块及属性，返回 \code{PageRecord}。全局搜索按关键词、偏移与上限返回命中条目和总数。读取不到页面报告 \code{page-unavailable}，非法分页范围报告 \code{page-invalid-range}。记录服务复用活动数据库上的预编译语句，会话关闭时释放。
 
 视图先以查询条件、排序和视图会话标识取得索引，界面再按可见范围读取摘要或指定行。\code{viewIndex} 和 \code{calendarIndex} 在各自缓存中保留查询投影，以支持连续加载。\code{releaseView(session)} 释放相应视图的缓存。看板拖动属于写操作，由 \code{moveViewCards} 将分组或顺序的变化交给编辑提交，随后界面依据变更通知更新索引。
+
+\begin{dtable}{记录读取与视图查询的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-REC \code{get} & \code{get(id): PageRecord} & 读取页面头、标题块、正文块和属性，按共享块编号去重组装快照。页面不存在、已永久删除或类型不允许当前读取时返回 \code{page-unavailable}；批注读取可触发 P06 文本刷新。 \\ \hline
+P03-REC \code{list}、\code{searchPages} & \code{list(query): PageList}\newline \code{searchPages(keyword,offset,limit)} & 对分页、排序和页面范围做边界校验，利用 P05 的索引查询页面摘要。关键词为空时返回空列表和零总数；偏移或上限非法时返回 \code{page-invalid-range}。 \\ \hline
+P03-REC \code{overviewIndex}、\code{overviewRows} & \code{overviewIndex(query)}\newline \code{overviewRows(ids,date)} & 先返回总览索引，再按可见编号读取任务、日程、最近页面和订阅摘要。行读取时重新校验页面存活状态，避免回收操作后继续显示旧对象。 \\ \hline
+P03-REC \code{resolve}、\code{backlinks} & \code{resolve(target)}\newline \code{backlinks(id)} & 将页面、块或文件引用解析为当前标题和状态，并从 P05 的链接反查表取得来源。目标已回收时保留可识别的删除状态，目标不存在时返回空结果。 \\ \hline
+P03-VQ \code{viewIndex}、\code{calendarIndex} & \code{viewIndex(input,columns,groups)}\newline \code{calendarIndex(input)} & 按视图参数建立会话级索引，返回分组、排序键和可见行编号。日期范围和属性列在查询前校验，查询结果不持有可写页面对象。 \\ \hline
+P03-VQ \code{trashIndex}、\code{releaseView} & \code{trashIndex(input,columns)}\newline \code{releaseView(session)} & 回收站查询只读取回收页及其状态。视图释放时删除对应缓存和预编译查询；工作区关闭会释放全部视图会话，后续读取必须重新建立索引。 \\
+\end{dtable}
+
+\blk{页面搜索与总览（LB-SRS-7-3、7-4）}
+\code{searchPages} 默认偏移为0，每批30项。去除首尾空白后，扫描当前工作区未回收页面的标题、块正文和属性搜索值，跳过空值、创建时间和修改时间。标题命中优先，同组按修改时间降序、页面编号稳定排序。正文命中返回片段，属性命中同时返回属性编号和名称。仅出现在 PDF 正文中的词不产生页面命中。打开命中前须复核目标，失效时刷新列表。最近访问记录从工作区设置单独读取。
+
+概要设计表6.31的 \code{readOverview(day)} 按视图日期汇总待办、日程和未读数，返回 \code{Promise<Overview>}。工作区未就绪时报告 \code{workspace-not-ready}。当前由查询与设置接口分担，定制面板布局仍待实现。
 
 \subsection{属性准备、编辑与事务提交}
 \blk{接口和环境}
@@ -46,12 +83,28 @@ P03-ATT、P03-EDT、P03-CHG 与 P03-CMT 分别对应 \file{main/knowledge/attrib
 \end{dtable}
 
 \begin{method}{commitEdit}{P03-EDT-commitEdit}
-  \mitem{参数} 接受编辑批次、历史来源或 \code{false}，以及可选确认凭据和写入编号。
-  \mitem{处理} 操作在 \code{commit.edit} 的事务范围内构造草稿。草稿记录块、容器顺序和属性，校验包含关系与同步块约束，提交模块再持久化并计算回收影响。
-  \mitem{确认与异常} 块包含循环报告 \code{block-cycle}。若本次编辑需要用户确认而凭据未匹配，提交模块回滚变更并返回当前预览。用户确认后重新提交，服务按当时数据重算影响，只有凭据仍匹配才完成保存。
+  \mitem{功能与原型} 将同一次编辑中的块、属性和关联文献作为一个批次保存。\par
+  \code{commitEdit(input: EditCommit, source: HistorySource | false, confirmation?: string, writeId?: string): CommitResult}
+  \mitem{参数} \code{input} 指定目标页、批次号和改动。\code{source} 指定撤销记录的归属，取 \code{false} 时不记历史。\code{confirmation} 是上次预览的凭据，\code{writeId} 供界面识别本次写入产生的事件。
+  \mitem{调用与算法} （1）取得活动会话，在 \code{commit.edit} 内调用 \code{planEdit} 生成草稿。（2）若同时创建关联文献，逐项检查新页编号是否重复、当前页是否包含指向该文献的引用块，以及受管附件是否为 PDF。（3）调用 \code{commit.finish} 写入草稿并计算保留关系。若有页面将被回收，则根据操作内容和受影响的页面编号生成凭据。（4）无须确认或凭据匹配时完成提交，否则抛出内部回滚信号，退出事务后才返回预览。
+  \mitem{返回值} \code{saved} 携带原批次号、变更集合和同步块使用情况。\code{confirmation} 携带影响预览，本次不登记历史，也不发布保存事件。
+  \mitem{示例} 用户在第12批编辑中移除页面甲对乙的最后一个保留关系。若乙将进入回收站，首次提交返回含乙的预览。用户确认前若乙已独立保留，重提时按最新关系保存，乙仍保留。若改动将额外回收丙，原凭据失效，界面须展示新预览。
+  \mitem{错误处理} 关联页编号或引用关系无效时报告 \code{page-invalid-create}，附件缺失或类型不符时报告 \code{attachment-pdf-required}。任一项失败均回滚整批编辑。
 \end{method}
 
 \code{run} 只接受同步事务工作。嵌套提交把变更范围、失效键及历史捕获汇总给外层。数据库提交成功后，服务扩展受影响的所属页，登记历史，再发布事件。发生异常时，本次调用排队的后置动作随事务一起舍弃。接口的 \code{writeId} 用于界面匹配变更事件；用户确认则使用由影响范围计算的凭据。
+
+\begin{dtable}{属性、编辑草稿与统一提交的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-ATT \code{definitions}、\code{definition} & \code{definitions(): AttributeDefinition[]}\newline \code{definition(id): AttributeDefinition} & 读取当前工作区的属性定义。未知属性由 \code{definition} 返回结构化故障；调用方不得直接修改返回对象。 \\ \hline
+P03-ATT \code{prepareValues} & \code{prepareValues(pageId,values,detach,internal)} & 按属性类型校验并编码输入，同时提取页面、块和文件链接。只读系统属性拒绝外部修改，目标不存在、类型不符或链接集合非法时不生成部分结果。 \\ \hline
+P03-ATT \code{prepareDefinitionChange}、\code{persistDefinition} & \code{prepareDefinitionChange(id,input)}\newline \code{persistDefinition(id,input,token)} & 先计算属性定义变更对页面值、反链和定时项的影响，再由统一提交确认凭据。凭据失效时返回新的影响预览，成功后与属性定义及引用索引一起提交。 \\ \hline
+P03-EDT \code{create}、\code{createPage} & \code{create(source,title,initial,parent,kind)}\newline \code{createPage(kind,title,initial,parent,source)} & 在提交事务内创建页面标题块、初始属性和可选父引用。页面类型与正文能力不匹配、父页面不可写或属性非法时整次操作回滚。 \\ \hline
+P03-EDT \code{rename}、\code{commitEdit} & \code{rename(pageId,title,source,confirmation)}\newline \code{commitEdit(input,source,confirmation,writeId)} & 由 \code{EditChanges} 捕获前像和后像，检查页面可写、块类型、属性和包含关系，再交给 \code{commit.edit}。确认型写入第一次只返回影响范围和凭据，确认后按当前数据库重新计算。 \\ \hline
+P03-EDT \code{deleteBlock}、\code{place} & \code{deleteBlock(input,source,confirmation,writeId)}\newline \code{place(input,source,confirmation,writeId)} & 删除会检查块是否属于目标页面，位置操作检查容器、索引和同步块仍可用。移动、复制、插入和删除统一检查包含无环；失败时不留下孤立位置或半个块。 \\ \hline
+P03-EDT \code{trash}、\code{restore} & \code{trash(ids,source,confirmation,writeId)}\newline \code{restore(ids,source,writeId)} & 回收操作先用保留计算生成直接页和受影响依赖页的预览，恢复操作重新检查来源身份和订阅地址冲突。用户未确认或选择包含活动页时返回对应故障，不删除数据库行。 \\ \hline
+P03-CHG \code{putBlock}、\code{verifyContainment}、\code{persist} & \code{putBlock(value,stored)}\newline \code{verifyContainment()}\newline \code{persist(preview)} & 草稿保存块、页面子块、属性和链接的前像与后像，并记录保留计算种子和定时字段。先验证块载荷、附件存在性、同步位置和循环，再按统一顺序写入 P05；预览模式只构造结果，不改变数据库。 \\ \hline
+P03-CMT \code{run}、\code{edit}、\code{finish} & \code{run(options,action)}\newline \code{edit(options,action)}\newline \code{finish(plan,pageId,batch,review)} & \code{run} 建立最外层 SQLite 事务并合并嵌套上下文，\code{edit} 处理确认回滚，\code{finish} 写入保留状态、定时行、历史前像和失效键。事务成功后才执行文件清理、历史登记和事件发布，异常时丢弃后置动作。 \\
+\end{dtable}
 
 \subsection{保留、永久删除、历史与变更通知}
 \blk{接口和环境}
@@ -66,7 +119,19 @@ P03-ATT、P03-EDT、P03-CHG 与 P03-CMT 分别对应 \file{main/knowledge/attrib
   \mitem{恢复边界} 回收页面可按保留规则恢复；已经确认的永久删除关闭历史捕获。对活动页请求永久删除时返回 \code{purge-recycled-only}。
 \end{method}
 
-P03-HIS 在内存中按页面标识或工作区来源组织历史。一次提交的前像与后像作为回放单位。\code{apply(source, direction, writeId)} 选择目标记录，按方向重建草稿并通过同一提交边界写入。无记录时报告 \code{history-empty}。关闭工作区释放历史，因此恢复标签布局与跨重启恢复撤销记录具有不同的实现状态。P03-EVT 的 \code{subscribe} 返回注销函数，订阅者在窗口或服务结束时调用它。发生块变更时，服务沿同步位置扩展所属页面，可同时标出需重绘高亮的文献页，使多个视图读取同一已提交状态。
+P03-HIS 在内存中按页面标识或工作区来源组织历史。一次提交的前像与后像作为回放单位。\code{apply(source, direction, writeId)} 选择目标记录，按方向重建草稿并通过同一提交边界写入。无记录时报告 \code{history-empty}。关闭标签保留当前会话的历史，关闭工作区则释放全部历史。重开后恢复标签页的职责归 P03-WSS。P03-EVT 的 \code{subscribe} 返回注销函数，订阅者在窗口或服务结束时调用它。发生块变更时，服务沿同步位置扩展所属页面，可同时标出需重绘高亮的文献页，使多个视图读取同一已提交状态。
+
+\begin{dtable}{保留、永久删除、历史与事件的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-RET \code{project}、\code{apply} & \code{project(seeds,inspect,trash)}\newline \code{apply(projection)} & 从受影响边开始向上寻找存活独立页，再沿同步和页面链接计算可达页。\code{apply} 同事务更新删除状态、回收原因、反链和定时项；保留路径仍存在的页面不进入回收站。 \\ \hline
+P03-RET \code{previewTrash}、\code{purgePlan} & \code{previewTrash(selected)}\newline \code{purgePlan(ids)} & 生成确认前的受影响页面、块和链接数量。选择非回收页、无效编号或不一致的选择时返回结构化故障，规划阶段不修改任何权威数据。 \\ \hline
+P03-RET \code{orphanBlocks} & \code{orphanBlocks(): string[]} & 从所有现存页面（包括回收页）沿同步位置计算仍被保留的块，返回无归属块供统一清理。该结果不直接删除块，删除由 P03-CMT 的清理上下文完成。 \\ \hline
+P03-PRG \code{purge} & \code{purge(ids,confirmation)} & 只接受回收页或空选择代表的整个回收站。确认凭据匹配后在事务内删除页面，清理不再被保留的块和附件，并使相关历史失效；事务异常时恢复已暂存文件。 \\ \hline
+P03-HIS \code{apply} & \code{apply(source,direction,writeId)} & 选择页面或工作区历史中的整次提交，按撤销或重做方向重建 \code{EditChanges}，再通过同一提交边界写入。无记录、来源已失效或回放结果违反当前约束时返回故障。 \\ \hline
+P03-EVT \code{subscribe}、\code{publish} & \code{subscribe(listener): Unsubscribe}\newline \code{publish(change,feed)} & 监听器按注册顺序接收知识、历史、订阅和提醒事件。发布只发生在事务成功后；监听器抛错由事件层记录并继续通知其他订阅者，注销操作可重复调用。 \\
+\end{dtable}
+
+\blk{多来源历史回放（LB-SRS-7-9）}
+例如页面甲和乙同时使用块 X。修改 X 时只保存一份前像和后像，甲、乙的历史各引用一次。用户从甲撤销时，P03-HIS 按原操作的全部前像重建草稿，通过 P03-CMT 提交。成功后甲的游标后退，乙将这次反向修改登记为一次新操作。若从甲继续编辑，则舍弃甲游标之后的重做记录。事务失败时游标不动。永久删除只剔除依赖被删对象的记录，保留其他记录及其游标关系。
 
 \subsection{订阅、文献与受管附件}
 \blk{接口和环境}
@@ -81,20 +146,146 @@ P03-FEED 对应 \file{main/feed/service.ts}，P03-PAP 对应 \file{main/knowledg
 
 文献服务按文件保存 PDF 加载任务、文档与提取文本的会话缓存。阅读位置单独校验页码、缩放、旋转和偏移，更新后可恢复到原文件的位置。订阅服务对条目入库、下载 PDF 和挂接文献分段处理，下载失败可重试，已有文献页可继续使用。
 
+\begin{dtable}{订阅、文献与附件的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-FEED \code{resolveSource}、\code{saveSource} & \code{resolveSource(input): Promise<string|null>}\newline \code{saveSource(key): string} & 解析阶段在事务外调用 P06，按规范化地址检查重复，并将结果放入当前会话的一次性键。保存时消耗键，创建或更新订阅页并归并已抓取条目；会话关闭、键重复使用或来源已取消时拒绝写入。 \\ \hline
+P03-FEED \code{refresh} & \code{refresh(sourceId?): Promise<void>} & 只刷新启用来源，同一来源复用进行中的 Promise，多个来源最多并发四个。网络响应返回后再次核对会话、来源状态和请求地址，再在一个提交事务中归并条目、更新失败计数与下一次到期时间。 \\ \hline
+P03-FEED \code{setSourceStatus}、\code{setRead}、\code{markAllRead} & \code{setSourceStatus(id,action)}\newline \code{setRead(id,value)}\newline \code{markAllRead(sourceId?)} & 阅读状态、来源启停和批量已读均以无历史提交保存。重复请求保持幂等；来源不存在、条目不属于来源或动作与当前状态冲突时返回对应故障。 \\ \hline
+P03-FEED \code{setPosition}、\code{setKeywords} & \code{setPosition(id,progress)}\newline \code{setKeywords(keywords)} & 阅读进度和工作区关注词分别写入条目或工作区设置。进度限制在允许范围，关注词先规范化、去重和截断；无效值不触发订阅变更事件。 \\ \hline
+P03-FEED \code{importItem}、\code{fetchPDF} & \code{importItem(id,replace?,input?): FeedImport}\newline \code{fetchPDF(id): Promise<FeedDownload|null>} & 条目入库先检查原关联，再按用户选择复用或新建文献页。PDF 下载要求条目有可用地址且文献页已保存，同一条目复用在途下载；下载成功只登记附件，挂接由后续普通编辑完成。 \\ \hline
+P03-PAP \code{createReference}、\code{attachFile} & \code{createReference(paper): string}\newline \code{attachFile(pageId,attributeId,fileId,source): void} & 创建文献页并写入书目属性，挂接附件前检查文件登记、类型和页面类型。书目判重由导入身份完成，失败时不留下只有标题的半成品页面。 \\ \hline
+P03-PAP \code{prepareAnnotation}、\code{annotate} & \code{prepareAnnotation(pageId,input): Promise<boolean>}\newline \code{annotate(pageId,input,source,color): string} & 准备阶段读取 PDF 文本和页界，缓存成功后再创建批注页。矩形超出未旋转的 PDF 用户空间、文件不是 PDF 或颜色不在白名单时拒绝；批注页通过页面链接回到文献页。 \\ \hline
+P03-PAP \code{position}、\code{changeAnnotation}、\code{deleteAnnotation} & \code{position(pageId,fileId,value)}\newline \code{changeAnnotation(id,color,source)}\newline \code{deleteAnnotation(id,source,confirmation)} & 阅读位置只更新当前文件的页码、旋转、缩放和偏移，不记入编辑历史。批注颜色修改使用统一编辑入口，删除使用回收流程并保留确认型影响预览。 \\ \hline
+P03-ATM \code{importPath}、\code{stagePaths} & \code{importPath(path,options): Promise<MediaFile>}\newline \code{stagePaths(paths,pdfOnly,atomic): Promise<AttachmentBatch>} & 将外部文件复制到受管目录并登记元数据，PDF 导入检查文件签名。批量导入可逐文件返回失败，也可原子失败；会话取消时清理暂存文件和未交接记录。 \\ \hline
+P03-ATM \code{downloadFile}、\code{saveAs} & \code{downloadFile(url,options): Promise<MediaFile|null>}\newline \code{saveAs(id,select): Promise<void>} & 下载在事务外进行，完成后以唯一受管文件名登记并保护附件。另存为只允许目标位于工作区附件目录之外，写入临时文件后再重命名；取消或会话失效时删除临时文件。 \\ \hline
+P03-ATM \code{withFileCleanup} & \code{withFileCleanup(db,root,action)} & 在数据库事务中删除孤立块和无引用附件，先把文件重命名为临时路径，事务成功后再物理删除。数据库或文件操作失败时按逆序恢复已移动文件。 \\
+\end{dtable}
+
+\subsubsection{书目候选、差异确认与批注定位}
+P03-PAP 的书目处理由 \file{main/knowledge/bibliography.ts} 和 \file{main/papers/} 协作完成。概要设计表6.31给出业务接口，下表区分这些名称与当前实现入口。
+
+\begin{dtable}{书目与批注接口的实现对应关系}{|P{0.25}|P{0.29}|P{0.46}|}{概要设计接口 & 实现入口或返回值 & 处理与失败边界}
+\code{lookupDOI(doi)} & \code{metadata} 调用 \code{fetchPaperMetadata} & 获取标题、作者、年份、出处和来源。网络失败保留原书目。重新获取只生成候选，用户选择字段后才可写入。\\ \hline
+\code{readBibTeX(text)} & \code{readBibTeX(path, signal)} 返回异步采集结果 & 实现接收文件路径与取消信号。分别展示有效条目及解析错误，允许逐条选择复用、新建或跳过。\\ \hline
+\code{exportBibliography(ids, format)} & \code{bibliographies}、\code{exportBibTeX} & 按选中范围读取书目，供生成参考文献或写出 BibTeX。报告缺失或无法导出的记录，取消时不修改文献。\\ \hline
+\code{relocateAnnotation(id, selection, confirmation)} & 规划返回 \code{Promise<PaperAnnotation>} & 限原 PDF。展示旧锚点，复核页码和矩形，越界报告 \code{annotation-outside-page}。确认后重取原文并替换定位，保留批注页编号与正文。\\
+\end{dtable}
+
+\begin{method}{writeBibliographies}{P03-PAP-writeBibliographies}
+  \mitem{功能与输入} 将用户在查重预览中选定的文献及字段差异作为一次操作保存。输入包括 \code{PaperImport} 与历史来源，返回 \code{PaperImportResult}。
+  \mitem{调用与算法} （1）调用 \code{findDuplicates} 提供疑似重复项。用户仅打开已有文献时结束导入。选择继续导入同一 PDF 时分配独立附件身份。（2）确认时比较工作区代次，重新读取目标文献和待修改字段。（3）逐一比对补丁的原值，校验附件类型，在同一事务内写入选定字段及关联，返回页面编号和新建结果。
+  \mitem{异常与示例} 代次不符时报告 \code{workspace-not-ready}。例如预览后用户已在另一标签页修改作者，提交旧补丁时报告 \code{paper-preview-changed}，重新读取差异供确认，避免旧候选覆盖新编辑。
+\end{method}
+
+\subsubsection{订阅刷新与手动入库的处理算法}
+\blk{自动刷新配置（LB-SRS-1-4）}
+每个来源独立保存开关及间隔，默认开启，间隔60分钟。服务接受15至1440分钟，越界时保留原配置。有效修改使旧计划失效，来源启用且自动刷新开启时才登记下一次到期时间。暂停或取消时保留配置。关闭期间错过多个周期，重开后对该来源只补做一次。刷新只维护来源状态和条目，文献入库由用户另行发起。
+
+\begin{method}{refresh}{P03-FEED-refresh}
+  \mitem{功能与原型} \code{refresh(sourceId?: string): Promise<void>}。手动刷新和计划刷新共用此入口（LB-SRS-1-6）。省略编号时选取全部启用的来源。返回时各请求已结束，各来源的结果由其刷新状态给出。
+  \mitem{调用与算法} （1）\code{refreshAll} 按来源编号查找当前会话的请求表。命中时等待同一请求，否则保存入队时的地址，交给 \code{inTurn}。最多同时执行四个请求，其余按入队顺序等待。\par
+  （2）\code{refreshSource} 在取得执行机会后重新读取来源。来源已移除、已停用或地址改变时结束该任务。其余请求携带缓存标记和会话取消信号，在数据库事务外调用 P06 的 \code{loadFeed}。\par
+  （3）收到响应后再次核对会话、启用状态与地址。若仍有效，通过 \code{commit.run} 调用 \code{store}，将条目归并、检查时间、新增数、缓存标记和失败计数归零操作一并提交。来源内容未变时新增数为零。只有启用自动刷新且未删除的有效来源才写入下一次到期时间。\par
+  （4）无论成功或失败，释放并发名额并清除该来源的请求记录。若会话仍有效，通知订阅视图重新读取状态。
+  \mitem{错误处理} 显式刷新暂停或已取消的来源分别报告 \code{feed-paused} 或 \code{feed-cancelled-refresh}。抓取失败且来源仍有效时，保留已有条目，记录错误、检查时间和连续失败次数。可重试错误的前三次等待时间依次为30秒、2分钟、10分钟，之后及不可重试错误采用来源配置的刷新间隔。若服务端要求等待更久，则取较大值。
+  \mitem{示例} 来源甲在10:00首次发生临时错误，服务端要求等待90秒。若开启自动刷新，则下次到期时间为10:01:30。来源乙的成功结果可独立提交。
+\end{method}
+
+\begin{dtable}{同一来源内的条目匹配顺序（P03-FEED-merge）}{|P{0.19}|P{0.43}|P{0.38}|}{顺序 & 匹配条件 & 处理结果}
+1．外部标识 & 新条目提供外部标识，且已有记录的外部标识相同。 & 更新原记录，允许文章地址改变。 \\ \hline
+2．规范地址 & 未命中第一步，规范地址相同，且至少一方缺少外部标识。 & 复用原记录。两个不同的非空标识不能合并。 \\ \hline
+3．内容指纹 & 前两步未命中，新条目没有地址或具有发布时间，且至少一方缺少外部标识。 & 比较标题、作者和发布时间生成的指纹，命中时更新原记录。 \\ \hline
+4．新增 & 以上条件均未命中。 & 分配新编号，将本次新增数加一。 \\
+\end{dtable}
+匹配成功时只更新来源提供的文章信息，保留本地已读状态、阅读进度和文献关联。例如，同一来源的两条公告共用栏目地址，但外部标识分别为 A 和 B，两条公告各自保留。
+
+\begin{method}{importItem}{P03-FEED-importItem}
+  \mitem{功能与原型} \code{importItem(id: string, replace = false, input?: PaperImport): FeedImport}。将订阅条目关联到文献库中的一个页面（LB-SRS-1-9）。
+  \mitem{参数} \code{id} 为条目编号，\code{replace} 表示是否已确认重新入库，\code{input} 携带界面确认的书目选择及修改。
+  \mitem{调用与算法} （1）调用 \code{preparePaperImport}。若已关联有效文献，直接返回原页编号。否则从条目提取标题、作者、标识符、摘要及来源快照。（2）检查传入选择。（3）在同一事务中调用 \code{writeBibliographies} 复用或创建文献，再把返回的页面编号写入条目的 \code{paperId}。
+  \mitem{返回与示例} 返回 \code{pageId} 和 \code{downloadPDF}。新建文献且条目有 PDF 地址时，下载标记为真。用户再次点击同一条目的入库按钮时返回原编号，下载标记为假。
+  \mitem{错误处理} 原关联失效且尚未确认时返回 \code{feed-reimport-confirmation}。传入多项选择、指定父页或选择跳过时报告 \code{invalid-argument}。书目写入或关联失败时一起回滚。后续下载失败不撤销已提交的文献。
+\end{method}
+
 \subsection{定时检查与系统提醒}
 \blk{接口和环境}
 P03-TMR 对应 \file{main/knowledge/timers.ts} 和 \file{timerState.ts}，P03-SCH 对应同目录的 \file{scheduler.ts}。时间计算使用工作区时钟、时区以及领域层的日期规则。调度器由会话启动和停止。
 
 \blk{数据与方法}
-每条定时记录通过页面、属性和提前秒数识别。编辑日期、完成状态或回收状态后，提交模块在事务内重算受影响的定时行。调度器定期触发 \code{check}，订阅到期事件也能唤醒检查。定时服务共享进行中的检查，按到期时刻读取仍存活的页面，在写入前再次核对到期时间。符合提醒条件时清空到期时刻、记录触发时刻并标记未读；事务成功后再向平台层发送系统提醒。已停用、已完成或已变化的计划不触发本次通知。
+每条定时记录通过页面、属性和提前秒数识别。编辑日期、完成状态或回收状态后，提交模块在事务内重算受影响的定时行。调度器依据当前有效计划触发 \code{check}，订阅到期事件也可发起检查。定时服务共享进行中的检查，按到期时刻读取仍存活的页面，在写入前再次核对到期时间。符合提醒条件时清空到期时刻、记录触发时刻并标记未读；事务成功后再向平台层发送系统提醒。已停用、已完成或已变化的计划不触发本次通知。
 
-订阅刷新与用户提醒共用到期扫描。扫描返回到期订阅源的标识，调度器逐个核对会话后调用订阅服务。一个来源刷新失败时记录该来源的错误，继续处理其他来源。用户读取或清除通知时，服务用带触发时刻的通知键匹配相应记录，避免旧通知误改同一属性后来触发的提醒。
+订阅刷新与用户提醒共用到期扫描。扫描返回到期订阅源的标识，调度器逐个核对会话后调用订阅服务。一个来源刷新失败时记录该来源的错误，继续处理其他来源。用户读取或清除通知时，若提供触发时刻，服务用完整通知键匹配相应记录，避免旧通知误改同一属性后来触发的提醒。
+
+\begin{dtable}{定时服务与调度器的方法规格}{|P{0.20}|P{0.28}|P{0.52}|}{单元与方法 & 原型 & 设计规格、返回值与错误处理}
+P03-TMR \code{set}、\code{recalculateAll} & \code{set(pageId,attrId,leadSeconds,enabled)}\newline \code{recalculateAll()} & 校验页面、属性和提前量，写入或删除定时配置。日期、状态、来源启停和时区变化触发重算；完成状态、回收页和停用来源不产生新的到期项。 \\ \hline
+P03-TMR \code{check} & \code{check(): Promise<string[]>} & 在当前会话内共享一次检查，读取到期项并在事务中核对页面状态、到期时刻和触发记录。仅返回待刷新的订阅源编号。扫描发现会话失效时返回空数组。 \\ \hline
+P03-TMR \code{read}、\code{unread}、\code{clear} & \code{read(pageId,attrId,leadSeconds,firedAt?)}\newline \code{unread(notice)}\newline \code{clear(notice)} & 传入触发时刻时只匹配该次通知。标为已读时可省略触发时刻，此时匹配同一页面、属性及提前量下当前已触发的通知。 \\ \hline
+P03-TMR \code{readAll}、\code{clearAll} & \code{readAll()}\newline \code{clearAll()} & 批量处理当前工作区通知，仅在更新行数非零时标记通知变化。清除操作保留提醒配置。 \\ \hline
+P03-SCH \code{start}、\code{stop} & \code{start(): void}\newline \code{stop(): void} & 由会话负责配对调用。启动时绑定当前会话，检查积压项，安排后续唤醒并监听订阅到期事件。停止时取消唤醒、注销监听，使迟到的回调失效。 \\ \hline
+P03-SCH \code{check} & \code{check(): Promise<void>} & 先调用 P03-TMR 检查到期提醒，再根据返回的订阅源编号调用 P03-FEED。每次派发前核对会话。捕获并记录单个来源的派发异常，继续处理下一来源。 \\
+\end{dtable}
+
+\subsubsection{到期扫描与通知投递}
+\begin{method}{check}{P03-TMR-check}
+  \mitem{功能与原型} \code{check(): Promise<string[]>}。由 P03-SCH 调用，无显式参数。使用活动工作区的时钟和时区，返回待刷新的订阅源编号（LB-SRS-1-6、6-7）。
+  \mitem{调用与算法} （1）若已有检查尚未结束，则返回同一个检查任务。否则读取当前秒数，按到期时间、页面编号、属性编号、提前秒数依次排序，只选取未回收页面中已到期的记录。\par
+  （2）对每行按页面、属性和提前秒数重读到期时间。若记录消失或到期时间已变，跳过该行。对于启用且配置了刷新周期的订阅页，将来源编号加入返回列表，继续扫描下一行。\par
+  （3）对普通提醒，调用 \code{reminderDue} 按当前属性值、提前量和时区重算时刻。仅当属性仍是时间类型、页面未回收且未完成、重算结果等于扫描值时允许触发。\par
+  （4）在 \code{commit.run} 中以原到期时间作为更新条件，清空匹配行的到期时间。允许触发时还要写入本次触发时刻并置为未读。仅当允许触发且实际更新了记录，才通过 \code{context.after} 登记 \code{events.reminder} 回调。事务提交后由 P06 请求系统投递。
+  \mitem{示例} 09:00 页面甲的提醒和来源乙同时到期。扫描先在本地记录甲的未读通知，返回的数组只含乙。即使乙的网络请求尚未结束，再次收到同一时刻的唤醒请求时，甲的到期时间已为空，不会重复投递。
+  \mitem{错误处理} 扫描中发现会话失效即停止。事务失败时不执行对应投递回调。若系统拒绝显示通知，应用内已提交的未读记录仍可查询。检查结束或异常退出时释放共享任务。
+\end{method}
+
+\subsubsection{提醒调度与工作区重开（LB-SRS-6-7、NFR-P07）}
+\begin{method}{check}{P03-SCH-check}
+  \mitem{原型与职责} \code{check(): Promise<void>}。调度器负责决定检查时机和分派订阅请求。P03-TMR 负责判定提醒是否有效，并提交触发记录。
+  \mitem{输入与状态} 输入来自活动会话的时钟和定时表。页面编号、属性编号和提前秒数共同标识一项设置。到期时刻用于区分同一设置改期前后的计划。
+  \mitem{调度过程} （1）工作区打开时先处理已到期的记录，再按后续有效计划安排唤醒。（2）日期、提前量、完成状态或时区变更后，以事务提交后的计划为准调整检查时机。事务回滚时沿用原计划。（3）唤醒后核对会话，调用 \code{timers.check}。检查期间到达的重复请求共享本次检查结果。（4）对返回的订阅源逐一核对会话后交给 P03-FEED，后续提醒的派发不依赖网络请求完成。
+  \mitem{异常处理} 工作区切换后，旧会话的回调立即结束。单个来源刷新失败时记录该来源的错误，继续处理其余来源。提醒事务失败时不向平台投递。
+\end{method}
+
+\begin{dtable}{同一提醒在不同状态下的处理}{|P{0.26}|P{0.40}|P{0.34}|}{触发条件 & 服务处理 & 可观察结果}
+有效计划首次到期 & 核对原到期值，将触发时刻、未读状态与到期值清除操作一并提交。 & 应用内新增一条未读通知。提交后按平台权限请求系统通知。\\ \hline
+唤醒前改期或停用 & 重读记录。到期值已改变或记录已移除时，结束旧回调。 & 新计划保持有效，旧时刻不产生通知。\\ \hline
+页面已回收或任一状态属于已完成组 & 到期时静音，不登记未读通知。 & 恢复页面或重新打开任务时不补发该次提醒。\\ \hline
+工作区关闭期间到期 & 重开时检查仍有效且未处理的逾期项，沿用首次到期的提交逻辑。 & 仅补做一次。再次打开或时钟回拨均不增加通知。\\ \hline
+系统拒绝显示通知 & 保留已提交的应用内通知，不重新登记到期项。 & 应用内仍可查阅，系统投递结果单独记录。\\
+\end{dtable}
+
+\blk{改期示例}
+会议原定10:00开始，提前10分钟提醒。用户在09:48将会议改到10:30，提交后到期时刻从09:50变为10:20。即便09:50的旧回调仍到达，服务也会因到期值不符而跳过。10:20触发后，用户将系统时钟拨回10:15，再次经过10:20时不会产生第二条通知。
+
+\blk{时延判定}
+应用运行且系统未休眠时，从计划到期时刻到应用派发提醒的偏差不超过2秒。以业务事务提交后发出提醒事件的时间作为派发时间，另记操作系统是否显示通知。关闭期间到期的提醒从工作区打开时开始计时，到应用内通知出现时结束，单独统计补做时延。
+
+\blk{重复任务与日程实例（LB-SRS-6-3，规划）}
+调度器以模板编号及计划发生时刻识别一次发生，按时间顺序将缺少的实例交给前台。界面写入协调器发起创建，服务重新检查规则及实例是否存在，将新页面和下一到期值共同提交。失败时二者一起回滚，再次打开可继续补做。仅修改本次时保留后续规则。修改本次及以后时，预览未完成实例与新规则，确认前范围变化则重算，已完成实例保持不变。
+
+\blk{通知标识与并发操作}
+用户为同一时间属性设置提前30分钟和提前5分钟两条提醒时，提前秒数分别为1800和300，二者独立触发。若用户从旧通知打开页面，界面应携带原触发时刻调用 \code{read}。当同一提醒已改期并再次触发时，旧时刻无法匹配新记录，新的未读状态得以保留。
+
+\begin{dtable}{应用服务验证场景与预期结果}{|P{0.19}|P{0.39}|P{0.42}|}{关联用例 & 前置条件与操作 & 判定依据}
+LB-ST-1-6 & 阻塞来源甲的抓取响应，重复请求刷新甲，再暂停甲并释放响应。 & 只发出一次抓取请求。迟到的响应不增加条目，也不重新启用甲。 \\ \hline
+LB-ST-1-9 & 将带 PDF 地址的条目新建为文献，模拟下载失败后再次入库。 & 文献和条目关联均保留。第二次返回相同页编号，不重复创建文献。 \\ \hline
+LB-ST-6-7 & 应用持续运行且系统未休眠。将提醒改期，分别在新旧到期时刻检查，并重复触发检查。 & 旧时刻无通知，新时刻仅派发一次，偏差不超过2秒。\\ \hline
+LB-ST-6-7 & 提醒到期时应用处于关闭状态。重新打开工作区，拒绝系统通知权限，连续检查两次。 & 应用内仅生成一条未读通知。分别核对系统投递请求次数和实际显示结果。 \\ \hline
+LB-ST-6-8 & 保存旧通知键，改期并再次触发后，使用旧键清除通知。 & 新通知仍为未读，其他提前量的定时记录保持不变。 \\
+\end{dtable}
 
 \subsection{页面交换与备份的规划接口}
-概要设计 1.6 表6.30 为 LB-SRS-8-1 至 8-5 预留了页面交换与备份能力。以下设计确定服务边界，基线尚未提供这些业务入口。
+概要设计 1.8 表6.30 为 LB-SRS-8-1 至 8-5 预留了页面交换与备份能力。以下设计确定服务边界，基线尚未提供这些业务入口。
+
+\begin{dtable}{页面交换与备份服务契约（规划）}{|P{0.22}|P{0.36}|P{0.42}|}{设计单元 & 原型 & 完成条件与异常}
+P03-XCH & \code{exportPages(ids,path): Promise<void>} & 清单和全部文件校验后发布。无写权限时报告 \code{file-access-denied}。\\ \hline
+P03-XCH & \code{importPages(path,mode,confirmation?): Promise<ImportResult>} & 按模式返回预览、映射或完成结果。模式非法报告 \code{invalid-argument}。\\ \hline
+P03-BAK & \code{backupWorkspace(path): Promise<void>} & 校验成功后发布完整副本。空间不足报告 \code{disk-full}，不发布半成品。\\ \hline
+P03-BAK & \code{openBackup(path,root): Promise<StartupState>} & 在独立目录校验后经切换流程打开，损坏时报告 \code{workspace-corrupt}。\\
+\end{dtable}
 
 \blk{页面交换}
 导出服务从选定页面出发，沿包含关系收集块、属性定义和受管附件，按原编号建立清单，并记录指向包外对象的链接。导入服务先验证清单与附件，再根据用户选择的新副本或同源恢复模式计算变更集。新副本需要分配新标识并重写包内关系；同源恢复需核对来源身份、显示受影响对象并取得确认。任一校验失败时，服务返回对应条目和原因，工作区保持导入前的内容。
 
 \blk{完整备份与打开}
 备份服务需要取得同一时点的业务数据库与已登记附件，写入目标目录并核对清单。备份保留工作区身份，会话锁及应用偏好由运行环境管理。打开备份先在独立目标目录核对格式、受管文件名和大小，再调用工作区存储的打开与基线检查流程。目标目录与活动工作区重合时终止操作，以保留当前会话和原始文件。
+
+\blk{清空工作区（LB-SRS-7-13，规划）}
+P03-PRG 显示路径、影响范围及不可撤销提示。用户选定区外位置并确认后，暂停新编辑，处理未保存输入和在途任务，调用 P03-BAK 建立并验证保护备份。用户看到备份位置并再次确认后，隔离旧回调，在一个事务内重置业务状态及默认配置，保留工作区身份和路径。范围改变时重新预览并备份。取消或备份失败时恢复原会话，提交失败时回滚并保留保护备份。提交后的附件清理失败须单列残留位置。
