@@ -381,7 +381,7 @@
     let target = $state.raw<OverviewPage>();
     let contextList: VirtualList;
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
-    const entries = $derived(menu && target ? pageMenu({ id: target.id, attributes: { pinned: target.pinned } }, source, [target.id], true)
+    const entries = $derived(menu && target ? pageMenu({ id: target.id, kind: target.kind, attributes: { pinned: target.pinned } }, source, [target.id], true)
         .map(item => ({ label: item.label, shortcut: item.id === "open" ? item.shortcut : undefined, onselect: item.run })) : []);
     function context(page: OverviewPage | undefined, list: VirtualList, x: number, y: number): void {
         if (!page) return;

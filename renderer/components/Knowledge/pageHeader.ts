@@ -8,6 +8,7 @@ import { type HeaderActions } from "../Tab/views";
 import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
 import * as sessions from "./pageSessions";
+import { duplicatePages } from "./pageMenu";
 import * as pageSession from "./pageSession.svelte";
 import { bibliographyActions } from "./paperExport";
 import { openDestination } from "../layout/navigation";
@@ -40,6 +41,9 @@ export function pageHeader(id: TabID, params: ViewParams["page"]): HeaderActions
             if (session) toggleTrash(session);
         }
     );
+    if (session && page?.kind === "editable" && !page.attributes.deleted) {
+        actions.menu.unshift({ label: i18n.t("pageAction.duplicate"), disabled: activity.readingTabs.has(id), onselect: () => duplicatePages([page.id], session.source) });
+    }
     const subscription = page?.kind === "feed" ? viewMenu(id) : [];
     if (subscription.length) actions.menu.push({ separator: true }, ...subscription);
     if (page?.kind === "editable") actions.menu.push({ separator: true }, ...bibliographyActions(() => ({ kind: "references", pageId: page.id })));

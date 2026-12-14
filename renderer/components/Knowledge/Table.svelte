@@ -383,6 +383,7 @@
     let grid = $state<TableGrid>();
     let boardGrid = $state<BoardGrid>();
     let index = $state.raw<ViewResult>({ ids: [], titles: [] });
+    const nonEditable = $derived(new Set(index.nonEditable));
     let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const rows = new SvelteMap<string, PageSummary>();
     let names = $state.raw<Record<string, string>>({});
@@ -871,7 +872,11 @@
     }
     function actions(row: PageSummary): ReturnType<typeof pageMenu> {
         const ids = selected.has(row.id) ? [...selected] : [row.id];
-        return pageMenu(row, props.source, ids, true).filter(item => !readonly || item.id === "open" || item.id === "openSide")
+        const allEditable = !readonly && !paper && !trash && ids.every(id => {
+            const page = rows.get(id);
+            return page ? page.kind === "editable" && !page.attributes.deleted : !nonEditable.has(id);
+        });
+        return pageMenu(row, props.source, ids, true, allEditable).filter(item => !readonly || item.id === "open" || item.id === "openSide")
             .map(item => item.id === "open" || item.id === "openSide" ? { ...item, run: () => open(ids, item.id === "openSide") } : item);
     }
     function groupForNew(value?: GroupValue): GroupValue | undefined {

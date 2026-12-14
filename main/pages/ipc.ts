@@ -7,6 +7,7 @@ import { calendarIndex, releaseView, trashIndex, viewIndex } from "../knowledge/
 import { moveViewCards } from "../knowledge/board";
 import * as picker from "../knowledge/blockList";
 import * as edits from "../knowledge/edits";
+import { duplicate } from "../knowledge/copyPage";
 import * as papers from "../knowledge/papers";
 import * as purge from "../knowledge/purge";
 import * as events from "../knowledge/events";
@@ -30,6 +31,7 @@ export const routes = {
     readObjects: route(typia.createAssert<Args<"readObjects">>(invalid), records.readObjects),
     syncBlocks: route(typia.createAssert<Args<"syncBlocks">>(invalid), edits.syncBlocks),
     create: route(typia.createAssert<Args<"create">>(invalid), edits.create),
+    duplicate: route(typia.createAssert<Args<"duplicate">>(invalid), duplicate),
     rename: route(typia.createAssert<Args<"rename">>(invalid), edits.rename),
     commitEdit: route(typia.createAssert<Args<"commitEdit">>(invalid), edits.commitEdit),
     deleteBlock: route(typia.createAssert<Args<"deleteBlock">>(invalid), edits.deleteBlock),

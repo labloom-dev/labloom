@@ -847,7 +847,7 @@
                     active = id;
                     selected = new Set([id]);
                     const number = (def?: AttributeDefinition): number | null => def && typeof initial[def.id] === "number" ? initial[def.id] as number : null;
-                    retained = { id, title: "", date: initial[date.id] as number, start: number(start), end: number(end),
+                    retained = { id, kind, title: "", date: initial[date.id] as number, start: number(start), end: number(end),
                         status: status && typeof initial[status.id] === "string" ? initial[status.id] as string : null, hasStatus: !!status, pinned: !!initial.pinned };
                     draft = { id, day: point.day, value: "", creation: request };
                     await request;
@@ -919,7 +919,8 @@
     const menuItems = $derived.by(() => {
         if (!menu || !target) return [];
         const page = target, ids = selected.has(page.id) ? [...selected] : [page.id];
-        const items: MenuItem[] = pageMenu({ id: page.id, attributes: { pinned: page.pinned } }, props.source, ids, true)
+        const allEditable = !readonly && ids.every(id => pageIndex.get(id)?.kind === "editable");
+        const items: MenuItem[] = pageMenu({ id: page.id, kind: page.kind, attributes: { pinned: page.pinned } }, props.source, ids, true, allEditable)
             .filter(item => !readonly || item.id === "open" || item.id === "openSide")
             .map(item => ({ label: item.label, shortcut: item.shortcut, onselect: item.run }));
         if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), onselect: () => toggle(page) });

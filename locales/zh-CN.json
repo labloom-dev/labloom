@@ -129,6 +129,7 @@
         "block-sync-unavailable": "同步块目标不可用。",
         "block-copy-missing": "缺失块不能复制。",
         "block-move-invalid": "无法移动到此位置。",
+        "page-copy-editable": "只能为普通页面创建副本。",
         "page-invalid-create": "新页面参数无效。",
         "annotation-paper-required": "批注需要由文献保留。",
         "page-retaining-reference-required": "非独立页面需要从存活页面建立引用入口。",
@@ -827,6 +828,8 @@
     "pageAction": {
         "open": "打开",
         "openSide": "在另一标签组打开",
+        "duplicate": "创建副本",
+        "copySuffix": " 副本",
         "pin": "固定到侧栏",
         "unpin": "取消固定",
         "trash": "移入回收站",

@@ -3,7 +3,11 @@ import { knowledgeServices, historyServices, session, type Knowledge, type Histo
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { importPath } from "../main/attachments/service";
+import { duplicate } from "../main/knowledge/copyPage";
+import { setLocale } from "../main/ui/i18n";
+import { defaultBlockView } from "../shared/workspace/viewBlock";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
@@ -541,4 +545,92 @@ test("bulk trash recalculates dependent pages before accepting a fast preview to
     assert.equal(service.get(a.id).attributes.deleted, false);
     assert.equal(service.trash(ids, workspaceHistory, changed.preview.token).status, "saved");
     assert.equal(service.get(child.id).attributes.deleted, true);
+});
+
+test("a page copy expands shared positions, retargets local links and preserves content, attributes and reminders", async t => {
+    const { service, history, info, database } = fixture(t, { clock: () => Date.UTC(2026, 11, 14) });
+    setLocale("en");
+    t.after(() => setLocale("zh-CN"));
+    const outside = service.create("editable", "Other"), source = service.create("editable", "Original");
+    const file = join(info.path, "copy.txt");
+    writeFileSync(file, "Shared attachment");
+    const attachment = await importPath(file);
+    const define = (type: import("../shared/types/attributes").AttributeType): string => {
+        const id = "custom:" + randomUUID();
+        service.setDefinition(id, { id, type, name: type, metadata: type === "status" ? { options: [{ id: "pending", name: "Pending", group: "incomplete" }] }
+            : ["select", "multiselect"].includes(type) ? { options: [{ id: "one", name: "One" }] } : {} });
+        return id;
+    };
+    const values = Object.fromEntries([
+        ["string", "hello"], ["number", 4.5], ["boolean", true], ["day", dayToSeconds("2026-12-15")],
+        ["hour", 1797325200], ["minute", 1797325380], ["month", dayToSeconds("2026-12-01")], ["year", dayToSeconds("2026-01-01")],
+        ["select", "one"], ["status", "pending"], ["multiselect", ["one"]], ["url", "https://example.test"], ["page-links", [outside.id]],
+        ["file", attachment.id], ["files", [attachment.id]], ["json", { number: 1 }]
+    ].map(([type, value]) => [define(type as import("../shared/types/attributes").AttributeType), value])) as Record<string, import("../shared/types/attributes").AttributeValue>;
+    const linkField = define("page-link"), shared = source.blocks[source.children[0]];
+    const nested: ContentBlock = { id: randomUUID(), type: "paragraph", payload: payload("paragraph", "Child"), children: [] };
+    shared.children = [nested.id, nested.id];
+    shared.payload.inline = [
+        { type: "inlineReference", attrs: { target: { kind: "page", id: source.id }, label: "Self" } },
+        { type: "inlineReference", attrs: { target: { kind: "block", id: nested.id }, label: "Child" } },
+        { type: "inlineReference", attrs: { target: { kind: "page", id: outside.id }, label: "Other" } }
+    ];
+    const view = defaultBlockView();
+    view.query.conditions.push({ field: { kind: "attribute", id: linkField }, operator: "in", values: [source.id] });
+    const blockView: ContentBlock = { id: randomUUID(), type: "view", payload: { ...payload("view"), view }, children: [] };
+    const media: ContentBlock = { id: randomUUID(), type: "file", payload: { ...payload("file"), media: { fileId: attachment.id } }, children: [] };
+    const title = source.blocks[source.titleBlockId];
+    title.payload.inline = [{ type: "text", text: "Original", marks: [{ type: "bold" }] }];
+    const original = [shared.id, shared.id, blockView.id, media.id];
+    edit(service, source, [title, shared, nested, blockView, media], original);
+    edit(service, outside, [], [shared.id]);
+    service.attributes.write(source.id, { ...values, [linkField]: outside.id, links: [outside.id], pinned: true, schedule_date: dayToSeconds("2026-12-15") });
+    service.attributes.write(source.id, { created_at: 0 }, true);
+    service.timers.set(source.id, "schedule_date", 900, true);
+
+    const blank = service.create(), [copyId, blankId] = duplicate([source.id, blank.id], workspaceHistory);
+    const copy = service.get(copyId), [first, second, viewId, fileId] = copy.children;
+    const [child1, child2] = copy.blocks[first].children;
+    assert.equal(copy.title, "Original copy");
+    assert.equal(service.get(blankId).title, "");
+    assert.deepEqual(copy.blocks[copy.titleBlockId].payload.inline[0], title.payload.inline[0]);
+    assert.equal(new Set(Object.keys(copy.blocks).concat(Object.keys(service.get(source.id).blocks))).size, 14);
+    assert.equal(new Set([first, second, ...copy.blocks[first].children, ...copy.blocks[second].children]).size, 6);
+    assert.deepEqual(copy.blocks[first].payload.inline.map(node => node.type === "inlineReference" && node.attrs.target), [
+        { kind: "page", id: copyId }, { kind: "block", id: child1 }, { kind: "page", id: outside.id }
+    ]);
+    assert.deepEqual(copy.blocks[viewId].payload.view?.query.conditions[0].values, [copyId]);
+    assert.equal(copy.blocks[fileId].payload.media?.fileId, attachment.id);
+    assert.equal(database.prepare("SELECT count(*) FROM attachments").pluck().get(), 1);
+    for (const [id, value] of Object.entries(values)) assert.deepEqual(copy.attributes[id], value);
+    assert.deepEqual(copy.attributes.links, [outside.id]);
+    assert.equal(copy.attributes.independent, true);
+    assert.equal(copy.attributes.pinned, false);
+    assert.equal(copy.attributes.created_at, Date.UTC(2026, 11, 14) / 1000);
+    assert.deepEqual(service.timers.settings(copyId), { schedule_date: [900] });
+    assert.equal(history.apply(workspaceHistory, "undo").status, "saved");
+    assert.equal(service.get(copyId).attributes.deleted, true);
+    assert.equal(service.get(blankId).attributes.deleted, true);
+    assert.equal(history.apply(workspaceHistory, "redo").status, "saved");
+    assert.equal(service.get(copyId).attributes.deleted, false);
+    assert.equal(service.get(blankId).attributes.deleted, false);
+    edit(service, copy, [text(copy.blocks[child1], "Copy only")]);
+    edit(service, source, [text(nested, "Original only")], original);
+    assert.equal(blockText(service.get(copyId).blocks[child1]), "Copy only");
+    assert.equal(blockText(service.get(copyId).blocks[child2]), "Child");
+    assert.equal(blockText(service.get(source.id).blocks[nested.id]), "Original only");
+    const paper = service.create("paper", "Paper"), before = snapshot(service);
+    assert.throws(() => duplicate([source.id, paper.id], workspaceHistory), hasFailure("page-copy-editable"));
+    assert.equal(snapshot(service), before);
+});
+
+test("copies a page with 10,000 body blocks", t => {
+    const { service } = fixture(t), source = service.create("editable", "Large");
+    const blocks: ContentBlock[] = Array.from({ length: 10000 }, (_, index) => ({
+        id: randomUUID(), type: "paragraph", payload: payload("paragraph", String(index)), children: []
+    }));
+    edit(service, source, blocks, blocks.map(block => block.id));
+
+    const [id] = duplicate([source.id], workspaceHistory);
+    assert.equal(service.get(id).children.length, blocks.length);
 });

@@ -30,6 +30,14 @@ export function settings(pageId: string): Record<string, number[]> {
     return result;
 }
 
+export function copyReminders(sourceId: string, pageId: string): void {
+    data.statement(`INSERT INTO timers(page_id,attr_id,lead_seconds)
+        SELECT ?,t.attr_id,t.lead_seconds FROM timers t JOIN attrs_meta a ON a.id=t.attr_id
+        JOIN page_attrs p ON p.page_id=? AND p.attr_id=t.attr_id
+        WHERE t.page_id=? AND a.type IN ('minute','hour','day','month','year')`).run(pageId, pageId, sourceId);
+    recalculate(pageId);
+}
+
 export function set(pageId: string, attrId: string, leadSeconds: number, enabled: boolean): void {
     if (!Number.isSafeInteger(leadSeconds) || leadSeconds < 0 || typeof enabled !== "boolean") throw new LabloomError({ kind: "timer-invalid-settings" });
     data.writable(pageId);

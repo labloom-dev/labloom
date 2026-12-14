@@ -129,6 +129,7 @@
         "block-sync-unavailable": "The synced block target is unavailable.",
         "block-copy-missing": "A missing block cannot be copied.",
         "block-move-invalid": "The block cannot be moved to this position.",
+        "page-copy-editable": "Only editable pages can be duplicated.",
         "page-invalid-create": "The new page arguments are invalid.",
         "annotation-paper-required": "An annotation must be retained by a paper.",
         "page-retaining-reference-required": "A non-independent page needs a reference from a live page.",
@@ -827,6 +828,8 @@
     "pageAction": {
         "open": "Open",
         "openSide": "Open to the Side",
+        "duplicate": "Duplicate Page",
+        "copySuffix": " copy",
         "pin": "Pin to Side Bar",
         "unpin": "Unpin",
         "trash": "Move to Recycle Bin",

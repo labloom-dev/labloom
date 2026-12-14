@@ -29,6 +29,7 @@ export type PagesAPI = {
     syncBlocks(workspaceId: string, ids: string[] & tags.MinItems<1>): Promise<ContentBlock[] | null>;
     create(source: HistorySource, title?: string, initial?: Record<string, AttributeValue>, parentId?: string, kind?: PageKind,
         identity?: { id: UUIDString; writeId: UUIDString }): Promise<PageRecord>;
+    duplicate(ids: UUIDString[] & tags.MinItems<1>, source: HistorySource): Promise<string[]>;
     rename(id: string, title: string, source: HistorySource, confirmation?: string): Promise<CommitResult>;
     commitEdit(input: EditCommit, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
     deleteBlock(input: BlockDeletion, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
@@ -59,6 +60,7 @@ export const pagesChannels = {
     readObjects: "pages:read-objects",
     syncBlocks: "pages:sync-blocks",
     create: "pages:create",
+    duplicate: "pages:duplicate",
     rename: "pages:rename",
     commitEdit: "pages:commit-edit",
     deleteBlock: "pages:delete-block",
