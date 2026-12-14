@@ -24,19 +24,26 @@
                         disabled={pending || !startup.canChoose}
                         onclick={() => choose("open")}
                     />
-                    {#if startup.lastWorkspace}
-                        <Button class="recent-workspace" variant="text" disabled={pending || !startup.canChoose} onclick={retry}>
-                            <span>{startup.lastWorkspace.name}</span>
-                            <span class="recent-path">{startup.lastWorkspace.path}</span>
-                        </Button>
-                    {/if}
+                    <TextButton
+                        class="workspace-link"
+                        icon="folder-opened"
+                        text={t("command.openBackup")}
+                        disabled={pending || !startup.canChoose}
+                        onclick={onbackup}
+                    />
                 </div>
             </section>
+            {#if startup.recentWorkspaces.length}
+                <section class="recents">
+                    <h2>{t("startup.recentWorkspaces")}</h2>
+                    <RecentWorkspaces items={startup.recentWorkspaces} pending={pending || !startup.canChoose} {onselect} {onremove} />
+                </section>
+            {/if}
             {#if startup.notice}
                 <div class="message" role="status">{t("startup.configBackup")}&nbsp;<span class="path">{startup.notice.path}</span></div>
             {/if}
             {#if startup.error}
-                {@const path = startup.attemptedPath ?? startup.lastWorkspace?.path}
+                {@const path = startup.attemptedPath}
                 <div class="message" role="alert">
                     <div class="error-heading">{t("startup.failed")}</div>
                     <div>{message(startup.error)}</div>
@@ -50,6 +57,12 @@
                             onclick={() => details = !details}
                         />
                         <div class="diagnostic" id={detailsId} hidden={!details}>{startup.error.diagnostic}</div>
+                    {/if}
+                    {#if startup.fallback}
+                        <div class="error-heading">{t("startup.reopenFailed")}</div>
+                        <div>{message(startup.fallback.error)}</div>
+                        <div class="path">{startup.fallback.path}</div>
+                        {#if startup.fallback.error.diagnostic}<div class="diagnostic">{startup.fallback.error.diagnostic}</div>{/if}
                     {/if}
                     <div><Button disabled={pending} onclick={retry}>{t("dialog.retry")}</Button></div>
                 </div>
@@ -105,20 +118,8 @@
     .actions :global(.workspace-link) {
         padding-inline: 0 var(--ui-space-3);
     }
-    .actions :global(.recent-workspace) {
-        justify-content: flex-start;
-        flex-wrap: wrap;
-        width: 100%;
-        height: auto;
-        min-height: var(--ui-button-height);
-        padding-inline: 0;
-        text-align: start;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        color: var(--ui-text-match);
-    }
-    .recent-path {
-        color: var(--ui-text-secondary);
+    .recents {
+        margin-top: var(--ui-space-5);
     }
     .message {
         margin-top: var(--ui-space-5);
@@ -145,21 +146,25 @@
 
 
 <script lang="ts">
-    import { type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
+    import { type RecentWorkspaceRef, type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
     import { message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";
     import TitleBar from "../layout/TitleBar.svelte";
     import icon from "../../assets/icon.png";
+    import RecentWorkspaces from "./RecentWorkspaces.svelte";
 
     type Props = {
         state: StartupState | null;
         pending: boolean;
         onchoose: (action: WorkspaceAction) => void;
+        onbackup: () => void;
         onretry: () => void;
+        onselect: (item: RecentWorkspaceRef) => void;
+        onremove: (item: RecentWorkspaceRef) => void;
     };
 
-    let { state: startup, pending, onchoose, onretry }: Props = $props();
+    let { state: startup, pending, onchoose, onbackup, onretry, onselect, onremove }: Props = $props();
 
     const detailsId = $props.id();
     let details = $state(false);

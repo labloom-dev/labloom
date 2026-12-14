@@ -13,6 +13,7 @@ import * as windows from "./ui/window";
 import * as reminders from "./ui/reminders";
 import { openReminderPage } from "../shared/timers/ipc";
 import { registerAttachmentProtocol } from "./attachments/protocol";
+import { initializeRecovery } from "./workspace/recovery";
 
 // Set both paths before ready, so development also isolates Chromium state.
 const dataPath = app.isPackaged
@@ -34,6 +35,7 @@ else {
         applicationLog?.close(`exit ${code}`);
     });
     startup.initialize(dataPath);
+    initializeRecovery(dataPath, app.getVersion(), process.getSystemVersion());
     settingsEffects.initialize();
     lifecycle.initialize();
     session.configureNetwork((input, init) => net.fetch(input instanceof URL ? input.toString() : input, init));

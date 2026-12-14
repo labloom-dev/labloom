@@ -1,6 +1,6 @@
 import { repairKeybindings, repairUserKeybindings } from "../content/keybindings";
 import { definitions, sections } from "./definitions";
-import { type Workspace } from "../types/startup";
+import { type RecentWorkspace } from "../types/startup";
 import { type Settings, type SettingsPatch } from "./Settings";
 import { defaultSettings, maxPanelWidth, maxWindowDimension, minPanelWidth, minWindowHeight, minWindowWidth } from "./defaults";
 
@@ -10,11 +10,15 @@ function record(value: unknown): value is Record<string, unknown> {
 function keys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
     return Object.keys(value).every(key => allowed.includes(key) && value[key] !== undefined);
 }
-function validWorkspace(value: unknown): value is Workspace | null {
-    return value === null || record(value) && keys(value, ["id", "name", "path"])
+function validRecentWorkspace(value: unknown): value is RecentWorkspace {
+    return record(value) && keys(value, ["id", "name", "path", "openedAt"])
         && typeof value.id === "string" && value.id.length > 0
         && typeof value.name === "string" && value.name.length > 0
-        && typeof value.path === "string" && /^(?:[a-z]:[\\/]|[\\/])/i.test(value.path);
+        && typeof value.path === "string" && /^(?:[a-z]:[\\/]|[\\/])/i.test(value.path)
+        && Number.isSafeInteger(value.openedAt) && Number(value.openedAt) > 0;
+}
+function validRecentWorkspaces(value: unknown): value is RecentWorkspace[] {
+    return Array.isArray(value) && value.every(validRecentWorkspace);
 }
 function validWindowSettings(value: unknown): value is Settings["window"] {
     return record(value) && keys(value, ["width", "height", "maximized"])
@@ -46,7 +50,7 @@ export function readFields(value: Record<string, unknown>): Settings {
     }
     return {
         ...result,
-        lastWorkspace: field("lastWorkspace", validWorkspace, null),
+        recentWorkspaces: field("recentWorkspaces", validRecentWorkspaces, result.recentWorkspaces),
         window: field("window", validWindowSettings, result.window),
         layout: field("layout", validLayout, result.layout),
         keybindings: repairKeybindings(value.keybindings)
@@ -62,9 +66,9 @@ function validKeybindingsPatch(value: unknown): boolean {
     return true;
 }
 export function validPatch(value: unknown, base: Settings): value is SettingsPatch {
-    if (!record(value) || !Object.keys(value).length || !keys(value, ["lastWorkspace", "window", "layout", "keybindings", ...sections])) return false;
+    if (!record(value) || !Object.keys(value).length || !keys(value, ["recentWorkspaces", "window", "layout", "keybindings", ...sections])) return false;
     if (Object.hasOwn(value, "keybindings") && !validKeybindingsPatch(value.keybindings)) return false;
-    if (Object.hasOwn(value, "lastWorkspace") && !validWorkspace(value.lastWorkspace)) return false;
+    if (Object.hasOwn(value, "recentWorkspaces") && !validRecentWorkspaces(value.recentWorkspaces)) return false;
     for (const section of sections) {
         if (!Object.hasOwn(value, section)) continue;
         const patch = value[section];

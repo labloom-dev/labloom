@@ -6,11 +6,16 @@ import { resolveKeybindings } from "../../shared/content/keybindings";
 import { nativeMenu, type NativeMenuItem } from "../../shared/content/nativeMenu";
 import { createI18n, type Translate } from "../../shared/i18n";
 import * as settings from "../settings/store";
+import * as session from "../session";
+import { sameWorkspacePath } from "../storage/workspace";
+import { onRecovery, recoveryNotice } from "../workspace/recovery";
 
 function menuItem(item: NativeMenuItem): MenuItemConstructorOptions {
     const { command, submenu, ...options } = item;
     const zoom = settings.get().settings.appearance.zoom;
-    const enabled = command === "zoomIn" || command === "zoomOut" || command === "resetZoom" ? zoomTarget(command, zoom) !== zoom : true;
+    const enabled = command === "zoomIn" || command === "zoomOut" || command === "resetZoom" ? zoomTarget(command, zoom) !== zoom
+        : command === "backupWorkspace" ? !recoveryNotice()
+            : command !== "openRecentWorkspace" || session.ready() && settings.get().settings.recentWorkspaces.some(item => !sameWorkspacePath(item.path, session.getPath()));
     return {
         ...options, enabled, submenu: submenu?.map(menuItem),
         click: command ? (_item, window) => {
@@ -29,7 +34,7 @@ export function initializeMenu(): void {
     function update(snapshot: ReturnType<typeof settings.get>): void {
         const { appearance, keybindings } = snapshot.settings;
         const user = keybindings.mac;
-        const signature = JSON.stringify([appearance.language, appearance.zoom, user]);
+        const signature = JSON.stringify([appearance.language, appearance.zoom, user, snapshot.settings.recentWorkspaces, session.ready(), !!recoveryNotice()]);
         if (previous === signature) return;
         previous = signature;
         const t: Translate = (key, options) => i18n.t(key, { ...options, lng: appearance.language });
@@ -37,5 +42,7 @@ export function initializeMenu(): void {
     }
     update(settings.get());
     const unsubscribe = settings.subscribe(update);
+    const stopRecovery = onRecovery(() => update(settings.get()));
     app.once("will-quit", unsubscribe);
+    app.once("will-quit", stopRecovery);
 }

@@ -60,7 +60,7 @@ export function invalidate(keys: string[]): void {
     current().invalidate(keys);
 }
 export function run<T>(options: Options, action: (context: Context) => T): T {
-    const session = workspace.requireWorkspace(), start = effects.length;
+    const session = workspace.requireWritableWorkspace(), start = effects.length;
     let cleanup: (() => string[]) | undefined;
     const write = (): T => session.database.transaction(() => {
         const changed: KnowledgeChange = { pages: [], blocks: [] };
@@ -149,7 +149,7 @@ export function run<T>(options: Options, action: (context: Context) => T): T {
     }
     catch (error) {
         effects.splice(start);
-        throw error;
+        throw workspace.observeDatabaseFailure(session, error);
     }
     if (!session.database.inTransaction) for (const effect of effects.splice(0)) {
         if (workspace.isCurrent(session)) effect();

@@ -11,7 +11,7 @@ export default defineConfig({
         build: {
             outDir: "dist/main",
             rollupOptions: {
-                input: resolve("main/index.ts")
+                input: { index: resolve("main/index.ts"), workspaceCheck: resolve("main/storage/workspaceCheckWorker.ts") }
             }
         }
     },

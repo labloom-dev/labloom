@@ -8,7 +8,7 @@ export const maxWindowDimension = 16384;
 export const minPanelWidth = 170;
 export const maxPanelWidth = 500;
 export const defaultSettings: Settings = {
-    version: settingsVersion, lastWorkspace: null, ...preferenceDefaults,
+    version: settingsVersion, recentWorkspaces: [], ...preferenceDefaults,
     window: { width: 1280, height: 860, maximized: false },
     keybindings: { win: {}, mac: {}, linux: {} },
     layout: { width: 240, collapsed: false }

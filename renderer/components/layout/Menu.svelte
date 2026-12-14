@@ -30,6 +30,8 @@
                             {#each menu.items as item (item)}
                                 {#if typeof item === "string"}
                                     {@render entry(item)}
+                                {:else if "separator" in item}
+                                    <Menubar.Separator class="ui-menu-separator" />
                                 {:else}
                                     <Menubar.Sub>
                                         <Menubar.SubTrigger class="ui-menu-item" disabled={item.items.every(id => disabled(id))}>

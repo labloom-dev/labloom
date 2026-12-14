@@ -10,8 +10,10 @@ import { registerWorkspaceIPCs } from "./workspace/ipc";
 import { registerSettingsIPCs } from "./settings/ipc";
 import { registerStartupIPCs } from "./startup/ipc";
 import { registerFeedIPCs } from "./feed/ipc";
+import { trackRendererDocuments } from "./ipc";
 
 export function registerIPCs(window: BrowserWindow, rememberWindow: () => void): void {
+    trackRendererDocuments(window.webContents);
     registerAppIPCs(window);
     registerPagesIPCs(window);
     registerAttributesIPCs(window);

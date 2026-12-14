@@ -14,4 +14,4 @@ export const t: Translate = (key, options) => instance.t(key, { ...options, lng:
 export const commandLabel = (id: Command): string => commandTitle(id, t);
 export type ErrorValue = FailureInfo | "";
 export const failure = toFailureInfo;
-export const message = (error: unknown): string => error === "" || error == null ? "" : failureText(t, toFailureInfo(error));
+export const message = (error: unknown): string => error === "" || error == null ? "" : failureText(t, toFailureInfo(error), language);

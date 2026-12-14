@@ -47,16 +47,16 @@ test("Chinese and English catalogs have identical keys and interpolation argumen
             const key = `failure.${kind}` as Parameters<Translate>[0];
             assert.notEqual(t(key), key);
         }
-        const text = failureText(t, { kind: "attribute-invalid-value", attrId: "custom:A", name: "A", type: "number" });
+        const text = failureText(t, { kind: "attribute-invalid-value", attrId: "custom:A", name: "A", type: "number" }, language);
         assert.ok(text.includes("A") && text.includes("number"));
         assert.ok(!text.includes("custom:A"));
-        assert.ok(!failureText(t, { kind: "unexpected", diagnostic: "native secret diagnostic" }).includes("native secret diagnostic"));
+        assert.ok(!failureText(t, { kind: "unexpected", diagnostic: "native secret diagnostic" }, language).includes("native secret diagnostic"));
     }
     const instance = createI18n("zh-CN"), translate: Translate = (key, options) => instance.t(key, options);
     const saved: FailureInfo = { kind: "workspace-not-workspace", path: "A" };
-    assert.equal(failureText(translate, saved), "这个文件夹不是 Labloom 工作区。");
+    assert.equal(failureText(translate, saved, "zh-CN"), "这个文件夹不是 Labloom 工作区。");
     void instance.changeLanguage("en");
-    assert.equal(failureText(translate, saved), "This folder is not a Labloom workspace.");
+    assert.equal(failureText(translate, saved, "en"), "This folder is not a Labloom workspace.");
 });
 
 test("application failures contain kinds and data, while filesystem, SQLite and PDF exceptions are classified without leaking diagnostics", () => {
@@ -125,7 +125,7 @@ test("startup distinguishes a non-workspace folder, a missing folder and an inco
         assert.equal(a.kind, "workspace-not-workspace");
         assert.equal(b.kind, "workspace-folder-missing");
         assert.equal(c.kind, "workspace-incompatible");
-        const translate = translator(language), messages = [a, b, c].map(info => failureText(translate, info));
+        const translate = translator(language), messages = [a, b, c].map(info => failureText(translate, info, language));
         assert.equal(new Set(messages).size, 3);
         if (language === "zh-CN") {
             assert.equal(messages[0], "这个文件夹不是 Labloom 工作区。");
@@ -150,7 +150,7 @@ test("English startup language survives an app restart with an incompatible last
     session.close();
     const profile = join(root, "profile");
     mkdirSync(profile);
-    writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultSettings.appearance, language: "en" }, lastWorkspace: workspace.info }));
+    writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultSettings.appearance, language: "en" }, recentWorkspaces: [{ ...workspace.info, openedAt: 1 }] }));
     const startup = startupServices(profile);
     t.after(() => startup.close());
     assert.equal(failure(startup.restore()).kind, "workspace-incompatible");

@@ -1,5 +1,8 @@
 import zhCN from "../locales/zh-CN.json";
 import { type Translate } from "./i18n";
+import { type AttachmentProblem } from "./workspace/backup";
+import { type Language } from "./locale";
+import { formatSize } from "./utils/formatSize";
 
 export type FailureKind = keyof typeof zhCN.failure;
 type Details = {
@@ -18,6 +21,14 @@ type Details = {
     "download-http": { status: number };
     "download-type-mismatch": { expected: string; actual: string };
     "block-missing": { blockId: string };
+    "backup-location-inside": { path: string };
+    "backup-space": { needed: number; available: number };
+    "backup-file-size": { file: string; expected: number; actual: number };
+    "backup-file-changed": { file: string };
+    "backup-file-invalid": { file: string };
+    "backup-file-extra": { file: string };
+    "backup-attachments-missing": { files: AttachmentProblem[] };
+    "backup-cleanup-failed": { path: string; reason: string };
 };
 export type FailureInfo = { [K in FailureKind]: { kind: K; diagnostic?: string } & (K extends keyof Details ? Details[K] : object) }[FailureKind];
 
@@ -36,6 +47,12 @@ function isFailureInfo(value: unknown): value is FailureInfo {
     return !!value && typeof value === "object" && "kind" in value && typeof value.kind === "string" && Object.hasOwn(zhCN.failure, value.kind);
 }
 
+const seriousSQLiteCodes = ["SQLITE_CORRUPT", "SQLITE_NOTADB", "SQLITE_IOERR", "SQLITE_FULL", "SQLITE_READONLY", "SQLITE_CANTOPEN"] as const;
+export function sqliteFaultCode(error: unknown): string | undefined {
+    const code = (error as { code?: unknown } | null)?.code;
+    return typeof code === "string" && seriousSQLiteCodes.some(base => code === base || code.startsWith(base + "_")) ? code : undefined;
+}
+
 /** Filesystem/SQLite/PDF exceptions are classified once at the process or operation boundary. */
 export function toFailureInfo(error: unknown): FailureInfo {
     if (error instanceof LabloomError) return error.failure;
@@ -44,17 +61,23 @@ export function toFailureInfo(error: unknown): FailureInfo {
     const detail = diagnostic(error);
     if (native?.name === "PasswordException") return { kind: native.code === 2 ? "pdf-password-incorrect" : "pdf-password-required", diagnostic: detail };
     if (native?.name === "InvalidPDFException" || native?.name === "MissingPDFException") return { kind: "pdf-unavailable", diagnostic: detail };
-    switch (native?.code) {
-        case "ENOENT": case "ENOTDIR": return { kind: "file-missing", path: native.path ?? "", diagnostic: detail };
+    const nativeCode = native?.code;
+    const base = typeof nativeCode === "string" && seriousSQLiteCodes.find(code => nativeCode === code || nativeCode.startsWith(code + "_"));
+    switch (base || nativeCode) {
+        case "ENOENT": case "ENOTDIR": return { kind: "file-missing", path: native?.path ?? "", diagnostic: detail };
         case "EACCES": case "EPERM": return { kind: "file-access-denied", diagnostic: detail };
         case "SQLITE_CANTOPEN": return { kind: "file-access-denied", diagnostic: detail };
         case "SQLITE_READONLY": return { kind: "database-readonly", diagnostic: detail };
+        case "SQLITE_IOERR": return { kind: "database-io", diagnostic: detail };
         case "ENOSPC": case "SQLITE_FULL": return { kind: "disk-full", diagnostic: detail };
         case "SQLITE_NOTADB": case "SQLITE_CORRUPT": return { kind: "workspace-corrupt", diagnostic: detail };
         default: return { kind: "unexpected", diagnostic: detail };
     }
 }
 
-export function failureText(t: Translate, failure: FailureInfo): string {
+export function failureText(t: Translate, failure: FailureInfo, language: Language): string {
+    if (failure.kind === "backup-space") {
+        return t("failure.backup-space", { needed: formatSize(failure.needed, language), available: formatSize(failure.available, language) });
+    }
     return t(`failure.${failure.kind}`, { ...failure });
 }

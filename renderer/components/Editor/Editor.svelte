@@ -284,6 +284,7 @@
     import { isComposingKey, blockShortcuts, tableShortcuts } from "../../../shared/content/commands";
     import { registerEditing, type EditingCommand } from "../layout/commands";
     import { openPage, openTarget, openViewBlock } from "../layout/navigation";
+    import { recoveryState } from "../layout/recoveryState.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import { hasOpenLayer } from "../base/topLayer";
     import IconButton from "../base/IconButton.svelte";
@@ -337,7 +338,8 @@
         readOnly?: boolean;
     };
 
-    let { session, tabId, pageAnchor = false, readOnly = false }: Props = $props();
+    let { session, tabId, pageAnchor = false, readOnly: pageReadOnly = false }: Props = $props();
+    const readOnly = $derived(pageReadOnly || !!recoveryState.current);
     let root: HTMLDivElement;
     let host: HTMLDivElement;
     const blockMovement: Record<string, "up" | "down" | "indent" | "outdent"> = {

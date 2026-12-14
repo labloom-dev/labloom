@@ -1,5 +1,6 @@
 import { type Command } from "../content/commands";
 import { type Channels } from "../ipc/contract";
+import { type SaveAction, type UnsavedContent } from "../workspace/unsaved";
 
 export type AppInfo = {
     version: string;
@@ -11,8 +12,10 @@ export type AppInfo = {
 };
 export type AppQueries = {
     getInfo(): Promise<AppInfo>;
+    savePrompt(id: string): Promise<boolean>;
+    saveCopy(content: UnsavedContent): Promise<{ text: string; json: string } | null>;
 };
-export const appQueryChannels = { getInfo: "app:get-info" } as const satisfies Channels<AppQueries>;
+export const appQueryChannels = { getInfo: "app:get-info", savePrompt: "app:save-prompt", saveCopy: "app:save-copy" } as const satisfies Channels<AppQueries>;
 
 export type AppCommands = {
     onSpelling(listener: (word: string, suggestions: string[]) => void): () => void;
@@ -23,7 +26,7 @@ export type AppCommands = {
     onCommand(listener: (id: Command) => void): () => void;
     setFrameColors(color: string, symbolColor: string): void;
     editorStarted(): void;
-    beforeQuit(check: () => Promise<boolean> | boolean): () => void;
+    beforeQuit(check: (action: SaveAction, id: string) => Promise<boolean> | boolean, release: (id: string) => void): () => void;
 };
 export type AppMessages = Omit<AppCommands, "beforeQuit" | "onCommand" | "onSpelling"> & {
     beforeQuitResult(id: string, blocked: boolean): void;
@@ -40,3 +43,4 @@ export const appChannels = {
 export const spelling = "app:spelling";
 export const nativeCommand = "app:native-command";
 export const beforeQuit = "app:before-quit";
+export const saveReleased = "app:save-released";

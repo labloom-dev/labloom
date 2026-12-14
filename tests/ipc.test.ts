@@ -21,7 +21,8 @@ import { defaultCalendar, type CalendarResult } from "../shared/workspace/calend
 import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../shared/types/attributes";
 import { type FeedState } from "../shared/types/feed";
 import { type PaperResources } from "../shared/types/papers";
-import { route } from "../main/ipc";
+import { retireRendererDocument, route } from "../main/ipc";
+import { type WebContents } from "electron";
 import { routes as pages } from "../main/pages/ipc";
 import { type CommitResult, type ContentBlock, type PageBlockList, type PageList, type PageRecord, type RichNode } from "../shared/types/content";
 import { appChannels, attachmentsChannels, attributesChannels, feedChanged, feedChannels, historyChannels, pagesChanged, pagesChannels, papersChannels, settingsChanged, settingsChannels, startupChannels, timersChannels, workspaceChannels } from "../shared/ipc";
@@ -58,8 +59,9 @@ test("every group rejects malformed IPC arguments before side effects and accept
         [timersChannels.set, [["A", "B", false, 4, "C"], [], ["A", null, 0, true, "C"]]],
         [workspaceChannels.showFolder, [["C:/other"]]],
         [workspaceChannels.saveTabs, [[{ groups: "A", layout: {}, focusedGroupId: "B" }], [{ groups: [] }], [{ groups: [], layout: { type: "group", groupId: null }, focusedGroupId: "B" }]]],
-        [settingsChannels.update, [[{ window: { width: "A" } }], [{ lastWorkspace: { id: "A", name: "B" } }], [{ appearance: { timeZone: false } }]]],
+        [settingsChannels.update, [[{ window: { width: "A" } }], [{ recentWorkspaces: [{ id: "A", name: "B" }] }], [{ appearance: { timeZone: false } }]]],
         [startupChannels.chooseWorkspace, [[null], [], ["other"]]],
+        [startupChannels.openRecent, [[{ path: "C:/other" }]]],
         [feedChannels.resolveSource, [[{ name: "A", url: 1 }], [{ name: "A" }], [{ name: "A", url: "A", autoRefresh: "on" }]]]
     ];
     for (const [channel, cases] of malformed) for (const args of cases) {
@@ -91,6 +93,23 @@ test("every group rejects malformed IPC arguments before side effects and accept
     events.feedChanged();
     settings.update({ layout: { width: 321 } });
     assert.deepEqual(ipc.sent, []);
+});
+
+test("old renderer tab writes remain rejected after a workspace switch and navigation", async t => {
+    const folder = (): string => mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "ipc-workspace-switch-"));
+    session.open(folder(), "create");
+    const ipc = fixture(t);
+    const old: SavedTabs = { groups: [], layout: { type: "group", groupId: "old" }, focusedGroupId: "old" };
+    const next: SavedTabs = { groups: [], layout: { type: "group", groupId: "new" }, focusedGroupId: "new" };
+    await ipc.call(workspaceChannels.saveTabs, old);
+    retireRendererDocument(ipc.contents as unknown as WebContents);
+    session.open(folder(), "create");
+    const stale = { ok: false, failure: { kind: "ipc-stale-document" } };
+    assert.deepEqual(await ipc.invoke(workspaceChannels.saveTabs, old), stale);
+    ipc.contents.emit("did-start-navigation", {}, "about:blank", false, true);
+    assert.deepEqual(await ipc.invokeFrom("new-document", workspaceChannels.saveTabs, next), { ok: true, value: undefined });
+    assert.deepEqual(await ipc.invoke(workspaceChannels.saveTabs, old), stale);
+    assert.deepEqual(await ipc.invokeFrom("new-document", workspaceChannels.loadTabs), { ok: true, value: next });
 });
 
 test("starter definitions belong to the workspace and dated ordinary pages follow their stable IDs", async t => {

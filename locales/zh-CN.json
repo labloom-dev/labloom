@@ -1,5 +1,24 @@
 {
     "failure": {
+        "workspace-corrupt-live": "当前打开的工作区数据库已损坏。",
+        "workspace-saving-stopped": "工作区已停止保存。",
+        "database-io": "SQLite 无法读写工作区数据库。",
+        "recovery-input-unavailable": "界面未在等待时间内提供未保存内容。",
+        "backup-location-inside": "请选择 {{path}} 以外的位置。",
+        "backup-space": "此操作大约需要 {{needed}}，所选驱动器还剩 {{available}}。",
+        "backup-file-size": "{{file}} 的实际大小为 {{actual}} 字节，应为 {{expected}} 字节。",
+        "backup-file-changed": "{{file}} 的 SHA-256 校验值不一致。",
+        "backup-file-invalid": "{{file}} 不是普通文件或文件夹。",
+        "backup-file-extra": "备份清单中没有 {{file}}。",
+        "backup-manifest-invalid": "备份清单无效或格式版本不受支持。",
+        "backup-database-mismatch": "备份数据库与清单不一致。",
+        "backup-attachments-missing": "以下附件缺失或与工作区记录不一致。",
+        "backup-cleanup-failed": "{{reason}} 部分临时文件未能删除，仍留在 {{path}}。",
+        "backup-integrity": "数据库未通过完整性检查。",
+        "backup-in-progress": "已经有一项工作区备份正在进行。",
+        "backup-cancelled": "操作已取消。",
+        "ipc-stale-document": "窗口已切换到其他工作区。",
+        "workspace-recents-not-saved": "最近的工作区列表未能保存。",
         "workspace-open-folder-failed": "无法打开工作区文件夹。",
         "paper-export-empty": "此范围没有可导出的文献。",
         "paper-preview-changed": "文献在预览打开后已变更。",
@@ -235,6 +254,11 @@
         "copied": "已复制"
     },
     "startup": {
+        "recentWorkspaces": "最近的工作区",
+        "searchWorkspaces": "按名称或路径搜索",
+        "noMatchingWorkspaces": "没有匹配的工作区",
+        "removeRecent": "从列表中移除",
+        "reopenFailed": "无法重新打开原工作区。",
         "start": "开始",
         "opening": "正在打开工作区…",
         "failed": "打开工作区失败",
@@ -245,6 +269,39 @@
         "createTitle": "选择一个空文件夹来创建工作区",
         "openTitle": "选择已有的工作区",
         "createHere": "在此创建"
+    },
+    "backup": {
+        "title": "工作区备份",
+        "restoreTitle": "打开备份",
+        "chooseLocation": "选择备份位置（备份包含全部正文和附件）",
+        "chooseRestoreLocation": "选择一个空文件夹作为新工作区",
+        "chooseAnother": "另选文件夹",
+        "created": "备份时间：{{date}}",
+        "counts": "页面 {{pages}} 个，附件 {{attachments}} 个。",
+        "switchFrom": "将从 {{name}}（{{path}}）切换。",
+        "running": "备份还没有完成。",
+        "preparing": "备份还在准备中。",
+        "keepPreparing": "继续准备",
+        "cancelPreparationAndQuit": "取消并退出",
+        "continue": "继续备份",
+        "cancelFor": { "quit": "取消备份并退出", "switch": "取消备份并切换" },
+        "saved": "备份已保存到",
+        "prepared": "工作区已准备到",
+        "stage": { "snapshot": "正在生成数据库快照…", "copy": "正在复制文件…", "verify": "正在校验文件…", "cleanup": "正在删除临时文件…" },
+        "bytes": "已复制 {{copied}} / {{total}}"
+    },
+    "recovery": {
+        "title": "保存已停止",
+        "copy": "复制到…",
+        "recheck": "重新检查",
+        "restart": "重新启动",
+        "attachments": "附件仍保存在",
+        "automatic": "恢复材料",
+        "copied": "复制的恢复材料",
+        "items": { "diagnosis": "诊断报告", "draft": "未保存内容", "database": "数据库" },
+        "status": { "waiting": "正在准备…", "saved": "已保存", "failed": "保存失败" },
+        "verified": "已验证完整性",
+        "unverified": "未验证的数据库文件"
     },
     "language": {
         "label": "语言",
@@ -422,6 +479,21 @@
         "chooseStatus": "选择状态属性",
         "chooseDate": "选择日期属性"
     },
+    "unsaved": {
+        "title": "未保存内容",
+        "back": "返回",
+        "copy": "保存副本…",
+        "copied": "副本保存位置",
+        "removedProperty": "（已移除）",
+        "bufferedInput": "等待插入的输入",
+        "layoutInJSON": "未保存的标签页布局已写入 JSON 文件。",
+        "backupBlocked": "备份前必须保存全部更改。",
+        "discard": {
+            "quit": "放弃并退出",
+            "switch": "放弃并切换",
+            "restart": "放弃并重新启动"
+        }
+    },
     "dialog": {
         "imageFilter": "图片",
         "videoFilter": "视频和音频",
@@ -447,7 +519,7 @@
         "join": "，",
         "listJoin": "、",
         "closeTimeout": "界面未能确认保存完成。",
-        "closeTimeoutDetail": "继续关闭可能丢失尚未保存的输入。",
+        "closeTimeoutDetail": "继续操作可能丢失尚未保存的输入。",
         "stay": "留在应用",
         "closeAnyway": "仍然关闭",
         "pdfFilter": "PDF 文献",
@@ -469,6 +541,11 @@
         "affectedPages": "受影响的页面"
     },
     "command": {
+        "newWorkspace": "新建工作区…",
+        "openWorkspace": "打开工作区…",
+        "openRecentWorkspace": "打开最近的工作区…",
+        "openBackup": "打开备份…",
+        "backupWorkspace": "备份工作区…",
         "zoomIn": "放大",
         "zoomOut": "缩小",
         "resetZoom": "重置缩放",

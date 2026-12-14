@@ -3,8 +3,8 @@ import { type Editor } from "@tiptap/core";
 import { deleteSelection, joinBackward, joinForward, selectNodeBackward, selectNodeForward, splitBlock } from "@tiptap/pm/commands";
 import { type Command } from "@tiptap/pm/state";
 import { backspace, indent, split } from "./transactions";
+import { type BufferedInput } from "../../../shared/workspace/unsaved";
 
-type Input = { text: string } | { key: "Enter" | "Backspace" | "Delete" | "Tab"; shift: boolean };
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 function erase(editor: Editor, backward: boolean): void {
@@ -23,10 +23,13 @@ function erase(editor: Editor, backward: boolean): void {
 
 // The queue belongs to the tab, so switching panes again does not redirect pending input.
 export class PendingInput {
-    private readonly queue: Input[] = [];
+    private readonly queue: BufferedInput[] = [];
     private editor?: Editor;
     isWaiting(): boolean {
         return !!this.queue.length;
+    }
+    snapshot(): BufferedInput[] {
+        return this.queue.slice();
     }
     attach(editor: Editor): () => void {
         this.editor = editor;

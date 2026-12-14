@@ -21,7 +21,7 @@ export function start(): void {
     const session = workspace.requireWorkspace();
     const dispatch = (): void => {
         if (!workspace.isCurrent(session)) return;
-        void check().catch(error => console.error("Timer dispatch failed", error));
+        void check().catch(error => console.error("Timer dispatch failed", workspace.observeDatabaseFailure(session, error)));
     };
     unsubscribe = events.subscribe(event => {
         if (event.type === "feed-due" || event.type === "reminder-timers-due") queueMicrotask(dispatch);

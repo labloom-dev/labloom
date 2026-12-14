@@ -7,14 +7,19 @@ export type Workspace = {
 };
 
 export type WorkspaceAction = "create" | "open";
+export type RecentWorkspace = Workspace & { openedAt: number };
+export type RecentWorkspaceRef = { index: number; openedAt: number };
 
-export type StartupState =
-    | { status: "ready"; workspace: Workspace; }
+export type StartupState = {
+    recentWorkspaces: readonly RecentWorkspace[];
+    error?: FailureInfo;
+    attemptedPath?: string;
+} & (
+    | { status: "ready"; workspace: Workspace }
     | {
         status: "needs-workspace";
-        lastWorkspace: Workspace | null;
         canChoose: boolean;
-        attemptedPath?: string;
-        error?: FailureInfo;
+        fallback?: { path: string; error: FailureInfo };
         notice?: { kind: "config-backup"; path: string };
-    };
+    }
+);

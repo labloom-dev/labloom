@@ -153,7 +153,7 @@ test("startup shows the incompatible workspace message on restore and manual ope
     database.exec("ALTER TABLE blocks ADD COLUMN obsolete TEXT");
     session.close();
     const root = directory();
-    writeFileSync(join(root, "settings.json"), JSON.stringify({ ...defaultSettings, lastWorkspace: info }));
+    writeFileSync(join(root, "settings.json"), JSON.stringify({ ...defaultSettings, recentWorkspaces: [{ ...info, openedAt: 1 }] }));
     const startup = startupServices(root);
     t.after(() => startup.close());
     const before = files(info.path);

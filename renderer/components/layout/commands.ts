@@ -214,6 +214,10 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             if (opened) void focusActive(opened);
         },
         quit: () => window.api.app.quit(),
+        workspace: id => shell.workspaceCommands.run?.(id),
+        canUseWorkspace: id => !shell.workspaceCommands.busy
+            && (id !== "openRecentWorkspace" || shell.workspaceCommands.hasRecent)
+            && (id !== "backupWorkspace" || !shell.workspaceCommands.backingUp),
         canEdit(id) {
             if (id === "selectAll") return true;
             if (id === "undo" || id === "redo") return editorAt(origin())?.canEdit?.(id) ?? (fromKey || !unavailable.get(id));

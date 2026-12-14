@@ -6,8 +6,19 @@ import * as state from "./state.svelte";
 import { restoreTabState } from "./restore";
 
 import { defaultExpandedGroups, recentPageLimit, type WorkspaceNavigation } from "../../../shared/settings/workspace";
+import { type UnsavedContent } from "../../../shared/workspace/unsaved";
 
 export const navigationState = $state<WorkspaceNavigation>({ expandedGroups: [...defaultExpandedGroups], recentPages: [] });
+type Layout = NonNullable<UnsavedContent["layout"]>;
+let savedLayout = "";
+
+function captureLayout(): Layout {
+    return { tabs: copyData(state.tabState), navigation: copyData(navigationState) };
+}
+export function pendingLayout(): Layout | undefined {
+    const layout = captureLayout();
+    return JSON.stringify(layout) === savedLayout ? undefined : layout;
+}
 
 export function recordOpen(id: string): void {
     navigationState.recentPages = [{ id, openedAt: Date.now() }, ...navigationState.recentPages.filter(entry => entry.id !== id)].slice(0, recentPageLimit);
@@ -18,7 +29,6 @@ export function toggleGroup(key: string): void {
 }
 
 export async function restoreTabs(): Promise<void> {
-    window.api.app.editorStarted();
     const [tabs, navigation] = await Promise.all([window.api.workspace.loadTabs(), window.api.workspace.loadNavigation()]);
     Object.assign(navigationState, navigation);
     const restored = restoreTabState(tabs);
@@ -28,7 +38,9 @@ export async function restoreTabs(): Promise<void> {
         Object.assign(state.tabState, { groups: [{ id, tabs: [tab], activeTabId: tab.id }], focusedGroupId: id, layout: { type: "group", groupId: id } });
     }
     recordFocusedTab();
+    savedLayout = JSON.stringify(captureLayout());
 }
-export function persistTabs(): Promise<void> {
-    return window.api.workspace.saveTabs(copyData(state.tabState), copyData(navigationState));
+export async function persistTabs(layout = captureLayout()): Promise<void> {
+    await window.api.workspace.saveTabs(layout.tabs, layout.navigation);
+    savedLayout = JSON.stringify(layout);
 }

@@ -1,11 +1,13 @@
 import { hostPlatform } from "../../shared/app/hostPlatform";
-import { app, type BrowserWindow } from "electron";
+import { app, dialog, type BrowserWindow } from "electron";
 import { machine, type as osType } from "node:os";
 import typia from "typia";
 import { appChannels, appQueryChannels, spelling, type AppMessages, type AppQueries } from "../../shared/app/ipc";
 import { invalid, on, register, route, type Messages, type Routes } from "../ipc";
 import * as settings from "../settings/store";
 import * as lifecycle from "../lifecycle";
+import { writeUnsavedCopy } from "../workspace/unsaved";
+import { t } from "../ui/i18n";
 
 type Args<Key extends keyof AppMessages> = Parameters<AppMessages[Key]>;
 export function registerAppIPCs(window: BrowserWindow): void {
@@ -21,7 +23,12 @@ export function registerAppIPCs(window: BrowserWindow): void {
             node: process.versions.node,
             v8: process.versions.v8,
             os: { type: osType(), arch: machine(), version: process.getSystemVersion() }
-        }))
+        })),
+        savePrompt: route(typia.createAssert<Parameters<AppQueries["savePrompt"]>>(invalid), id => lifecycle.savePrompt(contents, id)),
+        saveCopy: route(typia.createAssert<Parameters<AppQueries["saveCopy"]>>(invalid), async content => {
+            const choice = await dialog.showOpenDialog(window, { title: t("unsaved.copy"), properties: ["openDirectory", "createDirectory"] });
+            return choice.canceled || !choice.filePaths[0] ? null : writeUnsavedCopy(choice.filePaths[0], content);
+        })
     } satisfies Routes<AppQueries>);
     register(contents, appChannels, {
         addToDictionary: route(typia.createAssert<Args<"addToDictionary">>(invalid), word => {
