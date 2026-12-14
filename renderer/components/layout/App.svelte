@@ -32,7 +32,8 @@
     import { shell } from "./shell.svelte";
     import { openPage } from "./navigation";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
-    import { onMount, untrack } from "svelte";
+    import { onMount, tick, untrack } from "svelte";
+    import { type UUIDString } from "../../../shared/types/UUIDString";
     import { type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
 
     import NavBar from "./NavBar.svelte";
@@ -41,7 +42,7 @@
     import Onboarding from "../startup/Onboarding.svelte";
     import { finishPreferences, initializeAppearance } from "./preferences.svelte";
     import Dialogs from "../Knowledge/Dialogs.svelte";
-    import { syncInspected, closeSession, saveAll } from "../Knowledge/pageSessions";
+    import { syncInspected, closeSession, saveAll, write } from "../Knowledge/pageSessions";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
     import { tabState } from "../Tab/state.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";
@@ -85,12 +86,28 @@
         });
     });
 
+    let repeatRunning = false;
+    function processRepeats(): void {
+        if (startup?.status !== "ready" || repeatRunning) return;
+        const id = startup.workspace.id as UUIDString;
+        repeatRunning = true;
+        // A failed flush will be retried on the next scheduler signal.
+        void write(() => window.api.pages.processRepeats(id)).catch(() => {})
+            .finally(() => {
+                repeatRunning = false;
+            });
+    }
+
     async function run(action: () => Promise<StartupState>): Promise<void> {
         pending = true;
         try {
             const next = await action();
             if (next.status === "ready" && startup?.status !== "ready") await restoreTabs();
             startup = next;
+            if (next.status === "ready") {
+                await tick();
+                processRepeats();
+            }
         }
         catch (error) {
             startup = {
@@ -149,6 +166,7 @@
             syncInspected(change.pages);
             knowledgeState.change = { ...change, seq: knowledgeState.change.seq + 1 };
         });
+        const stopRepeats = window.api.pages.onRepeatsDue(processRepeats);
         const stopReminders = window.api.timers.onOpenNotice(id => reminderPage = id);
         function blur(): void {
             cancelShortcut();
@@ -190,6 +208,7 @@
             stopAppearance();
             stopChanges();
             stopReminders();
+            stopRepeats();
             stopClose();
             tabLifecycle.close = undefined;
             window.removeEventListener("blur", blur);

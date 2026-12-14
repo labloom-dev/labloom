@@ -104,14 +104,14 @@
     import { tick } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
-    import { kindIcons } from "./labels";
+    import { pageIcon } from "./labels";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";
     import VirtualRows from "../base/VirtualRows.svelte";
     import Icon from "../utils/Icon.svelte";
 
-    type Option = { value: string; label: string; icon?: typeof kindIcons[keyof typeof kindIcons] };
+    type Option = { value: string; label: string; icon?: ReturnType<typeof pageIcon> };
     let { options, values, onchange }: { options: Option[]; values: string[]; onchange: (values: string[]) => void } = $props();
     let open = $state(false);
     let search = $state("");

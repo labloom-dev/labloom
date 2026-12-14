@@ -63,6 +63,7 @@ export function check(): Promise<string[]> {
     const pending = (async () => {
         if (!workspace.isCurrent(session)) return [];
         const now = workspace.seconds(), feeds: string[] = [];
+        let hasRepeat = false;
         const due = data.statement(`SELECT t.page_id AS pageId,t.attr_id AS attrId,t.lead_seconds AS leadSeconds,t.due_at AS dueAt,t.fired_at AS firedAt,t.seen
             FROM timers t JOIN page_attrs d ON d.page_id=t.page_id AND d.attr_id='deleted' AND d.value=0
             WHERE t.due_at<=? ORDER BY t.due_at,t.page_id,t.attr_id,t.lead_seconds`).all(now) as TimerRow[];
@@ -70,6 +71,10 @@ export function check(): Promise<string[]> {
             if (!workspace.isCurrent(session)) return [];
             const saved = data.statement("SELECT due_at FROM timers WHERE page_id=? AND attr_id=? AND lead_seconds=?").pluck().get(row.pageId, row.attrId, row.leadSeconds);
             if (saved !== row.dueAt) continue;
+            if (row.attrId === "repeat_rule") {
+                hasRepeat = true;
+                continue;
+            }
             const definition = attributes.definition(row.attrId), page = { ...data.header(row.pageId), attributes: data.valuesFor([row.pageId]).get(row.pageId)! };
             if (definition.type === "recurrence" && page.kind === "feed" && !page.attributes.deleted && page.attributes.feed_status === "enabled" && page.attributes.feed_refresh !== null) {
                 feeds.push(row.pageId);
@@ -90,6 +95,7 @@ export function check(): Promise<string[]> {
                 else if (!isTimeType(definition.type)) console.warn(`Unsupported timer attribute type: ${definition.type}`);
             });
         }
+        if (hasRepeat) events.repeatsDue();
         return feeds;
     })().finally(() => {
         if (running === pending) running = undefined;

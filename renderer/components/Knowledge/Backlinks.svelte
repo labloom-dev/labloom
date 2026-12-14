@@ -5,7 +5,7 @@
             {#each links as link (link.sourceId)}
                 <li><TextButton
                     text={link.title || t("shell.untitled")}
-                    icon={kindIcons[link.pageKind]}
+                    icon={pageIcon(link.pageKind, link.series)}
                     onclick={event => onopen(link.sourceId, primaryModifier(event), link.sourceBlockId)}
                 /></li>
             {/each}
@@ -28,7 +28,7 @@
     import { t } from "../../i18n.svelte";
     import Icon from "../utils/Icon.svelte";
     import TextButton from "../base/TextButton.svelte";
-    import { kindIcons } from "./labels";
+    import { pageIcon } from "./labels";
 
     let { getLinks, onopen }: { getLinks: () => Backlink[]; onopen: (id: string, otherGroup: boolean, anchorId?: string) => void } = $props();
     const links = $derived(getLinks());

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import { attributeTargets, decodeValue, record, validUUID } from "../../shared/attrs/values";
 import { blockText, payload } from "../../shared/content/blocks";
-import { nowSeconds } from "../../shared/content/time";
+import { isTimeType, nowSeconds } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
 import { bodylessPageKinds, pageKinds, type BlockDeletion, type ChangePreview, type CommitResult, type ContentBlock, type EditCommit, type PageKind, type PageRecord, type Placement, type Target } from "../../shared/types/content";
@@ -15,6 +15,7 @@ import { EditChanges, type PagePatch, type RowChanges } from "./changes";
 import * as commit from "./commit";
 import * as data from "./records";
 import * as retention from "./retention";
+import { clearRulesForMissingField, resumeRepeats } from "./repeat";
 import * as timerState from "./timerState";
 
 
@@ -286,10 +287,14 @@ export function restorePages(plan: EditChanges, selected: string[]): void {
 
 export function restore(ids: string[], source: HistorySource, writeId?: string): CommitResult {
     workspace.requireWorkspace();
-    return commit.run({ history: source, writeId, restoring: true }, () => {
+    return commit.run({ history: source, writeId, restoring: true }, context => {
         const selected = selectPages(ids), plan = new EditChanges();
-        restorePages(plan, selected);
-        return commit.finish(plan, selected[0], 0);
+
+        const recycled = selected.filter(id => data.flags(id).deleted);
+        restorePages(plan, recycled);
+        const result = commit.finish(plan, selected[0], 0);
+        resumeRepeats(context, recycled);
+        return result;
     });
 }
 
@@ -402,6 +407,7 @@ export function setDefinition(id: string, definition: AttributeDefinition | null
                 if (completedOption(previous, before) !== completedOption(next, after)) timerState.recalculate(pageId);
                 else if (previous?.type !== next?.type || JSON.stringify(before) !== JSON.stringify(after)) timerState.recalculate(pageId, [id, "modified_at"]);
             }
+            if (previous && isTimeType(previous.type) && previous.type !== next?.type) clearRulesForMissingField(context, id);
             const removedOptions = previous?.metadata.options?.some(option => !next?.metadata.options?.some(value => value.id === option.id));
             commit.invalidate([...new Set([...impact.pages.map(p => p.id), ...ids])].map(id => "page:" + id)
                 .concat(!next || previous?.type !== next.type || removedOptions ? ["attribute:" + id] : []));

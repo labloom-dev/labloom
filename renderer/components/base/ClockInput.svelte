@@ -21,6 +21,7 @@
     contentProps={{
         class: "clock-popup", role: "dialog", customAnchor: input?.parentElement,
         trapFocus: false, onOpenAutoFocus: event => event.preventDefault(), onCloseAutoFocus: event => event.preventDefault(),
+        onEscapeKeydown: onescape,
         onInteractOutside: event => {
             if (input) onoutside(event, input, composing);
         }
@@ -61,7 +62,7 @@
                     onpointerdown={event => {
                         if (event.pointerType === "mouse") event.preventDefault();
                     }}
-                    onclick={() => choose(part, index)}
+                    onclick={() => choose(part, index, onconfirm ?? onchange)}
                 >
                     {part === "hour" && !hourOnly ? text.slice(0, 2) : text}
                 </Button>
@@ -121,6 +122,8 @@
         describedBy?: string;
         oninput: (value: string) => void;
         onchange: (value: string) => void;
+        onconfirm?: (value: string) => void;
+        onescape?: () => void;
         onoutside: (event: PointerEvent, field: HTMLInputElement, composing: boolean) => void;
     };
 
@@ -132,6 +135,8 @@
         describedBy,
         oninput,
         onchange,
+        onconfirm,
+        onescape,
         onoutside
     }: Props = $props();
 
@@ -161,17 +166,17 @@
         if (open) center(minutes, minute);
     });
 
-    function choose(part: "hour" | "minute", index: number): void {
+    function choose(part: "hour" | "minute", index: number, change = onchange): void {
         column = part;
         const nextHour = part === "hour" ? index : hour, nextMinute = part === "minute" ? index : minute;
-        onchange(hourLabels[nextHour].slice(0, 3) + minuteLabels[nextMinute]);
+        change(hourLabels[nextHour].slice(0, 3) + minuteLabels[nextMinute]);
     }
 
     function keydown(event: KeyboardEvent): void {
         if (event.defaultPrevented || isComposingKey(event)) return;
         if (event.key === keys.apply) {
             event.preventDefault();
-            if (!event.repeat && input) onchange(input.value);
+            if (!event.repeat && input) (onconfirm ?? onchange)(input.value);
             return;
         }
         if (event.key === "Tab") open = false;

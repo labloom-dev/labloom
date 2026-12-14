@@ -13,6 +13,8 @@ export const builtinAttrs = {
     pinned: { type: "boolean", name: "固定到侧栏", metadata: {} },
     tags: { type: "multiselect", name: "标签", metadataEditable: true, metadata: { options: [] } },
     links: { type: "page-links", name: "关联页面", metadata: {} },
+    repeat_rule: { type: "repeat-rule", name: "重复", readonly: true, metadata: {} },
+    repeat_series: { type: "page-link", name: "所属系列", readonly: true, metadata: {} },
     paper_files: { type: "files", name: "附件", metadata: {} },
     paper_type: { type: "select", name: "类型", metadata: { options: paperTypes.map((id, index) => option(id, [
         "期刊文章", "会议论文", "预印本", "图书", "图书章节", "学位论文", "报告", "网页", "其他"
@@ -58,17 +60,20 @@ export function editableBuiltinMetadata(id: BuiltinAttrId): boolean {
 export type BuiltinAttrId = keyof typeof builtinAttrs;
 const common = ["deleted", "independent", "created_at", "modified_at", "recycle_reason", "recycled_at", "pinned", "tags", "links"] as const;
 export const builtinAttrsByPageKind = {
-    editable: [...common],
+    editable: [...common, "repeat_rule", "repeat_series"],
     paper: [...common, "paper_files", "paper_type", "paper_volume", "paper_issue", "paper_pages", "paper_publisher", "paper_author_names", "paper_authors", "paper_doi", "paper_year", "paper_venue", "paper_url", "paper_abstract", "paper_keywords", "source_snapshot", "reading_position", "paper_annotations"],
     annotation: [...common, "annotation_file", "annotation_position", "annotation_color", "annotation_quote", "annotation_context", "annotation_extractor"],
     feed: [...common, "feed_url", "feed_status", "feed_refresh", "feed_last_refreshed", "feed_last_checked", "feed_last_added", "feed_error", "feed_failures", "feed_etag", "feed_last_modified"]
 } as const satisfies Record<string, readonly BuiltinAttrId[]>;
+
+// These read-only relationships have a database row only while they have a value.
+export const optionalBuiltinValues: ReadonlySet<string> = new Set<BuiltinAttrId>(["repeat_rule", "repeat_series"]);
 
 export function isBuiltin(id: string): id is BuiltinAttrId {
     return Object.hasOwn(builtinAttrs, id);
 }
 
 // Presentation overrides stay outside the serializable attribute definitions.
-export const unsearchableBuiltinValues = ["created_at", "modified_at", "recycle_reason", "recycled_at", "annotation_file", "annotation_position", "annotation_context", "annotation_extractor", "feed_last_refreshed", "feed_last_checked", "feed_last_added", "feed_error", "feed_failures", "feed_etag", "feed_last_modified"] as const satisfies readonly BuiltinAttrId[];
+export const unsearchableBuiltinValues = ["repeat_rule", "created_at", "modified_at", "recycle_reason", "recycled_at", "annotation_file", "annotation_position", "annotation_context", "annotation_extractor", "feed_last_refreshed", "feed_last_checked", "feed_last_added", "feed_error", "feed_failures", "feed_etag", "feed_last_modified"] as const satisfies readonly BuiltinAttrId[];
 export const builtinValueFormats: Partial<Record<BuiltinAttrId, { display?: AttributeFormat; search?: AttributeFormat }>> =
     Object.fromEntries(unsearchableBuiltinValues.map(id => [id, { search: () => "" }]));

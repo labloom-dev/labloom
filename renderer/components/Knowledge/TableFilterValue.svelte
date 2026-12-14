@@ -128,7 +128,7 @@
     import TableFilterChoices from "./TableFilterChoices.svelte";
     import TableFilterDate from "./TableFilterDate.svelte";
     import TargetPicker from "./TargetPicker.svelte";
-    import { kindIcons } from "./labels";
+    import { pageIcon } from "./labels";
     import { propertyOption } from "./attributeLabels";
     import { isDateField } from "./queryLabels";
 
@@ -145,7 +145,7 @@
     let { condition, type, definition, zone, names, currentPage = false, onchange }: Props = $props();
     let picker = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
     let composing = false;
-    const choices = $derived(type === "page-type" ? pageKinds.map(kind => ({ value: kind, label: t(`library.${kind}`), icon: kindIcons[kind] }))
+    const choices = $derived(type === "page-type" ? pageKinds.map(kind => ({ value: kind, label: t(`library.${kind}`), icon: pageIcon(kind) }))
         : (definition?.metadata.options ?? []).map(option => ({ value: option.id, label: definition ? propertyOption(definition, option) : option.name })));
     const strings = $derived(condition.values.filter((value): value is string => typeof value === "string"));
     const hasCurrent = $derived(condition.values.some(value => value !== null && typeof value === "object" && value.kind === "current-page"));

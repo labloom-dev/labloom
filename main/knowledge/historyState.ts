@@ -33,6 +33,10 @@ const objects = new Map<string, Set<Entry>>();
 // A replay also needs its context page and the blocks named by stored child lists
 // to exist. Editing their contents is safe, physically deleting them is not.
 const dependents = new Map<string, Set<Entry>>();
+export function valueHistoryKey(pageId: string, attrId: string): string {
+    return "value:" + pageId + ":" + attrId;
+}
+
 const sourceKey = (source: HistorySource): string => source.kind === "page" ? "page:" + source.id : "workspace";
 
 export function release(): void {
@@ -149,9 +153,12 @@ function capture(inputs: Capture[], pages: string[], changed: Set<Timeline>): vo
     }
     // Attribute definitions are dependencies of saved page values. A definition change
     // invalidates those values, while editing the same field on a different page does not.
-    for (const side of [rows.before, rows.after]) for (const value of Object.values(side)) {
+    for (const side of [rows.before, rows.after]) for (const [key, value] of Object.entries(side)) {
         for (const id of value?.children ?? []) dependencies.add("block:" + id);
-        if (value && "values" in value) for (const id of Object.keys(value.values ?? {})) keys.add("attribute:" + id);
+        if (value && "values" in value) for (const id of Object.keys(value.values ?? {})) {
+            keys.add("attribute:" + id);
+            if (id === "repeat_rule") keys.add(valueHistoryKey(key.slice(5), id));
+        }
     }
     const entry: Entry = { ...structuredClone(rows), id: randomUUID(), page: inputs[0].page, keys: [...keys], dependencies,
         nodes: new Map() };

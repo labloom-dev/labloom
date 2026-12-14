@@ -36,7 +36,7 @@
             {loaded}
             onscope={scope => change({ scope })}
             actions={sourceActions}
-            pageActions={row => window.api ? pageMenu({ id: row.id, attributes: { pinned: row.pinned } }, history, [row.id], true) : []}
+            pageActions={row => window.api ? pageMenu({ id: row.id, kind: "feed", attributes: { pinned: row.pinned } }, history, [row.id], true) : []}
         />
     {/snippet}
     {#snippet list()}

@@ -1,3 +1,5 @@
+import { type RepeatRule } from "../content/repeat";
+import { repeatText } from "../content/repeatText";
 import { type Language } from "../locale";
 import { type Translate } from "../i18n";
 import { secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToYear } from "../content/time";
@@ -28,7 +30,7 @@ const defaults: Record<AttributeType, { display: AttributeFormat; search?: Attri
     select: { display: options }, status: { display: options }, multiselect: { display: options },
     boolean: { display: (_, value) => value ? "是" : "否", search: empty },
     file: { display: files }, files: { display: files },
-    "page-link": { display: empty }, "page-links": { display: empty }, json: { display: empty }
+    "page-link": { display: empty }, "page-links": { display: empty }, "repeat-rule": { display: empty }, json: { display: empty }
 };
 
 export function display(definition: AttributeDefinition, value: AttributeValue, context: Context = {}): string {
@@ -50,6 +52,7 @@ export function libraryText(def: AttributeDefinition, value: AttributeValue | un
     if (def.type === "page-link" || def.type === "page-links" || def.type === "file" || def.type === "files") {
         return (Array.isArray(value) ? value : [value]).map(id => names[String(id)] === "" ? t("shell.untitled") : names[String(id)] ?? "").filter(Boolean).join(t("dialog.listJoin"));
     }
+    if (def.type === "repeat-rule") return repeatText(value as RepeatRule, language, t);
     if (def.type === "json") return JSON.stringify(value);
     if (def.type === "select" || def.type === "status" || def.type === "multiselect") {
         return (Array.isArray(value) ? value : [value]).map(id => {

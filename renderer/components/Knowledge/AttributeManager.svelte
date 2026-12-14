@@ -242,7 +242,7 @@
     const custom = $derived(definitions.filter(item => !isBuiltin(item.id) && !item.hidden));
     const items = $derived([...builtins, ...custom]);
     const selected = $derived(items.findIndex(item => item.id === draft?.id));
-    const typeOptions = $derived(attributeTypes.filter(type => type !== "recurrence" || draft?.type === type)
+    const typeOptions = $derived(attributeTypes.filter(type => type !== "recurrence" && type !== "repeat-rule" || draft?.type === type)
         .map(value => ({ value, label: t(`attributeType.${value}`) })));
     const builtin = $derived(!!draft && isBuiltin(draft.id));
     const editableOptions = $derived(!!draft && (!isBuiltin(draft.id) || editableBuiltinMetadata(draft.id)));

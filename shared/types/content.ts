@@ -156,6 +156,7 @@ export type Backlink = {
     sourceId: string;
     sourceBlockId?: string;
     pageKind: PageKind;
+    series?: boolean;
     title: string;
     sourceKind: "reference" | "attribute";
     sourceFields?: string[];

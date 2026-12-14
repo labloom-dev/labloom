@@ -4,7 +4,7 @@
             {#snippet trigger({ props })}
                 {@const caption = page.title || t("shell.untitled")}
                 <ListRow
-                    icon={kindIcons[page.kind]}
+                    icon={pageIcon(page.kind, !!page.attributes.repeat_rule)}
                     title={caption}
                     selected={page.id === currentPage}
                     buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
@@ -57,7 +57,7 @@
     import { type PageSummary, type PageQuery } from "../../../shared/types/content";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
     import { pageMenu } from "../Knowledge/pageMenu";
-    import { kindIcons } from "../Knowledge/labels";
+    import { pageIcon } from "../Knowledge/labels";
     import { openPage } from "./navigation";
     import { workspaceHistory } from "../../../shared/history/ipc";
     import ListRow from "../base/ListRow.svelte";

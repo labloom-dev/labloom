@@ -1,5 +1,6 @@
 import { type tags } from "typia";
 import { type AttributeDefinition, type AttributeType } from "../types/attributes";
+import { type PageKind } from "../types/content";
 import { type UUIDString } from "../types/UUIDString";
 import { type Language } from "../locale";
 import { type ViewCondition } from "./query";
@@ -53,6 +54,7 @@ export type CalendarLookup = {
 
 export type CalendarPage = {
     id: string;
+    kind: PageKind;
     title: string;
     date: number;
     start: number | null;

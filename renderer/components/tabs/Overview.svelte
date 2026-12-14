@@ -35,7 +35,7 @@
         {#snippet row(id)}
             {@const page = byId.get(id)}
             {#if page}
-                <span class="page-title"><Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
+                <span class="page-title"><Icon name={pageIcon(page.kind, page.series)} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
                 <span class="page-meta" data-list-label>{formatDate(history.get(id) ?? null)}</span>
             {/if}
         {/snippet}
@@ -220,7 +220,7 @@
     import { openFeed } from "../Feed/navigation";
     import { propertyName } from "../Knowledge/attributeLabels";
     import { perform } from "../Knowledge/feedback.svelte";
-    import { kindIcons } from "../Knowledge/labels";
+    import { pageIcon } from "../Knowledge/labels";
     import { importPapers } from "../Knowledge/libraryImport.svelte";
     import { pageMenu } from "../Knowledge/pageMenu";
     import { runCommand } from "../layout/commands";
@@ -381,7 +381,7 @@
     let target = $state.raw<OverviewPage>();
     let contextList: VirtualList;
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
-    const entries = $derived(menu && target ? pageMenu({ id: target.id, attributes: { pinned: target.pinned } }, source, [target.id], true)
+    const entries = $derived(menu && target ? pageMenu({ id: target.id, kind: target.kind, attributes: { pinned: target.pinned } }, source, [target.id], true)
         .map(item => ({ label: item.label, shortcut: item.id === "open" ? item.shortcut : undefined, onselect: item.run })) : []);
     function context(page: OverviewPage | undefined, list: VirtualList, x: number, y: number): void {
         if (!page) return;

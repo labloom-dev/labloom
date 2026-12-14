@@ -24,7 +24,7 @@ export function start(): void {
         void check().catch(error => console.error("Timer dispatch failed", error));
     };
     unsubscribe = events.subscribe(event => {
-        if (event.type === "feed-due") queueMicrotask(dispatch);
+        if (event.type === "feed-due" || event.type === "reminder-timers-due") queueMicrotask(dispatch);
     });
     interval = setInterval(dispatch, 15000);
     interval.unref();

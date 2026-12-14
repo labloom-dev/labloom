@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, type BuiltinAttrId } from "../shared/attrs/builtins";
+import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, optionalBuiltinValues, type BuiltinAttrId } from "../shared/attrs/builtins";
 import { defaultMetadata, defaultValue, encodeValue } from "../shared/attrs/values";
 import { type AttributeDefinition, type AttributeType } from "../shared/types/attributes";
 import { type PageKind } from "../shared/types/content";
@@ -41,12 +41,17 @@ test("builtin rows keep only editable metadata while complete definitions come f
     assert.equal(database.prepare("SELECT count(*) FROM pragma_table_info('link_refs') WHERE name='retains'").pluck().get(), 0);
 });
 
-test("creating every page kind fills all its builtin attributes through the service", t => {
+test("creating every page kind initializes its required builtin attributes", t => {
     const { database, service } = fixture(t), parent = service.create("paper", "A");
     for (const [kind, ids] of Object.entries(builtinAttrsByPageKind)) {
         const page = service.create(kind as PageKind, "B", {}, kind === "annotation" ? parent.id : undefined);
-        assert.deepEqual(Object.keys(page.attributes).sort(), [...ids].sort());
+        assert.deepEqual(Object.keys(page.attributes).sort(), ids.filter(id => !optionalBuiltinValues.has(id)).sort());
         for (const id of ids) {
+            if (optionalBuiltinValues.has(id)) {
+                const row = database.prepare("SELECT value FROM page_attrs WHERE page_id=? AND attr_id=?").get(page.id, id);
+                assert.equal(row, undefined);
+                continue;
+            }
             if (["created_at", "modified_at"].includes(id)) {
                 assert.ok(Number.isSafeInteger(page.attributes[id]));
                 continue;

@@ -347,7 +347,15 @@ function lookup(input: Lookup, columns?: string[], visibleGroups?: number): View
     const buckets = query.group && grouped(rows, query.group, defs, values, context, names, board);
     const ordered = buckets ? buckets.rows : rows;
     const groups = buckets ? buckets.groups : undefined;
-    const result: ViewResult = { ids: ordered.map(row => row.id), titles: ordered.map(row => row.title), ...(groups ? { groups } : {}) };
+
+    const ids: string[] = [], titles: string[] = [], nonEditable: string[] = [];
+    const includeKinds = type !== "trash" && type !== "papers";
+    for (const row of ordered) {
+        ids.push(row.id);
+        titles.push(row.title);
+        if (includeKinds && row.kind !== "editable") nonEditable.push(row.id);
+    }
+    const result: ViewResult = { ids, titles, ...(groups ? { groups } : {}), ...(nonEditable.length ? { nonEditable } : {}) };
     if (missingPages.length) result.missingPages = missingPages;
     if (columns?.length && ordered.length) {
         const first = new Set<string>(), collapsed = new Set(query.group?.collapsed);
@@ -438,7 +446,7 @@ function readCalendar(range: CalendarRange, conditions: ViewCondition[], defs: D
         matches = matches.filter(id => hits.has(id));
     }
     if (!matches.length) return [];
-    const rows = statement(`SELECT p.id,${title} AS title,d.value AS date,s.value AS start,e.value AS end,
+    const rows = statement(`SELECT p.id,p.kind,${title} AS title,d.value AS date,s.value AS start,e.value AS end,
             st.value AS status,st.page_id IS NOT NULL AS hasStatus,f.value AS pinned
         FROM json_each(@ids) j CROSS JOIN page_attrs d ON d.page_id=j.value AND d.attr_id=@date
         CROSS JOIN pages p ON p.id=d.page_id ${live} ${withTitle}

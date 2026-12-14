@@ -22,6 +22,7 @@ export type QueryGroup = { value: GroupValue; start: number; count: number };
 export type ViewResult = {
     ids: string[];
     titles: string[];
+    nonEditable?: string[];
     groups?: QueryGroup[];
     names?: Record<string, string>;
     initial?: PageSummary[];

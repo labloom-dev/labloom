@@ -1,11 +1,11 @@
 import { omit } from "../../shared/utils/omit";
 import { eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, isBuiltin } from "../../shared/attrs/builtins";
+import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, isBuiltin, optionalBuiltinValues } from "../../shared/attrs/builtins";
 import { convertValue } from "../../shared/attrs/convert";
 import { resolveAttributeDefinition } from "../../shared/attrs/definitions";
 import { attributeTargetKind, attributeTargets, decodeValue, defaultValue, encodeValue, record, validUUID, validateDefinition } from "../../shared/attrs/values";
-import { resolveTimeZone } from "../../shared/content/time";
+import { isTimeType, resolveTimeZone } from "../../shared/content/time";
 import { recurrenceMinutes } from "../../shared/content/timers";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
@@ -45,13 +45,17 @@ export function prepareValues(pageId: string, values: Record<string, AttributeVa
     if (!page || !pageKinds.includes(page.kind as PageKind)) throw new LabloomError({ kind: "page-unavailable" });
     const allowed: readonly string[] = builtinAttrsByPageKind[page.kind as PageKind];
     const prepared = [...new Set([...Object.keys(values), ...detach])].map(id => {
-        const localDefinition = definition(id), removing = detach.includes(id);
+        const localDefinition = definition(id), removing = detach.includes(id), optional = optionalBuiltinValues.has(id);
         if (isBuiltin(id) && !allowed.includes(id)) throw new LabloomError({ kind: "attribute-unsupported-builtin" });
         if (removing) {
-            if (isBuiltin(id) || Object.hasOwn(values, id)) throw new LabloomError({ kind: "attribute-invalid-detach" });
+            if (isBuiltin(id) && (!internal || !optional) || Object.hasOwn(values, id)) throw new LabloomError({ kind: "attribute-invalid-detach" });
         }
         else if (!internal && (localDefinition.readonly || id === "deleted")) throw new LabloomError({ kind: "attribute-readonly" });
         let value = values[id];
+        if (!internal && !isBuiltin(id) && isTimeType(localDefinition.type) && value !== null) {
+            const repeatField = statement("SELECT json_extract(value,'$.field') FROM page_attrs WHERE page_id=? AND attr_id='repeat_rule'").pluck().get(pageId);
+            if (repeatField && (!removing || repeatField === id)) throw new LabloomError({ kind: "repeat-series-date" });
+        }
         if (id === "paper_doi" && typeof value === "string") value = normalizeDOI(value);
         if (!removing && id === "feed_url" && value !== "") {
             value = feedURL(String(value));
@@ -63,7 +67,7 @@ export function prepareValues(pageId: string, values: Record<string, AttributeVa
             const minutes = recurrenceMinutes(value);
             if (minutes === null || minutes < 15 || minutes > 1440) throw new LabloomError({ kind: "feed-invalid-interval" });
         }
-        const row = removing ? null : { value: encodeValue(localDefinition, value) };
+        const row = removing || optional && value === null ? null : { value: encodeValue(localDefinition, value) };
         for (const target of attributeTargets(localDefinition.type, removing ? null : values[id])) {
             if (target.kind === "file" && !workspace.database().select({ id: attachments.id }).from(attachments).where(eq(attachments.id, target.id)).get()) throw new LabloomError({ kind: "attachment-missing" });
         }
@@ -103,6 +107,7 @@ export function initializePage(pageId: string): void {
         if (!page || !pageKinds.includes(page.kind as PageKind)) throw new LabloomError({ kind: "page-unavailable" });
         const insert = workspace.database().$client.prepare("INSERT OR IGNORE INTO page_attrs(page_id,attr_id,value) VALUES (?,?,?)");
         for (const id of builtinAttrsByPageKind[page.kind as PageKind]) {
+            if (optionalBuiltinValues.has(id)) continue;
             const localDefinition = definition(id);
             const value = encodeValue(localDefinition, defaultValue(localDefinition.type));
             insert.run(pageId, id, typeof value === "number" && Number.isSafeInteger(value) ? BigInt(value) : value);
@@ -131,7 +136,7 @@ function prepareDefinition(id: string, input: AttributeDefinition | null, before
         if (!editableBuiltinMetadata(id) && fingerprint(input.metadata) !== fingerprint(base.metadata)) throw new LabloomError({ kind: "attribute-fixed-metadata" });
     }
     else {
-        if (input?.type === "recurrence") throw new LabloomError({ kind: "attribute-recurrence-reserved" });
+        if (input?.type === "recurrence" || input?.type === "repeat-rule") throw new LabloomError({ kind: "attribute-recurrence-reserved" });
         if (!before && (!id.startsWith("custom:") || !validUUID(id.slice(7)))) throw new LabloomError({ kind: "attribute-invalid-id" });
         if (input && (input.hidden !== undefined || input.readonly !== undefined)) throw new LabloomError({ kind: "attribute-custom-permissions" });
     }

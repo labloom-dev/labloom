@@ -9,6 +9,8 @@ export type Event =
     | { type: "knowledge"; change: KnowledgeChange }
     | { type: "feed" }
     | { type: "feed-due" }
+    | { type: "reminder-timers-due" }
+    | { type: "repeats-due" }
     | { type: "reminder"; notice: Notice; body: string };
 const listeners = new Set<(event: Event) => void>();
 
@@ -74,6 +76,12 @@ export function feedChanged(): void {
 }
 export function feedDue(): void {
     emit({ type: "feed-due" });
+}
+export function repeatsDue(): void {
+    emit({ type: "repeats-due" });
+}
+export function reminderTimersDue(): void {
+    emit({ type: "reminder-timers-due" });
 }
 export function reminder(notice: Notice, body: string): void {
     workspace.requireWorkspace();

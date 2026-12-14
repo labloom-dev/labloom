@@ -14,6 +14,7 @@ export type OverviewQuery = {
 export type OverviewPage = {
     id: string;
     kind: PageKind;
+    series?: boolean;
     title: string;
     pinned: boolean;
     date: number | null;

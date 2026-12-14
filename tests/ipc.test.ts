@@ -115,7 +115,7 @@ test("starter definitions belong to the workspace and dated ordinary pages follo
     const calendar = async (): Promise<CalendarResult["rows"]> => (await call<CalendarResult>(pagesChannels.calendarIndex, input)).rows;
     const date = starters.find(def => def.id === "schedule_date")!;
     assert.equal(await call(attributesChannels.define, date.id, { ...date, name: "会议日期" }), null);
-    assert.deepEqual(await calendar(), [{ id: page.id, title: "A", date: 0, start: null, end: null, status: null, hasStatus: false, pinned: false }]);
+    assert.deepEqual(await calendar(), [{ id: page.id, kind: "editable", title: "A", date: 0, start: null, end: null, status: null, hasStatus: false, pinned: false }]);
     assert.deepEqual(await call(pagesChannels.calendarIndex, { ...input, from: 86400, to: 172800 }), { rows: [] });
     assert.equal((await invoke(pagesChannels.calendarIndex, { ...input, session: "invalid" })).ok, false);
     for (const id of ids) {
