@@ -126,7 +126,7 @@
                     <div class="page-cell" data-column={column.id} role="gridcell">
                         {#snippet contents()}
                             {#if column.id === "title" && row}
-                                <Icon name={kindIcons[row.kind]} size="var(--ui-icon-normal)" />
+                                <Icon name={pageIcon(row.kind, !!row.attributes.repeat_rule)} size="var(--ui-icon-normal)" />
                             {/if}
                             <span class="cell-label">{row ? cell(row, column.id) : column.id === "title" ? entry.title : ""}</span>
                         {/snippet}
@@ -273,7 +273,7 @@
     import Tooltip from "../base/Tooltip.svelte";
     import Icon from "../utils/Icon.svelte";
     import { t } from "../../i18n.svelte";
-    import { kindIcons } from "./labels";
+    import { pageIcon } from "./labels";
     import TableColumns from "./TableColumns.svelte";
     import { type TableGroup, type TablePage, type TablePosition, type TableRows } from "./tableRows";
 

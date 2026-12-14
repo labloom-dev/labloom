@@ -86,7 +86,7 @@
                         >
                             {#snippet contents()}
                                 <div class="card-title">
-                                    {#if page}<Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" />{/if}
+                                    {#if page}<Icon name={pageIcon(page.kind, !!page.attributes.repeat_rule)} size="var(--ui-icon-normal)" />{/if}
                                     <span>{(page?.title ?? entry.title) || t("shell.untitled")}</span>
                                 </div>
                             {/snippet}
@@ -231,7 +231,7 @@
     import VirtualList from "../base/VirtualList.svelte";
     import Icon from "../utils/Icon.svelte";
     import { dragPreview } from "../Editor/dragPreview";
-    import { kindIcons } from "./labels";
+    import { pageIcon } from "./labels";
     import { type TableGroup, type TablePage, type TableRows } from "./tableRows";
 
     type Props = {

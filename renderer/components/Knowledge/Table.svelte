@@ -961,6 +961,7 @@
     function editable(page: PageSummary, id: string): boolean {
         const def = defs.get(id);
         return !readonly && !trash && !page.attributes.deleted && (id === "title" || !!def && !def.readonly && id !== "deleted" &&
+            !(page.attributes.repeat_rule && isTimeType(def.type) && !isBuiltin(id)) &&
             (!isBuiltin(id) || (builtinAttrsByPageKind[page.kind] as readonly string[]).includes(id)));
     }
     function beginEdit(entry: TablePage, column: string): void {

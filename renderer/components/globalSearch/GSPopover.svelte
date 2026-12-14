@@ -19,7 +19,7 @@
 <script module lang="ts">
     import { type PageMatch, type PageSummary, type PageSearchResult } from "../../../shared/types/content";
     import { type Command } from "../../../shared/content/commands";
-    type PageOption = Pick<PageSummary, "id" | "title" | "kind"> & { match?: PageMatch; openedAt?: number };
+    type PageOption = Pick<PageSummary, "id" | "title" | "kind"> & { attributes?: PageSummary["attributes"]; match?: PageMatch; openedAt?: number };
     export type SearchChoice = { page: string; otherGroup: boolean } | { command: Command };
 </script>
 
@@ -30,7 +30,7 @@
     import { isBuiltin } from "../../../shared/attrs/builtins";
     import { onMount } from "svelte";
     import { commandLabel, t, failure, message, type ErrorValue } from "../../i18n.svelte";
-    import { kindIcons } from "../Knowledge/labels";
+    import { pageIcon } from "../Knowledge/labels";
     import SearchList from "./SearchList.svelte";
 
     type Lookup = {
@@ -87,7 +87,7 @@
     const options = $derived(commandMode ? commandIds.map(id => ({
         id, title: commandLabel(id), detail: commandShortcut(id), snippet: "", icon: undefined, disabled: disabled(id), choice: { command: id } as SearchChoice
     })).filter(row => row.title.toLocaleLowerCase().includes(needle.toLocaleLowerCase())) : pages.map(page => ({
-        id: page.id, title: page.title || t("shell.untitled"), icon: kindIcons[page.kind], detail: detail(page),
+        id: page.id, title: page.title || t("shell.untitled"), icon: pageIcon(page.kind, !!page.attributes?.repeat_rule), detail: detail(page),
         snippet: page.match && page.match.field !== "title" ? page.match.snippet : "",
         disabled: false, choice: { page: page.id, otherGroup: false } as SearchChoice
     })));

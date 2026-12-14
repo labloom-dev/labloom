@@ -21,12 +21,12 @@
 >
     {#each group.tabs as tab (tab.id)}
         {@const title = fromStore(definitionFor(tab.view.type).title(tab.view.params))}
-        {@const kind = tab.view.type === "page" ? fromStore(pageKind(tab.view.params.page.id)) : null}
+        {@const kind = tab.view.type === "page" ? fromStore(pageAppearance(tab.view.params.page.id)) : null}
         {@const block = tab.view.type === "view-block" ? fromStore(observeViewBlock(tab.view.params.pageId, tab.view.params.blockId)) : null}
         <TabItem
             id={tab.id}
             title={title.current}
-            icon={kind ? kindIcons[kind.current] : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
+            icon={kind ? pageIcon(kind.current.kind, kind.current.series) : block ? viewBlockIcons[block.current?.payload.view?.type ?? "table"] : viewIcon(tab.view)}
             active={tab.id === group.activeTabId}
             dirty={tabDirty(tab.id)}
             syncing={slowTabs.has(tab.id)}
@@ -48,11 +48,11 @@
     import TabItem from "./TabItem.svelte";
     import { type MenuItem } from "../base/Menu.svelte";
     import { type IconName } from "../utils/Icon.svelte";
-    import { kindIcons } from "../Knowledge/labels";
+    import { pageIcon } from "../Knowledge/labels";
     import { destinationIcons } from "../layout/destinations";
     import { commandLabel, t } from "../../i18n.svelte";
     import { commandDisabled, runCommand } from "../layout/commands";
-    import { pageKind } from "./pageTitles";
+    import { pageAppearance } from "./pageTitles";
     import { observeViewBlock, viewBlockIcons } from "../Knowledge/viewBlockState";
     import { type XYDirection } from "../XYDirection";
     import { acceptTabDrop, dropTab, focusTabGroup, tabDragType } from "./interactions";
@@ -73,7 +73,7 @@
     const current = $derived(group.tabs.find(tab => tab.id === group.activeTabId));
     const header = $derived(focused && current ? definitionFor(current.view.type).header?.(current.id, current.view.params) : undefined);
     function viewIcon(view: Tab["view"]): IconName {
-        if (view.type === "page") return kindIcons.editable;
+        if (view.type === "page") return pageIcon("editable");
         if (view.type === "view-block") return "table";
         return destinationIcons[view.type];
     }

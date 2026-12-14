@@ -35,7 +35,7 @@
         {#snippet row(id)}
             {@const page = byId.get(id)}
             {#if page}
-                <span class="page-title"><Icon name={kindIcons[page.kind]} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
+                <span class="page-title"><Icon name={pageIcon(page.kind, page.series)} size="var(--ui-icon-normal)" /><span data-list-label>{page.title || t("shell.untitled")}</span></span>
                 <span class="page-meta" data-list-label>{formatDate(history.get(id) ?? null)}</span>
             {/if}
         {/snippet}
@@ -220,7 +220,7 @@
     import { openFeed } from "../Feed/navigation";
     import { propertyName } from "../Knowledge/attributeLabels";
     import { perform } from "../Knowledge/feedback.svelte";
-    import { kindIcons } from "../Knowledge/labels";
+    import { pageIcon } from "../Knowledge/labels";
     import { importPapers } from "../Knowledge/libraryImport.svelte";
     import { pageMenu } from "../Knowledge/pageMenu";
     import { runCommand } from "../layout/commands";

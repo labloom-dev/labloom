@@ -78,6 +78,11 @@
     import arrowRotateClockwise16 from "@fluentui/svg-icons/icons/arrow_rotate_clockwise_16_regular.svg?inline";
     import arrowRotateClockwise20 from "@fluentui/svg-icons/icons/arrow_rotate_clockwise_20_regular.svg?inline";
 
+    import repeat16 from "@fluentui/svg-icons/icons/arrow_repeat_all_16_regular.svg?inline";
+    import repeat20 from "@fluentui/svg-icons/icons/arrow_repeat_all_20_regular.svg?inline";
+    import repeatActive16 from "@fluentui/svg-icons/icons/arrow_repeat_all_16_filled.svg?inline";
+    import repeatActive20 from "@fluentui/svg-icons/icons/arrow_repeat_all_20_filled.svg?inline";
+
     const codicons = [
         "add", "agent", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "bell", "bell-dot", "bold", "book", "calendar",
         "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "circle-small-filled",
@@ -89,6 +94,8 @@
     ] as const;
 
     const fluent = {
+        repeat: { artwork16: repeat16, artwork20: repeat20 },
+        "repeat-active": { artwork16: repeatActive16, artwork20: repeatActive20 },
         undo: { artwork16: arrowUndo16, artwork20: arrowUndo20 },
         redo: { artwork16: arrowRedo16, artwork20: arrowRedo20 },
         "text-highlight": { artwork16: highlight16, artwork20: highlight20 },

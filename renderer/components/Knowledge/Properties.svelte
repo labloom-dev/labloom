@@ -16,23 +16,37 @@
     {/if}
     {#each visible as definition (definition.id)}
         {@const label = propertyName(definition)}
+        {@const repeatable = page.kind === "editable" && !isBuiltin(definition.id) && isRepeatPrecision(definition.type)}
+        {@const active = rule?.field === definition.id}
+        {@const seriesDate = !!ownRule && !isBuiltin(definition.id) && isTimeType(definition.type)}
         <div class="property">
             <Tooltip text={label} canOpen={element => element.scrollWidth > element.clientWidth}>
                 {#snippet trigger({ props })}<span {...props} class="property-label">{label}</span>{/snippet}
             </Tooltip>
-            <div class="value">
+            <div class="value" class:repeatable-date={repeatable && !seriesDate && !locked}>
                 <div class="value-input">{#if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
                 {:else}<AttributeInput
                     {definition}
                     {session}
                     value={page.attributes[definition.id]}
-                    disabled={locked}
+                    disabled={locked || seriesDate}
                     onchange={value => onattr(definition.id, value)}
                 />{/if}</div>
                 {#if isTimeType(definition.type)}<TimerMenu pageId={page.id} {definition} disabled={locked} />{/if}
-                {#if !definition.readonly}
+                {#if repeatable}
+                    <RepeatMenu
+                        pageId={page.id}
+                        {definition}
+                        source={session?.source ?? { kind: "page", id: page.id }}
+                        {active}
+
+                        disabled={locked || !window.api || relatedLoading || (!!rule && (!active || !!related?.deleted)) ||
+                            !ownRule && typeof page.attributes[definition.id] !== "number"}
+                    />
+                {/if}
+                {#if !definition.readonly && (!seriesDate || !active)}
                     <div class="property-actions">
-                        {#if nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}
+                        {#if !seriesDate && nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}
                             <IconButton
                                 icon="close"
                                 label={t("property.clear", { name: label })}
@@ -110,6 +124,19 @@
         align-items: center;
         min-width: 0;
     }
+    .value > :global(.ui-icon-button) {
+        flex-shrink: 0;
+    }
+    .repeatable-date {
+        flex-wrap: wrap;
+    }
+    .repeatable-date .value-input {
+        min-width: var(--ui-button-height);
+    }
+    .repeatable-date .property-actions {
+        flex: none;
+        margin-inline-start: auto;
+    }
     .value-input {
         flex: 1;
         min-width: 0;
@@ -143,6 +170,7 @@
     import { tick, type Snippet } from "svelte";
     import { bibliographyFields } from "../../../shared/papers/bibliography";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
+    import { isRepeatPrecision, type RepeatRule } from "../../../shared/content/repeat";
     import { isTimeType } from "../../../shared/content/time";
     import { isBuiltin } from "../../../shared/attrs/builtins";
     import { defaultMetadata, defaultValue, emptyValue, nullable } from "../../../shared/attrs/values";
@@ -161,6 +189,7 @@
     import AttributeInput from "./AttributeInput.svelte";
     import TagInput from "./TagInput.svelte";
     import TimerMenu from "./TimerMenu.svelte";
+    import RepeatMenu from "./RepeatMenu.svelte";
 
     type Props = {
         page: PageRecord;
@@ -220,7 +249,42 @@
             stop();
         };
     });
-    const visible = $derived(definitions.filter(item => Object.hasOwn(page.attributes, item.id) && !item.hidden && item.id !== "deleted" && !exclude.includes(item.id))
+    const ownRule = $derived(page.attributes.repeat_rule as RepeatRule | null | undefined);
+    const relatedId = $derived(typeof page.attributes.repeat_series === "string" ? page.attributes.repeat_series : undefined);
+    let related = $state.raw<{ id: string; rule: RepeatRule | null; deleted: boolean }>();
+    let relatedLoading = $state(false);
+    const rule = $derived(ownRule ?? (related?.id === relatedId ? related?.rule : undefined));
+    $effect(() => {
+        const id = relatedId;
+        related = undefined;
+        relatedLoading = !!id && !!window.api;
+        if (!id || !window.api) return;
+        let request = 0;
+        function read(): void {
+            const version = ++request;
+            void window.api.pages.readObjects(id!, [id!]).then(({ page }) => {
+                if (version !== request) return;
+                related = page && Object.hasOwn(page.attributes, "deleted")
+                    ? { id: id!, rule: page.attributes.repeat_rule as RepeatRule | null, deleted: !!page.attributes.deleted } : undefined;
+            }).catch(problem => {
+                if (version === request) error = failure(problem);
+            })
+                .finally(() => {
+                    if (version === request) relatedLoading = false;
+                });
+        }
+        read();
+        const stop = window.api.pages.onChanged(change => {
+            if (change.pages.includes(id)) read();
+        });
+        return () => {
+            request++;
+            stop();
+        };
+    });
+    const visible = $derived(definitions.filter(item => Object.hasOwn(page.attributes, item.id) &&
+        !item.hidden && item.id !== "deleted" && !exclude.includes(item.id) &&
+        (item.id !== "repeat_rule" || !!ownRule) && (item.id !== "repeat_series" || !!related))
         .sort((a, b) => propertyOrder(a.id) - propertyOrder(b.id)));
     function propertyOrder(id: string): number {
         if (paperTitle) {
@@ -238,7 +302,7 @@
     type Option = { id: string; title: string; run: () => void };
     const options = $derived.by(() => {
         const needle = query.trim().toLocaleLowerCase();
-        if (name) return attributeTypes.filter(type => type !== "recurrence").map(type => ({
+        if (name) return attributeTypes.filter(type => type !== "recurrence" && type !== "repeat-rule").map(type => ({
             id: type, title: t(`attributeType.${type}`), run: () => void create(type)
         })).filter(row => row.title.toLocaleLowerCase().includes(needle));
         const rows: Option[] = definitions.filter(item => !isBuiltin(item.id) && !Object.hasOwn(page.attributes, item.id) && propertyName(item).toLocaleLowerCase().includes(needle))
