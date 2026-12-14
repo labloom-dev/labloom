@@ -1,6 +1,6 @@
 import { type BrowserWindow } from "electron";
 import typia from "typia";
-import { pagesChannels, pagesChanged, type PagesAPI } from "../../shared/pages/ipc";
+import { pagesChannels, pagesChanged, pageRepeatsDue, type PagesAPI } from "../../shared/pages/ipc";
 import { invalid, register, route, type Routes } from "../ipc";
 import * as records from "../knowledge/records";
 import { calendarIndex, releaseView, trashIndex, viewIndex } from "../knowledge/query";
@@ -8,6 +8,7 @@ import { moveViewCards } from "../knowledge/board";
 import * as picker from "../knowledge/blockList";
 import * as edits from "../knowledge/edits";
 import { duplicate } from "../knowledge/copyPage";
+import { processRepeats, readRepeat, saveRepeat, stopRepeat } from "../knowledge/repeat";
 import * as papers from "../knowledge/papers";
 import * as purge from "../knowledge/purge";
 import * as events from "../knowledge/events";
@@ -31,6 +32,10 @@ export const routes = {
     readObjects: route(typia.createAssert<Args<"readObjects">>(invalid), records.readObjects),
     syncBlocks: route(typia.createAssert<Args<"syncBlocks">>(invalid), edits.syncBlocks),
     create: route(typia.createAssert<Args<"create">>(invalid), edits.create),
+    processRepeats: route(typia.createAssert<Args<"processRepeats">>(invalid), processRepeats),
+    repeatState: route(typia.createAssert<Args<"repeatState">>(invalid), readRepeat),
+    saveRepeat: route(typia.createAssert<Args<"saveRepeat">>(invalid), saveRepeat),
+    stopRepeat: route(typia.createAssert<Args<"stopRepeat">>(invalid), stopRepeat),
     duplicate: route(typia.createAssert<Args<"duplicate">>(invalid), duplicate),
     rename: route(typia.createAssert<Args<"rename">>(invalid), edits.rename),
     commitEdit: route(typia.createAssert<Args<"commitEdit">>(invalid), edits.commitEdit),
@@ -47,7 +52,9 @@ export function registerPagesIPCs(window: BrowserWindow): void {
     const contents = window.webContents;
     register(contents, pagesChannels, routes);
     const unsubscribe = events.subscribe(event => {
-        if (event.type === "knowledge" && !contents.isDestroyed()) contents.send(pagesChanged, event.change);
+        if (contents.isDestroyed()) return;
+        if (event.type === "knowledge") contents.send(pagesChanged, event.change);
+        else if (event.type === "repeats-due") contents.send(pageRepeatsDue);
     });
     contents.once("destroyed", unsubscribe);
 }

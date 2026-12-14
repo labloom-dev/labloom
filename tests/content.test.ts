@@ -16,7 +16,7 @@ import { blockList } from "../main/knowledge/blockList";
 import { trashIndex, viewIndex } from "../main/knowledge/query";
 import { EditChanges } from "../main/knowledge/changes";
 import * as settings from "../main/settings/store";
-import { builtinAttrs, builtinAttrsByPageKind } from "../shared/attrs/builtins";
+import { builtinAttrs, builtinAttrsByPageKind, optionalBuiltinValues } from "../shared/attrs/builtins";
 import { display } from "../shared/attrs/format";
 import { dayToSeconds } from "../shared/content/time";
 import { validateValue } from "../shared/attrs/values";
@@ -419,8 +419,10 @@ test("new pages have valid typed values, independent retention and system timest
     const { service } = fixture(t), parent = service.create("paper");
     for (const kind of pageKinds) {
         const page = service.create(kind, kind, {}, kind === "annotation" ? parent.id : undefined);
-        assert.deepEqual(Object.keys(page.attributes).sort(), [...builtinAttrsByPageKind[kind]].sort());
-        for (const id of builtinAttrsByPageKind[kind]) validateValue({ id, ...builtinAttrs[id] }, page.attributes[id]);
+
+        const required = builtinAttrsByPageKind[kind].filter(id => !optionalBuiltinValues.has(id));
+        assert.deepEqual(Object.keys(page.attributes).sort(), required.sort());
+        for (const id of required) validateValue({ id, ...builtinAttrs[id] }, page.attributes[id]);
         assert.equal(page.attributes.independent, kind !== "annotation");
         assert.deepEqual(page.attributes.links, []);
         assert.ok(Number.isSafeInteger(page.attributes.created_at) && Number.isSafeInteger(page.attributes.modified_at));

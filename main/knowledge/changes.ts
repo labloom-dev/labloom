@@ -167,8 +167,11 @@ export class EditChanges {
         if (!value && !this.removesNotice && isTimeType(def.type)) {
             this.removesNotice = !!data.statement("SELECT 1 FROM timers WHERE page_id=? AND attr_id=? AND fired_at IS NOT NULL LIMIT 1").get(pageId, id);
         }
+        if (id === "repeat_rule" && (before?.value == null) !== (value?.value == null)) {
+            for (const target of data.pageLinkTargets(pageId)) this.backlinkPages.add(target);
+        }
         if (id === "paper_annotations") this.highlightPages.add(pageId);
-        if (isTimeType(def.type) || def.type === "status" || ["feed_url", "feed_status", "feed_refresh"].includes(id)) {
+        if (isTimeType(def.type) || def.type === "status" || ["feed_url", "feed_status", "feed_refresh", "repeat_rule"].includes(id)) {
             const fields = this.schedules.get(pageId) ?? new Set<string>();
             fields.add(id);
             this.schedules.set(pageId, fields);

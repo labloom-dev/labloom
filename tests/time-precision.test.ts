@@ -14,6 +14,8 @@ import { display, libraryText, search } from "../shared/attrs/format";
 import { createI18n } from "../shared/i18n";
 import { languages } from "../shared/locale";
 import { defaultValue, encodeValue, validateDefinition, validateValue } from "../shared/attrs/values";
+import { repeatText } from "../shared/content/repeatText";
+import { changeRepeatTime, nextRepeatAfter, nextRepeatDay, repeatAllows, repeatDate, shiftedRepeatTime, type RepeatRule, type RepeatSettings } from "../shared/content/repeat";
 import { dayToSeconds, monthToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToSecond, secondsToYear, timeToSeconds, timeTypes, wallToSeconds, yearToSeconds } from "../shared/content/time";
 import { type AttributeDefinition, type AttributeType, type AttributeValue } from "../shared/types/attributes";
 
@@ -206,4 +208,86 @@ test("calendar search and grouping stay on the same day after changing zones and
     assert.equal(next.get(event.id).attributes.schedule_date, day);
     assert.equal(next.list({ keyword: "2026-11-11" }).total, 2);
     assert.equal(calendarIndex({ date: defaultCalendar.date, conditions: [], language: "en", from: day, to: day + 86400 }).rows.find(row => row.id === event.id)?.date, day);
+});
+
+function repeatFixture(date: string, settings: Partial<RepeatSettings>, zone = "UTC", clock = "14:00", weekStartsOn: 0 | 1 = 1): RepeatRule {
+    const day = dayToSeconds(date), at = wallToSeconds(date + "T" + clock, zone);
+    return {
+        field: "start", precision: "minute", zone, weekStartsOn, times: { start: { precision: "minute", value: at } },
+        settings: { every: "1", unit: "day", weekdays: [], end: { kind: "never" }, ...settings },
+        anchorDay: day, originDay: day, clockShift: 0, progress: { day, at, id: "first", count: 1, before: null }
+    };
+}
+
+test("repeat summaries format each unit, weekdays and ending in both languages", () => {
+    const date = { kind: "date", day: dayToSeconds("2027-01-31") } as const;
+    const count = { kind: "count", count: "10" } as const;
+    const cases = [
+        [{ unit: "day" }, "每 1 天", "Every 1 day"],
+        [{ unit: "day", every: "3", end: count }, "每 3 天，共 10 次", "Every 3 days, 10 total"],
+        [{ unit: "week", weekdays: [1], end: date }, "每 1 周的周一，到 2027-01-31", "Every 1 week on Monday, through 2027-01-31"],
+        [{ unit: "week", every: "2", weekdays: [4, 1] }, "每 2 周的周一、周四", "Every 2 weeks on Monday, Thursday"],
+        [{ unit: "month" }, "每 1 个月", "Every 1 month"],
+        [{ unit: "month", every: "2" }, "每 2 个月", "Every 2 months"],
+        [{ unit: "year" }, "每 1 年", "Every 1 year"],
+        [{ unit: "year", every: "2" }, "每 2 年", "Every 2 years"]
+    ] satisfies [Partial<RepeatSettings>, string, string][];
+    for (const language of languages) {
+        const locale = createI18n(language);
+        for (const [settings, chinese, english] of cases) {
+            const rule = repeatFixture("2026-12-14", settings);
+            assert.equal(repeatText(rule, language, (key, options) => locale.t(key, options)), language === "zh-CN" ? chinese : english);
+        }
+    }
+});
+
+test("repeat dates keep their anchor across intervals, week boundaries, short months and leap years", () => {
+    const next = (rule: RepeatRule, count: number): string[] => {
+        let after = rule.anchorDay;
+        return Array.from({ length: count }, () => {
+            after = nextRepeatDay(rule, after)!;
+            return secondsToDay(after);
+        });
+    };
+    assert.deepEqual(next(repeatFixture("2026-12-29", { every: "3" }), 2), ["2027-01-01", "2027-01-04"]);
+    assert.deepEqual(next(repeatFixture("2026-12-14", { unit: "week", every: "2", weekdays: [1, 4] }), 4),
+        ["2026-12-17", "2026-12-28", "2026-12-31", "2027-01-11"]);
+    const weekly: Partial<RepeatSettings> = { unit: "week", every: "2", weekdays: [0, 1] };
+    assert.deepEqual(next(repeatFixture("2026-12-14", weekly), 2), ["2026-12-20", "2026-12-28"]);
+    assert.deepEqual(next(repeatFixture("2026-12-14", weekly, "UTC", "14:00", 0), 2), ["2026-12-27", "2026-12-28"]);
+    assert.deepEqual(next(repeatFixture("2027-01-31", { unit: "month" }), 3), ["2027-02-28", "2027-03-31", "2027-04-30"]);
+    assert.deepEqual(next(repeatFixture("2027-01-31", { unit: "month", every: "2" }), 3), ["2027-03-31", "2027-05-31", "2027-07-31"]);
+    assert.deepEqual(next(repeatFixture("2024-02-29", { unit: "year" }), 4), ["2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29"]);
+    assert.equal(nextRepeatDay(repeatFixture("2026-12-14", { every: "9999999999999999999999999" }), dayToSeconds("2026-12-14")), null);
+    assert.equal(repeatAllows({ kind: "date", day: dayToSeconds("2026-12-14") }, dayToSeconds("2026-12-14"), 1), true);
+    assert.equal(repeatAllows({ kind: "date", day: dayToSeconds("2026-12-14") }, dayToSeconds("2026-12-15"), 1), false);
+    assert.equal(repeatAllows({ kind: "count", count: "3" }, 0, 2), true);
+    assert.equal(repeatAllows({ kind: "count", count: "3" }, 0, 3), false);
+});
+
+test("only generated dates resolve DST gaps and overlaps, while other dates retain their wall time", () => {
+    const zone = "America/New_York", spring = repeatFixture("2026-03-07", {}, zone, "02:30");
+    const fall = repeatFixture("2026-10-31", {}, zone, "01:30");
+    assert.equal(repeatDate(spring, dayToSeconds("2026-03-08")).value, Date.parse("2026-03-08T07:00:00Z") / 1000);
+    assert.equal(repeatDate(spring, dayToSeconds("2026-03-09")).value, Date.parse("2026-03-09T06:30:00Z") / 1000);
+    assert.equal(repeatDate(fall, dayToSeconds("2026-11-01")).value, Date.parse("2026-11-01T05:30:00Z") / 1000);
+    assert.throws(() => wallToSeconds("2026-03-08T02:30", zone));
+    assert.throws(() => wallToSeconds("2026-11-01T01:30", zone));
+    const apia = repeatFixture("2011-12-29", {}, "Pacific/Apia", "12:00");
+    assert.equal(repeatDate(apia, dayToSeconds("2011-12-30")).value, Date.parse("2011-12-30T10:00:00Z") / 1000);
+});
+
+test("time values move across midnight, and a time-only edit keeps a 31st-of-month anchor", () => {
+    const zone = "Asia/Singapore", weekly = repeatFixture("2026-12-14", { unit: "week", weekdays: [1] }, zone, "23:00");
+    const next = nextRepeatAfter(weekly, weekly.progress.at)!;
+    assert.equal(next.value, wallToSeconds("2026-12-21T23:00", zone));
+    assert.equal(shiftedRepeatTime(weekly, { precision: "minute", value: wallToSeconds("2026-12-15T01:00", zone) }, next.day),
+        wallToSeconds("2026-12-22T01:00", zone));
+    const monthly = repeatFixture("2027-01-31", { unit: "month" }, zone);
+    const february = repeatDate(monthly, dayToSeconds("2027-02-28"));
+    const edited = changeRepeatTime(monthly, february, wallToSeconds("2027-02-28T15:00", zone));
+    assert.equal(edited.anchorDay, monthly.anchorDay);
+    assert.equal(nextRepeatAfter(edited, february.at + 3600)!.value, wallToSeconds("2027-03-31T15:00", zone));
+    assert.equal(shiftedRepeatTime(edited, { precision: "month", value: dayToSeconds("2026-12-01") }, dayToSeconds("2027-03-31")), dayToSeconds("2027-02-01"));
+    assert.equal(shiftedRepeatTime(edited, { precision: "year", value: dayToSeconds("2026-01-01") }, dayToSeconds("2028-01-31")), dayToSeconds("2027-01-01"));
 });

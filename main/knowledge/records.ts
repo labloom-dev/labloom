@@ -536,7 +536,9 @@ export function overviewIndex(query: OverviewQuery): OverviewIndex {
     const taskIds = options.length ? statement(`SELECT s.page_id FROM page_attrs s
         JOIN page_attrs d ON d.page_id=s.page_id AND d.attr_id='deleted' AND d.value=0
         ${order.join}
+
         WHERE s.attr_id=@status AND s.value IN (SELECT value FROM json_each(@options))
+        AND s.page_id NOT IN (SELECT page_id FROM page_attrs WHERE attr_id='repeat_rule' AND value IS NOT NULL)
         ORDER BY ${order.sql},s.page_id`).pluck().all({
         status: query.status, ...(hasDate ? { date: query.date } : {}), options: JSON.stringify(options)
     }) as string[] : [];
@@ -552,12 +554,13 @@ export function overviewRows(ids: string[], date?: string): OverviewPage[] {
     workspace.requireWorkspace();
     if (!ids.length) return [];
     const day = date && definition(date)?.type === "day" ? date : null;
-    const rows = statement(`SELECT p.id,p.kind,knowledge_text(b.type,b.content) AS title,f.value AS pinned,day.value AS date
+    const rows = statement(`SELECT p.id,p.kind,knowledge_text(b.type,b.content) AS title,f.value AS pinned,day.value AS date,
+        EXISTS(SELECT 1 FROM page_attrs r WHERE r.page_id=p.id AND r.attr_id='repeat_rule' AND r.value IS NOT NULL) AS series
         FROM json_each(?) j CROSS JOIN pages p ON p.id=j.value CROSS JOIN blocks b ON p.title_block_id=b.id
         CROSS JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted' AND d.value=0
         LEFT JOIN page_attrs f ON f.page_id=p.id AND f.attr_id='pinned'
-        LEFT JOIN page_attrs day ON day.page_id=p.id AND day.attr_id=? ORDER BY j.key`).all(JSON.stringify(ids), day) as OverviewPage[];
-    return rows.map(row => ({ ...row, pinned: !!row.pinned }));
+        LEFT JOIN page_attrs day ON day.page_id=p.id AND day.attr_id=? ORDER BY j.key`).all(JSON.stringify(ids), day) as (Omit<OverviewPage, "series"> & { series: number })[];
+    return rows.map(({ series, ...row }) => ({ ...row, pinned: !!row.pinned, ...(series ? { series: true } : {}) }));
 }
 
 export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?: string[], paperSummary = false): PageList & { order: string[]; names?: Record<string, string> } {
@@ -583,6 +586,17 @@ export function resolve(target: Target): ResolvedTarget | null {
     return { title: page.title, text: page.excerpt, status: page.attributes.deleted ? "recycled" : "ok" };
 }
 
+export function pageLinkTargets(id: string): string[] {
+    return statement(`WITH RECURSIVE content(id) AS (
+        SELECT block_id FROM sync_refs WHERE container_kind='page' AND container_id=?
+        UNION SELECT r.block_id FROM content c JOIN sync_refs r ON r.container_kind='block' AND r.container_id=c.id
+    )
+    SELECT target_id FROM link_refs WHERE source_kind='page' AND source_id=? AND target_kind='page'
+    UNION
+    SELECT l.target_id FROM content c JOIN link_refs l ON l.source_kind='block' AND l.source_id=c.id AND l.target_kind='page'`)
+        .pluck().all(id, id) as string[];
+}
+
 export function backlinks(id: string): Backlink[] {
     workspace.requireWorkspace();
     header(id);
@@ -600,6 +614,14 @@ export function backlinks(id: string): Backlink[] {
             const fields = [...new Set([...(before?.sourceFields ?? []), ...block ? [] : [edge.sourceField]])];
             const anchor = before?.sourceBlockId ?? (block ? edge.sourceId : undefined);
             result.set(owner, { sourceId: owner, ...(anchor ? { sourceBlockId: anchor } : {}), pageKind: before?.pageKind ?? header(owner).kind, title: before?.title ?? title(owner, ""), sourceKind: block || before?.sourceKind === "reference" ? "reference" : "attribute", ...(fields.length ? { sourceFields: fields } : {}), deleted: false });
+        }
+    }
+    if (result.size) {
+        const editable = [...result.values()].filter(link => link.pageKind === "editable").map(link => link.sourceId);
+        if (editable.length) {
+            const recurring = statement(`SELECT page_id FROM page_attrs WHERE attr_id='repeat_rule' AND value IS NOT NULL
+                AND page_id IN (SELECT value FROM json_each(?))`).pluck().all(JSON.stringify(editable)) as string[];
+            for (const page of recurring) result.get(page)!.series = true;
         }
     }
     return [...result.values()];

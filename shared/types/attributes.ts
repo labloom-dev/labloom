@@ -1,4 +1,4 @@
-export const attributeTypes = ["string", "number", "boolean", "minute", "hour", "day", "month", "year", "select", "status", "multiselect", "url", "page-link", "page-links", "file", "files", "recurrence", "json"] as const;
+export const attributeTypes = ["string", "number", "boolean", "minute", "hour", "day", "month", "year", "select", "status", "multiselect", "url", "page-link", "page-links", "file", "files", "recurrence", "repeat-rule", "json"] as const;
 export type AttributeType = typeof attributeTypes[number];
 export type AttributeValue = string | number | boolean | null | AttributeValue[] | { [key: string]: AttributeValue };
 type AttributeOption = { id: string; name: string; group?: "incomplete" | "complete" };

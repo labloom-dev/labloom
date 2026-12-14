@@ -1,5 +1,7 @@
 import { paperTypes } from "../../../shared/papers/bibliography";
 import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
+import { type RepeatRule } from "../../../shared/content/repeat";
+import { repeatText } from "../../../shared/content/repeatText";
 import * as formatting from "../../../shared/attrs/format";
 import * as attrs from "../../../shared/attrs/builtins";
 import * as i18n from "../../i18n.svelte";
@@ -18,6 +20,7 @@ export function propertyOption(definition: AttributeDefinition, option: { id: st
 }
 
 export function propertyText(definition: AttributeDefinition, value: AttributeValue, zone: string): string {
+    if (definition.type === "repeat-rule" && value) return repeatText(value as RepeatRule, i18n.currentLanguage(), i18n.t);
     if (definition.type === "json") return JSON.stringify(value);
     if (definition.type === "recurrence" && value && typeof value === "object" && !Array.isArray(value) && typeof value.every === "number" && typeof value.unit === "string" && ["minute", "hour", "day", "week", "month"].includes(value.unit)) {
         const period = new Intl.NumberFormat(document.documentElement.lang || "zh-CN", { style: "unit", unit: value.unit, unitDisplay: "long" }).format(value.every);

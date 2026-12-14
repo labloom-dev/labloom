@@ -28,7 +28,7 @@ const fieldOperators = {
     minute: date, hour: date, day: date, month: date, year: date,
     select: single, status: [...single, "incomplete", "complete"], multiselect: multiple,
     "page-type": ["in", "not-in"], "page-link": single, "page-links": multiple,
-    file: presence, files: presence, recurrence: presence, json: []
+    file: presence, files: presence, recurrence: presence, "repeat-rule": presence, json: []
 } as const satisfies Record<ViewFieldType, readonly string[]>;
 
 export type QueryOperator = typeof fieldOperators[ViewFieldType][number];

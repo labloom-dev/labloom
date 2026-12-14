@@ -1,5 +1,14 @@
 import { pageHistory, workspaceHistory } from "./support/history";
 import { events } from "./support/session";
+import { duplicate } from "../main/knowledge/copyPage";
+import { processRepeats, readRepeat, saveRepeat, stopRepeat } from "../main/knowledge/repeat";
+import { purge } from "../main/knowledge/purge";
+import { recalculateAll } from "../main/knowledge/timerState";
+import { overviewIndex } from "../main/knowledge/records";
+import { viewIndex } from "../main/knowledge/query";
+import { hasFailure } from "./failures";
+import { type RepeatSettings } from "../shared/content/repeat";
+import { blockText, payload } from "../shared/content/blocks";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -249,4 +258,328 @@ test("unchanged writes, attribute renames and repeated enable requests preserve 
     assert.equal(notice.seen, true);
     await f.check();
     assert.equal(f.delivered.length, 1);
+});
+
+const weeklyRepeat: RepeatSettings = { every: "1", unit: "week", weekdays: [1], end: { kind: "never" } };
+const dailyRepeat: RepeatSettings = { ...weeklyRepeat, unit: "day", weekdays: [] };
+const repeatTime = (text: string): number => wallToSeconds(text, "Asia/Shanghai");
+
+test("setting and stopping repeat are reversible and restart from the original template", t => {
+    const { info, clock, knowledge, history } = fixture(t);
+    const start = repeatTime("2026-12-14T14:00"), end = repeatTime("2026-12-14T15:00");
+    clock.now = (start + 60) * 1000;
+    const page = knowledge.create("editable", "Meeting", { schedule_start: start, schedule_end: end, task_status: "done", pinned: true });
+    knowledge.timers.set(page.id, "schedule_start", 900, true);
+    const source = pageHistory(page.id), before = readRepeat(page.id, "schedule_start");
+    const save = (settings: RepeatSettings = weeklyRepeat): void => saveRepeat(page.id, "schedule_start", {
+        version: readRepeat(page.id, "schedule_start").version, settings
+    }, source);
+    assert.equal(before.rule, null);
+    save();
+    const current = readRepeat(page.id, "schedule_start"), id = current.seriesId!, series = knowledge.get(id);
+    assert.equal(series.title, "Meeting");
+    assert.equal(series.attributes.schedule_start, null);
+    assert.equal(series.attributes.schedule_end, null);
+    assert.notEqual(series.attributes.task_status, "done");
+    assert.equal(series.attributes.pinned, false);
+    assert.equal(knowledge.get(page.id).attributes.schedule_start, start);
+    assert.equal(knowledge.get(page.id).attributes.task_status, "done");
+    const next = current.rule!.progress.id;
+    assert.equal(knowledge.get(next).attributes.schedule_end, repeatTime("2026-12-21T15:00"));
+    assert.deepEqual(knowledge.timers.settings(id), { schedule_start: [900] });
+    assert.deepEqual(knowledge.backlinks(id).map(link => link.sourceId).sort(), [page.id, next].sort());
+    assert.throws(() => knowledge.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { repeat_series: null } }, source), hasFailure("attribute-readonly"));
+    assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { schedule_start: start } }, pageHistory(id)), hasFailure("repeat-series-date"));
+    assert.throws(() => readRepeat(page.id, "schedule_end"), hasFailure("repeat-unavailable"));
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.equal(knowledge.get(page.id).attributes.repeat_series, undefined);
+    assert.equal(knowledge.get(id).attributes.deleted, true);
+    assert.equal(knowledge.get(next).attributes.deleted, true);
+    assert.equal(history.apply(source, "redo").status, "saved");
+    assert.equal(knowledge.get(id).attributes.deleted, false);
+    stopRepeat(page.id, "schedule_start", readRepeat(page.id, "schedule_start").version!, source);
+    assert.equal(knowledge.get(id).attributes.repeat_rule, undefined);
+    assert.equal(knowledge.get(next).attributes.deleted, false);
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.ok(knowledge.get(id).attributes.repeat_rule);
+    assert.equal(history.apply(source, "redo").status, "saved");
+    knowledge.rename(id, "Changed template", workspaceHistory);
+    save({ ...weeklyRepeat, end: { kind: "count", count: "2" } });
+    const restarted = readRepeat(page.id, "schedule_start");
+    assert.equal(restarted.seriesId, id);
+    assert.equal(restarted.rule!.progress.count, 2);
+    assert.equal(knowledge.get(restarted.rule!.progress.id).title, "Changed template");
+    processRepeats(info.id);
+    assert.equal(restarted.rule!.progress.id, readRepeat(page.id, "schedule_start").rule!.progress.id);
+    for (const copy of duplicate([page.id, id], workspaceHistory)) {
+        const attributes = knowledge.get(copy).attributes;
+        assert.equal(attributes.repeat_series, undefined);
+        assert.equal(attributes.repeat_rule, undefined);
+        assert.equal(attributes.independent, true);
+    }
+});
+
+test("changing the next occurrence moves its time and preserves the monthly anchor and existing notes", t => {
+    const { info, clock, knowledge, history, edit } = fixture(t);
+    clock.now = repeatTime("2027-02-10T00:00") * 1000;
+    const settings: RepeatSettings = { ...dailyRepeat, unit: "month" };
+    const first = knowledge.create("editable", "Monthly", { schedule_start: repeatTime("2027-01-31T14:00"), schedule_end: repeatTime("2027-01-31T15:00") });
+    const source = pageHistory(first.id);
+    saveRepeat(first.id, "schedule_start", { version: null, settings }, source);
+    let view = readRepeat(first.id, "schedule_start");
+    const next = view.pendingId!, series = view.seriesId!, seriesSource = pageHistory(series), progress = view.rule!.progress;
+    const save = (options: RepeatSettings, value?: number): void => {
+        const version = readRepeat(series, "schedule_start").version;
+        saveRepeat(series, "schedule_start", { version, settings: options, ...(value === undefined ? {} : { next: value }) }, seriesSource);
+    };
+    const end = { ...settings, end: { kind: "count", count: "5" } as const };
+    save(end);
+    assert.deepEqual(readRepeat(series, "schedule_start").rule!.progress, progress);
+    assert.throws(() => save({ ...settings, every: "0" }), hasFailure("repeat-invalid"));
+    assert.throws(() => save(settings, repeatTime("2027-02-09T00:00")), hasFailure("repeat-next-invalid"));
+    assert.throws(() => save({ ...settings, end: { kind: "count", count: "1" } }), hasFailure("repeat-end-count"));
+    assert.throws(() => save({ ...settings, end: { kind: "date", day: dayToSeconds("2027-02-15") } }), hasFailure("repeat-end-before-next"));
+    knowledge.rename(next, "Edited this occurrence", workspaceHistory);
+    save(end, repeatTime("2027-02-28T15:00"));
+    assert.equal(knowledge.get(next).title, "Edited this occurrence");
+    assert.equal(knowledge.get(next).attributes.schedule_end, repeatTime("2027-02-28T16:00"));
+    assert.equal(history.apply(seriesSource, "undo").status, "saved");
+    assert.equal(knowledge.get(next).attributes.schedule_end, repeatTime("2027-02-28T15:00"));
+    assert.equal(history.apply(seriesSource, "redo").status, "saved");
+    view = readRepeat(next, "schedule_start");
+    assert.equal(view.rule!.anchorDay, dayToSeconds("2027-01-31"));
+    edit(next, { schedule_start: repeatTime("2027-03-02T17:00") });
+    assert.equal(readRepeat(first.id, "schedule_start").next?.value, repeatTime("2027-03-02T17:00"));
+    clock.now = repeatTime("2027-02-28T15:00") * 1000;
+    processRepeats(info.id);
+    view = readRepeat(series, "schedule_start");
+    assert.equal(view.next?.value, repeatTime("2027-03-31T15:00"));
+    assert.equal(knowledge.get(next).attributes.schedule_start, repeatTime("2027-03-02T17:00"));
+    assert.equal(history.state(seriesSource).canUndo, false);
+});
+
+test("due signals leave writing to the renderer request, catch up after reopening and preserve the stored timezone", async t => {
+    const { info, clock, knowledge, check } = fixture(t);
+    const wall = (day: string): number => repeatTime(day + "T14:00");
+    clock.now = repeatTime("2026-12-14T09:00") * 1000;
+    const p = knowledge.create("editable", "Group meeting", { schedule_start: wall("2026-12-14"), task_status: "done" });
+    const source = pageHistory(p.id);
+    saveRepeat(p.id, "schedule_start", { version: null, settings: { ...weeklyRepeat, end: { kind: "count", count: "10" } } }, source);
+    const id = readRepeat(p.id, "schedule_start").seriesId!, template = knowledge.get(id);
+    const body = template.blocks[template.children[0]];
+    knowledge.commitEdit({ pageId: id, batch: 0, blocks: [{ ...body, payload: payload("paragraph", "Updated agenda") }] }, pageHistory(id));
+    let signals = 0;
+    const off = events.subscribe(event => {
+        if (event.type === "repeats-due") signals++;
+    });
+    t.after(off);
+    clock.now = wall("2026-12-14") * 1000;
+    await check();
+    assert.equal(signals, 1);
+    assert.equal(readRepeat(id, "schedule_start").rule!.progress.count, 1);
+    processRepeats(info.id);
+    processRepeats(info.id);
+    const next = readRepeat(id, "schedule_start");
+    assert.equal(next.next?.value, wall("2026-12-21"));
+    assert.equal(next.rule!.progress.count, 2);
+    const generated = knowledge.get(next.pendingId!);
+    assert.equal(blockText(generated.blocks[generated.children[0]]), "Updated agenda");
+    clock.zone = "UTC";
+    const reopen = (): void => {
+        session.close();
+        openWorkspace(info.path, info.id, { clock: () => clock.now, timeZone: () => clock.zone });
+        processRepeats(info.id);
+    };
+    clock.now = wall("2027-01-06") * 1000;
+    reopen();
+    reopen();
+    const later = readRepeat(id, "schedule_start");
+    assert.equal(later.zone, "Asia/Shanghai");
+    assert.equal(later.rule!.progress.count, 5);
+    assert.equal(later.next?.value, wall("2027-01-11"));
+    const dates = knowledge.backlinks(id).map(link => knowledge.get(link.sourceId).attributes.schedule_start);
+    assert.deepEqual(dates.sort(), ["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11"].map(wall).sort());
+    const tasks = overviewIndex({ date: "schedule_date", status: "task_status", recent: [id] });
+    assert.ok(!tasks.taskIds.includes(id));
+    assert.equal(tasks.recent[0].series, true);
+    const list = (operator: "empty" | "not-empty"): string[] => viewIndex({ type: "library", language: "en", query: {
+        conditions: [{ field: { kind: "attribute", id: "repeat_rule" }, operator, values: [] }], sort: []
+    } }).ids;
+    assert.deepEqual(list("not-empty"), [id]);
+    assert.ok(!list("empty").includes(id));
+});
+
+test("skips a deleted occurrence, respects end dates, and restores a series without creating missed dates", t => {
+    const { info, clock, knowledge, history } = fixture(t), wall = (day: string): number => repeatTime(day + "T09:00");
+    clock.now = wall("2026-12-14") * 1000;
+    const first = knowledge.create("editable", "Daily", { schedule_start: wall("2026-12-14") }), root = pageHistory(first.id);
+    const cutoff: RepeatSettings = { ...dailyRepeat, end: { kind: "date", day: dayToSeconds("2026-12-20") } };
+    saveRepeat(first.id, "schedule_start", { version: null, settings: cutoff }, root);
+    const read = (): ReturnType<typeof readRepeat> => readRepeat(first.id, "schedule_start");
+    const view = read(), id = view.seriesId!, skipped = view.pendingId!;
+    const trash = (pageId: string): void => {
+        const result = knowledge.trash([pageId], workspaceHistory);
+        if (result.status === "confirmation") assert.equal(knowledge.trash([pageId], workspaceHistory, result.preview.token).status, "saved");
+    };
+    trash(skipped);
+    processRepeats(info.id);
+    assert.equal(read().rule!.progress.count, 2);
+    assert.equal(read().next?.value, wall("2026-12-16"));
+    saveRepeat(first.id, "schedule_start", { version: read().version, settings: cutoff }, root);
+    assert.equal(read().rule!.progress.count, 2);
+    clock.now = wall("2026-12-15") * 1000;
+    processRepeats(info.id);
+    assert.equal(read().next?.value, wall("2026-12-16"));
+    assert.equal(read().rule!.progress.count, 3);
+    trash(id);
+    clock.now = wall("2026-12-21") * 1000;
+    processRepeats(info.id);
+    knowledge.restore([id], workspaceHistory);
+    recalculateAll();
+    processRepeats(info.id);
+    assert.equal(read().rule!.progress.count, 3);
+    saveRepeat(first.id, "schedule_start", { version: read().version, settings: dailyRepeat }, root);
+    assert.equal(read().next?.value, wall("2026-12-22"));
+    assert.equal(read().rule!.progress.count, 4);
+    trash(id);
+    clock.now = wall("2026-12-26") * 1000;
+    assert.equal(knowledge.restore([id], workspaceHistory).status, "saved");
+    assert.equal(read().next?.value, wall("2026-12-27"));
+    assert.equal(read().rule!.progress.count, 5);
+    assert.equal(history.apply(workspaceHistory, "undo").status, "saved");
+    assert.equal(knowledge.get(id).attributes.deleted, true);
+    assert.equal(history.apply(workspaceHistory, "redo").status, "saved");
+    assert.equal(read().rule!.progress.count, 5);
+    trash(id);
+    const preview = purge([id]);
+    assert.equal(preview.status, "confirmation");
+    if (preview.status === "confirmation") assert.equal(purge([id], preview.token).status, "deleted");
+    assert.equal(knowledge.get(first.id).attributes.repeat_series, undefined);
+    assert.equal(read().rule, null);
+    saveRepeat(first.id, "schedule_start", { version: null, settings: dailyRepeat }, root);
+    assert.notEqual(read().seriesId, id);
+});
+
+test("due occurrences suppress expired reminders and arm passed leads for the coming occurrence", async t => {
+    const { info, clock, knowledge, check, delivered, edit } = fixture(t), wall = (day: string): number => repeatTime(day + "T09:00");
+    clock.now = (wall("2026-12-14") - 3600) * 1000;
+    const page = knowledge.create("editable", "Daily", { schedule_start: wall("2026-12-14") });
+    knowledge.timers.set(page.id, "schedule_start", 86400, true);
+    knowledge.timers.set(page.id, "schedule_start", 900, true);
+    saveRepeat(page.id, "schedule_start", { version: null, settings: dailyRepeat }, pageHistory(page.id));
+    const series = readRepeat(page.id, "schedule_start").seriesId!;
+    edit(page.id, { task_status: "done" });
+    clock.now = (wall("2026-12-16") + 60) * 1000;
+    processRepeats(info.id);
+    await check();
+    const upcoming = readRepeat(series, "schedule_start");
+    assert.equal(upcoming.rule!.progress.count, 4);
+    assert.equal(upcoming.next?.value, wall("2026-12-17"));
+    assert.deepEqual(delivered.map(row => [row.pageId, row.leadSeconds]), [[upcoming.pendingId, 86400]]);
+    clock.now = (wall("2026-12-17") - 900) * 1000;
+    await check();
+    assert.deepEqual(delivered.map(row => row.leadSeconds), [86400, 900]);
+    assert.deepEqual(knowledge.timers.settings(series), { schedule_start: [900, 86400] });
+});
+
+test("starting an expired series skips old dates across a reopen and resumes from the first future date", t => {
+    const { info, clock, knowledge } = fixture(t);
+    clock.now = repeatTime("2026-12-16T15:00") * 1000;
+    const page = knowledge.create("editable", "Expired", { schedule_start: repeatTime("2026-12-01T14:00") });
+    const source = pageHistory(page.id);
+    const weekly = { ...weeklyRepeat, weekdays: [2] };
+    const state = (): ReturnType<typeof readRepeat> => readRepeat(page.id, "schedule_start");
+    saveRepeat(page.id, "schedule_start", { version: null, settings: {
+        ...weekly, end: { kind: "date", day: dayToSeconds("2026-12-10") }
+    } }, source);
+    const seriesId = state().seriesId!;
+    const timers = (): unknown[] => knowledge.statement("SELECT due_at FROM timers WHERE page_id=? AND attr_id='repeat_rule'").pluck().all(seriesId);
+    assert.equal(state().rule?.skippedThrough, clock.now / 1000);
+    assert.deepEqual(timers(), []);
+    processRepeats(info.id);
+    assert.deepEqual(knowledge.backlinks(seriesId).map(link => link.sourceId), [page.id]);
+
+    session.close();
+    openWorkspace(info.path, info.id, { clock: () => clock.now, timeZone: () => clock.zone });
+    processRepeats(info.id);
+    assert.equal(state().rule?.progress.count, 1);
+    assert.deepEqual(timers(), []);
+    saveRepeat(page.id, "schedule_start", { version: state().version, settings: weekly }, source);
+    processRepeats(info.id);
+    assert.equal(state().rule?.progress.count, 2);
+    assert.deepEqual(timers(), [repeatTime("2026-12-22T14:00")]);
+    assert.deepEqual(knowledge.backlinks(seriesId).map(link => knowledge.get(link.sourceId).attributes.schedule_start).sort(),
+        [repeatTime("2026-12-01T14:00"), repeatTime("2026-12-22T14:00")]);
+});
+
+test("a failing series rolls back without blocking another due series or an ordinary reminder", async t => {
+    const { info, clock, knowledge, database, check, delivered } = fixture(t);
+    const at = repeatTime("2026-12-14T09:00");
+    clock.now = (at - 900) * 1000;
+    const rule: RepeatSettings = { ...dailyRepeat, end: { kind: "count", count: "3" } };
+    const seeds = ["Broken", "Healthy"].map(title => knowledge.create("editable", title, { schedule_start: at }));
+    for (const page of seeds) saveRepeat(page.id, "schedule_start", { version: null, settings: rule }, pageHistory(page.id));
+    const [broken, healthy] = seeds.map(page => readRepeat(page.id, "schedule_start").seriesId!);
+    const title = knowledge.get(broken).titleBlockId;
+    database.prepare("UPDATE blocks SET content=? WHERE id=?").run(JSON.stringify({ schemaVersion: 99 }), title);
+    const reminder = knowledge.create("editable", "Reminder", { schedule_start: at });
+    knowledge.timers.set(reminder.id, "schedule_start", 0, true);
+    const errors = t.mock.method(console, "error", () => {});
+    clock.now = repeatTime("2026-12-25T12:00") * 1000;
+    await check();
+    processRepeats(info.id);
+    assert.equal(errors.mock.callCount(), 1);
+    assert.equal(readRepeat(broken, "schedule_start").rule!.progress.count, 1);
+    assert.equal(readRepeat(healthy, "schedule_start").rule!.progress.count, 3);
+    assert.equal(delivered[0].pageId, reminder.id);
+    assert.equal(database.prepare("SELECT count(*) FROM timers WHERE page_id=? AND attr_id='repeat_rule'").pluck().get(healthy), 0);
+});
+
+test("date-only recurrence is due at midnight in the series timezone", async t => {
+    const { info, clock, knowledge, check } = fixture(t);
+    const day = dayToSeconds("2026-12-14");
+    clock.now = repeatTime("2026-12-13T18:00") * 1000;
+    const page = knowledge.create("editable", "Date only", { schedule_date: day });
+    saveRepeat(page.id, "schedule_date", { version: null, settings: dailyRepeat }, pageHistory(page.id));
+    clock.zone = "UTC";
+    clock.now = (repeatTime("2026-12-14T00:00") - 1) * 1000;
+    processRepeats(info.id);
+    assert.equal(readRepeat(page.id, "schedule_date").rule!.progress.count, 1);
+    clock.now += 1000;
+    await check();
+    processRepeats(info.id);
+    const next = readRepeat(page.id, "schedule_date");
+    assert.equal(next.next?.value, day + 86400);
+    assert.equal(next.rule!.progress.count, 2);
+});
+
+test("editing cadence and the next calendar date moves or replaces just the upcoming page", t => {
+    const { info, clock, knowledge, history } = fixture(t);
+    clock.now = repeatTime("2026-12-16T15:00") * 1000;
+    const page = knowledge.create("editable", "Weekly", { schedule_start: repeatTime("2026-12-14T14:00"), schedule_end: repeatTime("2026-12-14T15:00") });
+    const source = pageHistory(page.id);
+    const state = (): ReturnType<typeof readRepeat> => readRepeat(page.id, "schedule_start");
+    saveRepeat(page.id, "schedule_start", { version: null, settings: weeklyRepeat }, source);
+    const initial = state(), next = initial.pendingId!;
+    const changed = { ...weeklyRepeat, weekdays: [3] };
+    saveRepeat(page.id, "schedule_start", { version: initial.version, settings: changed }, source);
+    assert.equal(state().pendingId, next);
+    assert.equal(state().next?.value, repeatTime("2026-12-23T14:00"));
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.equal(state().next?.value, repeatTime("2026-12-21T14:00"));
+    assert.equal(history.apply(source, "redo").status, "saved");
+    assert.equal(state().next?.value, repeatTime("2026-12-23T14:00"));
+    const recycled = knowledge.trash([next], workspaceHistory);
+    if (recycled.status === "confirmation") assert.equal(knowledge.trash([next], workspaceHistory, recycled.preview.token).status, "saved");
+    assert.equal(state().next?.value, repeatTime("2026-12-30T14:00"));
+    const newDate = repeatTime("2026-12-24T15:00");
+    saveRepeat(page.id, "schedule_start", { version: state().version, settings: changed, next: newDate }, source);
+    const replacement = state();
+    assert.notEqual(replacement.pendingId, next);
+    assert.equal(replacement.rule!.anchorDay, dayToSeconds("2026-12-24"));
+    assert.equal(replacement.rule!.progress.count, 3);
+    assert.equal(knowledge.get(replacement.pendingId!).attributes.schedule_end, repeatTime("2026-12-24T16:00"));
+    clock.now = newDate * 1000;
+    processRepeats(info.id);
+    assert.equal(state().next?.value, repeatTime("2026-12-30T15:00"));
 });

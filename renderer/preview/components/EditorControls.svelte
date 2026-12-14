@@ -139,17 +139,17 @@
 
     let { editor }: { editor: Editor } = $props();
     const pages = pickerPages();
-    const initialDefinitions: AttributeDefinition[] = attributeTypes.map(type => ({
+    const initialDefinitions: AttributeDefinition[] = attributeTypes.filter(type => type !== "repeat-rule").map(type => ({
         type, id: type === "multiselect" ? "tags" : "sample-" + type, name: type === "multiselect" ? "标签" : t(`attributeType.${type}`),
         metadata: ["status", "select", "multiselect"].includes(type) ? { options: [{ id: "a", name: "现场" }, { id: "b", name: "室内" }] } : {}
     }));
     let definitions = $state<AttributeDefinition[]>(initialDefinitions);
-    const initial: Record<typeof attributeTypes[number], AttributeValue> = {
+    const initial: Record<Exclude<typeof attributeTypes[number], "repeat-rule">, AttributeValue> = {
         string: "港口声景", number: 51, boolean: true, minute: 1795213800, hour: 1795212000, day: 1795219200, month: 1793491200, year: 1767225600,
         select: "a", status: "b", multiselect: ["a"], url: "https://example.org", "page-link": "journal", "page-links": ["methods"],
         file: "recording", files: ["recording"], recurrence: { every: 60, unit: "minute" }, json: { point: "A" }
     };
-    let attributes = $state<Record<string, AttributeValue>>(Object.fromEntries(initialDefinitions.map(d => [d.id, initial[d.type]])));
+    let attributes = $state<Record<string, AttributeValue>>(Object.fromEntries(initialDefinitions.map(d => [d.id, initial[d.type as keyof typeof initial]])));
     let show = $state(true);
     let recycled = $state(false);
     let exampleInTrash = $state(true);

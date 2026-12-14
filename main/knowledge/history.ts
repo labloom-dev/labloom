@@ -7,6 +7,7 @@ import * as attributes from "./attributes";
 import { EditChanges, type PagePatch } from "./changes";
 import * as commit from "./commit";
 import { restorePages } from "./edits";
+import { resumeRepeats } from "./repeat";
 import * as history from "./historyState";
 import * as data from "./records";
 
@@ -14,7 +15,7 @@ export { state } from "./historyState";
 
 export function apply(source: HistorySource, direction: "undo" | "redo", writeId?: string): Extract<CommitResult, { status: "saved" }> {
     const replay = history.select(source, direction), node = replay.node.entry;
-    return commit.run({ writeId, history: source, replay }, () => {
+    return commit.run({ writeId, history: source, replay }, context => {
         const desired = direction === "undo" ? node.before : node.after;
         const restoring = new Set<string>();
         if (direction === "undo") for (const [key, value] of Object.entries(desired)) {
@@ -56,6 +57,7 @@ export function apply(source: HistorySource, direction: "undo" | "redo", writeId
         if (!recycledPages.has(pageId)) plan.touches.add(pageId);
         plan.verifyContainment();
         const result = commit.finish(plan, pageId, 0);
+        resumeRepeats(context, [...restoring]);
         // A replay may put a live page in the bin. A page that was already
         // recycled must leave the bin in the same transaction to be writable.
         if ([...recycledPages].some(id => data.flags(id).deleted) || recycledBlocks.some(id => {

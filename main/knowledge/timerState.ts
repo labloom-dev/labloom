@@ -1,4 +1,5 @@
 import { isTimeType, resolveTimeZone, type TimePrecision } from "../../shared/content/time";
+import { nextAllowedRepeatDay, type RepeatRule } from "../../shared/content/repeat";
 import { reminderDue } from "../../shared/content/timers";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition } from "../../shared/types/attributes";
@@ -38,6 +39,24 @@ export function copyReminders(sourceId: string, pageId: string): void {
     recalculate(pageId);
 }
 
+export function armUpcomingReminders(pageId: string): boolean {
+    const page = data.valuesFor([pageId]).get(pageId)!;
+    if (page.deleted || completed(pageId)) return false;
+    const zone = resolveTimeZone(workspace.timeZone()), time = now();
+    const rows = data.statement("SELECT " + columns + " FROM timers WHERE page_id=? AND due_at IS NULL").all(pageId) as TimerRow[];
+    let armed = false;
+    for (const row of rows) {
+        const definition = attributes.definition(row.attrId), value = page[row.attrId];
+        if (!isTimeType(definition.type) || typeof value !== "number") continue;
+        const at = reminderDue(definition.type, value, 0, zone);
+        if (at === null || at <= time) continue;
+        data.statement("UPDATE timers SET due_at=? WHERE page_id=? AND attr_id=? AND lead_seconds=?")
+            .run(at - row.leadSeconds, pageId, row.attrId, row.leadSeconds);
+        armed = true;
+    }
+    return armed;
+}
+
 export function set(pageId: string, attrId: string, leadSeconds: number, enabled: boolean): void {
     if (!Number.isSafeInteger(leadSeconds) || leadSeconds < 0 || typeof enabled !== "boolean") throw new LabloomError({ kind: "timer-invalid-settings" });
     data.writable(pageId);
@@ -62,11 +81,24 @@ export function recalculate(pageId: string, fields?: string[], leadOnly?: number
     const all = !fields || fields.includes("deleted") || fields.some(id => data.statement("SELECT 1 FROM attrs_meta WHERE id=? AND type='status'").get(id));
     const feedChange = fields?.some(id => ["feed_url", "feed_status", "feed_refresh", "deleted"].includes(id));
     const rows = data.statement(`SELECT ${columns} FROM timers WHERE page_id=?` + (all ? "" : " AND attr_id IN (SELECT value FROM json_each(?))")).all(...(all ? [pageId] : [pageId, JSON.stringify(fields)])) as TimerRow[];
-    if (!rows.length && !feedChange) return false;
+    const repeatChange = !fields || fields.includes("repeat_rule") || fields.includes("deleted");
+    if (!rows.length && !feedChange && !repeatChange) return false;
     const page = { ...data.header(pageId), attributes: data.valuesFor([pageId]).get(pageId)! };
+    if (repeatChange && page.kind === "editable") {
+        const rule = page.attributes.repeat_rule as RepeatRule | null;
+        const due = rule && !page.attributes.deleted && nextAllowedRepeatDay(rule) !== null ? rule.progress.at : null;
+        if (due !== null) {
+            data.statement(`INSERT INTO timers(page_id,attr_id,lead_seconds,due_at) VALUES (?,'repeat_rule',0,?)
+                ON CONFLICT(page_id,attr_id,lead_seconds) DO UPDATE SET due_at=excluded.due_at`).run(pageId, due);
+        }
+        else if (rows.some(row => row.attrId === "repeat_rule")) {
+            data.statement("DELETE FROM timers WHERE page_id=? AND attr_id='repeat_rule'").run(pageId);
+        }
+    }
     const muted = page.attributes.deleted || completed(pageId);
     let noticesChanged = false;
     for (const row of rows) {
+        if (row.attrId === "repeat_rule") continue;
         const definition = attributes.definition(row.attrId);
         if (!isTimeType(definition.type)) {
             if (row.attrId !== "feed_refresh" || page.kind !== "feed" || definition.type !== "recurrence") {

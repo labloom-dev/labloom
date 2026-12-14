@@ -1,5 +1,6 @@
 import { LabloomError } from "../failure";
 import { type LinkTarget } from "../types/content";
+import { validRepeatRule } from "../content/repeat";
 import { validTimeSeconds } from "../content/time";
 import { attributeTypes, type AttributeDefinition, type AttributeMetadata, type AttributeType, type AttributeValue } from "../types/attributes";
 
@@ -23,7 +24,7 @@ const valueRules = {
     boolean: { default: false },
     string: { empty: "" }, url: { empty: "" },
     number: { empty: null }, minute: { empty: null }, hour: { empty: null },
-    day: { empty: null }, month: { empty: null }, year: { empty: null }, recurrence: { empty: null },
+    day: { empty: null }, month: { empty: null }, year: { empty: null }, recurrence: { empty: null }, "repeat-rule": { empty: null },
     status: { empty: null, metadata: optionMetadata(true) },
     select: { empty: null, metadata: optionMetadata() }, "page-link": { empty: null, target: "page" }, file: { empty: null, target: "file" }, json: { empty: null },
     multiselect: { empty: [], metadata: optionMetadata() }, "page-links": { empty: [], target: "page" }, files: { empty: [], target: "file" }
@@ -143,6 +144,8 @@ export function validateValue(definition: AttributeDefinition, value: unknown): 
         }
         case "recurrence": valid = record(value) && Object.keys(value).length === 2 && Number.isSafeInteger(value.every) && Number(value.every) > 0 && ["minute", "hour", "day", "week", "month"].includes(String(value.unit));
             break;
+        case "repeat-rule": valid = validRepeatRule(value);
+            break;
         case "json": valid = jsonValue(value);
             break;
     }
@@ -152,13 +155,13 @@ export function validateValue(definition: AttributeDefinition, value: unknown): 
 export function encodeValue(definition: AttributeDefinition, value: AttributeValue): string | number | null {
     validateValue(definition, value);
     if (definition.type === "boolean") return value ? 1 : 0;
-    if (definition.type === "recurrence") return value === null ? null : JSON.stringify(value);
+    if (definition.type === "recurrence" || definition.type === "repeat-rule") return value === null ? null : JSON.stringify(value);
     if (["json", "multiselect", "page-links", "files"].includes(definition.type)) return JSON.stringify(value);
     return value as string | number | null;
 }
 
 export function decodeValue(definition: AttributeDefinition, value: unknown): AttributeValue {
-    let result = definition.type === "recurrence" && typeof value === "string" ? JSON.parse(value) : value;
+    let result = (definition.type === "recurrence" || definition.type === "repeat-rule") && typeof value === "string" ? JSON.parse(value) : value;
     if (definition.type === "boolean") {
         if (value !== 0 && value !== 1) throw new LabloomError({ kind: "attribute-invalid-boolean" });
         result = value === 1;

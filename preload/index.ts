@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import { type Channels, type InvokeKeys } from "../shared/ipc/contract";
 import { hostPlatform } from "../shared/app/hostPlatform";
-import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, spelling, feedChanged, historyChanged, pagesChanged, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
+import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, spelling, feedChanged, historyChanged, pagesChanged, pageRepeatsDue, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
 
 function methods<API>(channels: Record<keyof API, string>, call: (channel: string, ...args: unknown[]) => unknown): API {
     return Object.fromEntries(Object.entries<string>(channels).map(([key, channel]) => [key, (...args: unknown[]) => call(channel, ...args)])) as API;
@@ -36,7 +36,10 @@ const api: BridgeAPI<AppAPI> = {
             };
         }
     },
-    pages: { ...invokes<AppAPI["pages"]>(pagesChannels), onChanged: listener => subscribe(pagesChanged, listener) },
+    pages: {
+        ...invokes<AppAPI["pages"]>(pagesChannels), onChanged: listener => subscribe(pagesChanged, listener),
+        onRepeatsDue: listener => subscribe(pageRepeatsDue, listener)
+    },
     attributes: invokes<AppAPI["attributes"]>(attributesChannels),
     history: { ...invokes<AppAPI["history"]>(historyChannels), onChanged: listener => subscribe(historyChanged, listener) },
     papers: invokes<AppAPI["papers"]>(papersChannels),
