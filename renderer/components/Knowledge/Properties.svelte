@@ -179,6 +179,7 @@
     import { type AnnotationPaper } from "../../../shared/types/papers";
     import { type PageSession } from "./pageSession.svelte";
     import { propertyControls } from "./propertyControls";
+    import { recoveryState } from "../layout/recoveryState.svelte";
     import { propertyName } from "./attributeLabels";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
@@ -215,7 +216,7 @@
         ondetach
     }: Props = $props();
     const services = propertyControls();
-    const locked = $derived(disabled || !!page.attributes.deleted);
+    const locked = $derived(disabled || !!page.attributes.deleted || !!recoveryState.current);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");
     let original = $state.raw<AnnotationPaper | null>();
     const paper = $derived(original === undefined && sourcePaper

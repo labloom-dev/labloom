@@ -13,7 +13,8 @@ import * as feed from "../main/feed/service";
 import * as records from "../main/knowledge/records";
 import { type FeedResult } from "../main/feed/parser";
 import { registerAppIPCs } from "../main/app/ipc";
-import { appChannels, beforeQuit } from "../shared/ipc";
+import { writeUnsavedCopy } from "../main/workspace/unsaved";
+import { appChannels, beforeQuit, saveReleased } from "../shared/ipc";
 
 async function until(check: () => boolean): Promise<void> {
     const deadline = performance.now() + 2000;
@@ -100,6 +101,40 @@ function fixture(t: TestContext, platform: NodeJS.Platform = "win32", options: s
     return { root, workspace, contents, state, sent, close, quit, reply };
 }
 
+test("an open unsaved dialog waits for the explicit choice through the native timeout", async t => {
+    const f = fixture(t);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    f.close();
+    const contents = f.contents as unknown as BrowserWindow["webContents"];
+    assert.equal(lifecycle.savePrompt(contents, f.sent[0].id), true);
+    t.mock.timers.tick(30000);
+    assert.equal(f.state.dialogs, 0);
+    assert.equal(f.state.quit, 0);
+    f.reply(true);
+    await until(() => f.state.shown > 0);
+    assert.equal(f.workspace.database.open, true);
+    await new Promise(resolve => setImmediate(resolve));
+    f.close();
+    f.reply(false);
+    await until(() => f.state.quit === 1);
+});
+
+test("unsaved copies preserve hierarchy, properties and buffered input and can be retried", async t => {
+    const f = fixture(t);
+    const content = { pages: [{
+        id: "page", title: "Title", properties: [{ name: "Note", value: "changed property" }],
+        body: [{ depth: 0, text: "parent" }, { depth: 1, text: "child\nsecond line" }],
+        batches: [{ blocks: [], attributes: { note: "changed property" }, batch: 1 }], input: [{ text: "buffered text" }]
+    }] };
+    await assert.rejects(writeUnsavedCopy(join(f.root, "nonexistent"), content));
+    const copy = await writeUnsavedCopy(f.root, content);
+    const another = await writeUnsavedCopy(f.root, content);
+    assert.notEqual(copy.json, another.json);
+    assert.match(readFileSync(copy.text, "utf8"), /Title\nNote: changed property\n\nparent\n {2}child\n {2}second line[\s\S]+buffered text/);
+    const { id, title, batches, input } = content.pages[0];
+    assert.deepEqual(JSON.parse(readFileSync(copy.json, "utf8")), { pages: [{ id, title, batches, input }] });
+});
+
 test("closing before the editor starts skips the renderer handshake", async t => {
     const f = fixture(t, "win32", {}, false);
     f.close();
@@ -119,6 +154,7 @@ test("close and quit share one save request and persist settings before closing 
     f.reply(false);
     await until(() => f.state.quit === 1);
     assert.equal(f.state.dialogs, 0);
+    assert.equal(f.sent.length, 1, "the successful save remains held while the window closes");
 });
 
 test("wrong ids are ignored and malformed or blocking answers retain focus and the session", async t => {
@@ -161,6 +197,7 @@ for (const response of [0, 1]) {
             await until(() => f.state.shown > 0);
             assert.equal(f.state.quit, 0);
             assert.equal(f.workspace.database.open, true);
+            assert.deepEqual(f.sent[1], { channel: saveReleased, id: f.sent[0].id });
         }
     });
 }

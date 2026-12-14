@@ -45,7 +45,9 @@ export function nativeMenu(platform: ShortcutPlatform, rows: EffectiveKeybinding
         return { label, role, accelerator: key ?? (role === "quit" ? "" : undefined), registerAccelerator: false, command: role ? undefined : id };
     }
     function entry(item: MenuEntry): NativeMenuItem {
-        return typeof item === "string" ? command(item) : { label: t("editor.convert"), submenu: item.items.map(command) };
+        if (typeof item === "string") return command(item);
+        if ("separator" in item) return { type: "separator" };
+        return { label: t("editor.convert"), submenu: item.items.map(command) };
     }
     const application = commandIds.filter(id => commands[id].appMenu);
     const settings = application.filter(id => id !== "about" && id !== "quit");

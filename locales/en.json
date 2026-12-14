@@ -1,5 +1,24 @@
 {
     "failure": {
+        "workspace-corrupt-live": "The open workspace database is corrupted.",
+        "workspace-saving-stopped": "The workspace has stopped saving.",
+        "database-io": "SQLite could not read or write the workspace database.",
+        "recovery-input-unavailable": "The window did not send its unsaved content before the request timed out.",
+        "backup-location-inside": "Choose a location outside {{path}}.",
+        "backup-space": "This operation needs about {{needed}}. The selected drive has {{available}} free.",
+        "backup-file-size": "{{file}} has {{actual}} bytes. The expected size is {{expected}} bytes.",
+        "backup-file-changed": "The SHA-256 checksum for {{file}} does not match.",
+        "backup-file-invalid": "Expected a regular file or folder at {{file}}.",
+        "backup-file-extra": "{{file}} is not listed in the backup manifest.",
+        "backup-manifest-invalid": "The backup manifest is invalid or uses an unsupported format.",
+        "backup-database-mismatch": "The backup database and its manifest do not match.",
+        "backup-attachments-missing": "These attachments are missing or differ from the stored records.",
+        "backup-cleanup-failed": "{{reason}} Some temporary files could not be removed from {{path}}.",
+        "backup-integrity": "The database did not pass its integrity check.",
+        "backup-in-progress": "A workspace backup is already running.",
+        "backup-cancelled": "The operation was cancelled.",
+        "ipc-stale-document": "This window has moved to a different workspace.",
+        "workspace-recents-not-saved": "Recent workspaces could not be saved.",
         "workspace-open-folder-failed": "Could not open the workspace folder.",
         "paper-export-empty": "There are no papers in this export scope.",
         "paper-preview-changed": "The paper changed after the preview opened.",
@@ -235,6 +254,11 @@
         "copied": "Copied"
     },
     "startup": {
+        "recentWorkspaces": "Recent workspaces",
+        "searchWorkspaces": "Search by name or path",
+        "noMatchingWorkspaces": "No matching workspaces",
+        "removeRecent": "Remove from recent workspaces",
+        "reopenFailed": "Could not reopen the previous workspace.",
         "start": "Start",
         "opening": "Opening workspace…",
         "failed": "Failed to open workspace",
@@ -245,6 +269,39 @@
         "createTitle": "Choose an empty folder for the workspace",
         "openTitle": "Choose an existing workspace",
         "createHere": "Create here"
+    },
+    "backup": {
+        "title": "Workspace backup",
+        "restoreTitle": "Open backup",
+        "chooseLocation": "Choose where to save the backup, including all page content and attachments",
+        "chooseRestoreLocation": "Choose an empty folder for the new workspace",
+        "chooseAnother": "Choose another folder",
+        "created": "Backed up on {{date}}",
+        "counts": "Pages: {{pages}}. Attachments: {{attachments}}.",
+        "switchFrom": "Switch from {{name}} ({{path}}).",
+        "running": "The workspace backup is still running.",
+        "preparing": "The backup is still being prepared.",
+        "keepPreparing": "Keep Preparing",
+        "cancelPreparationAndQuit": "Cancel and Quit",
+        "continue": "Continue backup",
+        "cancelFor": { "quit": "Cancel backup and quit", "switch": "Cancel backup and switch" },
+        "saved": "Backup saved here",
+        "prepared": "Workspace prepared here",
+        "stage": { "snapshot": "Taking a database snapshot…", "copy": "Copying files…", "verify": "Verifying files…", "cleanup": "Removing temporary files…" },
+        "bytes": "Copied {{copied}} of {{total}}"
+    },
+    "recovery": {
+        "title": "Workspace saving has stopped",
+        "copy": "Copy to…",
+        "recheck": "Check again",
+        "restart": "Restart",
+        "attachments": "Attachments are still here",
+        "automatic": "Recovery files",
+        "copied": "Copied recovery files",
+        "items": { "diagnosis": "Diagnostic report", "draft": "Unsaved content", "database": "Database" },
+        "status": { "waiting": "Preparing…", "saved": "Saved", "failed": "Could not save" },
+        "verified": "Integrity verified",
+        "unverified": "Unverified database files"
     },
     "language": {
         "label": "Language",
@@ -422,6 +479,21 @@
         "chooseStatus": "Choose status property",
         "chooseDate": "Choose date property"
     },
+    "unsaved": {
+        "title": "Unsaved changes",
+        "back": "Go back",
+        "copy": "Save a copy…",
+        "copied": "Copies saved here",
+        "removedProperty": "(removed)",
+        "bufferedInput": "Input waiting to be inserted",
+        "layoutInJSON": "The unsaved tab layout is included in the JSON file.",
+        "backupBlocked": "All changes must be saved before backing up.",
+        "discard": {
+            "quit": "Discard and quit",
+            "switch": "Discard and switch",
+            "restart": "Discard and restart"
+        }
+    },
     "dialog": {
         "imageFilter": "Images",
         "videoFilter": "Video and audio",
@@ -447,7 +519,7 @@
         "join": ", ",
         "listJoin": ", ",
         "closeTimeout": "The window did not confirm that saving finished.",
-        "closeTimeoutDetail": "Closing may lose unsaved input.",
+        "closeTimeoutDetail": "Continuing may lose unsaved input.",
         "stay": "Stay in the app",
         "closeAnyway": "Close anyway",
         "pdfFilter": "PDF papers",
@@ -469,6 +541,11 @@
         "affectedPages": "Affected pages"
     },
     "command": {
+        "newWorkspace": "New Workspace…",
+        "openWorkspace": "Open Workspace…",
+        "openRecentWorkspace": "Open Recent Workspace…",
+        "openBackup": "Open Backup…",
+        "backupWorkspace": "Back Up Workspace…",
         "zoomIn": "Zoom In",
         "zoomOut": "Zoom Out",
         "resetZoom": "Reset Zoom",

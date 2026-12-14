@@ -351,8 +351,8 @@ test("IPC can register again for a recreated window without replacing the worksp
     const b = create();
     registerIPCs(b.window, () => { });
     t.after(() => b.window.webContents.emit("destroyed"));
-    assert.deepEqual(await b.handlers.get(pagesChannels.get)!({ senderFrame: b.frame }, page.id), { ok: true, value: records.get(page.id) });
-    assert.deepEqual(await b.handlers.get(feedChannels.getState)!({ senderFrame: b.frame }, {}), { ok: true, value: feed.getState({}) });
+    assert.deepEqual(await b.handlers.get(pagesChannels.get)!({ senderFrame: b.frame }, "new-document", page.id), { ok: true, value: records.get(page.id) });
+    assert.deepEqual(await b.handlers.get(feedChannels.getState)!({ senderFrame: b.frame }, "new-document", {}), { ok: true, value: feed.getState({}) });
 });
 
 test("service architecture has no singleton classes, connection WeakMaps, Electron imports or runtime dependency cycles", () => {

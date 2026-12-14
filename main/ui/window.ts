@@ -9,6 +9,8 @@ import { registerIPCs } from "../register";
 import { attach } from "./windowFrame";
 import { hostPlatform } from "../../shared/app/hostPlatform";
 import { ignoreNativeShortcut } from "../../shared/content/nativeMenu";
+import { workspaceRecovery } from "../../shared/startup/ipc";
+import { onRecovery } from "../workspace/recovery";
 
 let mainWindowRef: BrowserWindow | undefined;
 function openExternal(url: string): void {
@@ -54,6 +56,10 @@ export function createWindow(applicationLog: LogFile | null): void {
         if (mainWindowRef === mainWindow) mainWindowRef = undefined;
     });
     const contents = mainWindow.webContents;
+    const stopRecovery = onRecovery(value => {
+        if (!contents.isDestroyed()) contents.send(workspaceRecovery, value);
+    });
+    mainWindow.once("closed", stopRecovery);
 
     contents.on("console-message", details => {
         applicationLog?.record(`renderer ${details.level} ${details.sourceId}:${details.lineNumber}`, details.message);

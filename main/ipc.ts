@@ -2,20 +2,55 @@ import { type InvokeKeys } from "../shared/ipc/contract";
 import { LabloomError } from "../shared/failure";
 import { type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from "electron";
 import { toFailureInfo } from "../shared/failure";
+import { activeWorkspace, observeDatabaseFailure } from "./workspaceState";
 
 // Handlers live on one window's webContents and only answer its top-level page.
 function fromMainFrame(contents: WebContents, event: IpcMainEvent | IpcMainInvokeEvent): boolean {
     return event.senderFrame === contents.mainFrame;
 }
 
+type RendererDocument = { active?: string; retiring: boolean; retired: Set<string> };
+const token = Symbol("rendererDocument");
+type DocumentContents = WebContents & { [token]?: RendererDocument };
+
+export function trackRendererDocuments(contents: WebContents): void {
+    const document: RendererDocument = { retiring: false, retired: new Set() };
+    (contents as DocumentContents)[token] = document;
+    contents.on("did-start-navigation", (_event, _url, inPlace, mainFrame) => {
+        if (!mainFrame || inPlace) return;
+        retireRendererDocument(contents);
+        document.retiring = false;
+    });
+}
+
+export function retireRendererDocument(contents: WebContents): void {
+    const document = (contents as DocumentContents)[token];
+    if (!document) return;
+    if (document.active) document.retired.add(document.active);
+    document.active = undefined;
+    document.retiring = true;
+}
+
+function documentArguments(contents: WebContents, args: unknown[]): unknown[] {
+    const document = (contents as DocumentContents)[token];
+    if (!document) return args;
+    const id = args.shift();
+    if (document.retiring || typeof id !== "string" || document.retired.has(id) || document.active !== undefined && document.active !== id) {
+        throw new LabloomError({ kind: "ipc-stale-document" });
+    }
+    document.active = id;
+    return args;
+}
+
 export function handle(contents: WebContents, channel: string, listener: (...args: unknown[]) => unknown): void {
     contents.ipc.handle(channel, async (event, ...args: unknown[]) => {
+        const workspace = activeWorkspace();
         try {
             if (!fromMainFrame(contents, event)) throw new LabloomError({ kind: "ipc-not-main-frame" });
-            return { ok: true, value: await listener(...args) };
+            return { ok: true, value: await listener(...documentArguments(contents, args)) };
         }
         catch (error) {
-            const failure = toFailureInfo(error);
+            const failure = toFailureInfo(observeDatabaseFailure(workspace, error));
             if (failure.diagnostic) console.error(channel, failure);
             return { ok: false, failure };
         }
@@ -26,7 +61,7 @@ export function on(contents: WebContents, channel: string, listener: (...args: u
     contents.ipc.on(channel, (event, ...args: unknown[]) => {
         if (!fromMainFrame(contents, event)) return;
         try {
-            listener(...args);
+            listener(...documentArguments(contents, args));
         }
         catch (error) {
             console.error(channel, toFailureInfo(error));

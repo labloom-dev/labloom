@@ -10,7 +10,7 @@
                         inputProps={{ readonly: readonly || !!page.attributes.deleted, onkeydown: event => {
                             if (event.key === "Enter" && !isComposingKey(event)) event.currentTarget.blur();
                         } }}
-                        disabled={current.state.loading}
+                        disabled={current.state.loading || !!recoveryState.current}
                         oninput={value => draft = value}
                         onchange={rename}
                     />
@@ -57,6 +57,7 @@
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
     import { openPage } from "../layout/navigation";
+    import { recoveryState } from "../layout/recoveryState.svelte";
     import Backlinks from "./Backlinks.svelte";
     import LibraryInfo from "./LibraryInfo.svelte";
     import { inspectPage } from "./pageSessions";

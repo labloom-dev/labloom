@@ -1,5 +1,6 @@
 import { type AttributeValue } from "../../../shared/types/attributes";
 import { type ContentBlock, type PageObjects, type EditCommit, type ChangePreview, type CommitResult } from "../../../shared/types/content";
+import { type UnsavedBatch } from "../../../shared/workspace/unsaved";
 
 export type Fields = Pick<EditCommit, "blocks" | "pageChildren" | "attributes" | "detach">;
 export type Entry = { kind: "block"; value: ContentBlock } | { kind: "children"; value: string[] } | { kind: "attr"; id: string; value?: AttributeValue };
@@ -29,6 +30,18 @@ export class PageWrites {
     constructor(readonly pageId: string, readonly send: (input: EditCommit) => Promise<void>) { }
     hasUnsavedChanges(): boolean {
         return !!this.dirty.size || !!this.retry || !!this.boundaries.length;
+    }
+    snapshot(): UnsavedBatch[] {
+        const batches: UnsavedBatch[] = [];
+        const remaining = new Map(this.dirty);
+        const record = (rows: Map<string, Entry>, batch?: number): void => {
+            batches.push({ ...fields(rows), batch });
+            for (const [key, row] of rows) if (remaining.get(key) === row) remaining.delete(key);
+        };
+        if (this.retry) record(this.retry.rows, this.retry.input.batch);
+        for (const rows of this.boundaries) record(rows);
+        if (remaining.size) record(remaining);
+        return batches;
     }
     input(edit: Fields): EditCommit {
         return { pageId: this.pageId, batch: ++this.batch, ...edit };

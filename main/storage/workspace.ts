@@ -1,7 +1,7 @@
 import { LabloomError } from "../../shared/failure";
 import { randomUUID } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";
-import { basename, join } from "node:path";
+import { accessSync, closeSync, constants, mkdirSync, openSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import Database from "better-sqlite3";
 import { type Workspace } from "../../shared/types/startup";
 import { createBaseline, validateBaseline } from "./migrations/runner";
@@ -20,7 +20,7 @@ export type OpenWorkspace = {
     lock: locks.WorkspaceLock;
 };
 
-function directoryPath(path: string): string {
+export function workspaceDirectory(path: string): string {
     try {
         const resolved = realpathSync(path);
         if (!statSync(resolved).isDirectory()) throw new LabloomError({ kind: "workspace-folder-required" });
@@ -33,11 +33,30 @@ function directoryPath(path: string): string {
     }
 }
 
-export function createWorkspace(path: string): OpenWorkspace {
-    const root = directoryPath(path);
+export function sameWorkspacePath(left: string, right: string): boolean {
+    return relative(left, right) === "";
+}
+
+function requireEmpty(root: string): void {
     if (readdirSync(root).length !== 0) {
         throw new LabloomError({ kind: "workspace-folder-not-empty" });
     }
+}
+
+export function checkNewWorkspace(path: string): void {
+    requireEmpty(path);
+    accessSync(path, constants.W_OK);
+    // Windows access checks cannot detect a directory ACL that denies file creation.
+    if (process.platform === "win32") {
+        const probe = join(path, ".write-" + randomUUID());
+        closeSync(openSync(probe, "wx"));
+        unlinkSync(probe);
+    }
+}
+
+export function createWorkspace(path: string): OpenWorkspace {
+    const root = workspaceDirectory(path);
+    requireEmpty(root);
 
     const databasePath = join(root, "workspace.sqlite");
     const attachmentsPath = join(root, "attachments");
@@ -82,7 +101,7 @@ export function createWorkspace(path: string): OpenWorkspace {
 }
 
 export function openWorkspace(path: string, expectedId?: string): OpenWorkspace {
-    const root = directoryPath(path);
+    const root = workspaceDirectory(path);
     const databasePath = join(root, "workspace.sqlite");
     try {
         if (!statSync(databasePath).isFile()) throw new LabloomError({ kind: "workspace-not-workspace", path: root });
@@ -128,7 +147,7 @@ export function closeWorkspace(workspace: OpenWorkspace, failed = false): void {
     }
 }
 
-function validateWorkspace(database: Database.Database, root: string, expectedId?: string): Workspace {
+export function validateWorkspace(database: Database.Database, root: string, expectedId?: string): Workspace {
     if (database.pragma("application_id", { simple: true }) !== applicationId) {
         throw new LabloomError({ kind: "workspace-not-workspace", path: root });
     }

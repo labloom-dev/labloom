@@ -1,7 +1,9 @@
 import { type WorkspaceAction, type Workspace } from "../shared/types/startup";
 import * as settings from "./settings/store";
 import * as workspaceSettings from "./workspaceSettings";
-import { createWorkspace, openWorkspace, closeWorkspace, type OpenWorkspace } from "./storage/workspace";
+import { checkNewWorkspace, createWorkspace, openWorkspace, closeWorkspace, sameWorkspacePath, workspaceDirectory, type OpenWorkspace } from "./storage/workspace";
+import { LabloomError } from "../shared/failure";
+import { observeSQLite } from "./storage/observeSQLite";
 import { fetchFeed } from "./feed/parser";
 import * as state from "./workspaceState";
 import * as records from "./knowledge/records";
@@ -23,14 +25,28 @@ export function configureNetwork(value: typeof fetch): void {
 export function getInfo(): Workspace {
     return state.requireWorkspace().info;
 }
-export function open(path: string, action: WorkspaceAction, options: state.SessionOptions = {}, expectedId?: string): OpenWorkspace {
-    close();
-    const workspace = action === "create" ? createWorkspace(path) : openWorkspace(path, expectedId);
+export type PreparedWorkspace = { action: "create"; path: string } | { action: "open"; workspace: OpenWorkspace };
+
+export function prepare(path: string, action: WorkspaceAction, expectedId?: string): PreparedWorkspace {
+    if (action === "open") return { action, workspace: openWorkspace(path, expectedId) };
+    const root = workspaceDirectory(path);
+    checkNewWorkspace(root);
+    return { action, path: root };
+}
+
+export function materialize(target: PreparedWorkspace): OpenWorkspace {
+    return target.action === "create" ? createWorkspace(target.path) : target.workspace;
+}
+
+export function activate(workspace: OpenWorkspace, options: state.SessionOptions = {}): OpenWorkspace {
+    if (state.ready()) throw new LabloomError({ kind: "workspace-in-use" });
     try {
         state.initialize(workspace, {
             clock: Date.now, timeZone: () => settings.get().settings.appearance.timeZone,
             loadFeed: request => fetchFeed(request, network), fetchAttachment: network, ...options
         });
+        const observed = state.requireWorkspace();
+        observeSQLite(workspace.database, error => state.observeDatabaseFailure(observed, error), () => state.guardSQLiteWrite(workspace.database));
         attachments.recoverDownloads();
         records.initialize();
         workspaceSettings.initialize();
@@ -39,6 +55,7 @@ export function open(path: string, action: WorkspaceAction, options: state.Sessi
             context.change({ blocks, purged: [] });
         });
         scheduler.start();
+        state.armFaultProtection();
         return workspace;
     }
     catch (error) {
@@ -50,6 +67,18 @@ export function open(path: string, action: WorkspaceAction, options: state.Sessi
         }
         throw error;
     }
+}
+export function open(path: string, action: WorkspaceAction, options: state.SessionOptions = {}, expectedId?: string): OpenWorkspace {
+    if (state.ready() && sameWorkspacePath(workspaceDirectory(path), getInfo().path)) close();
+    const workspace = materialize(prepare(path, action, expectedId));
+    try {
+        close();
+    }
+    catch (error) {
+        closeWorkspace(workspace, true);
+        throw error;
+    }
+    return activate(workspace, options);
 }
 export function close(): void {
     const workspace = state.ready() ? state.requireWorkspace() : undefined;

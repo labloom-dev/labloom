@@ -235,7 +235,7 @@ export function setSourceStatus(id: string, action: FeedSourceAction): void {
 }
 
 export async function refresh(sourceId?: string): Promise<void> {
-    workspace.requireWorkspace();
+    workspace.requireWritableWorkspace();
     if (sourceId !== undefined) {
         const localSource = source(sourceId);
         if (localSource.status !== "enabled") throw new LabloomError({ kind: localSource.status === "paused" ? "feed-paused" : "feed-cancelled-refresh" });

@@ -48,7 +48,7 @@ test("settings snapshots are frozen, merge groups, flush durably and leave confi
     const patches = [
         { history: { limit: 3 } }, { appearance: { theme: "dark" } }, { appearance: { readingSize: 18, motion: false } },
         { window: { width: 950, height: 730, maximized: true } }, { layout: { width: 310, collapsed: true } },
-        { lastWorkspace: { id: "one", name: "One", path: join(root, "one") } }
+        { recentWorkspaces: [{ id: "one", name: "One", path: join(root, "one"), openedAt: 1 }] }
     ];
     for (const patch of patches) assert.equal(settings.update(patch).success, true);
     assert.equal(first.settings.appearance.theme, defaultSettings.appearance.theme);
@@ -160,7 +160,7 @@ test("invalid settings patches cannot change memory or disk", async t => {
         { window: { width: minWindowWidth - 1 } }, { window: { height: minWindowHeight - 1 } },
         { appearance: { readingSize: "18" } }, { appearance: { motion: 1 } }, { appearance: { language: "fr" } },
         ...["", null, "+08:00", "Mars/Base"].map(timeZone => ({ appearance: { timeZone } })),
-        { layout: { collapsed: "true" } }, { lastWorkspace: { id: "a", name: "A", path: "relative" } }]) {
+        { layout: { collapsed: "true" } }, { recentWorkspaces: [{ id: "a", name: "A", path: "relative", openedAt: 1 }] }]) {
         const result = settings.update(patch);
         assert.equal(result.success, false, JSON.stringify(patch));
         assert.equal(result.snapshot, before);
@@ -283,14 +283,18 @@ test("invalid workspace tab layout falls back independently of valid keywords an
 test("startup can stop before opening a valid last workspace and still honor a manual retry", t => {
     const root = folder(), { info } = session.open(folder(), "create");
     session.close();
-    writeFileSync(join(root, "settings.json"), JSON.stringify({ version: 1, lastWorkspace: info, startup: { openLastWorkspace: false } }));
+    const recent = { ...info, openedAt: 1 };
+    writeFileSync(join(root, "settings.json"), JSON.stringify({ version: 1, recentWorkspaces: [recent], startup: { openLastWorkspace: false } }));
     startup.initialize(root);
     t.after(() => startup.close());
     const state = startup.restore();
     assert.ok(state.status === "needs-workspace" && state.canChoose);
-    assert.deepEqual(state.lastWorkspace, info);
+    assert.deepEqual(state.recentWorkspaces, [recent]);
     assert.equal(session.ready(), false);
-    assert.deepEqual(startup.restore(true), { status: "ready", workspace: info });
+    const opened = startup.restore(true);
+    assert.ok(opened.status === "ready");
+    assert.deepEqual(opened.workspace, info);
+    assert.equal(opened.recentWorkspaces[0].id, info.id);
     assert.equal(startup.restore().status, "ready");
 });
 
@@ -298,7 +302,7 @@ test("retrying workspace restore keeps accepted settings that have not reached d
     const root = folder(), workspace = session.open(folder(), "create");
     workspace.database.exec("ALTER TABLE blocks ADD COLUMN obsolete TEXT");
     session.close();
-    writeFileSync(join(root, "settings.json"), JSON.stringify({ ...defaultSettings, lastWorkspace: workspace.info }));
+    writeFileSync(join(root, "settings.json"), JSON.stringify({ ...defaultSettings, recentWorkspaces: [{ ...workspace.info, openedAt: 1 }] }));
     startup.initialize(root);
     t.after(() => startup.close());
     assert.equal(startup.restore().status, "needs-workspace");

@@ -54,7 +54,7 @@ export async function saveAs(id: string, select: (name: string) => Promise<strin
 type Store = (info: metadata.Metadata, path: string) => MediaFile;
 
 function storing<T>(action: (store: Store) => T): T {
-    const created: string[] = [], db = workspace.database();
+    const created: string[] = [], session = workspace.requireWritableWorkspace(), db = session.db;
     try {
         return action((info, path) => {
             const id = randomUUID(), storedName = id + (extname(info.originalName) || metadata.suffixFor(info.mediaType));
@@ -74,7 +74,7 @@ function storing<T>(action: (store: Store) => T): T {
     }
     catch (error) {
         for (const path of created) unlinkSync(path);
-        throw error;
+        throw workspace.observeDatabaseFailure(session, error);
     }
 }
 
@@ -99,7 +99,7 @@ function publish(path: string, info: metadata.Metadata, session: workspace.Works
 }
 
 export async function downloadFile(url: string, options: transfer.DownloadOptions = {}): Promise<MediaFile | null> {
-    const session = workspace.requireWorkspace();
+    const session = workspace.requireWritableWorkspace();
     const signal = options.signal ? AbortSignal.any([session.controller.signal, options.signal]) : session.controller.signal;
     try {
         const file = await transfer.receive(url, {
@@ -139,7 +139,7 @@ type PathOptions = {
     pdfOnly?: boolean;
 };
 export async function importPath(path: string, options: PathOptions = {}): Promise<MediaFile> {
-    const session = workspace.requireWorkspace();
+    const session = workspace.requireWritableWorkspace();
     const signal = options.signal ? AbortSignal.any([session.controller.signal, options.signal]) : session.controller.signal;
     const file = await preparePath(path, session.info.path, signal, options);
     try {
@@ -190,7 +190,7 @@ async function preparePath(path: string, root: string, signal: AbortSignal, { so
 }
 
 export async function stagePaths(paths: string[], pdfOnly: boolean, atomic = false): Promise<AttachmentBatch> {
-    const session = workspace.requireWorkspace(), signal = session.controller.signal;
+    const session = workspace.requireWritableWorkspace(), signal = session.controller.signal;
     const pending: StagedPath[] = [], failures: AttachmentBatch["failures"] = [];
     try {
         for (const path of paths) {
@@ -214,7 +214,7 @@ export async function stagePaths(paths: string[], pdfOnly: boolean, atomic = fal
 }
 
 export function importImage(name: string, mediaType: string, chunks: AsyncIterable<Uint8Array>, cancel: AbortSignal): Promise<MediaFile> {
-    const session = workspace.requireWorkspace(), signal = AbortSignal.any([session.controller.signal, cancel]);
+    const session = workspace.requireWritableWorkspace(), signal = AbortSignal.any([session.controller.signal, cancel]);
     if (!/^image\/[a-z0-9.+-]+$/i.test(mediaType)) throw new LabloomError({ kind: "attachment-image-required" });
     const originalName = metadata.safeName(name) || "image" + metadata.suffixFor(mediaType);
     return transfer.stage(join(session.info.path, "attachments"), chunks, target => publish(target, { originalName, mediaType }, session, signal));
@@ -250,6 +250,14 @@ export function unreferencedFiles(db: WorkspaceDatabase): StoredAttachment[] {
         AND NOT EXISTS (SELECT 1 FROM link_refs l WHERE l.target_kind='file' AND l.target_id=a.id AND l.source_kind='block')`).all() as StoredAttachment[];
 }
 
+const backupReaders = new Set<WorkspaceDatabase>();
+export function holdFileCleanup(db: WorkspaceDatabase): () => void {
+    backupReaders.add(db);
+    return () => {
+        backupReaders.delete(db);
+    };
+}
+
 /** Collect irreversible garbage together; failed deletion restores rows and bytes. */
 export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: (cleanup: (blocks: string[]) => string[]) => T): T {
     const moved: { from: string; to: string }[] = [];
@@ -257,6 +265,7 @@ export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: 
     try {
         result = db.$client.transaction(() => action(blocks => {
             if (blocks.length) db.$client.prepare("DELETE FROM blocks WHERE id IN (SELECT value FROM json_each(?))").run(JSON.stringify(blocks));
+            if (backupReaders.has(db)) return blocks;
             for (const file of unreferencedFiles(db)) {
                 if (handedOut.has(file.id)) continue;
                 const from = attachmentPath(root, file.storedName), to = from + ".purge-" + randomUUID();

@@ -12,6 +12,7 @@ export type EditingCommand = "undo" | "redo" | "cut" | "copy" | "paste" | "selec
 export type FixedEditingCommand = Exclude<EditingCommand, "undo" | "redo">;
 export type TabClose = "single" | "others" | "right" | "all";
 export type Destination = Exclude<keyof ViewParams, "page" | "view-block">;
+export type WorkspaceCommand = "newWorkspace" | "openWorkspace" | "openRecentWorkspace" | "openBackup" | "backupWorkspace";
 type Direction = -1 | 1;
 export type CommandContext = {
     newPage(): void;
@@ -28,6 +29,8 @@ export type CommandContext = {
     canReopen(): boolean;
     reopen(): void;
     quit(): void;
+    workspace(command: WorkspaceCommand): void;
+    canUseWorkspace(command: WorkspaceCommand): boolean;
     canEdit(id: EditingCommand): boolean;
     edit(id: EditingCommand): void;
     canFind(): boolean;
@@ -80,6 +83,9 @@ function define(menu: MenuLocation | null, keys: readonly string[], run: Command
 function destination(id: Destination, menu: MenuLocation | null, keys: readonly string[] = [], options?: CommandOptions): CommandDefinition {
     return define(menu, keys, context => context.open(id), options);
 }
+function workspaceCommand(id: WorkspaceCommand): CommandDefinition {
+    return define("file", [], context => context.workspace(id), { enabled: context => context.canUseWorkspace(id) });
+}
 function edit(id: EditingCommand, keys: readonly string[], options?: CommandOptions): CommandDefinition {
     return define("edit", keys, context => context.edit(id), { enabled: context => context.canEdit(id), ...options });
 }
@@ -111,6 +117,11 @@ function zoomCommand(id: ZoomCommand, keys: string[]): CommandDefinition {
 
 export const commands = {
     newPage: define("file", ["Mod+N"], context => context.newPage()),
+    newWorkspace: workspaceCommand("newWorkspace"),
+    openWorkspace: workspaceCommand("openWorkspace"),
+    openRecentWorkspace: workspaceCommand("openRecentWorkspace"),
+    openBackup: workspaceCommand("openBackup"),
+    backupWorkspace: workspaceCommand("backupWorkspace"),
     importPDF: define("file", [], context => context.importPDF()),
     addByIdentifier: define("file", [], context => context.addByIdentifier()),
     importBibTeX: define("file", [], context => context.importBibTeX()),
@@ -183,10 +194,14 @@ export const isFixedCommand = (id: Command): id is FixedEditingCommand => !!comm
 export const conversionCommand = (kind: ConversionKind): ConversionCommand => ("convert:" + kind) as ConversionCommand;
 export const defaultShortcuts = (id: Command, platform: ShortcutPlatform): readonly string[] => (platform === "mac" ? commands[id].mac : undefined) ?? commands[id].keys;
 
-export type MenuEntry = Command | { submenu: "convert"; items: readonly Command[] };
+export type MenuEntry = Command | { submenu: "convert"; items: readonly Command[] } | { separator: true };
 export function commandMenus(platform: ShortcutPlatform): { id: Menu; items: MenuEntry[] }[] {
     return menuOrder.map(menu => {
         const entries: MenuEntry[] = commandIds.filter(id => commands[id].menu === menu && !(platform === "mac" && commands[id].appMenu));
+        if (menu === "file") {
+            entries.splice(entries.indexOf("newWorkspace"), 0, { separator: true });
+            entries.splice(entries.indexOf("backupWorkspace") + 1, 0, { separator: true });
+        }
         if (menu === "format") entries.push({ submenu: "convert", items: commandIds.filter(id => commands[id].menu === "convert") });
         return { id: menu, items: entries };
     });

@@ -1,65 +1,183 @@
-import { omit } from "../../shared/utils/omit";
-import { diagnostic, LabloomError, toFailureInfo } from "../../shared/failure";
-import { type StartupState, type WorkspaceAction } from "../../shared/types/startup";
+import { failureText, toFailureInfo, type FailureInfo } from "../../shared/failure";
+import { type RecentWorkspaceRef, type StartupState, type Workspace, type WorkspaceAction } from "../../shared/types/startup";
 import * as settings from "../settings/store";
-import { setLocale } from "../ui/i18n";
+import { setLocale, t } from "../ui/i18n";
 import * as session from "../session";
+import { closeWorkspace, sameWorkspacePath, workspaceDirectory, type OpenWorkspace } from "../storage/workspace";
+import { omit } from "../../shared/utils/omit";
 
-export let state: StartupState = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
+const initial: StartupState = { status: "needs-workspace", recentWorkspaces: [], canChoose: false };
+export let state: StartupState = initial;
 let root: string;
 let settingsLoaded = false;
 let notice: Extract<StartupState, { status: "needs-workspace" }>["notice"];
+let lastOpenedAt = 0;
+type WorkspaceTarget = { path: string; action: WorkspaceAction; expectedId?: string };
+let failedTarget: WorkspaceTarget | undefined;
+
 export function initialize(value: string): void {
     root = value;
     settingsLoaded = false;
     notice = undefined;
-    state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
+    state = initial;
+    lastOpenedAt = 0;
+    failedTarget = undefined;
 }
 export function restore(manual = false): StartupState {
     if (state.status === "ready") return state;
-    state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
+    state = initial;
+    failedTarget = undefined;
     try {
         if (!settingsLoaded) {
             notice = settings.initialize(root).notice;
             settingsLoaded = true;
         }
-        const config = { lastWorkspace: settings.get().settings.lastWorkspace, notice };
+        const recentWorkspaces = settings.get().settings.recentWorkspaces;
         setLocale(settings.get().settings.appearance.language);
-        state = { status: "needs-workspace", canChoose: true, ...config };
-        if (config.lastWorkspace && (manual || settings.get().settings.startup.openLastWorkspace)) {
-            const workspace = session.open(config.lastWorkspace.path, "open", undefined, config.lastWorkspace.id);
-            settings.update({ lastWorkspace: workspace.info });
-            state = { status: "ready", workspace: workspace.info };
+        state = { status: "needs-workspace", canChoose: true, recentWorkspaces, notice };
+        const last = recentWorkspaces[0];
+        if (last && (manual || settings.get().settings.startup.openLastWorkspace)) {
+            return choose(last.path, "open", last.id);
         }
     }
     catch (error) {
         if (state.status === "needs-workspace") {
             console.error("Workspace restore failed", error);
-            state = { ...state, attemptedPath: state.lastWorkspace?.path, error: toFailureInfo(error) };
+            fail(error);
         }
     }
     return state;
 }
-export function choose(path: string, action: WorkspaceAction): StartupState {
-    // Workspace switching still needs the editor-save lifecycle from the next round.
+export function retry(): StartupState {
+    const target = failedTarget;
+    return target ? choose(target.path, target.action, target.expectedId) : restore(true);
+}
+
+export function beginWorkspaceOperation(): void {
+    if (state.status === "ready" && state.error) clearAttempt();
+}
+
+export function readState(): StartupState {
+    const snapshot = state;
+    beginWorkspaceOperation();
+    return snapshot;
+}
+
+function clearAttempt(): void {
+    failedTarget = undefined;
+    state = state.status === "ready" ? omit(state, "error", "attemptedPath") : omit(state, "error", "attemptedPath", "fallback");
+}
+
+export function choose(path: string, action: WorkspaceAction, expectedId?: string): StartupState {
     if (state.status === "ready" || !state.canChoose) return state;
-    const previous = omit(state, "error");
-    let created = false;
+    clearAttempt();
     try {
-        const workspace = session.open(path, action);
-        created = true;
-        const update = settings.update({ lastWorkspace: workspace.info });
-        if (!update.success) throw new LabloomError(update.error);
-        state = { status: "ready", workspace: workspace.info };
+        remember(session.activate(session.materialize(session.prepare(path, action, expectedId))).info);
     }
     catch (error) {
-        session.close();
-        console.error("Workspace selection failed", error);
-        state = { ...previous, attemptedPath: path, error: created && action === "create" ? { kind: "workspace-created-config-failed", diagnostic: diagnostic(error) } : toFailureInfo(error) };
+        fail(error, { path, action, expectedId });
     }
     return state;
 }
+
+function configFailure(error: FailureInfo): void {
+    const language = settings.get().settings.appearance.language;
+    state = { ...state, error: { kind: "workspace-recents-not-saved", diagnostic: error.diagnostic || failureText(t, error, language) } };
+}
+
+function remember(workspace: Workspace): void {
+    const previous = settings.get().settings.recentWorkspaces;
+    lastOpenedAt = Math.max(Date.now(), lastOpenedAt + 1, (previous[0]?.openedAt ?? 0) + 1);
+    const recentWorkspaces = [{ ...workspace, openedAt: lastOpenedAt }, ...previous.filter(item => !sameWorkspacePath(item.path, workspace.path))];
+    const result = settings.update({ recentWorkspaces });
+    state = { status: "ready", workspace, recentWorkspaces: result.snapshot.settings.recentWorkspaces };
+    if (!result.success) configFailure(result.error);
+}
+
+export function recent(ref: RecentWorkspaceRef): Workspace | undefined {
+    const item = settings.get().settings.recentWorkspaces[ref.index];
+    return item?.openedAt === ref.openedAt ? item : undefined;
+}
+
+export async function removeRecent(ref: RecentWorkspaceRef): Promise<StartupState> {
+    beginWorkspaceOperation();
+    const item = recent(ref);
+    if (!item || state.status === "ready" && sameWorkspacePath(state.workspace.path, item.path)) return state;
+    const result = settings.update({ recentWorkspaces: settings.get().settings.recentWorkspaces.filter((_, index) => index !== ref.index) });
+    state = { ...state, recentWorkspaces: result.snapshot.settings.recentWorkspaces };
+    if (!result.success) configFailure(result.error);
+    else {
+        if (failedTarget?.action === "open" && sameWorkspacePath(item.path, failedTarget.path)
+            && (!failedTarget.expectedId || item.id === failedTarget.expectedId)) clearAttempt();
+        await flushRecents();
+    }
+    return state;
+}
+
+async function flushRecents(): Promise<void> {
+    const result = await settings.flush(settings.get().settingsRevision);
+    if (!result.success) configFailure(result.error);
+}
+
+function fail(error: unknown, target?: WorkspaceTarget): void {
+    console.error("Workspace selection failed", error);
+    failedTarget = target;
+    state = { ...state, attemptedPath: target?.path, error: toFailureInfo(error) };
+}
+
+type ChangeHooks = { save: () => Promise<boolean>; isolate: () => void; reload: () => Promise<void> };
+
+export async function change(path: string, action: WorkspaceAction, hooks: ChangeHooks, expectedId?: string): Promise<StartupState> {
+    if (state.status === "needs-workspace" && !state.canChoose) return state;
+    clearAttempt();
+    const origin = session.ready() ? session.getInfo() : null;
+    const previous = state;
+    let target: OpenWorkspace | undefined, replacing = false, activated = false;
+    let completed = false;
+    try {
+        const actualPath = workspaceDirectory(path);
+        if (origin && sameWorkspacePath(origin.path, actualPath)) return previous;
+        const prepared = session.prepare(actualPath, action, expectedId);
+        if (prepared.action === "open") target = prepared.workspace;
+        if (origin && await hooks.save()) return previous;
+        target ??= session.materialize(prepared);
+        if (origin) {
+            hooks.isolate();
+            replacing = true;
+            session.close();
+        }
+        const opening = target;
+        target = undefined;
+        session.activate(opening);
+        activated = true;
+        remember(opening.info);
+        completed = true;
+    }
+    catch (error) {
+        if (replacing && origin && !activated) {
+            try {
+                session.activate(session.materialize(session.prepare(origin.path, "open", origin.id)));
+                state = previous;
+            }
+            catch (fallback) {
+                state = {
+                    status: "needs-workspace", canChoose: true, recentWorkspaces: previous.recentWorkspaces, notice,
+                    fallback: { path: origin.path, error: toFailureInfo(fallback) }
+                };
+            }
+        }
+        fail(error, { path, action, expectedId });
+    }
+    finally {
+        if (target) closeWorkspace(target, true);
+    }
+    if (completed) await flushRecents();
+    if (replacing) await hooks.reload();
+    return state;
+}
+
 export function close(): void {
     session.close();
-    state = { status: "needs-workspace", lastWorkspace: null, canChoose: false };
+    state = initial;
+    failedTarget = undefined;
 }

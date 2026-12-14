@@ -157,6 +157,7 @@
     import { attachmentURL, type MediaFile } from "../../../shared/content/media";
     import { type BlockMedia, type MediaKind } from "../../../shared/types/content";
     import { currentLanguage, t } from "../../i18n.svelte";
+    import { formatSize } from "../../../shared/utils/formatSize";
     import Button from "../base/Button.svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";
 
@@ -198,7 +199,7 @@
     const src = $derived(visible && file && !failed ? attachmentURL(file.id) : undefined);
     const canResize = $derived(!!file && !failed && ratio !== undefined && writable());
     const icon = $derived(fileIcon(file?.mediaType));
-    const size = $derived(file && formatSize(file.size));
+    const size = $derived(file && formatSize(file.size, currentLanguage()));
 
     $effect(() => {
         if (kind !== "file" || !visible || !file) return;
@@ -221,11 +222,6 @@
         if (mime === "application/pdf") return "file-pdf";
         if (mime && /zip|rar|tar|compressed/u.test(mime)) return "file-zip";
         return "file";
-    }
-    function formatSize(bytes: number): string {
-        const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-        const unit = bytes ? Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1000))) : 0;
-        return new Intl.NumberFormat(currentLanguage(), { maximumFractionDigits: 1 }).format(bytes / 1000 ** unit) + " " + units[unit];
     }
 
     function start(event: PointerEvent, direction: -1 | 1): void {

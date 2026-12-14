@@ -8,6 +8,8 @@ import * as pageSession from "./pageSession.svelte";
 import * as feedback from "./feedback.svelte";
 import { sessionKey } from "./sessionViews";
 import { pendingWrites, trackWrite } from "./writeTracker";
+import { type UnsavedPage } from "../../../shared/workspace/unsaved";
+import * as recoveryState from "../layout/recoveryState.svelte";
 
 const sessions = new SvelteMap<string, pageSession.PageSession>();
 export function mountedSession(tabId: string, pageId: string): pageSession.PageSession | undefined {
@@ -77,6 +79,7 @@ async function flushPages(): Promise<void> {
     }));
 }
 export function write<T>(action: () => Promise<T>): Promise<T> {
+    if (recoveryState.recoveryState.current) return Promise.reject(new LabloomError({ kind: "workspace-saving-stopped" }));
     // Take both barriers before registering this operation, so it cannot wait for itself.
     const ready = Promise.all([flushPages(), ...pendingWrites()]);
     return trackWrite(ready.then(action));
@@ -91,6 +94,15 @@ export async function saveAll(): Promise<boolean> {
     catch (error) {
         feedback.knowledgeState.error = i18n.failure(error);
         return false;
+    }
+}
+export function unsavedPages(): UnsavedPage[] {
+    return [...sessions.values()].flatMap(value => value.unsaved() ?? []);
+}
+export function reschedulePages(): void {
+    for (const value of sessions.values()) value.reschedule();
+    if (!recoveryState.recoveryState.current) for (const value of sessions.values()) {
+        if (value.input.isWaiting()) void activity.settleTab(value.tabId);
     }
 }
 export async function closeSession(tabId: string): Promise<boolean> {

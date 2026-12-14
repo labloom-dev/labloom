@@ -3,6 +3,8 @@ import { type HistorySource } from "../../../shared/history/ipc";
 import { PageWrites, fallbackFields, fields, reviewEdit, type Fields } from "./pageWrites";
 import { publishTitle } from "../Tab/pageTitles";
 import { blockText } from "../../../shared/content/blocks";
+import { blockListRows } from "../../../shared/content/blockList";
+import { type UnsavedPage } from "../../../shared/workspace/unsaved";
 import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
 import { type Backlink, type Changed, type CommitResult, type KnowledgeChange, type PageRecord } from "../../../shared/types/content";
 import { type HistoryState } from "../../../shared/types/knowledge";
@@ -15,6 +17,8 @@ import { copyData } from "../copyData";
 import * as feedback from "./feedback.svelte";
 import * as i18n from "../../i18n.svelte";
 import { LabloomError } from "../../../shared/failure";
+import { propertyName } from "./attributeLabels";
+import * as recoveryState from "../layout/recoveryState.svelte";
 
 class PageState {
     page = $state.raw<PageRecord | null>(null);
@@ -36,6 +40,8 @@ export type PageSession = {
     input: PendingInput;
     release(): void;
     flush(): Promise<boolean>;
+    reschedule(): void;
+    unsaved(): UnsavedPage | undefined;
     checkpoint(): void;
     stage(edit: Fields): void;
     review(edit: Fields, rollback: () => void, accept: (saved: boolean) => void, finish: () => void): void;
@@ -173,7 +179,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     function schedule(): void {
         clearTimeout(timer);
         state.dirty = writes.hasUnsavedChanges() || !!reviewing;
-        if (state.dirty && !composing && !reviewing) timer = setTimeout(() => void drain(false), 600);
+        if (state.dirty && !composing && !reviewing && !recoveryState.recoveryState.current) timer = setTimeout(() => void drain(false), 600);
     }
     function changedChildren(before: string[], after: string[]): boolean {
         return before.length !== after.length || after.some((id, index) => id !== before[index]);
@@ -193,9 +199,13 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         clearTimeout(timer);
         if (composing) return false;
         if (!writes.hasUnsavedChanges()) return true;
+        if (recoveryState.recoveryState.current) {
+            state.error = { kind: "workspace-saving-stopped" };
+            return false;
+        }
         state.saving = true;
         try {
-            await writes.flush(all, () => !composing);
+            await writes.flush(all, () => !composing && !recoveryState.recoveryState.current);
             state.error = "";
             return !all || !writes.hasUnsavedChanges();
         }
@@ -338,7 +348,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         if (!state.page) return;
         const page = state.page;
         await reread([...changed.pages, ...changed.blocks].filter(id => id === pageId || Object.hasOwn(page.blocks, id)));
-        if (!activity.readingTabs.has(tabId) && !state.page?.attributes.deleted) input.replay();
+        if (!activity.readingTabs.has(tabId) && !state.page?.attributes.deleted && !recoveryState.recoveryState.current) input.replay();
     }
     function undo(direction: "undo" | "redo", historySource: HistorySource = source): Promise<void> {
         if (activity.readingTabs.has(tabId)) return Promise.resolve();
@@ -406,16 +416,39 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             }
         },
         ready: () => {
-            if (!state.page?.attributes.deleted) input.replay();
+            if (!state.page?.attributes.deleted && !recoveryState.recoveryState.current) input.replay();
         }
     });
+    function unsaved(): UnsavedPage | undefined {
+        const batches = writes.snapshot(), buffered = input.snapshot();
+        if (!batches.length && !buffered.length) return undefined;
+        const page = state.page;
+        const changes = new Map<string, AttributeValue | undefined>(); // eslint-disable-line svelte/prefer-svelte-reactivity -- Only used to assemble a copy.
+        for (const edit of batches) {
+            for (const [key, value] of Object.entries(edit.attributes ?? {})) changes.set(key, value);
+            for (const key of edit.detach ?? []) changes.set(key, undefined);
+        }
+        const properties = [...changes].map(([key, value]) => {
+            const definition = state.definitions.find(item => item.id === key);
+            return {
+                name: definition ? propertyName(definition) : key,
+                value: value === undefined ? i18n.t("unsaved.removedProperty") : typeof value === "string" ? value : JSON.stringify(value)
+            };
+        });
+        const titleBlock = page?.blocks[page.titleBlockId];
+        const body = page ? blockListRows(page.children, id => page.blocks[id], block => {
+            const target = block.payload.target;
+            return target && (page.blocks[target.id] ? blockText(page.blocks[target.id]) : target.id) || "";
+        }, false).map(({ depth, text }) => ({ depth, text })) : [];
+        return copyData({ id: pageId, title: (titleBlock && blockText(titleBlock)) || page?.title || i18n.t("dialog.untitled"), properties, body, batches, input: buffered });
+    }
     return {
         tabId, source, input, release() {
             clearTimeout(timer);
             stopHistory();
             release();
             unregister();
-        }, state, refresh, reread, objects, flush, checkpoint: () => writes.checkpoint(), stage, review, undo, composition, watchObject,
+        }, state, refresh, reread, objects, flush, unsaved, reschedule: schedule, checkpoint: () => writes.checkpoint(), stage, review, undo, composition, watchObject,
         action: commit => write(() => applyAction(commit)),
         attr: (id: string, value: AttributeValue) => stage({ blocks: [], attributes: { [id]: copyData(value) } }),
         detach: (id: string) => stage({ blocks: [], detach: [id] }),

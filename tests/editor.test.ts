@@ -21,6 +21,26 @@ import { changedUses, payload, validateBlock } from "../shared/content/blocks";
 import { type ChangePreview, type ContentBlock, type ContentBlockKind, type EditCommit, type PageRecord } from "../shared/types/content";
 
 const schema = getSchema(documentExtensions);
+test("unsaved copies retain both the retry batch and later changes without draining input", async () => {
+    const first = block("first");
+    const next = { ...first, payload: payload("paragraph", "next") };
+    const writes = new PageWrites(randomUUID(), async () => {
+        throw new Error("save failed");
+    });
+    writes.stage({ blocks: [first], attributes: { note: "one" } });
+    await assert.rejects(writes.flush(), /save failed/);
+    writes.stage({ blocks: [next], pageChildren: [first.id], detach: ["note"] });
+    assert.deepEqual(writes.snapshot(), [
+        { batch: 1, blocks: [first], attributes: { note: "one" } },
+        { batch: undefined, blocks: [next], pageChildren: [first.id], detach: ["note"] }
+    ]);
+    const input = new PendingInput();
+    input.text("later input");
+    assert.deepEqual(input.snapshot(), [{ text: "later input" }]);
+    assert.equal(input.isWaiting(), true);
+    assert.equal(writes.hasUnsavedChanges(), true);
+});
+
 function block(text: string, type: ContentBlockKind = "paragraph"): ContentBlock {
     return { id: randomUUID(), type, payload: payload(type, text), children: [] };
 }
