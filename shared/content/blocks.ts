@@ -104,7 +104,7 @@ export function allowsInlineFormula(type: ContentBlock["type"]): boolean {
 
 export function hasBodyPreview(block: ContentBlock): boolean {
     const hasFormula = (node: NonNullable<BlockPayload["table"]>): boolean => node.type === "formula" || !!node.content?.some(hasFormula);
-    return block.type === "formula" || block.payload.inline.some(node => node.type === "formula") ||
+    return block.type === "formula" || block.payload.language === "mermaid" || block.payload.inline.some(node => node.type === "formula") ||
         !!block.payload.table && hasFormula(block.payload.table);
 }
 

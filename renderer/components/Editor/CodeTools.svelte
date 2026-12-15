@@ -16,7 +16,22 @@
         {/snippet}
     </Tooltip>
     <IconButton label={t("editor.copyCode")} icon="copy" onpointerdown={e => e.preventDefault()} onclick={copy} />
+    {#if language === "mermaid"}
+        <IconButton
+            label={t("editor.showSource")}
+            icon="code"
+            pressed={showSource()}
+            onpointerdown={e => e.preventDefault()}
+            onclick={toggleSource}
+        />
+        {#if canZoom()}
+            <IconButton label={t("editor.zoomDiagram")} icon="zoom-in" onclick={showDiagram} />
+        {/if}
+    {/if}
 </div>
+{#if zoomOrigin}
+    <ImageViewer {getDiagram} onclose={closeDiagram} />
+{/if}
 {#if open}
     <Popover
         label={t("editor.language")}
@@ -62,7 +77,7 @@
         visibility: hidden;
         background: var(--ui-surface-panel);
     }
-    :global([data-kind="code"]:is(:hover, .code-active, :focus-within)) .code-tools {
+    :global([data-kind="code"]:is(:hover, .code-active, :focus-within, .source-block)) .code-tools {
         visibility: visible;
     }
     :global(.ui-popover.code-language-picker) {
@@ -82,6 +97,8 @@
     import Popover from "../base/Popover.svelte";
     import Tooltip from "../base/Tooltip.svelte";
     import SearchList from "../globalSearch/SearchList.svelte";
+    import ImageViewer from "./ImageViewer.svelte";
+    import { type DiagramImage } from "./diagramRender";
     import { tick } from "svelte";
 
     type Props = {
@@ -90,15 +107,28 @@
         choose: (value: CodeLanguage | null) => void;
         copy: () => void;
         restore: () => void;
+        getDiagram: () => DiagramImage | undefined;
+        canZoom: () => boolean;
+        showSource: () => boolean;
+        toggleSource: () => void;
     };
 
-    let { getLanguage, writable, choose, copy, restore }: Props = $props();
+    let { getLanguage, writable, choose, copy, restore, getDiagram, canZoom, showSource, toggleSource }: Props = $props();
     const language = $derived(getLanguage());
     let trigger = $state<HTMLButtonElement>();
     let input = $state<HTMLInputElement>();
     let query = $state("");
     let selected = $state(0);
     let open = $state(false);
+    let zoomOrigin = $state<HTMLButtonElement>();
+    function showDiagram(event: MouseEvent): void {
+        zoomOrigin = event.currentTarget as HTMLButtonElement;
+    }
+    function closeDiagram(): void {
+        const origin = zoomOrigin;
+        zoomOrigin = undefined;
+        origin?.focus({ preventScroll: true });
+    }
     const options = $derived((["plain", ...codeLanguages] as const).map(id => ({ id, title: t(`codeLanguage.${id}`) }))
         .filter(row => (row.title + " " + row.id).toLowerCase().includes(query.trim().toLowerCase())));
     function toggle(event: MouseEvent): void {

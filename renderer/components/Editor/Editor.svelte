@@ -1372,7 +1372,7 @@
                                 return true;
                             }
                             const next = near === null ? null : instance.state.doc.nodeAt(near);
-                            if (!locked && near !== null && next && next.type.name === "formulaBlock") {
+                            if (!locked && near !== null && next && (next.type.name === "formulaBlock" || next.attrs.language === "mermaid")) {
                                 _view.dispatch(selectionIn(instance.state.tr, forward ? near + 2 : near + next.nodeSize - 2).scrollIntoView());
                                 return true;
                             }

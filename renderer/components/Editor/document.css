@@ -431,11 +431,17 @@
     line-height: inherit;
     overflow-wrap: inherit;
 }
-.editor-document .source-block:not(.source-error, .source-found) > .code-content {
+.editor-document .source-block:not(.source-error, .show-source, .source-found) > .code-content {
     display: none;
+}
+.editor-document [data-kind="code"].source-block:not(.source-error, .show-source, .source-found) > .code-controls {
+    height: var(--ui-button-height);
 }
 .editor-document[contenteditable="true"] .source-block.code-active > .code-content {
     display: block;
+}
+.editor-document[contenteditable="true"] [data-kind="code"].source-block.code-active > .code-controls {
+    height: 0;
 }
 .editor-document[contenteditable="true"] .source-preview-shell:not(:has(.preview-error)) {
     cursor: text;

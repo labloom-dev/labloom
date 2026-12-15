@@ -66,7 +66,7 @@ export function sourceAtMatch(view: EditorView, match: Match): HTMLElement | nul
     const at = view.state.doc.resolve(match.from);
     for (let depth = at.depth; depth > 0; depth--) {
         const node = at.node(depth);
-        if (node.type.name === "formulaBlock")
+        if (node.type.name === "formulaBlock" || node.type.name === "codeBlock" && node.attrs.language === "mermaid")
             return view.nodeDOM(at.before(depth)) as HTMLElement | null;
     }
     return null;

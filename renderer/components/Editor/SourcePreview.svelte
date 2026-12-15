@@ -4,11 +4,19 @@
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- KaTeX renders with trust disabled. -->
             {@html content.html}
         </div>
-    {:else if content.empty}
+    {:else if content.image}
+        <img
+            src={content.image.src}
+            width={content.image.width}
+            height={content.image.height}
+            alt={content.image.title || t("editor.mermaidDiagram")}
+            draggable="false"
+        />
+    {:else if formula && content.empty}
         <div class="formula-empty">{t("editor.emptyFormula")}</div>
     {/if}
-    {#if content.error !== undefined}
-        <div class="preview-error"><strong>{t("editor.invalidFormula")}</strong> {content.error}</div>
+    {#if content.error !== undefined || content.externalImage}
+        <div class="preview-error"><strong>{t(formula ? "editor.invalidFormula" : "editor.invalidDiagram")}</strong> {content.externalImage ? t("editor.externalDiagramImage") : content.error}</div>
     {/if}
 </div>
 
@@ -18,6 +26,12 @@
         min-width: 0;
         min-height: 1lh;
         user-select: none;
+    }
+    img {
+        display: block;
+        margin-inline: auto;
+        max-width: 100%;
+        height: auto;
     }
     .formula-output {
         overflow-x: auto;
@@ -43,13 +57,14 @@
 
 
 <script module lang="ts">
-    export type PreviewContent = { html?: string; error?: string; empty?: boolean };
+    import { type DiagramImage } from "./diagramRender";
+    export type PreviewContent = { html?: string; error?: string; externalImage?: boolean; empty?: boolean; image?: DiagramImage };
 </script>
 
 
 <script lang="ts">
     import { t } from "../../i18n.svelte";
 
-    let { getContent }: { getContent: () => PreviewContent } = $props();
+    let { getContent, formula }: { getContent: () => PreviewContent; formula: boolean } = $props();
     const content = $derived(getContent());
 </script>
