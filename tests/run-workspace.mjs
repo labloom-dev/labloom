@@ -45,7 +45,7 @@ async function runWorkspace() {
         });
 
         // Use the application's Node runtime for its native SQLite dependency.
-        const runs = benchmark ? [[join(testRoot, "bench.cjs")], [join(testRoot, "ipc.cjs")]] : [["--test", ...suites.map(name => join(testRoot, `${name}.test.cjs`))]];
+        const runs = benchmark ? [[join(testRoot, "bench.cjs")], [join(testRoot, "ipc.cjs")]] : [["--test", "--test-concurrency=1", ...suites.map(name => join(testRoot, `${name}.test.cjs`))]];
         for (const args of runs) execFileSync(require("electron"), args, {
             cwd: projectRoot,
             env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", LABLOOM_TEST_ROOT: testRoot },
