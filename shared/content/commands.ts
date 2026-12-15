@@ -94,7 +94,7 @@ function format(mark: FormatMark, shortcut: string): CommandDefinition {
 }
 const conversionKeys = {
     paragraph: ["Alt+Mod+0"], heading_1: ["Alt+Mod+1"], heading_2: ["Alt+Mod+2"], heading_3: ["Alt+Mod+3"],
-    unordered_list: ["Shift+Mod+8"], ordered_list: ["Shift+Mod+7"], blockquote: [], callout: [], code: [], table: [], hr: []
+    unordered_list: ["Shift+Mod+8"], ordered_list: ["Shift+Mod+7"], blockquote: [], callout: [], code: [], formula: [], table: [], hr: []
 } satisfies Record<ConversionKind, readonly string[]>;
 type ConversionCommand = `convert:${ConversionKind}`;
 const conversions = Object.fromEntries((Object.keys(conversionKeys) as ConversionKind[]).map(kind => [

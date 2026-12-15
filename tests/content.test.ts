@@ -22,7 +22,7 @@ import { dayToSeconds } from "../shared/content/time";
 import { validateValue } from "../shared/attrs/values";
 import { pageKinds } from "../shared/types/content";
 import { confirmationText, recycledPageNames } from "../shared/content/confirmation";
-import { payload, blockText } from "../shared/content/blocks";
+import { payload, blockText, convertInline, validateBlock } from "../shared/content/blocks";
 import { type ContentBlock, type EditCommit, type CommitResult, type PageRecord } from "../shared/types/content";
 
 function fixture(t: TestContext, options: import("../main/session").SessionOptions = {}): ReturnType<typeof createWorkspace> & { service: Knowledge; history: History } {
@@ -44,6 +44,36 @@ function text(block: ContentBlock, value: string): ContentBlock {
 function snapshot(service: Knowledge): string {
     return fingerprint(["pages", "blocks", "page_attrs", "link_refs"].map(table => service.sql.prepare("SELECT * FROM " + table + " ORDER BY rowid").all()));
 }
+
+test("formula source survives validation, conversion, storage, sharing and page duplication", t => {
+    const { service } = fixture(t);
+    const page = service.create("editable", "Formula sources"), linked = service.create("editable", "Shared formula sources");
+    const source = String.raw`  \alpha{中文}\$\%  `;
+    const atom = { type: "formula", attrs: { source } } as const;
+    const paragraph = { ...page.blocks[page.children[0]], payload: { ...payload("paragraph"), inline: [atom] } };
+    const display: ContentBlock = { id: randomUUID(), type: "formula", payload: payload("formula", "\n" + source + "\n"), children: [] };
+    assert.deepEqual(convertInline(paragraph, "formula"), [{ type: "text", text: source }]);
+    assert.deepEqual(convertInline(paragraph, "code"), [{ type: "text", text: `$${source}$` }]);
+    assert.deepEqual(convertInline(display, "paragraph"), display.payload.inline);
+    assert.equal(edit(service, page, [paragraph, display], [paragraph.id, display.id]).status, "saved");
+    assert.equal(edit(service, linked, [], [paragraph.id, display.id]).status, "saved");
+    assert.deepEqual(service.get(linked.id).blocks[paragraph.id].payload.inline, [atom]);
+    assert.deepEqual(service.get(linked.id).blocks[display.id].payload.inline, display.payload.inline);
+    const copy = service.get(duplicate([page.id], workspaceHistory)[0]);
+    assert.deepEqual(copy.blocks[copy.children[0]].payload.inline, [atom]);
+    assert.deepEqual(copy.blocks[copy.children[1]].payload.inline, display.payload.inline);
+    assert.equal(service.searchPages("\\alpha").total, 3);
+    assert.equal(blockText(paragraph), `$${source}$`);
+    assert.equal(blockText(display), "\n" + source + "\n");
+    for (const type of ["title", "code", "formula"] as const) {
+        assert.throws(() => validateBlock({ ...paragraph, type, payload: { ...paragraph.payload, type } }));
+    }
+    for (const source of ["", "a\nb", "a\rb"]) {
+        assert.throws(() => validateBlock({ ...paragraph, payload: { ...paragraph.payload, inline: [{ type: "formula", attrs: { source } }] } }));
+    }
+    assert.throws(() => validateBlock({ ...display, children: [paragraph.id] }));
+    validateBlock({ ...display, payload: payload("formula") });
+});
 
 test("repeated and nested UUIDs remain shared; edits update only their page context timestamp", t => {
     const { service } = fixture(t);

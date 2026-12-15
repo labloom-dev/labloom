@@ -1,10 +1,18 @@
-<div class="editor-reference-preview" popover="manual" inert {@attach position}>{@render children()}</div>
+<div
+    class="editor-reference-preview"
+    class:interactive
+    data-editor-ui
+    popover="manual"
+    inert={!interactive}
+    {@attach position}
+>{@render children()}</div>
 
 
 <script lang="ts">
     import { type Snippet } from "svelte";
     import { showLayer } from "../base/topLayer";
-    let { anchor, children, onclose }: { anchor: HTMLElement; children: Snippet; onclose: () => void } = $props();
+    type Props = { anchor: HTMLElement; children: Snippet; onclose: () => void; interactive?: boolean };
+    let { anchor, children, onclose, interactive = false }: Props = $props();
 
     function position(element: HTMLElement): () => void {
         function place(): void {

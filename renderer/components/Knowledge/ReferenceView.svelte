@@ -1,4 +1,4 @@
-<ReferenceCard kind={target.kind} value={targetValue} {pending} onopen={openTarget} />
+<ReferenceCard kind={target.kind} value={targetValue} {pending} {hover} onopen={openTarget} />
 
 
 <script lang="ts">
@@ -9,7 +9,7 @@
     import { openPage } from "../layout/navigation";
     import { type PageSession } from "./pageSession.svelte";
     import { notify } from "./feedback.svelte";
-    let { target, session }: { target: Target; session: PageSession } = $props();
+    let { target, session, hover = false }: { target: Target; session: PageSession; hover?: boolean } = $props();
     let targetValue = $state<ResolvedTarget | null>(null);
     let pending = $state(true);
     function openTarget(): void {

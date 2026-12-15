@@ -135,7 +135,7 @@
     border-inline-start: var(--ui-active-border) solid var(--ui-text-secondary);
     padding-inline-start: var(--ui-space-4);
 }
-.editor-document :is([data-kind="callout"], [data-kind="code"]) {
+.editor-document :is([data-kind="callout"], [data-kind="code"], [data-kind="formula"]) {
     padding: var(--ui-space-3) var(--ui-space-4);
     border-radius: var(--ui-radius-control);
     background: var(--ui-surface-panel);
@@ -143,10 +143,10 @@
 .editor-document [data-kind="callout"] {
     border-inline-start: var(--ui-active-border) solid var(--ui-accent);
 }
-.editor-document [data-kind="code"] [data-code-line], .editor-document code {
+.editor-document :is([data-kind="code"], [data-kind="formula"]) [data-code-line], .editor-document code {
     font-family: var(--ui-font-code);
 }
-.editor-document [data-kind="code"] [data-code-line] {
+.editor-document :is([data-kind="code"], [data-kind="formula"]) [data-code-line] {
     font-size: var(--ui-editor-font-code);
 }
 .editor-document code {
@@ -234,6 +234,9 @@
     box-shadow: var(--ui-shadow-popup);
     width: min(var(--ui-editor-preview-width), calc(100vw - var(--ui-space-5)));
     pointer-events: none;
+}
+.editor-reference-preview.interactive {
+    pointer-events: auto;
 }
 .reference-card {
     padding: var(--ui-space-3) var(--ui-space-4);
@@ -412,10 +415,10 @@
     height: 0;
     z-index: 1;
 }
-.editor-document [data-kind="code"] .code-content {
+.editor-document .code-content {
     overflow-x: auto;
 }
-.editor-document [data-kind="code"] [data-code-line] {
+.editor-document [data-code-line] {
     white-space: pre;
     width: max-content;
     min-width: 100%;
@@ -423,10 +426,61 @@
     overflow-wrap: normal;
     tab-size: var(--code-indent);
 }
-.editor-document [data-kind="code"] [data-code-line] * {
+.editor-document [data-code-line] * {
     white-space: inherit;
     line-height: inherit;
     overflow-wrap: inherit;
+}
+.editor-document .source-block:not(.source-error, .show-source, .source-found) > .code-content {
+    display: none;
+}
+.editor-document [data-kind="code"].source-block:not(.source-error, .show-source, .source-found) > .code-controls {
+    height: var(--ui-button-height);
+}
+.editor-document[contenteditable="true"] .source-block.code-active > .code-content {
+    display: block;
+}
+.editor-document[contenteditable="true"] [data-kind="code"].source-block.code-active > .code-controls {
+    height: 0;
+}
+.editor-document[contenteditable="true"] .source-preview-shell:not(:has(.preview-error)) {
+    cursor: text;
+}
+.editor-document [data-kind="formula"] > .source-preview-shell {
+    min-height: 1lh;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 1lh;
+}
+.editor-document .katex {
+    font-size: 1em;
+}
+.editor-document .inline-formula {
+    display: inline-block;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1em auto 1lh;
+    font-size: inherit;
+    overflow-wrap: anywhere;
+}
+.editor-document .inline-formula.formula-pending {
+    min-inline-size: 1em;
+    overflow-anchor: none;
+}
+.editor-document .inline-formula .base {
+    max-width: 100%;
+}
+.editor-document .inline-formula.formula-invalid {
+    white-space: pre-wrap;
+    color: var(--ui-text-danger);
+    user-select: text;
+}
+.editor-document .inline-formula.ProseMirror-selectednode {
+    background: var(--ui-text-selection);
+}
+.editor-document .inline-formula.formula-found {
+    background: var(--ui-editor-find-match);
+}
+.editor-document .inline-formula.formula-found-current {
+    background: var(--ui-editor-find-current);
 }
 .editor-document .syntax-keyword {
     color: var(--ui-syntax-keyword);

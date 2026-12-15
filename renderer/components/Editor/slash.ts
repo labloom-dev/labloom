@@ -10,7 +10,7 @@ import { type IconName } from "../utils/Icon.svelte";
 
 type Reference = "inline" | "reference" | "sync";
 export type InsertItem = {
-    kind: Exclude<ContentBlockKind, "view"> | Reference | "table-view" | "board-view" | "calendar-view";
+    kind: Exclude<ContentBlockKind, "view"> | Reference | "inline-formula" | "table-view" | "board-view" | "calendar-view";
     label: string;
     icon: IconName;
     shortcut?: string;
@@ -30,6 +30,7 @@ export function insertItems(query: string): InsertItem[] {
     for (const kind of mediaKinds) rows.push({ kind, label: i18n.t(`block.${kind}`), icon: blockIcons[kind], terms: en.block[kind], group: 1 });
     for (const kind of ["inline", "reference", "sync"] as const) rows.push({ kind, label: i18n.t(`insertReference.${kind}`),
         icon: kind === "sync" ? "sync" : "link-external", terms: en.insertReference[kind], group: 2 });
+    rows.push({ kind: "inline-formula", label: i18n.t("editor.inlineFormula"), icon: "symbol-operator", terms: en.editor.inlineFormula, group: 2 });
     const needle = query.trim().toLowerCase();
     return rows.filter(item => (item.label + " " + item.terms).toLowerCase().includes(needle));
 }

@@ -42,6 +42,7 @@ export function viewNodes(options: {
         let component: ReturnType<typeof InlineView> | undefined;
         let first = options.inserted(id), disposed = false;
         dom.className = "view-block";
+        dom.dataset.editorUi = "";
         dom.dataset.kind = "view";
         dom.dataset.blockId = id;
         dom.contentEditable = "false";

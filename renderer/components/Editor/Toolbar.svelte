@@ -30,6 +30,13 @@
                     {/snippet}
                 </Toolbar.Button>
             {/if}
+            {#if onformula}
+                <Toolbar.Button disabled={!toolbarState.canFormula}>
+                    {#snippet child({ props: button })}
+                        <IconButton {...button} icon="symbol-operator" label={t("editor.inlineFormula")} onclick={onformula} />
+                    {/snippet}
+                </Toolbar.Button>
+            {/if}
             <span class="separator"></span>
             <Color bind:this={colors} {editor} anchor={element} bind:element={colorElement} bind:open={colorOpen} />
             <Toolbar.Button disabled={!toolbarState.canClear}>
@@ -96,15 +103,16 @@
     import { isComposingKey, blockShortcuts } from "../../../shared/content/commands";
     import IconButton from "../base/IconButton.svelte";
     import { type Editor } from "@tiptap/core";
-    import { located } from "./transactions";
+    import { formulaSelection } from "./formulaEdit";
+    import { isSourceLine } from "./document";
     import { TextSelection } from "@tiptap/pm/state";
     import { Toolbar } from "bits-ui";
     import { showLayer } from "../base/topLayer";
     import Color from "./Color.svelte";
 
     import { type HistoryState } from "../../../shared/types/knowledge";
-    type Props = { editor: Editor; history: HistoryState; dirty: boolean; onlink?: () => void };
-    let { editor, history, dirty, onlink }: Props = $props();
+    type Props = { editor: Editor; history: HistoryState; dirty: boolean; onlink?: () => void; onformula?: () => void };
+    let { editor, history, dirty, onlink, onformula }: Props = $props();
     let colors = $state<Color>();
     export const canReapply = (mark: "fgColor" | "bgColor"): boolean => !!colors?.canReapply(mark);
     export const reapply = (mark: "fgColor" | "bgColor"): void => colors?.reapply(mark);
@@ -135,6 +143,7 @@
         formats: (typeof formats[number] & { active: boolean; disabled: boolean })[];
         canClear: boolean;
         canLink: boolean;
+        canFormula: boolean;
         ready: boolean;
     } {
         const ready = instance !== null && !instance.isDestroyed && instance.isEditable;
@@ -146,8 +155,9 @@
             })),
             canClear: ready && instance.can().unsetAllMarks(),
             canLink: ready && instance.state.selection instanceof TextSelection && !instance.state.selection.empty &&
-                located(instance.state)?.node.type.name !== "codeBlock" &&
+                !isSourceLine(instance.state.selection.$head.parent) &&
                 !!instance.state.doc.textBetween(instance.state.selection.from, instance.state.selection.to),
+            canFormula: ready && formulaSelection(instance.state) !== undefined,
             ready
         };
     }
@@ -188,7 +198,7 @@
                 hide();
                 return;
             }
-            if (located(instance.state)?.node.type.name === "codeBlock" || !(instance.state.selection instanceof TextSelection) || instance.state.selection.empty || dismissed) {
+            if (isSourceLine(instance.state.selection.$head.parent) || !(instance.state.selection instanceof TextSelection) || instance.state.selection.empty || dismissed) {
                 hide();
                 return;
             }
@@ -281,7 +291,7 @@
         }
 
         function shortcut(event: KeyboardEvent): void {
-            if (event.defaultPrevented || isComposingKey(event) || instance?.view.composing || instance && located(instance.state)?.node.type.name === "codeBlock") return;
+            if (event.defaultPrevented || isComposingKey(event) || instance && (instance.view.composing || isSourceLine(instance.state.selection.$head.parent))) return;
             const target = event.target as Node;
             if (!dom.contains(target) && !menu.contains(target) && !colorElement?.contains(target)) return;
             if (localShortcut(event, blockShortcuts.toolbar) && dom.contains(target) && menu.matches(":popover-open")) {

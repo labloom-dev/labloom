@@ -15,7 +15,10 @@
                 <Button {...props} icon="gripper">{t("command.blockMenu")}</Button>
             {/snippet}
         </Menu>
-        <Menu context items={bodyItems(id => id === "inlineReference" ? pick("inline") : status = t(`command.${id}`), true)}>
+        <Menu
+            context
+            items={bodyItems(id => id === "inlineReference" ? pick("inline") : id === "inlineFormula" ? openFormula(editor.view) : status = t(`command.${id}`), true, true)}
+        >
             {#snippet trigger({ props })}<Button {...props}>{t("editor.bodyMenu")}</Button>{/snippet}
         </Menu>
         <Menu first items={pasteItems(synced => status = t(synced ? "editor.pasteSynced" : "command.paste"))}>
@@ -117,6 +120,7 @@
 
 
 <script lang="ts">
+    import { openFormula } from "../../components/Editor/formulaView.svelte";
     import { blockListRows } from "../../../shared/content/blockList";
     import { type Editor } from "@tiptap/core";
     import { Tabs } from "bits-ui";

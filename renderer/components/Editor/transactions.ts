@@ -95,17 +95,23 @@ export function clipboardRows(state: EditorState, rows: { text: string; kind: "p
     const tr = state.tr.deleteSelection(), loc = located(tr), at = tr.selection.$from;
     if (loc?.node.type.name === "mediaBlock") return tr.insertText(rows.map(row => row.text).join(" "));
     if (!loc || !at.parent.inlineContent || loc.node.type.name === "pageTable") return tr.insertText(rows.map(r => r.text).join("\n"));
+    return insertClipboardRows(state, rows.map(row => blankBlock(state.schema, row.kind, row.text)), tr);
+}
+
+export function insertClipboardRows(state: EditorState, nodes: DocNode[], tr = state.tr.deleteSelection()): Transaction {
+    const loc = located(tr), at = tr.selection.$from;
+    if (!loc || !at.parent.inlineContent || nodes.length === 0) return tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0));
     const { pos, node } = loc, field = at.parent, title = node.type.name === "pageTitle";
     const left = field.content.cut(0, at.parentOffset), right = field.content.cut(at.parentOffset);
-    const nodes: DocNode[] = rows.map(r => blankBlock(state.schema, r.kind, r.text));
+    if (nodes[nodes.length - 1].type.name !== "pageBlock" && right.size) nodes.push(blankBlock(state.schema));
     const last = nodes[nodes.length - 1], endText = last.firstChild!.content.size;
-    nodes[nodes.length - 1] = last.copy(Fragment.from(last.firstChild!.copy(last.firstChild!.content.append(right))));
+    if (right.size) nodes[nodes.length - 1] = last.copy(Fragment.from(last.firstChild!.copy(last.firstChild!.content.append(right))));
     if (title || left.size || node.childCount > 1) {
         const before = field.copy(left);
         nodes.unshift(title ? before : node.copy(node.content.replaceChild(0, before)));
     }
     tr.replaceWith(pos, pos + node.nodeSize, nodes);
-    const end = pos + nodes.slice(0, -1).reduce((n, b) => n + b.nodeSize, 0) + 2 + endText;
+    const end = pos + nodes.slice(0, -1).reduce((n, b) => n + b.nodeSize, 0) + (last.type.name === "pageBlock" ? 2 + endText : last.nodeSize);
     return selectionIn(tr, end).scrollIntoView();
 }
 

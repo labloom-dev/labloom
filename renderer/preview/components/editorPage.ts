@@ -50,6 +50,9 @@ export function sampleDocument(): JSONContent {
         block("heading_3", "声音来源"),
         bullet("岸边", bullet("自然声", bullet("海浪"), bullet("鸟鸣")), bullet("脚步声")), bullet("渡船"),
         block("code", { inline: [text("const samples = [51, 64];"), { type: "hardBreak" }, text("const peak = Math.max(...samples);")] }),
+        block("paragraph", { inline: [text("将声压比代入 "), { type: "formula", attrs: { source: String.raw`20\log_{10}(p/p_0)` } }, text(" 计算声压级。") ] }),
+        block("formula", String.raw`\begin{aligned}p_0 &= 20\,\mu\mathrm{Pa} \\ L_p &= 20\log_{10}(p/p_0)\end{aligned}`),
+        block("code", { language: "mermaid", inline: [text("flowchart LR\n accTitle: 采样流程\n A[校准] --> B[录制] --> C[备份]")] }),
         block("table", { table: {
             type: "table",
             content: readings.map((row, i) => ({

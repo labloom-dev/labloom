@@ -31,9 +31,10 @@ export function block(handle: Handle, convert: (kind: ContentBlockKind) => void,
         { label: i18n.t("editor.down"), shortcut: shortcutText(shortcuts.blockShortcuts.down), onselect: () => move(1) }, { label: i18n.t("editor.delete"), icon: "trash", onselect: () => act("delete") }];
 }
 
-export function body(run: (id: "cut" | "copy" | "paste" | "inlineReference") => void, writable: boolean): MenuItem[] {
+export function body(run: (id: "cut" | "copy" | "paste" | "inlineReference" | "inlineFormula") => void, writable: boolean, formula = false, reference = true): MenuItem[] {
     return [...(["cut", "copy", "paste"] as const).map(id => ({ label: i18n.commandLabel(id), shortcut: keybindings.commandShortcut(id),
-        disabled: id !== "copy" && !writable, onselect: () => run(id) })), { label: i18n.t("editor.inline"), disabled: !writable, onselect: () => run("inlineReference") }];
+        disabled: id !== "copy" && !writable, onselect: () => run(id) })), { label: i18n.t("editor.inline"), disabled: !writable || !reference, onselect: () => run("inlineReference") },
+    { label: i18n.t("editor.inlineFormula"), disabled: !writable || !formula, onselect: () => run("inlineFormula") }];
 }
 
 export function paste(run: (synced: boolean) => void): MenuItem[] {

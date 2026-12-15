@@ -2,7 +2,7 @@ import { StringStream, type StreamParser } from "@codemirror/streamparser";
 import { type CodeLanguage } from "../../../shared/content/codeLanguages";
 import { type HighlightRequest, type HighlightResult, type Token } from "./codeHighlight";
 
-const grammars: Record<Exclude<CodeLanguage, "markdown">, () => Promise<StreamParser<unknown>>> = {
+const grammars: Record<Exclude<CodeLanguage, "markdown" | "mermaid">, () => Promise<StreamParser<unknown>>> = {
     javascript: async () => (await import("@codemirror/legacy-modes/mode/javascript")).javascript,
     typescript: async () => (await import("@codemirror/legacy-modes/mode/javascript")).typescript,
     python: async () => (await import("@codemirror/legacy-modes/mode/python")).python,
@@ -55,6 +55,7 @@ function copy(parser: StreamParser<unknown>, state: unknown): unknown {
 }
 async function tokens(request: HighlightRequest): Promise<Token[]> {
     const { language, text, first, last, id } = request;
+    if (language === "mermaid") return [];
     const lines = text.split("\n"), result: Token[] = [];
     if (language === "markdown") {
         const [{ parser }, { highlightTree, classHighlighter }] = await Promise.all([import("@lezer/markdown"), import("@lezer/highlight")]);

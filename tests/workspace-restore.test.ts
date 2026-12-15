@@ -7,6 +7,7 @@ import * as session from "../main/session";
 import * as settings from "../main/workspaceSettings";
 import * as startup from "../main/startup/startup";
 import * as edits from "../main/knowledge/edits";
+import * as records from "../main/knowledge/records";
 import * as timers from "../main/knowledge/timers";
 import { backupDatabaseName, backupManifestName, createBackup } from "../main/workspace/createBackup";
 import { inspectBackup, looksLikeBackup, prepareBackup } from "../main/workspace/restoreBackup";
@@ -17,6 +18,31 @@ import { payload } from "../shared/content/blocks";
 import { hasFailure } from "./failures";
 
 const folder = (): string => mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "backup-restore-"));
+test("prepared and reopened workspaces preserve inline and display formula source", async t => {
+    const origin = folder(), prepared = folder(), source = String.raw`  \alpha{中}\$\%  `;
+    startup.initialize(folder());
+    startup.restore();
+    assert.equal(startup.choose(origin, "create").status, "ready");
+    t.after(() => startup.close());
+    const page = edits.create(workspaceHistory, "Math");
+    const paragraph = page.children[0], formula = randomUUID();
+    const inline = [{ type: "formula", attrs: { source } }] as const;
+    const display = payload("formula", `\n${source}\n`);
+    assert.equal(edits.commitEdit({ pageId: page.id, batch: 1, pageChildren: [paragraph, formula], blocks: [
+        { id: paragraph, type: "paragraph", children: [], payload: { ...payload("paragraph"), inline: [...inline] } },
+        { id: formula, type: "formula", children: [], payload: display }
+    ] }, workspaceHistory).status, "saved");
+    const backup = await createBackup(folder(), { appVersion: "test" });
+    const signal = new AbortController().signal;
+    await prepareBackup(await inspectBackup(backup, parseBackup, signal), prepared, { signal, currentPath: origin });
+    startup.close();
+    startup.initialize(folder());
+    startup.restore();
+    assert.equal(startup.choose(prepared, "open").status, "ready");
+    const restored = records.get(page.id);
+    assert.deepEqual(restored.blocks[paragraph].payload.inline, inline);
+    assert.deepEqual(restored.blocks[formula].payload, display);
+});
 const hash = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 function fingerprints(path: string): Record<string, string> {
     const files = readdirSync(path, { recursive: true, withFileTypes: true }).filter(item => item.isFile());

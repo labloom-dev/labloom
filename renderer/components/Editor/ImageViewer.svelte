@@ -2,7 +2,7 @@
 <dialog
     bind:this={dialog}
     class="image-viewer"
-    aria-label={t("editor.imageViewer")}
+    aria-label={t(getDiagram ? "editor.mermaidDiagram" : "editor.imageViewer")}
     {onclose}
     {@attach showModal}
     onkeydown={key}
@@ -11,21 +11,23 @@
     }}
 >
     <header>
-        <IconButton
-            icon="chevron-left"
-            label={t("editor.previousImage")}
-            shortcut={shortcutText(imageViewerShortcuts.previous)}
-            disabled={index === 0}
-            onclick={() => navigate(-1)}
-        />
-        <span aria-live="polite">{t("editor.imageCount", { current: index + 1, total: images.length })}</span>
-        <IconButton
-            icon="chevron-right"
-            label={t("editor.nextImage")}
-            shortcut={shortcutText(imageViewerShortcuts.next)}
-            disabled={index + 1 === images.length}
-            onclick={() => navigate(1)}
-        />
+        {#if !getDiagram}
+            <IconButton
+                icon="chevron-left"
+                label={t("editor.previousImage")}
+                shortcut={shortcutText(imageViewerShortcuts.previous)}
+                disabled={index === 0}
+                onclick={() => navigate(-1)}
+            />
+            <span aria-live="polite">{t("editor.imageCount", { current: index + 1, total: images.length })}</span>
+            <IconButton
+                icon="chevron-right"
+                label={t("editor.nextImage")}
+                shortcut={shortcutText(imageViewerShortcuts.next)}
+                disabled={index + 1 === images.length}
+                onclick={() => navigate(1)}
+            />
+        {/if}
         <IconButton
             class="image-viewer-close"
             icon="close"
@@ -36,6 +38,7 @@
     </header>
     <div
         class="viewer-stage"
+        class:diagram={!!getDiagram}
         tabindex="-1"
         bind:this={stage}
         bind:clientWidth={viewWidth}
@@ -49,11 +52,11 @@
         onpointercancel={dragEnd}
         onlostpointercapture={dragEnd}
     >
-        {#if media.fileId && !failed}
+        {#if src && !failed}
             {#key index}
                 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Double-click toggles between fitted and actual size.) -->
                 <img
-                    src={attachmentURL(media.fileId)}
+                    {src}
                     alt={name}
                     draggable="false"
                     style:width={width * scale + "px"}
@@ -135,6 +138,9 @@
         touch-action: none;
         outline: none;
     }
+    .viewer-stage.diagram {
+        background: var(--ui-surface-window);
+    }
     img, .viewer-missing {
         position: absolute;
         left: 50%;
@@ -172,8 +178,10 @@
     import { t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
     import { showModal } from "../base/topLayer";
+    import { type DiagramImage } from "./diagramRender";
 
-    let { images, start, onclose }: { images: ViewImage[]; start: number; onclose: () => void } = $props();
+    type Props = { images?: ViewImage[]; start?: number; getDiagram?: () => DiagramImage | undefined; onclose: () => void };
+    let { images = [], start = 0, getDiagram, onclose }: Props = $props();
     let dialog: HTMLDialogElement;
     let stage: HTMLDivElement;
     let position = $state<number>();
@@ -186,9 +194,13 @@
     let panning = $state(false);
     let pointer: { id: number; x: number; y: number; offsetX: number; offsetY: number } | undefined;
     const index = $derived(position ?? start);
-    const { media, name, caption } = $derived(images[index]);
-    const width = $derived(media.naturalWidth ?? 1);
-    const height = $derived(width / (media.aspectRatio ?? 1));
+    const image = $derived(images[index]);
+    const diagram = $derived(getDiagram?.());
+    const name = $derived(getDiagram ? diagram?.title || t("editor.mermaidDiagram") : image?.name ?? "");
+    const caption = $derived(image?.caption);
+    const src = $derived(diagram?.src ?? (image?.media.fileId ? attachmentURL(image.media.fileId) : undefined));
+    const width = $derived(diagram?.width ?? image?.media.naturalWidth ?? 1);
+    const height = $derived(diagram?.height ?? width / (image?.media.aspectRatio ?? 1));
     const fit = $derived(viewWidth && viewHeight ? Math.min(1, viewWidth / width, viewHeight / height) : 1);
     const scale = $derived(magnification ?? fit);
 
@@ -206,8 +218,8 @@
     }
     function key(event: KeyboardEvent): void {
         if (isComposingKey(event) || event.altKey || primaryModifier(event) || otherModifier(event)) return;
-        if (event.key === imageViewerShortcuts.previous) navigate(-1);
-        else if (event.key === imageViewerShortcuts.next) navigate(1);
+        if (!getDiagram && event.key === imageViewerShortcuts.previous) navigate(-1);
+        else if (!getDiagram && event.key === imageViewerShortcuts.next) navigate(1);
         else if (event.key === imageViewerShortcuts.close) dialog.close();
         else return;
         event.preventDefault();
@@ -221,7 +233,7 @@
         }
     }
     function wheel(event: WheelEvent): void {
-        if (failed || !media.fileId) return;
+        if (failed || !src) return;
         event.preventDefault();
         const rect = stage.getBoundingClientRect(), original = scale;
         const factor = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 24 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? rect.height : 1;

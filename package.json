@@ -53,6 +53,8 @@
         "bits-ui": "^2.19.2",
         "drizzle-orm": "^0.45.4",
         "i18next": "26.4.2",
+        "katex": "0.19.1",
+        "mermaid": "12.4.1",
         "pdfjs-dist": "6.3.289",
         "rss-parser": "^3.13.0",
         "typia": "~12.2.1",
