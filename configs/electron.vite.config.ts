@@ -41,6 +41,7 @@ export default defineConfig({
         },
         build: {
             outDir: "dist/renderer",
+            assetsInlineLimit: file => /[/\\]katex[/\\]dist[/\\]fonts[/\\]/u.test(file) ? false : undefined,
             rollupOptions: {
                 input: resolve("renderer/index.html")
             }

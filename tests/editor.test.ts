@@ -13,7 +13,7 @@ import { BlockSelection } from "../renderer/components/Editor/blockSelection";
 import { moveBlocks } from "../renderer/components/Editor/blockMove";
 import { fold, reveal } from "../renderer/components/Editor/folding";
 import { findInDocument } from "../renderer/components/Editor/pageFind";
-import { inputAction, convertPrefix, restoreLiteral } from "../renderer/components/Editor/inputConversion";
+import { inputAction, convertPrefix, restoreLiteral, type InputAction } from "../renderer/components/Editor/inputConversion";
 import { inverse, patchDocument, replay } from "../renderer/components/Editor/reconcile";
 import { PageWrites, restoreOccurrences, reviewEdit } from "../renderer/components/Knowledge/pageWrites";
 import { PendingInput } from "../renderer/components/Editor/pendingInput";
@@ -54,6 +54,82 @@ function state(p: PageRecord): EditorState {
 function select(s: EditorState, id: string, offset = 0): EditorState {
     return s.apply(s.tr.setSelection(TextSelection.create(s.doc, indexDoc(s.doc).get(id)![0].pos + 2 + offset)));
 }
+
+test("formula source rejects marks and inline references at the editor boundary", () => {
+    const before = block("Before"), formula = block("x+y\nz", "formula"), after = block("After");
+    const { doc, tr } = state(page([before, formula, after]));
+    const from = indexDoc(doc).get(before.id)![0].pos + 2, to = indexDoc(doc).get(after.id)![0].pos + 4;
+    tr.addMark(from, to, schema.marks.bold.create());
+    tr.addMark(from, to, schema.marks.fgColor.create({ color: "red" }));
+    tr.addMark(from, to, schema.marks.webLink.create({ href: "https://example.invalid/" }));
+    const marked = indexDoc(tr.doc).get(formula.id)![0].node;
+    assert.deepEqual(blockData(marked).payload.inline, formula.payload.inline);
+    validateBlock(blockData(marked));
+    assert.equal(marked.firstChild!.type.contentMatch.matchType(schema.nodes.inlineReference), null);
+    assert.equal(schema.nodes.codeLine.contentMatch.matchType(schema.nodes.inlineReference) !== null, true);
+    assert.equal(schema.nodes.codeLine.allowsMarkType(schema.marks.bold), true);
+});
+
+test("moving an inline formula into any media caption produces valid blocks", () => {
+    const paragraph = block("");
+    paragraph.payload.inline = [{ type: "formula", attrs: { source: "\\alpha" } }];
+    for (const kind of ["image", "video", "file"] as const) {
+        const caption = block("caption", kind);
+        caption.payload.media = { fileId: null, name: "fixture", ...(kind === "image" && { naturalWidth: 100, aspectRatio: 2 }) };
+        const { doc, tr } = state(page([paragraph, caption]));
+        const pos = indexDoc(doc).get(paragraph.id)![0].pos + 2;
+        const target = indexDoc(doc).get(caption.id)![0].pos + 2;
+        tr.delete(pos, pos + 1).insert(tr.mapping.map(target), doc.nodeAt(pos)!);
+        const saved = blockData(indexDoc(tr.doc).get(caption.id)![0].node);
+        validateBlock(saved);
+        assert.equal(JSON.stringify(saved.payload.inline[0]), JSON.stringify(paragraph.payload.inline[0]));
+    }
+});
+
+test("formula input respects delimiters, prices, fields, composition and literal restoration", () => {
+    const action = (source: string, input = "$", type: ContentBlockKind = "paragraph", code = false): { editor: EditorState; result: InputAction | undefined } => {
+        const row = block(source, type);
+        let editor = select(state(page([row])), row.id, source.length);
+        if (code) editor = editor.apply(editor.tr.setStoredMarks([schema.marks.code.create()]));
+        const { from, to } = editor.selection;
+        return { editor, result: inputAction(editor, from, to, input) };
+    };
+    for (const source of ["这是 $5，另一本 ", "$ a", "$a ", String.raw`\$x`, "$x\\", "$\nx"]) {
+        assert.equal(action(source).result, undefined, source);
+    }
+    assert.equal(action("$", "$", "paragraph", true).result, undefined);
+    assert.equal(action("$x", "$", "paragraph", true).result, undefined);
+    assert.equal(action("$x", "$", "code").result, undefined);
+    assert.equal(action("$", "$").result, "formula");
+    const composition = action("$中文$", "");
+    assert.equal(typeof composition.result === "object" && composition.result.source, "中文");
+    const price = "从$5涨到$";
+    const { editor: before, result } = action(price, "");
+    assert.equal(typeof result === "object" && result.source, "5涨到");
+    assert.ok(typeof result === "object");
+    const converted = before.apply(before.tr.replaceWith(result.from, before.selection.head, schema.nodes.formula.create({ source: result.source })));
+    assert.ok(restoreLiteral(converted, before).doc.eq(before.doc));
+    const title = schema.nodeFromJSON(pageDocument(page([])));
+    const inTitle = EditorState.create({ schema, doc: title, selection: TextSelection.create(title, 1) });
+    assert.equal(inputAction(inTitle, 1, 1, "$x$"), undefined);
+});
+
+test("find maps math syntax to one atom without shifting hits in surrounding text", () => {
+    const row = block("");
+    row.payload.inline = [{ type: "text", text: "alpha " }, { type: "formula", attrs: { source: String.raw`\alpha+\alpha` } },
+        { type: "text", text: " alpha" }];
+    const doc = state(page([row])).doc;
+    const hits = findInDocument(doc, "alpha");
+    assert.equal(hits.length, 3);
+    assert.deepEqual(hits.map(hit => hit.to - hit.from), [5, 1, 5]);
+    assert.deepEqual(hits.map(hit => doc.textBetween(hit.from, hit.to, "", "formula")), ["alpha", "formula", "alpha"]);
+    assert.equal(hits[1].formula, true);
+    const image = block("", "image");
+    image.payload = { ...image.payload, media: { fileId: null, name: "image.png", aspectRatio: 1, naturalWidth: 100 }, inline: row.payload.inline };
+    const caption = findInDocument(state(page([image])).doc, "alpha");
+    assert.equal(caption.length, 1);
+    assert.equal(caption[0].formula, true);
+});
 
 test("a tab replays text and editing keys in order against its reread document, excluding shortcuts and composition", () => {
     const row = block("A"), p = page([row]);

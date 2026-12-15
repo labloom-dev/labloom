@@ -45,7 +45,7 @@
     <Menu
         context
         bind:open={bodyOpen}
-        items={[...spellingItems, ...bodyItems(editingCommand, !locked)]}
+        items={[...spellingItems, ...bodyItems(editingCommand, !locked, !!editor && formulaField(editor.state, editor.state.selection.from, editor.state.selection.to), contextReference)]}
         onrestore={restoreEditor}
     >
         {#snippet trigger({ props })}
@@ -175,7 +175,14 @@
 {/if}
 {#if gallery}<ImageViewer images={gallery.images} start={gallery.start} onclose={closeImage} />{/if}
 {#if editor}
-    <Toolbar bind:this={toolbar} {editor} history={session.state.history} dirty={session.state.dirty} onlink={openLink} />
+    <Toolbar
+        bind:this={toolbar}
+        {editor}
+        history={session.state.history}
+        dirty={session.state.dirty}
+        onlink={openLink}
+        onformula={formatFormula}
+    />
 {/if}
 {#if linkEdit}
     <LinkInput
@@ -292,7 +299,7 @@
     import Backlinks from "../Knowledge/Backlinks.svelte";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "./menus";
     import { type BlockMedia, type MediaKind, type Target, type ContentBlockKind } from "../../../shared/types/content";
-    import { blockText, isMediaKind, payload } from "../../../shared/content/blocks";
+    import { blockText, convertInline, hasBodyPreview, isMediaKind, payload } from "../../../shared/content/blocks";
     import { isImageURL, pastedURL } from "../../../shared/content/media";
     import { type PageSession } from "../Knowledge/pageSession.svelte";
     import { perform } from "../Knowledge/feedback.svelte";
@@ -309,21 +316,23 @@
     import SuggestionMenu from "../base/SuggestionMenu.svelte";
     import { codeKeys, pasteCode } from "./codeEdit";
     import { fold, reveal, skipFold, visibleCaret } from "./folding";
-    import { inputAction, convertPrefix, restoreLiteral } from "./inputConversion";
+    import { inputAction, convertPrefix, restoreLiteral, type InputAction } from "./inputConversion";
+    import { openFormula } from "./formulaView.svelte";
+    import { formulaField, formulaSelection } from "./formulaEdit";
     import { insertItems, slashTrigger, type Trigger } from "./slash";
     import { BlockSelection, adjacent, bandThreshold, movingBlocks, selectionDecorations, wholeSelection } from "./blockSelection";
     import { moveBlocks, dropAt, relativeDrop, type Drop } from "./blockMove";
     import { dragPreview } from "./dragPreview";
     import { trackPointer } from "./pointerGesture";
     import { blockPosition, clickPage, followTextSelection, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
-    import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
+    import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
     import { backlinkRow, documentLabels, documentViews } from "./documentView.svelte";
     import { clipboardRows, copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
     import { mediaViews } from "./mediaView.svelte";
     import { viewNodes } from "./viewNode.svelte";
     import { defaultBlockView } from "../../../shared/workspace/viewBlock";
     import ImageViewer, { type ViewImage } from "./ImageViewer.svelte";
-    import { clipboardMedia, pasteBlocks, readClipboard, remapClipboardMedia, writeClipboard, type BlockClipboard } from "./clipboard";
+    import { clipboardMedia, formulaClipboardText, pasteBlocks, readClipboard, remapClipboardMedia, writeClipboard, type BlockClipboard } from "./clipboard";
     import { finishClipboardWebLinks, readClipboardWebLinks, webLinkClipboard } from "./extensions/mark/webLink";
     import { MediaInsertions, copyLocal, insertMedia, localFiles, localPaths, mediaNode, probeMedia, type MediaAnchor } from "./mediaInsert";
     import { onlineNodes, readWebContent, uri, urlText, webParts, type WebPart } from "./webImages";
@@ -435,6 +444,11 @@
         }
         const tr = instance.state.tr.delete(range.from, range.to), loc = located(tr);
         if (!loc) return;
+        if (item.kind === "inline-formula") {
+            instance.view.dispatch(tr);
+            openFormula(instance.view);
+            return;
+        }
         if (item.kind === "inline" || item.kind === "reference" || item.kind === "sync") {
             instance.view.dispatch(tr);
             const el = instance.view.nodeDOM(loc.pos);
@@ -482,7 +496,7 @@
     }
     let literal: { before: EditorState; after: EditorState } | null = null;
     let brackets: SelectionBookmark | null = null;
-    function applyInput(instance: Editor, action: ContentBlockKind | "inline"): void {
+    function applyInput(instance: Editor, action: InputAction): void {
         const before = instance.state;
         if (action === "inline") {
             const end = before.selection.head;
@@ -491,14 +505,25 @@
             return;
         }
         session.checkpoint();
-        instance.view.dispatch(convertPrefix(before, action));
+        instance.view.dispatch(typeof action === "object" ? before.tr.replaceWith(action.from, before.selection.head,
+            before.schema.nodes.formula.create({ source: action.source })).setStoredMarks([]) : convertPrefix(before, action));
         session.checkpoint();
         literal = { before, after: instance.state };
     }
     function formatAvailable(requireText = false): boolean {
-        if (!editor || locked || editor.view.composing || located(editor.state)?.node.type.name === "codeBlock") return false;
+        if (!editor || locked || editor.view.composing || isSourceLine(editor.state.selection.$head.parent)) return false;
         const { selection, doc } = editor.state;
         return !requireText || selection instanceof TextSelection && !selection.empty && !!doc.textBetween(selection.from, selection.to);
+    }
+    function formatFormula(): void {
+        const instance = editor;
+        if (!instance || !formatAvailable(true)) return;
+        const source = formulaSelection(instance.state);
+        if (!source) return;
+        session.checkpoint();
+        instance.view.dispatch(instance.state.tr.replaceSelectionWith(instance.schema.nodes.formula.create({ source }), false));
+        session.checkpoint();
+        instance.view.focus();
     }
     function conversionTarget(): Location | null {
         if (!editor || locked || editor.view.composing) return null;
@@ -578,7 +603,7 @@
         closeLink(true);
     }
 
-    function editingCommand(command: EditingCommand): void {
+    function editingCommand(command: EditingCommand | "inlineFormula"): void {
         if (!editor) return;
         if (command === "blockMenu") {
             keyboardBlock();
@@ -587,6 +612,11 @@
         if (menuOrigin) restoreBookmark(menuOrigin);
         if (command === "inlineReference") {
             pick("inline");
+            return;
+        }
+        if (command === "inlineFormula") {
+            menuOrigin = null;
+            openFormula(editor.view);
             return;
         }
         menuOrigin = null;
@@ -599,16 +629,18 @@
         else document.execCommand(command);
     }
     let spellingItems = $state.raw<MenuItem[]>([]);
+    let contextReference = $state(true);
     let nativeSpelling: (() => void) | undefined;
     let forwarding = false;
     function setMenuOrigin(instance: Editor, pos?: number): void {
         const { selection } = instance.state;
         if (pos !== undefined && (pos < selection.from || pos > selection.to)) instance.view.dispatch(selectionIn(instance.state.tr, pos));
         menuOrigin = instance.state.selection.getBookmark();
+        contextReference = instance.state.selection.$head.parent.type.name !== "formulaLine";
     }
     function checkSpelling(instance: Editor, pos: number, event: MouseEvent): boolean {
         const doc = instance.state.doc, point = doc.resolve(pos);
-        if (!point.parent.isTextblock || point.parent.type.name === "codeLine") return false;
+        if (!point.parent.isTextblock || isSourceLine(point.parent)) return false;
         const text = point.parent.textBetween(0, point.parent.content.size, "", "\ufffc");
         const match = [...text.matchAll(/[a-z]+(?:['’][a-z]+)*/gi)].find(m => m.index <= point.parentOffset && m.index + m[0].length >= point.parentOffset);
         if (!match) return false;
@@ -1129,6 +1161,7 @@
     }
     function pick(mode: typeof picker): void {
         if (!editor || locked || editor.view.composing) return;
+        if (mode === "inline" && editor.state.selection.$head.parent.type.name === "formulaLine") return;
         const selected = located(editor.state);
         const loc = mode === "inline" ? selected : target();
         if (!loc) return close();
@@ -1154,7 +1187,11 @@
             close();
             if (!loc || instance.isDestroyed) return;
             const tr = instance.state.tr, pos = loc.pos + loc.node.nodeSize;
-            if (mode === "inline" && saved) tr.setSelection(saved.resolve(tr.doc)).replaceSelectionWith(instance.schema.nodes.inlineReference.create({ target: destination, label }));
+            if (mode === "inline" && saved) {
+                const selection = saved.resolve(tr.doc);
+                if (selection.$head.parent.type.name === "formulaLine") return;
+                tr.setSelection(selection).replaceSelectionWith(instance.schema.nodes.inlineReference.create({ target: destination, label }));
+            }
             else if (mode === "sync") {
                 const node = existing ?? instance.schema.nodeFromJSON(subtree(destination.id, session.state.page!.blocks)), parent = tr.doc.resolve(loc.pos);
                 for (let d = parent.depth; d > 0; d--) if (indexDoc(node).has(parent.node(d).attrs.blockId) || destination.id === parent.node(d).attrs.blockId) throw new LabloomError({ kind: "block-cycle" });
@@ -1177,9 +1214,10 @@
                 if (kind === kindOf(node)) continue;
                 const data = blockData(node);
                 if (data.children.length && !canNest(kind)) throw new LabloomError({ kind: "block-move-children" });
-                if (data.type === "table" && node.textContent.trim()) throw new LabloomError({ kind: "block-move-table" });
-                if (["hr", "table"].includes(kind) && node.textContent.trim()) throw new LabloomError({ kind: "block-move-text" });
-                const body = { ...payload(kind), inline: data.payload.inline, collapsed: data.payload.collapsed };
+                const hasText = node.textContent.trim() || hasBodyPreview(data) && blockText(data).trim();
+                if (data.type === "table" && hasText) throw new LabloomError({ kind: "block-move-table" });
+                if (["hr", "table"].includes(kind) && hasText) throw new LabloomError({ kind: "block-move-text" });
+                const body = { ...payload(kind), inline: convertInline(data, kind), collapsed: data.payload.collapsed };
                 const json = blockJSON({ ...data, type: kind, payload: body }, data.children.map(id => subtree(id, session.state.page!.blocks)));
                 tr.replaceWith(pos, pos + node.nodeSize, instance.schema.nodeFromJSON(json));
             }
@@ -1252,7 +1290,7 @@
             expand: id => void perform(async () => {
                 if (await session.flush()) openViewBlock(page.id, id);
             })
-        }));
+        }), () => session.checkpoint(), session.composition);
         const links = backlinkElement = document.createElement("div");
         const backlinks = pageAnchor ? mount(Backlinks, { target: links, props: {
             getLinks: () => session.state.backlinks,
@@ -1333,6 +1371,11 @@
                                 _view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, near, near)).scrollIntoView());
                                 return true;
                             }
+                            const next = near === null ? null : instance.state.doc.nodeAt(near);
+                            if (!locked && near !== null && next && next.type.name === "formulaBlock") {
+                                _view.dispatch(selectionIn(instance.state.tr, forward ? near + 2 : near + next.nodeSize - 2).scrollIntoView());
+                                return true;
+                            }
                         }
                     }
                     if (selected) {
@@ -1388,7 +1431,7 @@
                     if (!data) return false;
                     const linkedText = finishClipboardWebLinks(event);
                     const loc = located(view.state);
-                    if (loc && kindOf(loc.node) === "code") {
+                    if (loc && isSourceLine(view.state.selection.$head.parent)) {
                         const text = data.getData("text/plain").replace(/\r\n?/gu, "\n");
                         if (text) pasteCode(view, text);
                         return true;
@@ -1530,8 +1573,9 @@
             event.clipboardData.setData("text/html", data.dom.innerHTML);
             const { from, to } = view.state.selection;
             const first = located(view.state, from), last = located(view.state, to);
-            let plain = data.text;
-            if (first?.node.type.name === "codeBlock" && first.pos === last?.pos)
+            const formula = formulaClipboardText(slice);
+            let plain = formula ?? data.text;
+            if (formula === undefined && first && (first.node.type.name === "codeBlock" || first.node.type.name === "formulaBlock") && first.pos === last?.pos)
                 plain = view.state.doc.textBetween(from, to, "\n", leaf => leaf.attrs.label ?? "");
             else if (slice.content.childCount === 1 && slice.content.firstChild!.type.name === "codeBlock")
                 plain = blockText(blockData(slice.content.firstChild!));

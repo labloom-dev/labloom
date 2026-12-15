@@ -1,11 +1,12 @@
 import { omit } from "../../../shared/utils/omit";
-import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as DocNode, type Schema } from "@tiptap/pm/model";
 import { type EditorState } from "@tiptap/pm/state";
 import { record, validUUID } from "../../../shared/attrs/values";
 import { LabloomError } from "../../../shared/failure";
 import { type MediaFile } from "../../../shared/content/media";
 import { type BlockMedia, type ContentBlock, type InlineNode } from "../../../shared/types/content";
-import { codeLines, documentEdit, subtree, type DocumentEdit } from "./document";
+import { blockText } from "../../../shared/content/blocks";
+import { blockData, codeLines, documentEdit, subtree, type DocumentEdit } from "./document";
 import { copyBlocks, syncInsert, wholeBlocks } from "./transactions";
 
 export type BlockClipboard = {
@@ -14,6 +15,26 @@ export type BlockClipboard = {
     ids: string[];
     files?: Record<string, MediaFile>;
 };
+
+export function formulaClipboardText(slice: Slice): string | undefined {
+    let containsFormula = false;
+    slice.content.descendants(node => {
+        if (node.type.name === "formula" || node.type.name === "formulaBlock") containsFormula = true;
+        return !containsFormula;
+    });
+    if (!containsFormula) return;
+    function serialize(node: DocNode, standalone: boolean): string {
+        if (node.type.name === "formulaBlock") {
+            const text = blockText(blockData(node));
+            return standalone ? text : "$$\n" + text + "\n$$";
+        }
+        if (node.type.name === "formula") return `$${node.attrs.source}$`;
+        if (node.type.name === "hardBreak") return "\n";
+        if (node.isText) return node.text!;
+        return node.content.content.map(child => serialize(child, false)).join(node.inlineContent ? "" : "\n");
+    }
+    return slice.content.content.map(node => serialize(node, slice.content.childCount === 1)).join("\n");
+}
 
 export function clipboardMedia(slice: Slice): string[] {
     const ids = new Set<string>();

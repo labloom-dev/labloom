@@ -8,7 +8,7 @@ export type PageKind = typeof pageKinds[number];
 export const bodylessPageKinds: readonly PageKind[] = ["feed", "paper"];
 export const mediaKinds = ["image", "video", "file"] as const;
 export type MediaKind = typeof mediaKinds[number];
-export const blockKinds = ["title", "paragraph", "heading_1", "heading_2", "heading_3", "unordered_list", "ordered_list", "blockquote", "callout", "code", "table", "hr", "blocked_reference", "view", ...mediaKinds] as const;
+export const blockKinds = ["title", "paragraph", "heading_1", "heading_2", "heading_3", "unordered_list", "ordered_list", "blockquote", "callout", "code", "formula", "table", "hr", "blocked_reference", "view", ...mediaKinds] as const;
 export type ContentBlockKind = typeof blockKinds[number];
 export type BlockMedia = ({ fileId: string } | { fileId: null; name: string }) & {
     width?: number;
@@ -19,6 +19,7 @@ export type Target = { kind: "page" | "block"; id: string };
 export type LinkTarget = { kind: Target["kind"] | "file"; id: string };
 export type InlineNode = { type: "text"; text: string; marks?: { type: string; attrs?: Record<string, AttributeValue> }[] }
     | { type: "hardBreak" }
+    | { type: "formula"; attrs: { source: string } }
     | { type: "inlineReference"; attrs: { target: Target; label: string } };
 export type RichNode = {
     type: string;

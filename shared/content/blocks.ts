@@ -17,13 +17,27 @@ function textInline(text: string): InlineNode[] {
     return text ? [{ type: "text", text }] : [];
 }
 
+export function validFormulaSource(source: unknown): source is string {
+    return typeof source === "string" && source.length > 0 && !/[\r\n\u2028\u2029]/u.test(source);
+}
+
+export function inlineText(node: InlineNode): string {
+    switch (node.type) {
+        case "text": return node.text;
+        case "inlineReference": return node.attrs.label;
+        case "formula": return `$${node.attrs.source}$`;
+        case "hardBreak": return "\n";
+    }
+}
+
 export function blockText(block: ContentBlock): string {
     const walk = (value: unknown): string => {
         if (!record(value)) return "";
         if (typeof value.text === "string") return value.text;
+        if (value.type === "formula" && record(value.attrs) && validFormulaSource(value.attrs.source)) return `$${value.attrs.source}$`;
         return Array.isArray(value.content) ? value.content.map(walk).join(" ") : "";
     };
-    return block.payload.inline.map(node => node.type === "text" ? node.text : node.type === "inlineReference" ? node.attrs.label : "\n").join("") + (block.payload.table ? walk(block.payload.table) : "");
+    return block.payload.inline.map(inlineText).join("") + (block.payload.table ? walk(block.payload.table) : "");
 }
 
 export function payload(type: ContentBlock["type"], text = ""): BlockPayload {
@@ -46,8 +60,10 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
     if (!record(body) || body.schemaVersion !== 1 || body.type !== value.type || !Array.isArray(body.inline) || !jsonValue(body)) throw new LabloomError({ kind: "block-invalid-version" });
     if (body.collapsed !== undefined && typeof body.collapsed !== "boolean") throw new LabloomError({ kind: "block-invalid-collapse" });
     if (body.language !== undefined && (value.type !== "code" || !codeLanguages.includes(body.language as never))) throw new LabloomError({ kind: "block-invalid-language" });
+    const type = value.type as ContentBlock["type"];
     for (const node of body.inline) {
         if (!record(node)) throw new LabloomError({ kind: "block-invalid-inline" });
+        if (type === "formula" && (node.type !== "text" || node.marks !== undefined)) throw new LabloomError({ kind: "block-inline-only" });
         if (node.type === "text") {
             if (typeof node.text !== "string" || !node.text) throw new LabloomError({ kind: "block-empty-text" });
             if (node.marks !== undefined && (!Array.isArray(node.marks) || !node.marks.every(validMark))) throw new LabloomError({ kind: "block-invalid-marks" });
@@ -55,11 +71,14 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
         else if (node.type === "inlineReference") {
             if (!record(node.attrs) || !validTarget(node.attrs.target) || typeof node.attrs.label !== "string") throw new LabloomError({ kind: "block-invalid-inline-target" });
         }
+        else if (node.type === "formula") {
+            if (node.marks !== undefined || !allowsInlineFormula(type) || !record(node.attrs) || !validFormulaSource(node.attrs.source))
+                throw new LabloomError({ kind: "block-invalid-inline" });
+        }
         else if (node.type !== "hardBreak") throw new LabloomError({ kind: "block-inline-only" });
     }
     if (value.type === "title" && value.children.length) throw new LabloomError({ kind: "block-invalid-title" });
-    const type = value.type as ContentBlock["type"];
-    if ((isMediaKind(type) || ["title", "heading_1", "heading_2", "heading_3", "code", "table", "hr", "blocked_reference", "view"].includes(type)) && value.children.length) throw new LabloomError({ kind: "block-no-children" });
+    if ((isMediaKind(type) || ["title", "heading_1", "heading_2", "heading_3", "code", "formula", "table", "hr", "blocked_reference", "view"].includes(type)) && value.children.length) throw new LabloomError({ kind: "block-no-children" });
     if (isMediaKind(type) ? !validMedia(type, body.media) : body.media !== undefined) throw new LabloomError({ kind: "block-invalid-media" });
     if (type === "view" ? body.inline.length > 0 || !validBlockView(body.view) : body.view !== undefined) throw new LabloomError({ kind: "block-invalid-view" });
     if (value.type === "blocked_reference" && body.target !== null && !validTarget(body.target)) throw new LabloomError({ kind: "block-reference-required" });
@@ -67,15 +86,36 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
     if (value.type === "table") {
         const visit = (node: unknown, parent: string): boolean => {
             if (!record(node) || typeof node.type !== "string") return false;
-            const allowed: Record<string, string[]> = { root: ["table"], table: ["tableRow"], tableRow: ["tableCell", "tableHeader"], tableCell: ["paragraph"], tableHeader: ["paragraph"], paragraph: ["text", "hardBreak"] };
+            const allowed: Record<string, string[]> = { root: ["table"], table: ["tableRow"], tableRow: ["tableCell", "tableHeader"], tableCell: ["paragraph"], tableHeader: ["paragraph"], paragraph: ["text", "hardBreak", "formula"] };
             if (!allowed[parent]?.includes(node.type) || (record(node.attrs) && (node.attrs.uid || node.attrs.blockId))) return false;
             if (node.type === "text") return typeof node.text === "string";
             if (node.type === "hardBreak") return true;
+            if (node.type === "formula") return node.marks === undefined && record(node.attrs) && validFormulaSource(node.attrs.source);
             return Array.isArray(node.content) && node.content.every(child => visit(child, node.type as string));
         };
         if (!visit(body.table, "root")) throw new LabloomError({ kind: "block-invalid-table" });
     }
     else if (body.table !== undefined) throw new LabloomError({ kind: "block-table-only" });
+}
+
+export function allowsInlineFormula(type: ContentBlock["type"]): boolean {
+    return ["paragraph", "heading_1", "heading_2", "heading_3", "unordered_list", "ordered_list", "blockquote", "callout"].includes(type) || isMediaKind(type);
+}
+
+export function hasBodyPreview(block: ContentBlock): boolean {
+    const hasFormula = (node: NonNullable<BlockPayload["table"]>): boolean => node.type === "formula" || !!node.content?.some(hasFormula);
+    return block.type === "formula" || block.payload.inline.some(node => node.type === "formula") ||
+        !!block.payload.table && hasFormula(block.payload.table);
+}
+
+export function convertInline(block: ContentBlock, type: ContentBlock["type"]): InlineNode[] {
+    const nodes = block.payload.inline;
+    if (type === "formula") {
+        const first = nodes[0];
+        return textInline(nodes.length === 1 && first.type === "formula" ? first.attrs.source : nodes.map(inlineText).join(""));
+    }
+    if (type === "code") return nodes.map(node => node.type === "formula" ? { type: "text", text: inlineText(node) } : node);
+    return nodes;
 }
 
 function validMedia(kind: MediaKind, media: unknown): boolean {

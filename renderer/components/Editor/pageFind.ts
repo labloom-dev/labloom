@@ -2,21 +2,42 @@ import { type Node as DocNode } from "@tiptap/pm/model";
 import { type EditorView } from "@tiptap/pm/view";
 import { blockPosition, rowAtHeight } from "./pagePointer";
 
-export type Match = { from: number; to: number };
+export type Match = { from: number; to: number; formula?: boolean };
 
 export function findInDocument(doc: DocNode, query: string): Match[] {
     if (!query) return [];
     const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     const found: Match[] = [];
-    doc.descendants((node, pos) => {
-        if (node.type.name === "mediaBlock" || node.type.name === "view" || node.type.name === "blocked_reference") return false;
+    doc.descendants((node, pos, parent) => {
+        if (node.type.name === "view" || node.type.name === "blocked_reference") return false;
+        if (node.type.name === "mediaBlock" && !node.firstChild?.content.content.some(child => child.type.name === "formula")) return false;
         if (!node.isTextblock) return;
-        const text = node.childCount === 1 && node.firstChild?.isText
-            ? node.firstChild.text!
-            : node.textBetween(0, node.content.size, "\n", "\n");
+        const atoms: { start: number; end: number; offset: number }[] = [];
+        let text = "";
+        node.forEach((child, offset) => {
+            if (child.type.name === "formula") {
+                const source = child.attrs.source as string;
+                atoms.push({ start: text.length, end: text.length + source.length, offset });
+                text += source;
+            }
+            else text += child.isText ? child.text : "\n";
+        });
+        function position(index: number, end: boolean): number {
+            let shift = 0;
+            for (const atom of atoms) {
+                if (index < atom.start || end && index === atom.start) break;
+                if (index < atom.end || end && index === atom.end) return pos + 1 + atom.offset + Number(end);
+                shift += atom.end - atom.start - 1;
+            }
+            return pos + 1 + index - shift;
+        }
         for (let hit = pattern.exec(text); hit; hit = pattern.exec(text)) {
-            const from = pos + 1 + hit.index;
-            found.push({ from, to: from + hit[0].length });
+            const from = position(hit.index, false), to = position(hit.index + hit[0].length, true);
+            const last = found.at(-1);
+            if (last?.from === from && last.to === to) continue;
+            const formula = to === from + 1 && node.nodeAt(from - pos - 1)?.type.name === "formula";
+            if (parent?.type.name === "mediaBlock" && !formula) continue;
+            found.push(formula ? { from, to, formula } : { from, to });
         }
         return false;
     });
@@ -41,6 +62,16 @@ export function matchRange(view: EditorView, match: Match): Range {
     return range;
 }
 
+export function sourceAtMatch(view: EditorView, match: Match): HTMLElement | null {
+    const at = view.state.doc.resolve(match.from);
+    for (let depth = at.depth; depth > 0; depth--) {
+        const node = at.node(depth);
+        if (node.type.name === "formulaBlock")
+            return view.nodeDOM(at.before(depth)) as HTMLElement | null;
+    }
+    return null;
+}
+
 const matchName = "labloom-page-match", activeName = "labloom-current-match";
 
 export function pageHighlights(): { show: (view: EditorView, area: DOMRect, matches: readonly Match[], current: number) => void; clear: () => void } {
@@ -51,12 +82,15 @@ export function pageHighlights(): { show: (view: EditorView, area: DOMRect, matc
     registry.set(activeName, active);
     active.priority = 1;
     let ranges: Range[] = [], selected: Range | undefined;
+    let formulas: HTMLElement[] = [];
 
     function clear(): void {
         for (const range of ranges) ordinary.delete(range);
         if (selected) active.delete(selected);
         ranges = [];
         selected = undefined;
+        for (const formula of formulas) formula.classList.remove("formula-found", "formula-found-current");
+        formulas = [];
     }
 
     function show(view: EditorView, area: DOMRect, matches: readonly Match[], current: number): void {
@@ -83,7 +117,14 @@ export function pageHighlights(): { show: (view: EditorView, area: DOMRect, matc
             }
             const range = matchRange(view, match), bounds = range.getBoundingClientRect();
             if (!bounds.height || bounds.bottom < top || bounds.top > bottom) continue;
-            if (current === index) {
+            if (match.formula) {
+                const formula = view.nodeDOM(match.from);
+                if (formula instanceof HTMLElement) {
+                    formula.classList.add(current === index ? "formula-found-current" : "formula-found");
+                    formulas.push(formula);
+                }
+            }
+            else if (current === index) {
                 selected = range;
                 active.add(range);
             }

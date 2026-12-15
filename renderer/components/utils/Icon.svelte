@@ -89,7 +89,7 @@
         "close", "code", "comment", "copy", "dash", "debug-pause", "edit", "file", "file-media", "file-pdf", "file-text", "file-zip", "folder-opened", "gripper", "home",
         "horizontal-rule", "info", "italic", "keyboard", "layout", "layout-sidebar-left", "layout-sidebar-right", "library", "link", "link-external", "loading",
         "list-ordered", "list-unordered", "ellipsis", "music", "play-circle", "project", "quote", "refresh", "rss", "search",
-        "settings-gear", "split-horizontal", "split-vertical", "strikethrough", "symbol-color",
+        "settings-gear", "split-horizontal", "split-vertical", "strikethrough", "symbol-color", "symbol-operator",
         "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out"
     ] as const;
 

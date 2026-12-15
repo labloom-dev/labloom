@@ -14,10 +14,21 @@ import { payload } from "../shared/content/blocks";
 import { type CommitResult, type ContentBlock, type PageRecord } from "../shared/types/content";
 import { documentExtensions, indexDoc, pageDocument } from "../renderer/components/Editor/document";
 import { identityPlugin } from "../renderer/components/Editor/transactions";
-import { pasteBlocks, readClipboard, writeClipboard, type BlockClipboard } from "../renderer/components/Editor/clipboard";
+import { formulaClipboardText, pasteBlocks, readClipboard, writeClipboard, type BlockClipboard } from "../renderer/components/Editor/clipboard";
 import { hasFailure } from "./failures";
 
 const schema = getSchema(documentExtensions);
+test("formula clipboard preserves source in the internal format and emits TeX in plain text", () => {
+    const contents = Fragment.fromArray([
+        schema.nodes.pageBlock.create({ blockId: randomUUID() }, schema.nodes.blockBody.create(null, [schema.text("test "),
+            schema.nodes.formula.create({ source: String.raw`\alpha{中}\$` })])),
+        schema.nodes.formulaBlock.create({ blockId: randomUUID() }, [schema.nodes.formulaLine.create(), schema.nodes.formulaLine.create(null, schema.text(" x "))])
+    ]);
+    const slice = new Slice(contents, 0, 0);
+    assert.equal(formulaClipboardText(new Slice(Fragment.from(contents.lastChild!), 0, 0)), "\n x ");
+    assert.equal(formulaClipboardText(slice), "test $\\alpha{中}\\$$\n$$\n\n x \n$$");
+    assert.ok(readClipboard(schema, writeClipboard(randomUUID(), slice)!)?.slice.eq(slice));
+});
 type ClipboardFixture = ReturnType<typeof createWorkspace> & {
     service: Knowledge;
     history: History;

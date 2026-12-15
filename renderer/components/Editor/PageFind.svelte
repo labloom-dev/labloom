@@ -61,7 +61,7 @@
     import { t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
-    import { findInDocument, matchIndex, matchRange, pageHighlights, type Match } from "./pageFind";
+    import { findInDocument, matchIndex, matchRange, pageHighlights, sourceAtMatch, type Match } from "./pageFind";
 
     type Props = {
         editor: Editor;
@@ -81,6 +81,7 @@
     let anchor: number | undefined;
     let viewport: HTMLElement | null = null;
     let frame = 0;
+    let source: HTMLElement | null = null;
     const highlights = pageHighlights();
 
     export function focusInput(): void {
@@ -94,14 +95,23 @@
         if (editor.isDestroyed) return;
         highlights.show(editor.view, viewArea(), matches, index);
     }
+    function revealSource(match?: Match): void {
+        const next = match ? sourceAtMatch(editor.view, match) : null;
+        if (source === next) return;
+        source?.classList.remove("source-found");
+        next?.classList.add("source-found");
+        source = next;
+    }
     function selectMatch(): void {
         const match = matches[index];
         if (!match) {
+            revealSource();
             paint();
             return;
         }
         anchor = match.from;
         onmatch(match, false);
+        revealSource(match);
         const area = viewArea(), rect = matchRange(editor.view, match).getBoundingClientRect();
         const top = Math.max(area.top, bar.getBoundingClientRect().bottom);
         if (rect.top < top || rect.bottom > area.bottom) {
@@ -116,7 +126,10 @@
         const near = matchIndex(matches, anchor ?? editor.state.selection.from);
         index = matches.length ? near % matches.length : -1;
         if (jump) selectMatch();
-        else paint();
+        else {
+            revealSource(matches[index]);
+            paint();
+        }
     }
     function updateQuery(value: string): void {
         query = value;
@@ -132,7 +145,8 @@
     function close(): void {
         if (scanned !== editor.state.doc) scan();
         const match = matches[index];
-        if (match) onmatch(match, true);
+        if (match && !sourceAtMatch(editor.view, match)) onmatch(match, true);
+        revealSource();
         onclose();
     }
     function keys(event: KeyboardEvent): void {
@@ -175,6 +189,7 @@
             viewport?.removeEventListener("scroll", schedule, true);
             editor.off("transaction", onTransaction);
             highlights.clear();
+            revealSource();
         };
     });
 </script>

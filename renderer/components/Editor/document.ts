@@ -6,7 +6,7 @@ import { Text } from "@tiptap/extension-text";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { type Node as DocNode, type Schema } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
-import { isMediaKind, payload, references } from "../../../shared/content/blocks";
+import { inlineText, isMediaKind, payload, references, validFormulaSource } from "../../../shared/content/blocks";
 import { type ContentBlock, type ContentBlockKind, type InlineNode, type PageRecord, type RichNode } from "../../../shared/types/content";
 import bold from "./extensions/mark/bold";
 import italic from "./extensions/mark/italic";
@@ -26,12 +26,13 @@ export function kindOf(node: DocNode): ContentBlockKind {
     if (node.type.name === "pageBlock" || node.type.name === "mediaBlock") return node.attrs.kind;
     if (node.type.name === "pageTitle") return "title";
     if (node.type.name === "codeBlock") return "code";
+    if (node.type.name === "formulaBlock") return "formula";
     if (node.type.name === "pageTable") return "table";
     return node.type.name as ContentBlockKind;
 }
 export const isBlock = (n: DocNode): boolean => Object.hasOwn(n.attrs, "blockId");
 const title = ExtensionNode.create({
-    name: "pageTitle", content: "inline*", defining: true, addAttributes: blockAttrs,
+    name: "pageTitle", content: "(text | hardBreak | inlineReference)*", defining: true, addAttributes: blockAttrs,
     parseHTML: () => [{ tag: "h1[data-kind=title]" }], renderHTML: ({ node }) => ["h1", domAttrs(node), 0]
 });
 const bodyTags = { heading_1: "h1", heading_2: "h2", heading_3: "h3" } as const;
@@ -80,15 +81,21 @@ const codeLine = ExtensionNode.create({
     parseHTML: () => [{ tag: "[data-code-line]", preserveWhitespace: "full" }],
     renderHTML: () => ["div", { "data-code-line": "" }, 0]
 });
-export function codeLines(inline: InlineNode[]): JSONContent[] {
-    const lines: JSONContent[] = [{ type: "codeLine", content: [] }];
+const formulaLine = ExtensionNode.create({
+    name: "formulaLine", content: "text*", marks: "", code: true, whitespace: "pre",
+    parseHTML: () => [{ tag: "[data-kind=formula] > [data-code-line]", preserveWhitespace: "full", priority: 60 }],
+    renderHTML: () => ["div", { "data-code-line": "" }, 0]
+});
+export const isSourceLine = (node: DocNode): boolean => node.type.name === "codeLine" || node.type.name === "formulaLine";
+export function codeLines(inline: InlineNode[], type: "codeLine" | "formulaLine" = "codeLine"): JSONContent[] {
+    const lines: JSONContent[] = [{ type, content: [] }];
     for (const node of inline) {
-        if (node.type === "hardBreak") lines.push({ type: "codeLine", content: [] });
-        else if (node.type === "text") {
-            const parts = node.text.split(/\r\n?|\n/u);
+        if (node.type === "hardBreak") lines.push({ type, content: [] });
+        else if (node.type === "text" || node.type === "formula") {
+            const parts = inlineText(node).split(/\r\n?|\n/u);
             for (const [index, text] of parts.entries()) {
-                if (index) lines.push({ type: "codeLine", content: [] });
-                if (text) lines[lines.length - 1].content!.push({ ...node, text });
+                if (index) lines.push({ type, content: [] });
+                if (text) lines[lines.length - 1].content!.push(node.type === "text" ? { ...node, text } : { type: "text", text });
             }
         }
         else lines[lines.length - 1].content!.push(node);
@@ -118,9 +125,27 @@ export const codeBlock = ExtensionNode.create<{ nodeView: NodeViewRenderer | nul
         return this.options.nodeView;
     }
 });
+export const formulaBlock = codeBlock.extend({
+    name: "formulaBlock",
+    content: "formulaLine+",
+    addAttributes: blockAttrs,
+    parseHTML: () => [{ tag: "[data-kind=formula]", priority: 60, preserveWhitespace: "full" }],
+    renderHTML: ({ node }) => ["div", domAttrs(node), 0]
+});
 const cellParagraph = ExtensionNode.create({
-    name: "paragraph", group: "block", content: "(text | hardBreak)*",
+    name: "paragraph", group: "block", content: "(text | hardBreak | formula)*",
     parseHTML: () => [{ tag: "[data-cell-line]" }, { tag: "p" }], renderHTML: () => ["div", { "data-cell-line": "" }, 0]
+});
+export const inlineFormula = ExtensionNode.create<{ nodeView: NodeViewRenderer | null }>({
+    name: "formula", inline: true, group: "inline", atom: true, marks: "",
+    addOptions: () => ({ nodeView: null }),
+    addNodeView() {
+        return this.options.nodeView;
+    },
+    addAttributes: () => ({ source: { default: "", rendered: false } }),
+    parseHTML: () => [{ tag: "span[data-formula-source]", getAttrs: el => validFormulaSource(el.dataset.formulaSource) ? { source: el.dataset.formulaSource } : false }],
+    renderHTML: ({ node }) => ["span", { "data-formula-source": node.attrs.source }, `$${node.attrs.source}$`],
+    renderText: ({ node }) => `$${node.attrs.source}$`
 });
 const table = ExtensionNode.create({
     name: "pageTable", group: "workspaceBlock", content: "table", defining: true, isolating: true,
@@ -189,14 +214,15 @@ export const viewBlock = ExtensionNode.create<{ nodeView: NodeViewRenderer | nul
         return this.options.nodeView;
     }
 });
-export const documentExtensions = [Document.extend({ content: "pageTitle workspaceBlock*" }), title, block, body, codeLine, codeBlock, table,
+export const documentExtensions = [Document.extend({ content: "pageTitle workspaceBlock*" }), title, block, body, codeLine, formulaLine, codeBlock, formulaBlock, table,
     Table.configure({ resizable: false }), TableRow, TableCell.extend({ content: "paragraph+" }), TableHeader.extend({ content: "paragraph+" }),
-    cellParagraph, atom("hr"), referenceBlock, mediaBlock, viewBlock, inlineReference, Text, HardBreak, bold, italic, underline, strike, code, fgColor, bgColor, webLink];
+    cellParagraph, atom("hr"), referenceBlock, mediaBlock, viewBlock, inlineReference, inlineFormula, Text, HardBreak, bold, italic, underline, strike, code, fgColor, bgColor, webLink];
 export const blankTable = (): RichNode => ({ type: "table", content: Array.from({ length: 2 }, () => ({ type: "tableRow", content: Array.from({ length: 2 }, () => ({ type: "tableCell", content: [{ type: "paragraph", content: [] }] })) })) });
 
 export function blockJSON(b: ContentBlock, children: JSONContent[] = []): JSONContent {
     const attrs = { blockId: b.id, collapsed: b.payload.collapsed };
     if (b.type === "code") return { type: "codeBlock", attrs: { ...attrs, language: b.payload.language }, content: codeLines(b.payload.inline) };
+    if (b.type === "formula") return { type: "formulaBlock", attrs, content: codeLines(b.payload.inline, "formulaLine") };
     if (b.type === "title") return { type: "pageTitle", attrs, content: b.payload.inline };
     if (b.type === "table") return { type: "pageTable", attrs, content: [b.payload.table ?? blankTable()] };
     if (b.type === "hr" || b.type === "blocked_reference") return { type: b.type, attrs: { ...attrs, target: b.payload.target } };
@@ -243,7 +269,7 @@ export function blockData(node: DocNode): ContentBlock {
     if (type === "code" && node.attrs.language) value.language = node.attrs.language;
     if (type === "table") value.table = tableData(node.firstChild!);
     else if (type === "blocked_reference") value.target = node.attrs.target;
-    else if (node.type.name === "codeBlock") value.inline = codeInline(node);
+    else if (type === "code" || type === "formula") value.inline = codeInline(node);
     else if (node.type.name === "pageBlock" || node.type.name === "mediaBlock" || type === "title") value.inline = ((type === "title" ? node : node.firstChild!).content.toJSON() ?? []) as InlineNode[];
     if (isMediaKind(type)) value.media = node.attrs.media;
     if (type === "view") value.view = readBlockView(node.attrs.view);

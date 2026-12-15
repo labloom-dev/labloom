@@ -3,20 +3,21 @@ import { primaryModifier, otherModifier, localShortcut } from "../../keys";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import { type EditorView } from "@tiptap/pm/view";
-import { blankBlock, kindOf } from "./document";
+import { blankBlock, isSourceLine, kindOf } from "./document";
 import { located, selectionIn } from "./transactions";
 
 export function pasteCode(view: EditorView, text: string): void {
-    const { schema, tr } = view.state;
-    const lines = text.split(/\r\n?|\n/u).map(line => schema.nodes.codeLine.create(null, line ? schema.text(line) : undefined));
+    const { schema, tr, selection } = view.state;
+    const type = selection.$head.parent.type;
+    const lines = text.split(/\r\n?|\n/u).map(line => type.create(null, line ? schema.text(line) : undefined));
     view.dispatch(tr.replaceSelection(new Slice(Fragment.fromArray(lines), 1, 1)).setStoredMarks([]).scrollIntoView());
 }
 export function codeKeys(view: EditorView, event: KeyboardEvent, indent: number): boolean {
     const { state } = view, loc = located(state);
-    if (!loc || kindOf(loc.node) !== "code") return false;
+    if (!loc) return false;
     const { $from, $to } = state.selection, depth = $from.depth - 1;
-    if ($from.parent.type.name !== "codeLine" || $to.parent.type.name !== "codeLine" || $to.node(depth) !== loc.node) return false;
-    if (localShortcut(event, blockShortcuts.language)) {
+    if (!isSourceLine($from.parent) || $from.parent.type !== $to.parent.type || $to.node(depth) !== loc.node) return false;
+    if (kindOf(loc.node) === "code" && localShortcut(event, blockShortcuts.language)) {
         (view.nodeDOM(loc.pos) as HTMLElement)?.querySelector<HTMLButtonElement>(".code-language")?.click();
         return true;
     }

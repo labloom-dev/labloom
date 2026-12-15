@@ -106,6 +106,9 @@ export function reschedulePages(): void {
     }
 }
 export async function closeSession(tabId: string): Promise<boolean> {
+    const active = document.activeElement;
+    const group = state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId);
+    if (group?.activeTabId === tabId && active instanceof HTMLInputElement && active.closest(".formula-input")) active.blur();
     if (!await saveAll()) return false;
     for (const value of sessions.values()) if (value.tabId === tabId) value.release();
     return true;
