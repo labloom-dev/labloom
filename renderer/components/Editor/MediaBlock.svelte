@@ -49,7 +49,6 @@
     .media-frame {
         position: relative;
         margin-inline: auto;
-        white-space: normal;
     }
     .visual {
         border-radius: var(--ui-radius-control);

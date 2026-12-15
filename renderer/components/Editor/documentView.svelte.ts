@@ -52,6 +52,7 @@ export function documentViews(glyph: Element, mountCard: (element: HTMLElement, 
         nodeView: ({ node }) => {
             const dom = document.createElement("div");
             dom.dataset.kind = "blocked_reference";
+            dom.dataset.editorUi = "";
             dom.dataset.blockId = node.attrs.blockId;
             dom.contentEditable = "false";
             const destroy = node.attrs.target ? mountCard(dom, node.attrs.target) : undefined;
@@ -75,6 +76,7 @@ export function documentViews(glyph: Element, mountCard: (element: HTMLElement, 
 
 // A single non-editable widget between the title and the first body block. It has no document position of its own.
 export function backlinkRow(element: HTMLElement, visible: () => boolean): Plugin {
+    element.dataset.editorUi = "";
     return new Plugin({ props: { decorations: state => visible() ? DecorationSet.create(state.doc, [
         Decoration.widget(state.doc.firstChild!.nodeSize, element, { key: "backlinks", side: -1, stopEvent: () => true, ignoreSelection: true })
     ]) : DecorationSet.empty } });

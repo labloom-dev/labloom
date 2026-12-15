@@ -54,11 +54,6 @@
 
 
 <style>
-    @layer base {
-        :global(.tiptap.ProseMirror .view-block *) {
-            white-space: normal;
-        }
-    }
     .inline-view {
         font-family: var(--ui-font-family);
         display: flex;

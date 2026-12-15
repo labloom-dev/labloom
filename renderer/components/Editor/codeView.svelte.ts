@@ -14,6 +14,7 @@ export const render: NodeViewRenderer = ({ node: initial, view, getPos, editor }
     dom.dataset.blockId = node.attrs.blockId;
     contentDOM.className = "code-content";
     controls.contentEditable = "false";
+    controls.dataset.editorUi = "";
     controls.className = "code-controls";
     dom.append(controls, contentDOM);
     const text = (atoms: boolean): string => node.content.content.map(line => line.textBetween(0, line.content.size, "", leaf =>

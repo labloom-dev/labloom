@@ -58,11 +58,19 @@ body {
 }
 
 /* Synchronizing a page changes editability, but its text keeps the same line breaks. */
-.tiptap.ProseMirror *, [contenteditable]:not(.ProseMirror):not([contenteditable="false"]) * {
-    white-space: pre-wrap;
-    word-wrap: normal;
-    word-break: break-word;
-    overflow-wrap: break-word;
+@scope (.tiptap.ProseMirror, [contenteditable]:not(.ProseMirror):not([contenteditable="false"])) to ([data-editor-ui]) {
+    :where(:scope).tiptap.ProseMirror *, :where(:scope)[contenteditable]:not(.ProseMirror):not([contenteditable="false"]) * {
+        white-space: pre-wrap;
+        word-wrap: normal;
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+}
+
+:where([data-editor-ui]) {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
 }
 
 button, input, textarea, select {

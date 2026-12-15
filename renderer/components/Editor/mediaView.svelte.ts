@@ -31,6 +31,7 @@ export function mediaViews(options: {
         dom.dataset.kind = kind;
         dom.dataset.blockId = node.attrs.blockId;
         shell.className = "media-resource";
+        shell.dataset.editorUi = "";
         shell.contentEditable = "false";
         contentDOM.className = "media-caption";
         contentDOM.toggleAttribute("data-empty", !node.firstChild!.content.size);
