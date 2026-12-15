@@ -150,7 +150,7 @@
     />
 {/if}
 {#if preview}
-    <ReferencePreview anchor={preview.anchor} onclose={() => preview = null}><ReferenceView {session} target={preview.target} /></ReferencePreview>
+    <ReferencePreview anchor={preview.anchor} onclose={() => preview = null}><ReferenceView {session} target={preview.target} hover /></ReferencePreview>
 {/if}
 {#if pasteChoice}
     <Menu

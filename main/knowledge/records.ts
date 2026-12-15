@@ -3,7 +3,7 @@ import { resolveAttributeDefinition } from "../../shared/attrs/definitions";
 import { unsearchableBuiltinValues } from "../../shared/attrs/builtins";
 import { search } from "../../shared/attrs/format";
 import { attributeTargetKind, decodeValue, emptyValue, encodeValue, nullable, record, validUUID } from "../../shared/attrs/values";
-import { blockText, payload, validateBlock, validTarget } from "../../shared/content/blocks";
+import { blockText, hasBodyPreview, payload, validateBlock, validTarget } from "../../shared/content/blocks";
 import { matchRanges } from "../../shared/content/matches";
 import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
@@ -583,7 +583,19 @@ export function resolve(target: Target): ResolvedTarget | null {
     }
     if (!statement("SELECT 1 FROM pages WHERE id=?").get(target.id)) return null;
     const page = get(target.id);
-    return { title: page.title, text: page.excerpt, status: page.attributes.deleted ? "recycled" : "ok" };
+    const preview: ContentBlock[] = [];
+    let length = 0;
+    for (const id of page.children) {
+        const block = page.blocks[id];
+        if (!block) continue;
+        const text = blockText(block);
+        if (!text && !hasBodyPreview(block)) continue;
+        preview.push(block);
+        length += text.length + 1;
+        if (length >= 240) break;
+    }
+    return { title: page.title, text: page.excerpt, status: page.attributes.deleted ? "recycled" : "ok",
+        ...(preview.some(hasBodyPreview) ? { preview } : {}) };
 }
 
 export function pageLinkTargets(id: string): string[] {

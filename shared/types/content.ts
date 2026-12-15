@@ -151,6 +151,7 @@ export type ResolvedTarget = {
     text: string;
     status: "ok" | "recycled" | "deleted";
     block?: ContentBlock;
+    preview?: ContentBlock[];
     ownerId?: string;
 };
 export type Backlink = {
