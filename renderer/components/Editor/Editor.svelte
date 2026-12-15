@@ -327,12 +327,12 @@
     import { blockPosition, clickPage, followTextSelection, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
     import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
     import { backlinkRow, documentLabels, documentViews } from "./documentView.svelte";
-    import { clipboardRows, copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
+    import { copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
     import { mediaViews } from "./mediaView.svelte";
     import { viewNodes } from "./viewNode.svelte";
     import { defaultBlockView } from "../../../shared/workspace/viewBlock";
     import ImageViewer, { type ViewImage } from "./ImageViewer.svelte";
-    import { clipboardMedia, formulaClipboardText, pasteBlocks, readClipboard, remapClipboardMedia, writeClipboard, type BlockClipboard } from "./clipboard";
+    import { clipboardMedia, formulaClipboardText, pasteBlocks, pasteHTML, readClipboard, remapClipboardMedia, writeClipboard, type BlockClipboard } from "./clipboard";
     import { finishClipboardWebLinks, readClipboardWebLinks, webLinkClipboard } from "./extensions/mark/webLink";
     import { MediaInsertions, copyLocal, insertMedia, localFiles, localPaths, mediaNode, probeMedia, type MediaAnchor } from "./mediaInsert";
     import { onlineNodes, readWebContent, uri, urlText, webParts, type WebPart } from "./webImages";
@@ -992,9 +992,9 @@
         const bookmark = instance.state.selection.getBookmark(), html = data.getData("text/html");
         const plain = data.getData("text/plain").trim(), web = html ? readWebContent(html, uri(data)) : undefined;
         const pictures = Array.from(data.files).filter(file => file.type.startsWith("image/"));
-        const bitmap = pictures.length && (web ? !web.hasText && web.imageCount === 1 : !plain);
+        const bitmap = pictures.length && (web ? !web.hasContent && web.imageCount === 1 : !plain);
         const parts = !bitmap && web ? webParts(instance.schema, web) : undefined;
-        const url = web?.imageCount && web.hasText ? undefined : pastedURL(plain);
+        const url = web?.imageCount && web.hasContent ? undefined : pastedURL(plain);
         if (bitmap) {
             const inputs = localFiles(pictures);
             importFiles(instance, { bookmark }, () => inputs, "image");
@@ -1053,8 +1053,8 @@
         indicator = null;
         if (!instance || !data || instance.view.dragging || data.types.includes(editorDragType)) return;
         const html = data.getData("text/html"), base = uri(data), web = html ? readWebContent(html, base) : undefined;
-        const parts = (web && webParts(instance.schema, web)) ?? (!web?.hasText && base && isImageURL(base) ? [{ url: base }] : undefined);
-        const files = !parts && !web?.hasText ? [...data.files] : [];
+        const parts = (web && webParts(instance.schema, web)) ?? (!web?.hasContent && base && isImageURL(base) ? [{ url: base }] : undefined);
+        const files = !parts && !web?.hasContent ? [...data.files] : [];
         if (!parts && !files.length) return;
         event.preventDefault();
         event.stopPropagation();
@@ -1446,16 +1446,9 @@
                     }
                     if (linkedText) return false;
                     const html = data.getData("text/html"), plain = data.getData("text/plain");
-                    if (located(view.state)?.node.type.name === "pageTable") return false;
-                    const elements = html ? [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("li,p")].filter(el => el.tagName === "LI" || !el.closest("li")) : [];
-                    if (elements.some(el => el.tagName === "LI") || elements.length > 1 || /[\r\n]/u.test(plain)) {
-                        const rows = elements.length ? elements.map(el => {
-                            const content = el.cloneNode(true) as Element;
-                            content.querySelectorAll("ul,ol").forEach(list => list.remove());
-                            return { text: content.textContent ?? "", kind: el.tagName !== "LI" ? "paragraph" as const : el.parentElement?.tagName === "OL" ? "ordered_list" as const : "unordered_list" as const };
-                        })
-                            : plain.replace(/\r\n?/gu, "\n").split("\n").map(text => ({ text, kind: "paragraph" as const }));
-                        view.dispatch(clipboardRows(view.state, rows));
+                    const transaction = pasteHTML(view.state, html, plain);
+                    if (transaction) {
+                        view.dispatch(transaction.setMeta("paste", true));
                         return true;
                     }
                     return !slice.content.size;
