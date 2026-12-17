@@ -5,22 +5,52 @@
     bind:input
     bind:selected
     {needle}
+    reset={scope}
     {pending}
-    error={message(error)}
+    error={message(error) || (stale ? t("quickOpen.stale") : "")}
     empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")}
     onchoose={choose}
     onmore={nextPage}
     onbranch={onbrowse ? index => {
         if (lookup.status === "ready" && pages[index]) onbrowse?.(pages[index]);
     } : undefined}
-/>
+>
+    {#snippet beforeResults()}
+        {#if scoped && !commandMode}
+            <div class="search-scopes">
+                {#each scopes as option (option)}
+                    <Button
+                        variant={scope === option ? "primary" : "text"}
+                        onclick={() => {
+                            scope = option;
+                            input?.focus();
+                        }}
+                    >
+                        {t(`quickOpen.scope.${option}`)}
+                    </Button>
+                {/each}
+            </div>
+        {/if}
+    {/snippet}
+</SearchList>
+
+
+<style>
+    .search-scopes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--ui-space-1);
+        margin: 0 var(--ui-space-1) var(--ui-space-2);
+    }
+</style>
 
 
 <script module lang="ts">
-    import { type PageMatch, type PageSummary, type PageSearchResult } from "../../../shared/types/content";
+    import { type PageKind, type PageMatch, type PageSummary, type PageSearchResult } from "../../../shared/types/content";
+    import { type SearchHit } from "./location";
     import { type Command } from "../../../shared/content/commands";
     type PageOption = Pick<PageSummary, "id" | "title" | "kind"> & { attributes?: PageSummary["attributes"]; match?: PageMatch; openedAt?: number };
-    export type SearchChoice = { page: string; otherGroup: boolean } | { command: Command };
+    export type SearchChoice = ({ page: string; otherGroup: boolean; hit?: SearchHit }) | ({ command: Command });
 </script>
 
 
@@ -28,6 +58,8 @@
     import { commandShortcut } from "../../keybindings.svelte";
     import { commandIds } from "../../../shared/content/commands";
     import { isBuiltin } from "../../../shared/attrs/builtins";
+    import { pageKinds } from "../../../shared/types/content";
+    import Button from "../base/Button.svelte";
     import { onMount } from "svelte";
     import { commandLabel, t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import { pageIcon } from "../Knowledge/labels";
@@ -35,6 +67,7 @@
 
     type Lookup = {
         keyword: string;
+        kind?: PageKind;
         status: "waiting" | "ready" | "failed" | "cancelled";
         enter?: { otherGroup: boolean };
     };
@@ -42,7 +75,8 @@
     type Props = {
         query?: string;
         input?: HTMLInputElement;
-        search: (keyword: string, offset: number) => Promise<{ items: PageSearchResult[]; total: number }>;
+        search: (keyword: string, offset: number, kind?: PageKind, pageId?: string) => Promise<{ items: PageSearchResult[]; total: number }>;
+        scoped?: boolean;
         recent: () => Promise<PageOption[]>;
         formatTime: (ms: number) => string;
         disabled?: (id: Command) => boolean;
@@ -56,6 +90,7 @@
         query = $bindable(""),
         input = $bindable(),
         search,
+        scoped = false,
         recent,
         formatTime,
         disabled = () => false,
@@ -64,6 +99,15 @@
         onbrowse,
         label = t("quickOpen.input")
     }: Props = $props();
+    const scopes = ["all", ...pageKinds] as const;
+    let scope = $state<typeof scopes[number]>("all");
+    let choosing = false;
+    let stale = $state(false);
+    $effect(() => {
+        void query;
+        void scope;
+        stale = false;
+    });
     let pages = $state.raw<PageOption[]>([]);
     let selected = $state(0);
     let shown = $state("");
@@ -74,11 +118,12 @@
     let recycleRevision = $state(0);
     const lookup = $derived.by((): Lookup => {
         void recycleRevision;
-        return { keyword: query.trim(), status: "waiting" };
+        return { keyword: query.trim(), kind: scope === "all" ? undefined : scope, status: "waiting" };
     });
     onMount(() => window.api?.pages.onChanged(change => {
         if (!change.recycledPages?.length && !change.purged?.length) return;
         const changed = new Set([...(change.recycledPages ?? []), ...(change.purged ?? [])]);
+        if (scoped && pages.some(page => changed.has(page.id))) stale = true;
         pages = pages.filter(page => !changed.has(page.id));
         recycleRevision++;
     }));
@@ -120,7 +165,7 @@
         const { keyword } = current;
         pending = true;
         try {
-            const result = keyword ? await search(keyword, append ? offset : 0) : { items: await recent(), total: 0 };
+            const result = keyword ? await search(keyword, append ? offset : 0, current.kind) : { items: (await recent()).filter(page => !current.kind || current.kind === page.kind), total: 0 };
             if (!isCurrent(current)) return;
             if (append) {
                 const existing = new Set(pages.map(page => page.id));
@@ -155,7 +200,7 @@
     }
     function choose(index: number, otherGroup: boolean, keyboard = false): void {
         if (!commandMode && lookup.status === "waiting") {
-            if (keyboard) lookup.enter = { otherGroup };
+            if (keyboard && !stale) lookup.enter = { otherGroup };
             return;
         }
         const option = options[index];
@@ -165,6 +210,33 @@
             onpage(pages[index]);
             return;
         }
+        if ("page" in choice && scoped) {
+            if (!choosing) void confirmPage(choice.page, lookup, otherGroup);
+            return;
+        }
         onchoose?.("page" in choice ? { ...choice, otherGroup } : choice);
+    }
+
+    async function confirmPage(page: string, current: Lookup, otherGroup: boolean): Promise<void> {
+        choosing = true;
+        try {
+            const { keyword, kind } = current;
+            const result = keyword ? (await search(keyword, 0, kind, page)).items[0] : undefined;
+            const exists = keyword ? !!result : (await recent()).some(item => item.id === page);
+            if (!isCurrent(current)) return;
+            if (!exists) {
+                stale = true;
+                pages = pages.filter(item => item.id !== page);
+                recycleRevision++;
+                return;
+            }
+            onchoose?.({ page, otherGroup, ...(result ? { hit: { keyword, kind: result.kind, match: result.match } } : {}) });
+        }
+        catch (problem) {
+            if (isCurrent(current)) error = failure(problem);
+        }
+        finally {
+            choosing = false;
+        }
     }
 </script>

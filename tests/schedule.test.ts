@@ -3,7 +3,7 @@ import { events } from "./support/session";
 import { duplicate } from "../main/knowledge/copyPage";
 import { processRepeats, readRepeat, saveRepeat, stopRepeat } from "../main/knowledge/repeat";
 import { purge } from "../main/knowledge/purge";
-import { recalculateAll } from "../main/knowledge/timerState";
+import { recalculateAll } from "../main/knowledge/timers";
 import { overviewIndex } from "../main/knowledge/records";
 import { viewIndex } from "../main/knowledge/query";
 import { hasFailure } from "./failures";
@@ -20,6 +20,9 @@ import { dayToSeconds, monthToSeconds, yearToSeconds, wallToSeconds } from "../s
 import { type Notice } from "../shared/types/knowledge";
 import { type AttributeValue } from "../shared/types/attributes";
 import { denseCalendarDay, seedCalendar } from "./perf/calendar-fixture";
+
+const leads = (timers: Knowledge["timers"], pageId: string, attrId: string): number[] => (timers.settings(pageId)[attrId] ?? [])
+    .flatMap(setting => setting.timing.kind === "relative" ? [setting.timing.leadSeconds] : []);
 
 function fixture(t: TestContext): ReturnType<typeof createWorkspace> & { clock: { now: number; zone: string }; knowledge: Knowledge; history: History; delivered: Notice[]; bodies: string[]; check: () => Promise<void>; edit: (pageId: string, attributes: Record<string, AttributeValue>) => void } {
     const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "timers-")), { timeZone: () => clock.zone, clock: () => clock.now }), clock = { now: Date.UTC(2026, 10, 13), zone: "Asia/Shanghai" };
@@ -63,7 +66,7 @@ test("two leads on the same time attribute fire once, and adding a reminder does
     f.clock.now = (due - 600) * 1000;
     await f.check();
     assert.equal(f.delivered.length, 1);
-    assert.equal(f.bodies[0], "组会 · 开始时间 2026-11-13 09:00");
+    assert.equal(f.bodies[0], "组会\n开始时间 2026-11-13 09:00");
     f.knowledge.timers.set(page.id, "schedule_start", 300, true);
     assert.equal(f.knowledge.timers.notices().length, 1);
     await f.check();
@@ -73,7 +76,174 @@ test("two leads on the same time attribute fire once, and adding a reminder does
     assert.equal(f.delivered.length, 3);
     await f.check();
     assert.equal(f.delivered.length, 3);
-    assert.deepEqual(f.knowledge.timers.settings(page.id), { schedule_start: [0, 300, 600] });
+    assert.deepEqual(leads(f.knowledge.timers, page.id, "schedule_start"), [0, 300, 600]);
+});
+
+test("removing one reminder preserves earlier notices, other plans and later replacements", async t => {
+    const f = fixture(t), now = f.clock.now / 1000, timers = f.knowledge.timers;
+    const page = f.knowledge.create("editable", "A", { schedule_start: now + 600, schedule_end: now + 3600 });
+    const field = "schedule_start";
+    timers.set(page.id, field, 300, true);
+    timers.set(page.id, field, 0, true);
+    f.clock.now += 300000;
+    await f.check();
+    const [notice] = timers.notices();
+    timers.read({ id: notice.id });
+    const [future, elapsed] = timers.settings(page.id)[field];
+    timers.remove(page.id, field, elapsed.id);
+    assert.deepEqual(timers.notices(), [{ ...notice, seen: true }]);
+    assert.deepEqual(timers.settings(page.id)[field], [future]);
+    assert.throws(() => timers.remove(page.id, "schedule_end", future.id), hasFailure("timer-plan-missing"));
+    const other = f.knowledge.create("editable", "B", { schedule_start: now + 1200 });
+    timers.set(other.id, field, 0, true);
+    assert.throws(() => timers.remove(other.id, field, future.id), hasFailure("timer-plan-missing"));
+    assert.equal(timers.nextReminderDue(), now + 600);
+    let reschedules = 0;
+    t.after(events.subscribe(event => {
+        if (event.type === "reminder-timers-due") reschedules++;
+    }));
+    timers.remove(page.id, field, future.id);
+    assert.equal(reschedules, 1);
+    assert.equal(timers.nextReminderDue(), now + 1200);
+    timers.set(page.id, field, 0, true);
+    const [replacement] = timers.settings(page.id)[field];
+    assert.notEqual(replacement.id, future.id);
+    assert.throws(() => timers.remove(page.id, field, future.id), hasFailure("timer-plan-missing"));
+    timers.set(page.id, field, replacement.timing, false, replacement.id);
+    timers.remove(page.id, field, replacement.id);
+    f.edit(page.id, { schedule_start: now + 900 });
+    session.close();
+    openWorkspace(f.info.path);
+    assert.deepEqual(timers.settings(page.id), {});
+    assert.deepEqual(timers.notices(), [{ ...notice, seen: true }]);
+    f.clock.now += 900000;
+    await f.check();
+    assert.deepEqual(f.delivered.map(item => item.pageId), [page.id, other.id]);
+});
+
+test("an explicit reminder edit rejects past or stale previews, and date changes expire only the missed plans", async t => {
+    const f = fixture(t), now = Math.floor(f.clock.now / 1000), attr = "schedule_start";
+    const page = f.knowledge.create("editable", "Defense", { [attr]: now + 7200 });
+    const timers = f.knowledge.timers;
+    const first = { kind: "relative", leadSeconds: 1800 } as const, second = { kind: "relative", leadSeconds: 300 } as const;
+    timers.set(page.id, attr, first, true);
+    timers.set(page.id, attr, second, true);
+    const original = timers.settings(page.id)[attr];
+    const past = { kind: "absolute", at: now - 60 } as const;
+    const future = { kind: "absolute", at: now + 120 } as const;
+    assert.equal(timers.preview(page.id, attr, past), now - 60);
+    assert.throws(() => timers.set(page.id, attr, past, true, original[0].id, past.at), hasFailure("timer-due-in-past"));
+    assert.throws(() => timers.set(page.id, attr, future, true, original[0].id, future.at + 60), hasFailure("timer-invalid-settings"));
+    assert.deepEqual(timers.settings(page.id)[attr], original);
+
+    const expired: string[] = [];
+    t.after(events.subscribe(event => {
+        if (event.type === "knowledge") expired.push(...(event.change.expiredReminders ?? []));
+    }));
+    f.edit(page.id, { [attr]: now + 900 });
+    const [remaining, missed] = timers.settings(page.id)[attr];
+    assert.notEqual(remaining.id, original[0].id);
+    assert.notEqual(missed.id, original[1].id);
+    assert.equal(remaining.dueAt, now + 600);
+    assert.deepEqual([missed.enabled, missed.status, missed.dueAt], [false, "expired", now - 900]);
+    assert.deepEqual(expired, [page.id]);
+    assert.deepEqual(timers.notices(), []);
+    timers.set(page.id, attr, future, true, missed.id, future.at);
+    const exact = timers.settings(page.id)[attr].find(setting => setting.timing.kind === "absolute")!;
+    assert.notEqual(exact.id, missed.id);
+    timers.set(page.id, attr, exact.timing, false, exact.id);
+    assert.equal(timers.settings(page.id)[attr].find(setting => setting.id === exact.id)?.status, "disabled");
+    f.clock.now = future.at * 1000;
+    await f.check();
+    assert.deepEqual(timers.notices(), []);
+    assert.throws(() => timers.set(page.id, attr, future, true, exact.id), hasFailure("timer-due-in-past"));
+    const reset = { kind: "absolute", at: now + 360 } as const;
+    timers.set(page.id, attr, reset, true, exact.id, reset.at);
+    f.clock.now = reset.at * 1000;
+    await f.check();
+    assert.deepEqual(timers.notices().map(notice => [notice.leadSeconds, notice.dueAt]), [[null, reset.at]]);
+    f.clock.now = (now + 600) * 1000;
+    await f.check();
+    assert.deepEqual(timers.notices().map(notice => notice.leadSeconds), [300, null]);
+});
+
+test("repeated triggers preserve separate snapshots and clearing one does not change later plans", async t => {
+    const f = fixture(t), now = Math.floor(f.clock.now / 1000), attr = "custom:" + randomUUID();
+    const definition = { id: attr, name: "Original date", type: "minute" as const, metadata: {} };
+    const timers = f.knowledge.timers;
+    f.knowledge.setDefinition(attr, definition);
+    const page = f.knowledge.create("editable", "Thesis", { [attr]: now + 3600 });
+    timers.set(page.id, attr, 1800, true);
+    f.clock.now = (now + 1800) * 1000;
+    await f.check();
+    const first = timers.notices()[0];
+    timers.read(first);
+    f.knowledge.setDefinition(attr, { ...definition, name: "New date" });
+    f.edit(page.id, { [attr]: now + 7200 });
+    f.clock.now = (now + 5400) * 1000;
+    await f.check();
+    const [latest, previous] = timers.notices();
+    assert.notEqual(latest.id, previous.id);
+    assert.deepEqual([previous.id, previous.attrName, previous.attrValue, previous.firedAt, previous.seen], [first.id, "Original date", now + 3600, now + 1800, true]);
+    assert.deepEqual([latest.attrName, latest.attrValue, latest.firedAt, latest.seen], ["New date", now + 7200, now + 5400, false]);
+    f.edit(page.id, { [attr]: now + 10800 });
+    timers.clear(previous);
+    const replacement = { ...definition, type: "string" as const }, impact = f.knowledge.setDefinition(attr, replacement);
+    assert.ok(impact);
+    f.knowledge.setDefinition(attr, replacement, impact.token);
+    assert.deepEqual(timers.settings(page.id), {});
+    assert.deepEqual(timers.notices(), [latest]);
+});
+
+test("dispatch and business-date recalculation roll back together with their dependent writes", async t => {
+    const f = fixture(t), now = Math.floor(f.clock.now / 1000), attr = "schedule_start";
+    const page = f.knowledge.create("editable", "Rollback", { [attr]: now + 600 });
+    const timers = f.knowledge.timers;
+    timers.set(page.id, attr, 0, true);
+    const [original] = timers.settings(page.id)[attr];
+    f.database.exec("CREATE TEMP TRIGGER stop_reschedule BEFORE UPDATE OF planned_at ON timers BEGIN SELECT RAISE(ABORT, 'Blocked reschedule'); END;");
+    assert.throws(() => f.edit(page.id, { [attr]: now + 1200 }), /Blocked reschedule/);
+    f.database.exec("DROP TRIGGER stop_reschedule");
+    assert.equal(f.knowledge.get(page.id).attributes[attr], now + 600);
+    assert.deepEqual(timers.settings(page.id)[attr], [original]);
+
+    f.database.exec("CREATE TEMP TRIGGER stop_notice BEFORE INSERT ON notifications BEGIN SELECT RAISE(ABORT, 'Blocked notice'); END;");
+    f.clock.now = (now + 600) * 1000;
+    await assert.rejects(f.check(), /Blocked notice/);
+    assert.deepEqual(timers.settings(page.id)[attr], [original]);
+    assert.deepEqual(timers.notices(), []);
+    assert.deepEqual(f.delivered, []);
+    f.database.exec("DROP TRIGGER stop_notice");
+    await f.check();
+    await f.check();
+    assert.equal(f.delivered.length, 1);
+    f.clock.now -= 600000;
+    await f.check();
+    f.clock.now += 600000;
+    await f.check();
+    assert.equal(timers.notices().length, 1);
+});
+
+test("opening a previously inactive workspace reschedules pending pure dates with the current application preference", async t => {
+    const f = fixture(t), attr = "schedule_date", date = dayToSeconds("2026-11-14");
+    const page = f.knowledge.create("editable", "Upcoming", { [attr]: date });
+    const timers = f.knowledge.timers;
+    timers.set(page.id, attr, 0, true);
+    const [original] = timers.settings(page.id)[attr];
+    session.close();
+    f.clock.zone = "UTC";
+    openWorkspace(f.info.path, f.info.id, { dateReminderTime: () => "12:00" });
+    const [changed] = timers.settings(page.id)[attr];
+    assert.notEqual(changed.id, original.id);
+    assert.equal(changed.dueAt, wallToSeconds("2026-11-14T12:00", "UTC"));
+    f.clock.now = changed.dueAt! * 1000;
+    await f.check();
+    const fired = timers.notices();
+    assert.equal(fired.length, 1);
+    session.close();
+    openWorkspace(f.info.path, f.info.id, { dateReminderTime: () => "13:00" });
+    assert.deepEqual(timers.notices(), fired);
+    assert.equal(timers.nextReminderDue(), null);
 });
 
 test("read and clear operate on fired reminders and preserve pending timers and settings", async t => {
@@ -92,7 +262,7 @@ test("read and clear operate on fired reminders and preserve pending timers and 
     assert.equal(timers.unreadCount(), 0);
     timers.unread(notice);
     assert.equal(timers.unreadCount(), 1);
-    timers.clear({ ...notice, firedAt: notice.firedAt - 1 });
+    assert.throws(() => timers.clear({ id: notice.id + "-stale" }), hasFailure("timer-invalid-notice"));
     assert.equal(timers.notices().length, 1);
     timers.clear(notice);
     assert.deepEqual(timers.notices(), []);
@@ -101,7 +271,7 @@ test("read and clear operate on fired reminders and preserve pending timers and 
     assert.equal(timers.notices()[0].leadSeconds, 0);
     timers.clearAll();
     assert.deepEqual(timers.notices(), []);
-    assert.deepEqual(timers.settings(page.id), { schedule_start: [0, 300] });
+    assert.deepEqual(leads(timers, page.id, "schedule_start"), [0, 300]);
 });
 
 test("an hour reminder uses the fixed hour format in its system notification body", async t => {
@@ -112,7 +282,7 @@ test("an hour reminder uses the fixed hour format in its system notification bod
     f.knowledge.timers.set(page.id, id, 0, true);
     f.clock.now = due * 1000;
     await f.check();
-    assert.deepEqual(f.bodies, ["组会 · 讨论时间 2026-11-13 14:00"]);
+    assert.deepEqual(f.bodies, ["组会\n讨论时间 2026-11-13 14:00"]);
 });
 
 test("day, month and year reminders use local 09:00, and changing zones recalculates them", async t => {
@@ -151,6 +321,9 @@ test("time edits and undo reschedule reminders; empty values retain their settin
     await f.check();
     assert.equal(f.delivered.length, 0);
     f.edit(page.id, { schedule_start: now + 100 });
+    const [expired] = f.knowledge.timers.settings(page.id).schedule_start;
+    assert.equal(expired.status, "expired");
+    f.knowledge.timers.set(page.id, "schedule_start", expired.timing, true, expired.id);
     f.clock.now = (now + 100) * 1000;
     await f.check();
     assert.equal(f.delivered.length, 1);
@@ -230,13 +403,15 @@ test("notification identity and title are derived from the current page, with no
     const notice = f.knowledge.timers.notices()[0];
     assert.equal(notice.seen, false);
     assert.equal(notice.attrName, "结束");
-    f.knowledge.timers.read(page.id, id, 0);
+    f.knowledge.timers.read(notice);
     assert.equal(f.knowledge.timers.notices()[0].seen, true);
     const title = page.blocks[page.titleBlockId];
     f.knowledge.commitEdit({ pageId: page.id, batch: 0, blocks: [{ ...title, payload: { ...title.payload, inline: [{ type: "text", text: "B" }] } }] }, pageHistory(page.id));
     assert.equal(f.knowledge.timers.notices()[0].title, "B");
     const preview = f.knowledge.trash([page.id], workspaceHistory);
     if (preview.status === "confirmation") f.knowledge.trash([page.id], workspaceHistory, preview.preview.token);
+    assert.deepEqual(f.knowledge.timers.notices(), []);
+    f.knowledge.restore([page.id], workspaceHistory);
     assert.deepEqual(f.knowledge.timers.notices(), []);
 });
 
@@ -248,12 +423,12 @@ test("unchanged writes, attribute renames and repeated enable requests preserve 
     f.knowledge.timers.set(page.id, id, 0, true);
     f.clock.now = due * 1000;
     await f.check();
-    f.knowledge.timers.read(page.id, id, 0);
+    f.knowledge.timers.read(f.knowledge.timers.notices()[0]);
     f.knowledge.attributes.write(page.id, { [id]: due });
     assert.equal(f.knowledge.setDefinition(id, { ...definition, name: "B" }), null);
-    f.knowledge.timers.set(page.id, id, 0, true);
+    assert.throws(() => f.knowledge.timers.set(page.id, id, 0, true), hasFailure("timer-due-in-past"));
     const notice = f.knowledge.timers.notices()[0];
-    assert.equal(notice.attrName, "B");
+    assert.equal(notice.attrName, "A");
     assert.equal(notice.firedAt, due);
     assert.equal(notice.seen, true);
     await f.check();
@@ -267,9 +442,10 @@ const repeatTime = (text: string): number => wallToSeconds(text, "Asia/Shanghai"
 test("setting and stopping repeat are reversible and restart from the original template", t => {
     const { info, clock, knowledge, history } = fixture(t);
     const start = repeatTime("2026-12-14T14:00"), end = repeatTime("2026-12-14T15:00");
-    clock.now = (start + 60) * 1000;
+    clock.now = (start - 1800) * 1000;
     const page = knowledge.create("editable", "Meeting", { schedule_start: start, schedule_end: end, task_status: "done", pinned: true });
     knowledge.timers.set(page.id, "schedule_start", 900, true);
+    clock.now = (start + 60) * 1000;
     const source = pageHistory(page.id), before = readRepeat(page.id, "schedule_start");
     const save = (settings: RepeatSettings = weeklyRepeat): void => saveRepeat(page.id, "schedule_start", {
         version: readRepeat(page.id, "schedule_start").version, settings
@@ -286,7 +462,7 @@ test("setting and stopping repeat are reversible and restart from the original t
     assert.equal(knowledge.get(page.id).attributes.task_status, "done");
     const next = current.rule!.progress.id;
     assert.equal(knowledge.get(next).attributes.schedule_end, repeatTime("2026-12-21T15:00"));
-    assert.deepEqual(knowledge.timers.settings(id), { schedule_start: [900] });
+    assert.deepEqual(leads(knowledge.timers, id, "schedule_start"), [900]);
     assert.deepEqual(knowledge.backlinks(id).map(link => link.sourceId).sort(), [page.id, next].sort());
     assert.throws(() => knowledge.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { repeat_series: null } }, source), hasFailure("attribute-readonly"));
     assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { schedule_start: start } }, pageHistory(id)), hasFailure("repeat-series-date"));
@@ -348,7 +524,7 @@ test("changing the next occurrence moves its time and preserves the monthly anch
     assert.equal(history.apply(seriesSource, "redo").status, "saved");
     view = readRepeat(next, "schedule_start");
     assert.equal(view.rule!.anchorDay, dayToSeconds("2027-01-31"));
-    edit(next, { schedule_start: repeatTime("2027-03-02T17:00") });
+    edit(next, { schedule_start: repeatTime("2027-03-02T17:00"), schedule_end: repeatTime("2027-03-02T18:00") });
     assert.equal(readRepeat(first.id, "schedule_start").next?.value, repeatTime("2027-03-02T17:00"));
     clock.now = repeatTime("2027-02-28T15:00") * 1000;
     processRepeats(info.id);
@@ -462,7 +638,7 @@ test("skips a deleted occurrence, respects end dates, and restores a series with
 
 test("due occurrences suppress expired reminders and arm passed leads for the coming occurrence", async t => {
     const { info, clock, knowledge, check, delivered, edit } = fixture(t), wall = (day: string): number => repeatTime(day + "T09:00");
-    clock.now = (wall("2026-12-14") - 3600) * 1000;
+    clock.now = (wall("2026-12-14") - 90000) * 1000;
     const page = knowledge.create("editable", "Daily", { schedule_start: wall("2026-12-14") });
     knowledge.timers.set(page.id, "schedule_start", 86400, true);
     knowledge.timers.set(page.id, "schedule_start", 900, true);
@@ -479,7 +655,7 @@ test("due occurrences suppress expired reminders and arm passed leads for the co
     clock.now = (wall("2026-12-17") - 900) * 1000;
     await check();
     assert.deepEqual(delivered.map(row => row.leadSeconds), [86400, 900]);
-    assert.deepEqual(knowledge.timers.settings(series), { schedule_start: [900, 86400] });
+    assert.deepEqual(leads(knowledge.timers, series, "schedule_start"), [900, 86400]);
 });
 
 test("starting an expired series skips old dates across a reopen and resumes from the first future date", t => {

@@ -45,6 +45,9 @@
             onclick={() => act(() => window.api.timers.clearAllNotices())}
         />
     </header>
+    {#if deliveryFailed && values.reminders.systemNotifications}
+        <div class="delivery">{t("notice.systemUnavailable")}</div>
+    {/if}
     {#if error}
         <div role="alert">{message(error)} <Button onclick={() => void refresh(true)}>{t("dialog.retry")}</Button></div>
     {/if}
@@ -67,7 +70,8 @@
                     <div class="notice-body">
                         <div class="notice-title" data-list-label>{notice.title || t("shell.untitled")}</div>
                         <div class="notice-details" data-list-label>
-                            {attributeLabel(notice)} · {notice.attrValue === null ? t("property.empty") : pickerValueText(notice.attrType, notice.attrValue, zone)} · {secondsToSecond(notice.firedAt, zone)}
+                            {attributeLabel(notice)} {notice.attrValue === null ? t("property.empty") : pickerValueText(notice.attrType, notice.attrValue, zone)}
+                            <span>{t("notice.fired", { time: secondsToSecond(notice.firedAt, zone) })}</span>
                         </div>
                     </div>
                     <IconButton
@@ -77,7 +81,7 @@
                         tabindex={-1}
                         onclick={event => {
                             event.stopPropagation();
-                            act(() => window.api.timers.clearNotice(notice));
+                            act(() => window.api.timers.clearNotice({ id: notice.id }));
                         }}
                     />
                 </div>
@@ -110,7 +114,7 @@
         margin: 0;
         font-size: var(--ui-font-body);
     }
-    [role="alert"] {
+    .delivery, [role="alert"] {
         padding: var(--ui-space-2);
         color: var(--ui-text-danger);
     }
@@ -138,6 +142,9 @@
         padding-inline-start: var(--ui-space-3);
         font-size: var(--ui-font-small);
         color: var(--ui-text-secondary);
+    }
+    .notice-details span {
+        margin-inline-start: var(--ui-space-2);
     }
     .unread .notice-title {
         font-weight: 600;
@@ -178,10 +185,11 @@
     import { pickerValueText } from "../base/datePicker";
     import { perform } from "../Knowledge/feedback.svelte";
     import { openPage } from "./navigation";
-    import { currentTimeZone } from "./preferences.svelte";
+    import { currentTimeZone, values } from "./preferences.svelte";
     import { shell } from "./shell.svelte";
 
     let rows = $state.raw<Notice[]>([]);
+    let deliveryFailed = $state(false);
     let unread = $state(0);
     let pending = $state(true);
     let error = $state<ErrorValue>("");
@@ -190,9 +198,7 @@
     let focused = $state<string>();
     let skipRestore = false;
     const zone = $derived(currentTimeZone());
-    const byId = $derived(new Map(rows.map(notice => [
-        JSON.stringify([notice.pageId, notice.attrId, notice.leadSeconds, notice.firedAt]), notice
-    ])));
+    const byId = $derived(new Map(rows.map(notice => [notice.id, notice])));
     const ids = $derived([...byId.keys()]);
     let contextOpen = $state(false);
     let target = $state<string>();
@@ -203,12 +209,12 @@
         if (!notice) return [];
         return [
             { label: t(notice.seen ? "notice.markUnread" : "notice.markRead"), onselect: () => act(() => setRead(notice, !notice.seen)) },
-            { label: t("notice.clear"), onselect: () => act(() => window.api.timers.clearNotice(notice)) }
+            { label: t("notice.clear"), onselect: () => act(() => window.api.timers.clearNotice({ id: notice.id })) }
         ];
     });
     function setRead(notice: Notice, seen: boolean): Promise<void> {
-        return seen ? window.api.timers.readNotice(notice.pageId, notice.attrId, notice.leadSeconds, notice.firedAt)
-            : window.api.timers.unreadNotice(notice);
+        return seen ? window.api.timers.readNotice({ id: notice.id })
+            : window.api.timers.unreadNotice({ id: notice.id });
     }
     function act(action: () => Promise<void>): void {
         void perform(action);
@@ -217,7 +223,7 @@
         const notice = byId.get(id);
         if (!notice) return;
         act(async () => {
-            if (!notice.seen) await setRead(notice, true);
+            await setRead(notice, true);
             skipRestore = true;
             shell.noticesOpen = false;
             openPage(notice.pageId);
@@ -239,9 +245,10 @@
                 if (alive && version === request) unread = total;
                 return;
             }
-            const result = await window.api.timers.notices();
+            const [result, failed] = await Promise.all([window.api.timers.notices(), window.api.timers.systemDeliveryFailed()]);
             if (!alive || version !== request) return;
             const position = list?.position();
+            deliveryFailed = failed;
             rows = result;
             unread = result.filter(notice => !notice.seen).length;
             error = "";

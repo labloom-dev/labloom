@@ -1,6 +1,4 @@
 import { fullTextURL } from "./metadata";
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
 import { bibTeXMonth, parseBibTeX, type BibTeXEntry } from "../../shared/papers/bibtex";
 import { bracedName, latexText, splitBibNames } from "../../shared/papers/bibtexText";
 import { authorList, normalizeDOI, type Bibliography, type PaperType } from "../../shared/papers/bibliography";
@@ -58,10 +56,4 @@ export function bibTeXCandidates(source: string, file: string): PaperAcquisition
         return importedEntry(entry, label);
     });
     return { candidates, reports };
-}
-
-export async function readBibTeX(path: string, signal: AbortSignal): Promise<PaperAcquisition> {
-    const source = await readFile(path, { encoding: "utf8", signal });
-    signal.throwIfAborted();
-    return bibTeXCandidates(source, basename(path));
 }

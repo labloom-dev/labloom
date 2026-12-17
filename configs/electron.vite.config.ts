@@ -11,7 +11,10 @@ export default defineConfig({
         build: {
             outDir: "dist/main",
             rollupOptions: {
-                input: { index: resolve("main/index.ts"), workspaceCheck: resolve("main/storage/workspaceCheckWorker.ts") }
+                input: {
+                    index: resolve("main/index.ts"), workspaceCheck: resolve("main/storage/workspaceCheckWorker.ts"),
+                    bibTeX: resolve("main/papers/bibTeXWorker.ts")
+                }
             }
         }
     },

@@ -1,38 +1,20 @@
-import { isTimeType, secondsToDay, timeToSeconds } from "../content/time";
-import { type AttributeDefinition, type AttributeValue } from "../types/attributes";
-import { display } from "./format";
-import { defaultValue, isEmpty, validateValue } from "./values";
+import { type AttributeDefinition, type AttributeType, type AttributeValue } from "../types/attributes";
+import { defaultValue, isEmpty } from "./values";
 
-// Definition previews and confirmed writes share this conversion and fallback.
-export function convertValue(before: AttributeDefinition, target: AttributeDefinition, value: AttributeValue, zone: string): AttributeValue {
-    try {
-        if (before.type !== target.type && (before.type === "recurrence" || target.type === "recurrence")) return defaultValue(target.type);
-        if (isEmpty(before.type, value)) return defaultValue(target.type);
-        if (target.type === "file" || target.type === "files") {
-            if (before.type !== "file" && before.type !== "files") return defaultValue(target.type);
-            const ids = Array.isArray(value) ? value : [value];
-            return target.type === "file" ? ids[0] ?? null : ids;
-        }
-        let result = value;
-        if (isTimeType(target.type)) {
-            if (isTimeType(before.type)) {
-                const fromInstant = before.type === "minute" || before.type === "hour";
-                const toInstant = target.type === "minute" || target.type === "hour";
-                if (fromInstant && toInstant) result = value;
-                else if (toInstant) result = timeToSeconds("minute", secondsToDay(value as number) + "T00:00", zone);
-                else {
-                    const day = secondsToDay(value as number, fromInstant ? zone : undefined);
-                    result = timeToSeconds(target.type, target.type === "day" ? day : target.type === "month" ? day.slice(0, 7) : day.slice(0, 4), zone);
-                }
-            }
-            else if (typeof value === "string") result = timeToSeconds(target.type, value, zone);
-        }
-        else if (isTimeType(before.type) && target.type === "string") result = display(before, value, { zone });
-        if (target.type === "multiselect" && Array.isArray(result)) result = result.filter(id => target.metadata.options?.some(option => option.id === id));
-        validateValue(target, result);
-        return result;
+export function retainsValues(from: AttributeType, to: AttributeType): boolean {
+    return to === "string" && (from === "number" || from === "boolean" || from === "url")
+        || from === "select" && to === "multiselect"
+        || from === "page-link" && to === "page-links"
+        || from === "file" && to === "files";
+}
+
+export function convertValue(before: AttributeDefinition, target: AttributeDefinition, value: AttributeValue): AttributeValue {
+    if (before.type === target.type) {
+        const options = target.metadata.options;
+        if (target.type === "multiselect" && Array.isArray(value)) return value.filter(id => options?.some(option => option.id === id));
+        if ((target.type === "select" || target.type === "status") && !options?.some(option => option.id === value)) return null;
+        return value;
     }
-    catch {
-        return defaultValue(target.type);
-    }
+    if (!retainsValues(before.type, target.type) || isEmpty(before.type, value)) return defaultValue(target.type);
+    return target.type === "string" ? String(value) : [value];
 }

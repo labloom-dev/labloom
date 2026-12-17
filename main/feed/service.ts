@@ -15,6 +15,8 @@ import { arxivNumber, extractIdentifiers } from "../../shared/papers/identifiers
 import { type PaperCandidate, type PaperImport } from "../../shared/papers/import";
 import { writeBibliographies } from "../knowledge/bibliography";
 import { feedURL, normalizeURL } from "../../shared/utils/feed";
+import { EditChanges } from "../knowledge/changes";
+import { reconcileFeedTimer } from "./schedule";
 import * as commit from "../knowledge/commit";
 import * as edits from "../knowledge/edits";
 import * as events from "../knowledge/events";
@@ -29,13 +31,14 @@ import { FeedError, type FeedResult } from "./parser";
 
 type SourceRow = Omit<FeedSource, "unreadCount" | "refreshing"> & {
     failures: number;
+    retryAfter: number;
     etag: string | null;
     lastModified: string | null;
     deleted: boolean;
 };
 type Shared = {
-    resolutions: Map<string, { input: FeedSourceInput; feed: FeedResult | null }>;
-    pending: Map<string, Promise<void>>;
+    resolutions: Map<string, { input: FeedSourceInput; feed: FeedResult | null; sourceId?: string; revision?: number }>;
+    pending: Map<string, { revision: number; request: Promise<void>; controller: AbortController }>;
     pdfDownloads: Map<string, Promise<FeedDownload | null>>;
     pdfFailures: Map<string, FailureInfo>;
     active: number;
@@ -65,12 +68,17 @@ function entryFingerprint(entry: Pick<FeedEntry, "title" | "authors" | "publishe
 function sources(): SourceRow[] {
     const ids = knowledge.statement("SELECT p.id FROM pages p JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted' WHERE p.kind='feed' AND d.value=0").pluck().all() as string[];
     const values = knowledge.valuesFor(ids);
+    const policies = new Map((knowledge.statement("SELECT source_id AS id,automatic,revision,retry_after FROM feed_schedule").all() as {
+        id: string; automatic: number; revision: number; retry_after: number | null;
+    }[]).map(row => [row.id, row]));
     return ids.map(id => {
         const a = values.get(id)!, at = (key: string): number | null => typeof a[key] === "number" ? a[key] * 1000 : null;
+        const policy = policies.get(id);
         const localNext = knowledge.statement("SELECT due_at FROM timers WHERE page_id=? AND attr_id='feed_refresh' AND lead_seconds=0").pluck().get(id) as number | null | undefined;
         return {
             id, name: knowledge.title(id, ""), url: String(a.feed_url), pinned: !!a.pinned, status: ["enabled", "paused", "cancelled"].includes(String(a.feed_status)) ? a.feed_status as SourceRow["status"] : "paused",
-            autoRefresh: a.feed_refresh !== null, intervalMinutes: recurrenceMinutes(a.feed_refresh) ?? feedIntervals.default,
+            revision: policy?.revision ?? 0, retryAfter: (policy?.retry_after ?? 0) * 1000,
+            autoRefresh: policy?.automatic !== 0 && a.feed_refresh !== null, intervalMinutes: recurrenceMinutes(a.feed_refresh) ?? feedIntervals.default,
             lastRefreshed: at("feed_last_refreshed"), lastChecked: at("feed_last_checked"), nextRefresh: localNext == null ? null : localNext * 1000,
             lastAdded: Number(a.feed_last_added ?? 0), error: savedFailure(a.feed_error), failures: Number(a.feed_failures ?? 0),
             etag: a.feed_etag ? String(a.feed_etag) : null, lastModified: a.feed_last_modified ? String(a.feed_last_modified) : null, deleted: !!a.deleted
@@ -88,9 +96,9 @@ export function getState(query: FeedQuery, around?: string): FeedState {
     const counts = new Map(unread.map(({ id, total }) => [id, total]));
     const order = { enabled: 0, paused: 1, cancelled: 2 };
     const localSources: FeedSource[] = sources().sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)).map(row => ({
-        ...omit(row, "failures", "etag", "lastModified", "deleted"),
+        ...omit(row, "retryAfter", "failures", "etag", "lastModified", "deleted"),
         unreadCount: counts.get(row.id) ?? 0,
-        refreshing: state.pending.has(row.id)
+        refreshing: state.pending.get(row.id)?.revision === row.revision
     }));
     const localKeywords = keywords();
     const included = localSources.filter(source => query.sourceId ? source.id === query.sourceId : source.status !== "cancelled").map(source => source.id);
@@ -154,9 +162,12 @@ export function getItem(id: string): FeedItemDetail {
 }
 
 function updateSource(id: string, name: string, values: Record<string, AttributeValue>): void {
-    return commit.run({ feed: true, history: false, updateModified: false }, () => {
+    return commit.run({ feed: true, history: false, updateModified: false }, context => {
         const page = knowledge.get(id), title = page.blocks[page.titleBlockId];
-        edits.commitEdit({ pageId: id, batch: 0, blocks: name === page.title ? [] : [{ ...title, payload: payload("title", name) }], attributes: values }, false);
+        const plan = new EditChanges();
+        if (name !== page.title) plan.putBlock({ ...title, payload: payload("title", name) });
+        plan.attributes(id, values, [], true);
+        context.persist(plan);
         commit.invalidate(["page:" + id, "block:" + page.titleBlockId]);
 
     });
@@ -167,9 +178,18 @@ function sourceForInput(input: FeedSourceInput): SourceRow | undefined {
     const interval = input.intervalMinutes;
     if (interval !== undefined && (!Number.isSafeInteger(interval) || interval < feedIntervals.min || interval > feedIntervals.max)) throw new LabloomError({ kind: "feed-invalid-interval" });
     const url = feedURL(input.url);
-    if (!input.id) return duplicate(url);
+    if (!input.id) {
+        if (input.mode) throw new LabloomError({ kind: "feed-invalid-action" });
+        return duplicate(url);
+    }
     knowledge.writable(input.id);
     const existing = source(input.id);
+    if (input.revision !== undefined && input.revision !== existing.revision) throw new LabloomError({ kind: "feed-stale" });
+    if (input.mode) {
+        if (existing.url !== url || existing.name !== input.name || (input.mode === "resume" ? existing.status !== "paused" : input.mode !== "schedule"))
+            throw new LabloomError({ kind: "feed-invalid-action" });
+        return existing;
+    }
     if (existing.status === "cancelled") throw new LabloomError({ kind: "feed-cancelled" });
     duplicate(url, existing.id);
     return existing;
@@ -179,7 +199,8 @@ export async function resolveSource(input: FeedSourceInput): Promise<string | nu
     const session = workspace.requireWorkspace(), existing = sourceForInput(input);
     const url = feedURL(input.url);
     let feed: FeedResult | null = null;
-    if (!input.id || existing?.url !== url) {
+    if (!input.id || existing?.url !== url || input.mode === "resume") {
+        if (existing?.url === url && existing.retryAfter > workspace.clock()) throw new LabloomError({ kind: "feed-rate-limited" });
         feed = await session.loadFeed({ url, discover: true, signal: session.controller.signal }).catch(error => {
             if (workspace.isCurrent(session)) throw error;
             return null;
@@ -189,7 +210,7 @@ export async function resolveSource(input: FeedSourceInput): Promise<string | nu
     }
     // Keep the parsed entries in this session. The renderer uses the one-shot key for the local save.
     const key = randomUUID();
-    state.resolutions.set(key, { input, feed });
+    state.resolutions.set(key, { input, feed, sourceId: existing?.id, revision: existing?.revision });
     return key;
 }
 
@@ -203,35 +224,62 @@ export function saveSource(key: string): string {
     if (!resolution) return "";
     state.resolutions.delete(key);
     const { input, feed } = resolution, existing = sourceForInput(input);
-    const address = feedURL(feed?.url ?? input.url);
+    if (resolution.sourceId !== existing?.id || resolution.revision !== existing?.revision) throw new LabloomError({ kind: "feed-stale" });
+    const address = input.mode ? existing!.url : feedURL(feed?.url ?? input.url);
     const other = duplicate(address, existing?.id);
     if (other && other.id !== existing?.id) throw new LabloomError({ kind: "feed-duplicate" });
-    const name = input.name.trim() || existing?.name || feed?.title || new URL(address).hostname;
-    const refresh = input.autoRefresh ?? existing?.autoRefresh ?? true;
-    const values = { feed_url: address, feed_refresh: refresh ? { every: input.intervalMinutes ?? existing?.intervalMinutes ?? settings.get().settings.feed.intervalMinutes, unit: "minute" } : null };
-    return commit.run({ feed: true, history: false, updateModified: false }, () => {
-        let id: string;
+    const name = input.mode ? existing!.name : input.name.trim() || existing?.name || feed?.title || new URL(address).hostname;
+    const automatic = input.autoRefresh ?? existing?.autoRefresh ?? true;
+    const minutes = input.intervalMinutes ?? existing?.intervalMinutes ?? settings.get().settings.feed.intervalMinutes;
+    const values = { feed_url: address, feed_refresh: { every: minutes, unit: "minute" } };
+    return commit.run({ feed: true, history: false, updateModified: false }, context => {
+        const id = existing?.id ?? edits.createPage("feed", name, values).id;
+        knowledge.statement(`INSERT INTO feed_schedule(source_id,automatic) VALUES (?,?)
+            ON CONFLICT(source_id) DO UPDATE SET automatic=excluded.automatic`).run(id, +automatic);
         if (existing) {
-            updateSource(existing.id, name, { ...values, ...(input.id ? {} : { feed_status: "enabled" }) });
-            id = existing.id;
+            if (existing.url !== address) knowledge.statement("UPDATE feed_schedule SET retry_after=NULL WHERE source_id=?").run(id);
+            updateSource(id, name, { ...values, ...(!input.id || input.mode === "resume" ? { feed_status: "enabled" } : {}) });
         }
-        else id = edits.createPage("feed", name, values).id;
-        if (feed) store(source(id), feed);
+        // Toggling the switch alone does not touch the interval attribute.
+        if (automatic !== (existing?.autoRefresh ?? true))
+            reconcileFeedTimer(workspace.database(), id, knowledge.get(id).attributes, workspace.seconds(), false, false);
+        const saved = source(id);
+        if (existing && saved.revision !== existing.revision) context.after(() => retireRequest(id, saved.revision));
+        if (feed && saved.status === "enabled") store(saved, feed);
+        else if (existing && existing.url !== address)
+            edits.cacheAttributes(id, { feed_error: "", feed_etag: "", feed_last_modified: "", feed_failures: 0 });
         return id;
     });
 }
 
-export function setSourceStatus(id: string, action: FeedSourceAction): void {
+function retireRequest(id: string, revision: number): void {
+    const pending = state.pending.get(id);
+    if (pending && pending.revision !== revision) {
+        state.pending.delete(id);
+        pending.controller.abort();
+    }
+}
+
+export function setSourceStatus(id: string, action: FeedSourceAction, revision?: number): void {
     workspace.requireWorkspace();
-    return commit.run({ feed: true, history: false, updateModified: false }, () => {
+    return commit.run({ feed: true, history: false, updateModified: false }, context => {
         knowledge.writable(id);
         const localSource = source(id);
-        if (!["pause", "cancel", "resume"].includes(action)) throw new LabloomError({ kind: "feed-invalid-action" });
-        const status = action === "pause" ? "paused" : action === "cancel" ? "cancelled" : "enabled";
-        if (localSource.status !== status) updateSource(id, localSource.name, { feed_status: status });
+        if (revision !== undefined && localSource.revision !== revision) throw new LabloomError({ kind: "feed-stale" });
+        // Resuming requires a successfully validated, one-shot resolution.
+        if (action === "pause" ? localSource.status !== "enabled" : action !== "cancel" || localSource.status === "cancelled")
+            throw new LabloomError({ kind: "feed-invalid-action" });
+        updateSource(id, localSource.name, { feed_status: action === "pause" ? "paused" : "cancelled" });
+        const saved = source(id);
+        context.after(() => retireRequest(id, saved.revision));
         if (action === "cancel") edits.cacheAttributes(id, { feed_error: "" });
-
     });
+}
+
+export async function refreshDue(id: string): Promise<void> {
+    const row = sources().find(item => item.id === id);
+    if (row?.status === "enabled" && row.autoRefresh && row.nextRefresh !== null && row.nextRefresh <= workspace.clock())
+        await refreshAll([row], true);
 }
 
 export async function refresh(sourceId?: string): Promise<void> {
@@ -239,9 +287,10 @@ export async function refresh(sourceId?: string): Promise<void> {
     if (sourceId !== undefined) {
         const localSource = source(sourceId);
         if (localSource.status !== "enabled") throw new LabloomError({ kind: localSource.status === "paused" ? "feed-paused" : "feed-cancelled-refresh" });
-        return refreshAll([localSource.id]);
+        if (localSource.retryAfter > workspace.clock()) throw new LabloomError({ kind: "feed-rate-limited" });
+        return refreshAll([localSource]);
     }
-    return refreshAll(sources().filter(source => source.status === "enabled").map(row => row.id));
+    return refreshAll(sources().filter(source => source.status === "enabled" && source.retryAfter <= workspace.clock()));
 }
 
 export function setRead(id: string, isRead: boolean): void {
@@ -371,7 +420,8 @@ function duplicate(url: string, except?: string): SourceRow | undefined {
     return other;
 }
 
-async function refreshSource(id: string, queuedURL: string, session: WorkspaceState): Promise<void> {
+async function refreshSource(queued: SourceRow, session: WorkspaceState, automatic: boolean, signal: AbortSignal): Promise<void> {
+    const { id } = queued;
     if (!workspace.isCurrent(session)) return;
     let requested: SourceRow;
     try {
@@ -381,15 +431,16 @@ async function refreshSource(id: string, queuedURL: string, session: WorkspaceSt
         return;
     }
     // Paused or cancelled while it waited its turn.
-    if (requested.status !== "enabled" || requested.url !== queuedURL) return;
+    if (requested.status !== "enabled" || requested.revision !== queued.revision || signal.aborted || requested.retryAfter > workspace.clock()) return;
+    if (automatic && (!requested.autoRefresh || requested.nextRefresh === null || requested.nextRefresh > workspace.clock())) return;
     // A source changed while its request was in flight no longer wants this result.
     const current = (): SourceRow | undefined => {
         if (!workspace.isCurrent(session)) return undefined;
         const row = sources().find(source => source.id === id);
-        return row && row.status === "enabled" && row.url === requested.url ? row : undefined;
+        return row && row.status === "enabled" && row.revision === requested.revision && !signal.aborted ? row : undefined;
     };
     try {
-        const result = await session.loadFeed({ url: requested.url, etag: requested.etag, lastModified: requested.lastModified, signal: session.controller.signal });
+        const result = await session.loadFeed({ url: requested.url, etag: requested.etag, lastModified: requested.lastModified, signal });
         if (!workspace.isCurrent(session)) return;
         commit.run({ feed: true, history: false, updateModified: false }, () => {
             const localSource = current();
@@ -411,6 +462,8 @@ async function refreshSource(id: string, queuedURL: string, session: WorkspaceSt
         if (failure.diagnostic) console.error("Feed refresh failed", error);
         commit.run({ feed: true, history: false, updateModified: false }, () => {
             edits.cacheAttributes(id, { feed_error: JSON.stringify(failure), feed_last_added: 0, feed_last_checked: Math.floor(now / 1000), feed_failures: failures });
+            knowledge.statement("UPDATE feed_schedule SET retry_after=? WHERE source_id=?")
+                .run(requestedWait > 0 ? Math.ceil((now + requestedWait) / 1000) : null, id);
             next(localSource, Math.ceil((now + Math.max(wait, requestedWait)) / 1000));
         });
     }
@@ -420,7 +473,7 @@ function next(source: SourceRow, dueAt: number): void {
     return commit.run({ feed: true, history: false, updateModified: false }, () => {
         if (!source.autoRefresh || source.status !== "enabled" || source.deleted) return;
         knowledge.statement(`INSERT INTO timers(page_id,attr_id,lead_seconds,due_at) VALUES (?,'feed_refresh',0,?)
-        ON CONFLICT(page_id,attr_id,lead_seconds) DO UPDATE SET due_at=excluded.due_at,fired_at=NULL,seen=0`).run(source.id, dueAt);
+        ON CONFLICT(page_id,attr_id,lead_seconds) WHERE exact_at IS NULL DO UPDATE SET due_at=excluded.due_at`).run(source.id, dueAt);
 
     });
 }
@@ -430,6 +483,7 @@ function store(source: SourceRow, result: FeedResult): void {
         const added = result.entries ? merge(source, result.entries) : 0;
         const now = Math.floor(workspace.clock() / 1000);
         edits.cacheAttributes(source.id, { feed_last_refreshed: now, feed_last_checked: now, feed_last_added: added, feed_error: "", feed_failures: 0, feed_etag: result.etag ?? "", feed_last_modified: result.lastModified ?? "" });
+        knowledge.statement("UPDATE feed_schedule SET retry_after=NULL WHERE source_id=?").run(source.id);
         next(source, now + source.intervalMinutes * 60);
 
     });
@@ -505,18 +559,19 @@ export function fetchPDF(id: string): Promise<FeedDownload | null> {
     events.feedChanged();
     return attempt;
 }
-async function refreshAll(ids: string[]): Promise<void> {
+async function refreshAll(rows: SourceRow[], automatic = false): Promise<void> {
     const session = workspace.requireWorkspace(), active = state;
-    const requests = ids.map(id => {
-        let request = active.pending.get(id);
-        if (!request) {
-            const url = source(id).url;
-            request = inTurn(() => refreshSource(id, url, session), session, active).finally(() => {
-                active.pending.delete(id);
-                if (workspace.isCurrent(session)) events.feedChanged();
-            });
-            active.pending.set(id, request);
-        }
+    const requests = rows.map(row => {
+        const { id, revision } = row;
+        const previous = active.pending.get(id);
+        if (previous?.revision === revision) return previous.request;
+        const controller = new AbortController();
+        const signal = AbortSignal.any([session.controller.signal, controller.signal]);
+        const request = inTurn(() => refreshSource(row, session, automatic, signal), session, active).finally(() => {
+            if (active.pending.get(id)?.controller === controller) active.pending.delete(id);
+            if (workspace.isCurrent(session)) events.feedChanged();
+        });
+        active.pending.set(id, { revision, request, controller });
         return request;
     });
     if (requests.length) events.feedChanged();

@@ -9,13 +9,14 @@ let unsubscribe: (() => void) | undefined;
 let stopSpelling: (() => void) | undefined;
 export function initialize(): void {
     unsubscribe?.();
-    let zone = settings.get().settings.appearance.timeZone;
-    setLocale(settings.get().settings.appearance.language);
+    let previous = settings.get().settings.appearance;
+    setLocale(previous.language);
     unsubscribe = settings.subscribe(snapshot => {
-        setLocale(snapshot.settings.appearance.language);
-        const next = snapshot.settings.appearance.timeZone;
-        if (next !== zone && workspace.ready()) timers.recalculateAll();
-        zone = next;
+        const next = snapshot.settings.appearance;
+        setLocale(next.language);
+        const recalculate = next.timeZone !== previous.timeZone || next.dateReminderTime !== previous.dateReminderTime;
+        previous = next;
+        if (recalculate && workspace.ready()) timers.recalculateAll();
     });
 }
 export function initializeSpelling(session: Session): void {

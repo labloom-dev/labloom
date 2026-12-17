@@ -76,7 +76,7 @@ test("file properties validate existing identities, ordered distinct lists and c
     checkIndex(service);
 });
 
-test("file type conversions preserve order, choose the first item, and discard strings that resemble identities", async t => {
+test("single file conversion preserves the attachment and all other file conversions reset the value", async t => {
     const { service, papers, info } = fixture(t), page = service.create("paper", "A"), item = definition(service, "file"), text = definition(service, "string");
     const a = join(info.path, "A.txt"), b = join(info.path, "B.txt");
     writeFileSync(a, "A");
@@ -88,7 +88,7 @@ test("file type conversions preserve order, choose the first item, and discard s
     checkIndex(service);
     edit(service, page.id, { [item.id]: [second, first] });
     changeType(service, { ...item, type: "files" }, "file");
-    assert.equal(service.get(page.id).attributes[item.id], second);
+    assert.equal(service.get(page.id).attributes[item.id], null);
     checkIndex(service);
     changeType(service, text, "file");
     assert.equal(service.get(page.id).attributes[text.id], null);
@@ -101,6 +101,25 @@ test("file type conversions preserve order, choose the first item, and discard s
     edit(service, page.id, { [other.id]: JSON.stringify([first]) });
     changeType(service, other, "files");
     assert.deepEqual(service.get(page.id).attributes[other.id], []);
+});
+
+test("backing up a recycled page's file attribute keeps its reference and the existing attachment readable", async t => {
+    const { service, papers, info } = fixture(t), page = service.create("paper", "A"), field = definition(service, "file");
+    const source = join(info.path, "A.txt");
+    writeFileSync(source, "Attachment bytes");
+    const [file] = await papers.attachFiles([source], page.id, field.id);
+    trash(service, page.id);
+    const target = { ...field, type: "number" as const };
+    const preview = service.setDefinition(field.id, target)!;
+    assert.deepEqual(preview.conversion?.values, [{ from: file.id, to: null }]);
+    assert.equal(preview.pages[0].recycled, true);
+    assert.equal(service.setDefinition(field.id, target, preview.token, "backup"), null);
+    const backup = service.attributes.definitions().find(def => def.name === preview.conversion?.backupName)!;
+    assert.equal(service.get(page.id).attributes[backup.id], file.id);
+    assert.equal(service.get(page.id).attributes[field.id], null);
+    assert.equal(Buffer.from(papers.read(file.id)).toString(), "Attachment bytes");
+    assert.equal(papers.files().length, 1);
+    checkIndex(service);
 });
 
 test("paper and custom file imports, removals, clears, undo and redo keep the reference index rebuildable", async t => {
@@ -274,8 +293,10 @@ test("a media block validates its file, indexes the file reference, and searches
     writeFileSync(path, "A");
     const [file] = await papers.attachFiles([path], paper.id, "paper_files", pageHistory(paper.id));
     mediaBlock(service, page.id, file.id);
-    assert.deepEqual(service.searchPages("caption").items.find(row => row.id === page.id)?.match, { field: "body", snippet: "A caption" });
-    assert.deepEqual(service.searchPages("lab notes").items.find(row => row.id === page.id)?.match, { field: "body", snippet: file.originalName });
+    assert.deepEqual(service.searchPages("caption").items.find(row => row.id === page.id)?.match, { field: "body", snippet: "A caption", blockId: page.children[0] });
+    assert.deepEqual(service.searchPages("lab notes").items.find(row => row.id === page.id)?.match, { field: "body", snippet: file.originalName, blockId: page.children[0] });
+    assert.deepEqual(service.searchPages("lab notes", 0, 1, undefined, page.id).items[0].match,
+        { field: "body", snippet: file.originalName, blockId: page.children[0] });
     checkIndex(service);
     edit(service, paper.id, { paper_files: [] });
     const stored = papers.externalPath(file.id);

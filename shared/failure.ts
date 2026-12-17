@@ -8,6 +8,8 @@ export type FailureKind = keyof typeof zhCN.failure;
 type Details = {
     "workspace-not-workspace": { path: string };
     "workspace-folder-missing": { path: string };
+    "workspace-create-exists": { path: string };
+    "workspace-create-remains": { path: string };
     "file-missing": { path: string };
     "attribute-invalid-value": { attrId: string; name: string; type: string };
     "attribute-invalid-metadata": { type: string };

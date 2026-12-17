@@ -26,7 +26,8 @@
         </VirtualRows>
     </div>
     <footer>
-        <Button onclick={() => ondone([])}>{t(refresh ? "dialog.cancel" : "bibliography.skip")}</Button>
+        <Button onclick={() => ondone(null)}>{t("dialog.cancel")}</Button>
+        {#if !refresh}<Button onclick={() => ondone([])}>{t("bibliography.skip")}</Button>{/if}
         <Button variant="primary" onclick={save}>{t("dialog.confirm")}</Button>
     </footer>
 </Dialog>
@@ -80,25 +81,24 @@
     import { untrack } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
     import { paperTypes, type BibliographyField } from "../../../shared/papers/bibliography";
-    import { type BibliographyPatch } from "../../../shared/papers/import";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Checkbox from "../base/Checkbox.svelte";
     import Dialog from "../base/Dialog.svelte";
     import VirtualRows from "../base/VirtualRows.svelte";
-    import { type FieldChange, type PaperComparison } from "./paperDialogState.svelte";
+    import { type FieldChange, type PaperComparison, type PatchSelection } from "./paperDialogState.svelte";
 
     let { comparisons, refresh, ondone }: {
         comparisons: PaperComparison[];
         refresh: boolean;
-        ondone: (patches: BibliographyPatch[]) => void;
+        ondone: (patches: PatchSelection[] | null) => void;
     } = $props();
 
     type Change = { kind: "field"; group: number; id: string; change: FieldChange; current: string; first: boolean } |
         { kind: "file"; group: number; id: string; fileId: string; name: string };
     type Row = Change | { kind: "title"; title: string } | { kind: "unchanged" };
     const rows = $derived(comparisons.flatMap((paper, group): Row[] => [
-        { kind: "title", title: paper.expected.title ?? "" },
+        { kind: "title", title: paper.name ?? paper.expected.title ?? "" },
         ...paper.changes.map((change, index): Change => ({
             kind: "field", group, id: group + ":field:" + index, change, current: paper.expected[change.field] ?? "",
             first: paper.changes.findIndex(other => other.field === change.field) === index
@@ -125,7 +125,7 @@
         checked.add(item.id);
     }
     function save(): void {
-        const patches = comparisons.map(({ target, expected }): BibliographyPatch => ({ target, expected, fields: {}, fileIds: [] }));
+        const patches = comparisons.map(({ target, expected, inputIndex }): PatchSelection => ({ target, expected, inputIndex, fields: {}, fileIds: [] }));
         for (const row of rows) {
             if (row.kind === "field" && checked.has(row.id)) {
                 const patch = patches[row.group];

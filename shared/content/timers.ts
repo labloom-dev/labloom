@@ -1,9 +1,15 @@
 import { secondsToDay, wallToSeconds, type TimePrecision } from "./time";
 import { type AttributeValue } from "../types/attributes";
 
-export function reminderDue(type: TimePrecision, value: number | null, leadSeconds: number, zone: string): number | null {
+export const defaultDateReminderTime = "09:00";
+
+export function validDateReminderTime(value: unknown): value is string {
+    return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function reminderDue(type: TimePrecision, value: number | null, leadSeconds: number, zone: string, dateReminderTime = defaultDateReminderTime): number | null {
     if (value === null) return null;
-    return (type === "minute" || type === "hour" ? value : wallToSeconds(secondsToDay(value) + "T09:00", zone)) - leadSeconds;
+    return (type === "minute" || type === "hour" ? value : wallToSeconds(secondsToDay(value) + "T" + dateReminderTime, zone)) - leadSeconds;
 }
 
 export function recurrenceMinutes(value: AttributeValue): number | null {

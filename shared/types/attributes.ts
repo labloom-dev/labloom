@@ -13,6 +13,22 @@ export type AttributeDefinition = {
     hidden?: boolean;
     readonly?: boolean;
 };
-export type AttributeImpact = { token: string; pages: { id: string; title: string }[]; recycled?: { id: string; title: string }[] };
+export type AttributeImpact = {
+    token: string;
+    pages: { id: string; title: string; recycled?: boolean }[];
+    recycled?: { id: string; title: string }[];
+    conversion?: {
+        mode: "preserve" | "reset";
+        from: AttributeDefinition;
+        to: AttributeDefinition;
+        values: { from: AttributeValue; to: AttributeValue }[];
+        names: Record<string, string>;
+        backupName?: string;
+        reminders?: number;
+        repeatRules?: number;
+    };
+};
+
+export type AttributeDefinitionMode = "preview" | "backup";
 
 export type AttributeFormat = (definition: AttributeDefinition, value: AttributeValue, context: { zone?: string; fileName?: (id: string) => string | undefined }) => string;

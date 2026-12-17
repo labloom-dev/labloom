@@ -1,10 +1,10 @@
 import { LabloomError } from "../../shared/failure";
 import { randomUUID } from "node:crypto";
-import { accessSync, closeSync, constants, mkdirSync, openSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { accessSync, closeSync, constants, lstatSync, mkdirSync, openSync, readSync, readdirSync, realpathSync, rmdirSync, statfsSync, statSync, unlinkSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, parse, relative, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { type Workspace } from "../../shared/types/startup";
-import { createBaseline, validateBaseline } from "./migrations/runner";
+import { createBaseline, upgradeDatabase, validateBaseline } from "./migrations/runner";
 import { initializeWorkspaceAttrs, validateBuiltinAttrs } from "./builtinAttrs";
 import { createWorkspaceDatabase, type WorkspaceDatabase } from "./database";
 import { workspaceMeta } from "./tables";
@@ -54,6 +54,87 @@ export function checkNewWorkspace(path: string): void {
     }
 }
 
+function validWorkspaceParent(path: string): boolean {
+    return isAbsolute(path) && (process.platform !== "win32" || parse(path).root.length > 1);
+}
+
+function validWorkspaceName(name: string): boolean {
+    if (!name || name === "." || name === ".." || name.includes("/") || name.includes("\\") || name.includes("\0")) return false;
+    if (process.platform !== "win32") return true;
+    return ![...name].some(char => char.charCodeAt(0) < 32 || /[<>:"|?*]/u.test(char))
+        && !name.endsWith(".") && !/^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]|CONIN\$|CONOUT\$)(?:\.|$)/i.test(name);
+}
+
+export function childWorkspacePath(parent: string, name: string): string | null {
+    const trimmed = name.trim();
+    return validWorkspaceParent(parent) && validWorkspaceName(trimmed) ? resolve(parent, trimmed) : null;
+}
+
+function isWorkspaceRoot(root: string): boolean {
+    const path = join(root, "workspace.sqlite");
+    if (!statSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+    const fd = openSync(path, "r");
+    try {
+        const header = Buffer.alloc(72);
+        return readSync(fd, header) === header.length && header.toString("ascii", 0, 16) === "SQLite format 3\0"
+            && header.readUInt32BE(68) === applicationId;
+    }
+    finally {
+        closeSync(fd);
+    }
+}
+
+export function initializeChildWorkspace(parent: string, name: string): Workspace {
+    if (!validWorkspaceName(name.trim())) throw new LabloomError({ kind: "workspace-name-invalid" });
+    if (!validWorkspaceParent(parent)) throw new LabloomError({ kind: "workspace-parent-absolute" });
+    const root = workspaceDirectory(parent);
+    for (let ancestor = root; ; ancestor = dirname(ancestor)) {
+        if (isWorkspaceRoot(ancestor)) {
+            throw new LabloomError({ kind: "workspace-create-nested" });
+        }
+        if (dirname(ancestor) === ancestor) break;
+    }
+    accessSync(root, constants.W_OK);
+    const disk = statfsSync(root, { bigint: true });
+    // Leave space for the initial database and its rollback journal.
+    if (disk.bavail * disk.bsize < 1048576n) throw new LabloomError({ kind: "disk-full" });
+    const path = join(root, name.trim());
+    try {
+        mkdirSync(path);
+    }
+    catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+            throw new LabloomError({ kind: "workspace-create-exists", path }, { cause: error });
+        }
+        throw error;
+    }
+    const created = lstatSync(path, { bigint: true });
+    let workspace: OpenWorkspace;
+    try {
+        workspace = createWorkspace(path);
+    }
+    catch (error) {
+        try {
+            const remaining = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+            if (remaining) {
+                if (!remaining.isDirectory() || created.dev !== remaining.dev || created.ino !== remaining.ino) {
+                    throw new LabloomError({ kind: "workspace-changed" });
+                }
+                rmdirSync(path);
+            }
+        }
+        catch (cleanup) {
+            throw new LabloomError({
+                kind: "workspace-create-remains", path,
+                diagnostic: [diagnostic(error), diagnostic(cleanup)].join("\n")
+            }, { cause: error });
+        }
+        throw error;
+    }
+    closeWorkspace(workspace);
+    return workspace.info;
+}
+
 export function createWorkspace(path: string): OpenWorkspace {
     const root = workspaceDirectory(path);
     requireEmpty(root);
@@ -100,7 +181,7 @@ export function createWorkspace(path: string): OpenWorkspace {
     }
 }
 
-export function openWorkspace(path: string, expectedId?: string): OpenWorkspace {
+export function openWorkspace(path: string, expectedId?: string, options: { deferUpgrade?: boolean } = {}): OpenWorkspace {
     const root = workspaceDirectory(path);
     const databasePath = join(root, "workspace.sqlite");
     try {
@@ -122,9 +203,10 @@ export function openWorkspace(path: string, expectedId?: string): OpenWorkspace 
             reader.close();
         }
         database = new Database(databasePath, { fileMustExist: true });
-        const info = validateWorkspace(database, root, expectedId);
-        const db = createWorkspaceDatabase(database);
         database.pragma("foreign_keys = ON");
+        const info = validateWorkspace(database, root, expectedId);
+        if (!options.deferUpgrade) upgradeDatabase(database);
+        const db = createWorkspaceDatabase(database);
         return { info, database, db, lock };
     }
     catch (error) {
@@ -151,7 +233,7 @@ export function validateWorkspace(database: Database.Database, root: string, exp
     if (database.pragma("application_id", { simple: true }) !== applicationId) {
         throw new LabloomError({ kind: "workspace-not-workspace", path: root });
     }
-    validateBaseline(database);
+    validateBaseline(database, true);
     const db = createWorkspaceDatabase(database);
     const rows = db.select({ id: workspaceMeta.id, name: workspaceMeta.name }).from(workspaceMeta).all();
     const row = rows[0];

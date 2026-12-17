@@ -84,7 +84,7 @@ export default defineConfig({
                                 result = papers.attachFile(args[0] as string, "paper_files", args[1] as string, workspaceHistory);
                                 break;
                             case "setSourceStatus":
-                                result = feed.setSourceStatus(args[0] as string, args[1] as FeedSourceAction);
+                                result = feed.setSourceStatus(args[0] as string, args[1] as FeedSourceAction, (args[2] ?? undefined) as number | undefined);
                                 break;
                             case "refresh":
                                 result = await feed.refresh((args[0] ?? undefined) as string | undefined);

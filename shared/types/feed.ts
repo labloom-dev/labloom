@@ -5,6 +5,8 @@ export type FeedSourceAction = "pause" | "resume" | "cancel";
 
 export type FeedSourceInput = {
     id?: string;
+    mode?: "resume" | "schedule";
+    revision?: number;
     name: string;
     url: string;
     autoRefresh?: boolean;
@@ -16,6 +18,7 @@ export type FeedSource = {
     name: string;
     url: string;
     status: FeedSourceStatus;
+    revision: number;
     autoRefresh: boolean;
     intervalMinutes: number;
     /** Time of the last successful fetch. */
@@ -97,6 +100,10 @@ export type FeedState = {
     unreadCount: number;
     keywords: string[];
 };
+
+export function isFeedSetting(id: string): boolean {
+    return id === "feed_refresh" || id === "feed_status" || id === "feed_url";
+}
 
 export const feedBatchSize = 96;
 export const feedIntervals = { min: 15, max: 1440, default: 60 } as const;

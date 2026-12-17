@@ -143,6 +143,7 @@ function insertPapers(plan: EditChanges, created: PaperImportResult["created"], 
 export function writeBibliographies(input: PaperImport, history: HistorySource): PaperImportResult {
     if (input.generation !== workspace.requireWorkspace().generation) throw new LabloomError({ kind: "workspace-not-ready" });
     const { choices, patches, parentId } = input;
+    const independent = !parentId || input.independent === true;
     const ids: (string | undefined)[] = [], created: PaperImportResult["created"] = [];
     const initial = new Map<number, PaperCandidate>(), existing = new Map<string, PaperBibliography>();
     return commit.run({ history, directPage: parentId }, context => {
@@ -178,7 +179,7 @@ export function writeBibliographies(input: PaperImport, history: HistorySource):
             throw new LabloomError({ kind: "attachment-pdf-required" });
 
         const plan = new EditChanges();
-        insertPapers(plan, created, initial, patchesByTarget, !parentId);
+        insertPapers(plan, created, initial, patchesByTarget, independent);
         for (const [id, saved] of existing) {
             const patch = patchesByTarget.get(id);
             if (!patch || !Object.keys(patch.fields).length && !patch.fileIds?.length) continue;
@@ -209,7 +210,7 @@ export function writeBibliographies(input: PaperImport, history: HistorySource):
             const key = "page:" + pageId, independence = (after[key] as PagePatch | undefined)?.values?.independent;
             delete before[key];
             delete after[key];
-            if (!parentId) {
+            if (independent) {
                 before[key] = { values: { independent: { value: 0 } } };
                 after[key] = { values: { independent: independence ?? { value: 1 } } };
             }
@@ -217,6 +218,6 @@ export function writeBibliographies(input: PaperImport, history: HistorySource):
         const target = patches[0]?.target;
         const page = parentId ?? pageIds[0] ?? (target?.kind === "paper" ? target.id : undefined);
         context.persist(plan, page, { before, after });
-        return { pageIds, created };
+        return { pageIds, created, targets: choices.map((_, index) => ids[index] ?? null) };
     });
 }

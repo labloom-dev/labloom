@@ -12,7 +12,7 @@ export type EditingCommand = "undo" | "redo" | "cut" | "copy" | "paste" | "selec
 export type FixedEditingCommand = Exclude<EditingCommand, "undo" | "redo">;
 export type TabClose = "single" | "others" | "right" | "all";
 export type Destination = Exclude<keyof ViewParams, "page" | "view-block">;
-export type WorkspaceCommand = "newWorkspace" | "openWorkspace" | "openRecentWorkspace" | "openBackup" | "backupWorkspace";
+export type WorkspaceCommand = "closeWorkspace" | "openWorkspace" | "openRecentWorkspace" | "openBackup" | "backupWorkspace";
 type Direction = -1 | 1;
 export type CommandContext = {
     newPage(): void;
@@ -117,7 +117,7 @@ function zoomCommand(id: ZoomCommand, keys: string[]): CommandDefinition {
 
 export const commands = {
     newPage: define("file", ["Mod+N"], context => context.newPage()),
-    newWorkspace: workspaceCommand("newWorkspace"),
+    closeWorkspace: workspaceCommand("closeWorkspace"),
     openWorkspace: workspaceCommand("openWorkspace"),
     openRecentWorkspace: workspaceCommand("openRecentWorkspace"),
     openBackup: workspaceCommand("openBackup"),
@@ -199,7 +199,7 @@ export function commandMenus(platform: ShortcutPlatform): { id: Menu; items: Men
     return menuOrder.map(menu => {
         const entries: MenuEntry[] = commandIds.filter(id => commands[id].menu === menu && !(platform === "mac" && commands[id].appMenu));
         if (menu === "file") {
-            entries.splice(entries.indexOf("newWorkspace"), 0, { separator: true });
+            entries.splice(entries.indexOf("closeWorkspace"), 0, { separator: true });
             entries.splice(entries.indexOf("backupWorkspace") + 1, 0, { separator: true });
         }
         if (menu === "format") entries.push({ submenu: "convert", items: commandIds.filter(id => commands[id].menu === "convert") });

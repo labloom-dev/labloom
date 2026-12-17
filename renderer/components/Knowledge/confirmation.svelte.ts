@@ -1,4 +1,5 @@
 import { confirmationText, recycledPageNames } from "../../../shared/content/confirmation";
+import { LabloomError } from "../../../shared/failure";
 import { type AttributeDefinition } from "../../../shared/types/attributes";
 import { type ChangePreview, type CommitResult } from "../../../shared/types/content";
 import * as i18n from "../../i18n.svelte";
@@ -38,6 +39,7 @@ export async function confirmed(commit: (token?: string) => Promise<CommitResult
 export async function define(id: string, value: AttributeDefinition | null): Promise<boolean> {
     let impact = await window.api.attributes.define(id, value);
     while (impact) {
+        if (impact.conversion) throw new LabloomError({ kind: "attribute-conversion-stale" });
         const { pages, recycled, token } = impact;
         if (!await ask(() => i18n.t("dialog.sharedAttribute"),
             () => i18n.t("dialog.attributeImpact") + (recycled?.length ? "\n" + i18n.t("dialog.attributeRecycle", { count: recycled.length }) : ""),

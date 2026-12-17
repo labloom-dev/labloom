@@ -64,7 +64,7 @@ export async function showTransferFolder(window: BrowserWindow): Promise<void> {
     if (error) throw new LabloomError({ kind: "workspace-open-folder-failed", diagnostic: error });
 }
 
-export function waitForBackup(window: BrowserWindow | undefined, action: "quit" | "switch"): Promise<boolean> | undefined {
+export function waitForBackup(window: BrowserWindow | undefined, action: "quit" | "switch" | "close"): Promise<boolean> | undefined {
     const backup = active?.kind === "backup" ? active : undefined;
     if (!backup) return;
     if (!window || window.isDestroyed()) return Promise.resolve(false);
@@ -75,8 +75,12 @@ export function waitForBackup(window: BrowserWindow | undefined, action: "quit" 
         if (response !== 1) return false;
         backup.controller.abort();
         await backup.done;
-        return true;
+        return action !== "close" || !backup.cleanupFailed;
     });
+}
+
+export function restoring(): Promise<void> | undefined {
+    return active?.kind === "restore" ? active.done : undefined;
 }
 
 export async function continueRestore(signal: AbortSignal, phase: RestorePhase): Promise<boolean> {

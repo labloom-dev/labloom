@@ -9,7 +9,7 @@ export type FeedAPI = {
     resolveSource(input: FeedSourceInput): Promise<string | null>;
     saveSource(resolution: string): Promise<string>;
     discardSource(resolution: string): Promise<void>;
-    setSourceStatus(id: string, action: FeedSourceAction): Promise<void>;
+    setSourceStatus(id: string, action: FeedSourceAction, revision?: number): Promise<void>;
     refresh(sourceId?: string): Promise<void>;
     setRead(id: string, isRead: boolean): Promise<void>;
     markAllRead(sourceId?: string): Promise<number>;

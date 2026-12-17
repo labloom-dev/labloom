@@ -6,6 +6,7 @@ import { type FeedParams } from "./FeedParams";
 import { type TableParams, type TrashParams } from "./table";
 import { type GroupValue } from "./query";
 import { type CalendarLocation, type CalendarParams } from "./calendar";
+import { type OverviewDateType } from "./overview";
 
 type ReferenceId = string & tags.MinLength<1>;
 type AttributeRef<T extends AttributeType> = { kind: "attribute"; type: T; id: ReferenceId };
@@ -32,7 +33,7 @@ export type ViewParams = {
     papers: TableParams;
     trash: TrashParams;
     calendar: CalendarParams;
-    overview: { status?: AttributeRef<"status">; date?: AttributeRef<"day"> };
+    overview: { status?: AttributeRef<"status">; date?: AttributeRef<OverviewDateType> };
     attributes: { listWidth?: number & tags.Minimum<1> };
     feed: FeedParams;
     settings: NoParams;

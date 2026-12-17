@@ -33,7 +33,7 @@ export function refreshBibliography(ids: string[], source: HistorySource): Promi
             const patches = await paperDialogState.comparePapers(available.map(({ id, fields }) => ({
                 target: { kind: "paper", id }, expected: fields, changes: differences(fields, metadata.get(id)!), files: []
             })), true);
-            if (!patches.length) break;
+            if (!patches?.length) break;
             try {
                 await write(() => api.writeBibliographies({ generation, choices: [], patches }, source));
                 break;

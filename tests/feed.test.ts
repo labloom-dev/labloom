@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
-import { type FeedResult } from "../main/feed/parser";
+import { FeedError, type FeedResult } from "../main/feed/parser";
 import { payload } from "../shared/content/blocks";
 import { createWorkspace, openTest } from "./support/session";
 import * as settings from "../main/settings/store";
@@ -17,7 +17,7 @@ import { PageWrites } from "../renderer/components/Knowledge/pageWrites";
 import { pendingWrites, trackWrite } from "../renderer/components/Knowledge/writeTracker";
 import { createVisits } from "../renderer/components/Tab/visits";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
-import { type FeedEntry } from "../shared/types/feed";
+import { type FeedEntry, type FeedSource, type FeedState } from "../shared/types/feed";
 
 function entry(values: Partial<FeedEntry>): FeedEntry {
     return { externalId: null, title: "Untitled", url: null, pdfURL: null, authors: "", summary: "", content: "", fullContent: false, publishedAt: null, ...values };
@@ -185,7 +185,7 @@ test("a downloaded PDF attaches to its committed paper as independent bytes, and
 test("feed settings, recycling and restoration maintain a single timer and enforce URL and body constraints", async t => {
     const ws = createWorkspace(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "feed-page-")), { timeZone: () => "UTC", clock: () => clock.now, loadFeed: async request => ({ title: "", url: request.url, entries: [], etag: null, lastModified: null }) });
     t.after(() => session.close());
-    const clock = { now: Date.UTC(2026, 10, 13) }, knowledge = knowledgeServices(), history = historyServices();
+    const clock = { now: Date.UTC(2026, 10, 13) }, knowledge = knowledgeServices();
     const feed = feedServices();
     const id = await feed.saveSource({ name: "A", url: "https://example.org/feed" });
     const count = (): unknown => ws.database.prepare("SELECT count(*) FROM timers WHERE page_id=?").pluck().get(id);
@@ -194,11 +194,14 @@ test("feed settings, recycling and restoration maintain a single timer and enfor
     assert.equal(count(), 1);
     feed.setSourceStatus(id, "pause");
     assert.equal(count(), 0);
-    feed.setSourceStatus(id, "resume");
+    const input = { id, name: "A", url: "https://example.org/feed" };
+    await feed.saveSource({ ...input, mode: "resume" });
     assert.equal(count(), 1);
-    assert.equal(knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { feed_refresh: null } }, pageHistory(id)).status, "saved");
+    for (const values of [{ feed_refresh: null }, { feed_status: "paused" }, { feed_url: "https://example.org/other" }])
+        assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: values }, pageHistory(id)), hasFailure("attribute-readonly"));
+    await feed.saveSource({ ...input, autoRefresh: false });
     assert.equal(count(), 0);
-    assert.equal(history.apply(pageHistory(id), "undo").status, "saved");
+    await feed.saveSource({ ...input, autoRefresh: true });
     assert.equal(count(), 1);
     const page = knowledge.get(id), child = { id: randomUUID(), type: "paragraph" as const, payload: payload("paragraph", "Forbidden"), children: [] };
     assert.throws(() => knowledge.commitEdit({ pageId: id, batch: 0, blocks: [child], pageChildren: [child.id] }, pageHistory(id)), hasFailure("page-body-forbidden"));
@@ -411,13 +414,13 @@ test("saving a resolved source applies its interval after intervening page edits
     const interval = (every: number): { every: number; unit: "minute" } => ({ every, unit: "minute" });
     const saving = saveSubscription({
         resolveSource: feed.resolveSource, saveSource: async key => {
-            assert.deepEqual(knowledge.get(id).attributes.feed_refresh, interval(120));
+            assert.equal(knowledge.get(id).attributes.priority, "high");
             return feed.saveSource(key);
         }, discardSource: async key => feed.discardSource(key)
     }, { id, name: "Source", url: "https://example.org/new", intervalMinutes: 90 }, action => trackWrite(buffer.flush().then(action)));
     await started.promise;
     assert.deepEqual(pendingWrites(), []);
-    buffer.stage({ blocks: [], attributes: { feed_refresh: interval(120) } });
+    buffer.stage({ blocks: [], attributes: { priority: "high" } });
     resume.resolve();
     assert.equal(await saving, id);
     assert.deepEqual(knowledge.get(id).attributes.feed_refresh, interval(90));
@@ -446,4 +449,190 @@ test("the complete feed index supports viewport reads, stable ordering and the o
     assert.deepEqual(feed.getState({ read: "unread", keep: "128" }).ids, state.ids);
     assert.deepEqual(feed.getState({ keyword: "missing", keep: "128" }).ids, ["128"]);
     assert.deepEqual(feed.getState({ sourceId: cancelled.id, keep: "128" }).ids, ["cancelled"]);
+});
+
+test("refresh settings persist independently of status and re-enabling schedules from the save time", async t => {
+    let calls = 0, now = Date.UTC(2026, 10, 15, 14);
+    const options = {
+        clock: () => now, loadFeed: async ({ url }: { url: string }) => {
+            calls++;
+            return { title: "Demo", url, entries: [entry({ title: "Original" })], etag: null, lastModified: null };
+        }
+    };
+    const { info } = openTest(t, options);
+    const service = feedServices(), input = { name: "Demo", url: "https://example.org/test" };
+    const id = await service.saveSource(input);
+    const current = (): FeedSource => service.getState({}).sources.find(row => row.id === id)!;
+    const configure = (intervalMinutes: number, autoRefresh = true): Promise<string> =>
+        service.saveSource({ ...input, id, mode: "schedule", autoRefresh, intervalMinutes });
+    now += 50 * 60000;
+    await configure(30);
+    assert.equal(current().nextRefresh, now + 30 * 60000);
+    for (const bad of [14, 1441, 30.2]) await assert.rejects(configure(bad), hasFailure("feed-invalid-interval"));
+    assert.equal(current().intervalMinutes, 30);
+    await configure(90, false);
+    session.close();
+    session.open(info.path, "open", options);
+    assert.deepEqual([current().intervalMinutes, current().autoRefresh, current().nextRefresh], [90, false, null]);
+    now += 3 * 3600000;
+    await service.checkDue();
+    assert.equal(calls, 1);
+    await service.refresh(id);
+    assert.equal(calls, 2);
+    now += 100000;
+    await configure(90);
+    assert.equal(current().nextRefresh, now + 90 * 60000);
+    service.setSourceStatus(id, "pause");
+    await configure(1440);
+    assert.deepEqual([current().status, current().intervalMinutes, current().nextRefresh], ["paused", 1440, null]);
+    service.setSourceStatus(id, "cancel");
+    await configure(15);
+    now += 2 * 86400000;
+    await service.checkDue();
+    assert.deepEqual([current().status, current().intervalMinutes, current().nextRefresh, calls], ["cancelled", 15, null, 2]);
+    assert.throws(() => service.setSourceStatus(id, "resume"), hasFailure("feed-invalid-action"));
+    await assert.rejects(service.saveSource({ ...input, id, mode: "resume" }), hasFailure("feed-invalid-action"));
+    const different = await service.saveSource({ ...input, url: input.url + "/other" });
+    assert.notEqual(different, id);
+    assert.equal(current().status, "cancelled");
+    assert.equal(await service.saveSource(input), id);
+    assert.equal(current().nextRefresh, now + 15 * 60000);
+});
+
+test("resume validates once, commits only on confirmation and rejects stale successes and failures", async t => {
+    let serial = 0, unavailable = false;
+    let pending: ReturnType<typeof Promise.withResolvers<FeedResult>> | undefined;
+    const url = "https://example.org/test", name = "Demo";
+    const response = (value: string): FeedResult => ({
+        title: name, url, entries: [entry({ externalId: value, title: value })], etag: null, lastModified: null
+    });
+    openTest(t, { loadFeed: async () => {
+        serial++;
+        if (unavailable) throw new Error("Offline");
+        return pending?.promise ?? response("Validated " + serial);
+    } });
+    const service = feedServices();
+    const id = await service.saveSource({ name, url });
+    const current = (): FeedState => service.getState({ sourceId: id });
+    const resume = { mode: "resume" as const, name, url, id };
+    for (const failed of [false, true]) {
+        const deferred = pending = Promise.withResolvers<FeedResult>();
+        const old = service.refresh(id);
+        pending = undefined;
+        service.setSourceStatus(id, "pause");
+        unavailable = true;
+        await assert.rejects(service.resolveSource(resume), /Offline/);
+        unavailable = false;
+        const cancelled = await service.resolveSource(resume);
+        service.discardSource(cancelled!);
+        assert.equal(feed.saveSource(cancelled!), "");
+        assert.equal(current().sources[0].status, "paused");
+        const count = current().total, before = serial;
+        const key = await service.resolveSource(resume);
+        assert.equal(current().total, count);
+        assert.equal(feed.saveSource(key!), id);
+        assert.equal(current().total, count + 1);
+        assert.equal(serial, before + 1);
+        if (failed) deferred.reject(new Error("Superseded failure"));
+        else deferred.resolve(response("Obsolete"));
+        await old;
+        assert.equal(current().total, count + 1);
+        assert.equal(current().sources[0].error, null);
+        assert.equal(current().sources[0].status, "enabled");
+    }
+    service.setSourceStatus(id, "pause");
+    const stale = await service.resolveSource(resume);
+    service.setSourceStatus(id, "cancel");
+    assert.throws(() => feed.saveSource(stale!), hasFailure("feed-invalid-action"));
+    assert.equal(current().sources[0].status, "cancelled");
+});
+
+test("failed status commit keeps the original timer and the in-flight request valid", async t => {
+    const waiting = Promise.withResolvers<FeedResult>();
+    const url = "https://example.org/rollback", name = "Rollback";
+    let count = 0;
+    const { database } = openTest(t, { loadFeed: async () => count++
+        ? waiting.promise : { title: name, url, entries: [], etag: null, lastModified: null } });
+    const service = feedServices(), id = await service.saveSource({ name, url });
+    const before = service.getState({}).sources[0], refreshing = service.refresh(id);
+    database.exec(`CREATE TEMP TRIGGER reject_status BEFORE UPDATE ON feed_schedule
+        BEGIN SELECT RAISE(ABORT, 'status rejected'); END;`);
+    assert.throws(() => service.setSourceStatus(id, "pause"), /status rejected/);
+    database.exec("DROP TRIGGER reject_status");
+    const saved = service.getState({}).sources[0];
+    assert.deepEqual([saved.status, saved.revision, saved.nextRefresh], ["enabled", before.revision, before.nextRefresh]);
+    waiting.resolve({ title: name, url, entries: [entry({ externalId: "new" })], etag: null, lastModified: null });
+    await refreshing;
+    assert.equal(service.getState({}).total, 1);
+});
+
+test("cancel and resubscribe or changing the URL back invalidates both kinds of late refresh result", async t => {
+    const name = "Demo", url = "https://example.org/demo";
+    let delayed: ReturnType<typeof Promise.withResolvers<FeedResult>> | undefined;
+    const result = (address: string, value: string): FeedResult => ({
+        title: name, url: address, entries: [entry({ externalId: value, title: value })], etag: null, lastModified: null
+    });
+    openTest(t, { loadFeed: async request => delayed?.promise ?? result(request.url, "Current") });
+    const service = feedServices(), id = await service.saveSource({ name, url });
+    for (const cancel of [false, true]) {
+        for (const fail of [false, true]) {
+            const pending = delayed = Promise.withResolvers<FeedResult>();
+            const old = service.refresh(id);
+            delayed = undefined;
+            if (cancel) {
+                service.setSourceStatus(id, "cancel");
+                assert.equal(await service.saveSource({ name, url }), id);
+            }
+            else {
+                await service.saveSource({ name, url: url + "/changed", id });
+                await service.saveSource({ name, url, id });
+            }
+            const before = service.getState({ sourceId: id });
+            if (fail) pending.reject(new Error("Late failure"));
+            else pending.resolve(result(url, "Stale"));
+            await old;
+            assert.deepEqual(service.getState({ sourceId: id }), before);
+        }
+    }
+});
+
+test("queued refresh obeys a changed schedule and changing settings cannot bypass retry-after", async t => {
+    let now = Date.UTC(2026, 10, 15, 14), unavailable = false, waiting = false;
+    const gate = Promise.withResolvers<void>(), requests: string[] = [];
+    openTest(t, { clock: () => now, loadFeed: async ({ url }) => {
+        if (unavailable) throw new FeedError({ kind: "feed-rate-limited" }, true, 3600000);
+        if (waiting) {
+            requests.push(url);
+            await gate.promise;
+        }
+        return { title: url, url, entries: [], etag: null, lastModified: null };
+    } });
+    const service = feedServices();
+    for (let i = 0; i < 5; i++) {
+        const url = "https://example.org/" + i;
+        await service.saveSource({ url, name: url });
+    }
+    now += 3600000;
+    waiting = true;
+    const queued = service.refresh();
+    assert.equal(requests.length, 4);
+    const { id, name, url } = service.getState({}).sources.find(row => !requests.includes(row.url))!;
+    const schedule = { id, name, url, mode: "schedule" as const };
+    await service.saveSource({ ...schedule, intervalMinutes: 90 });
+    gate.resolve();
+    await queued;
+    assert.equal(requests.length, 4);
+    waiting = false;
+    unavailable = true;
+    await service.refresh(id);
+    unavailable = false;
+    await service.saveSource({ ...schedule, autoRefresh: false });
+    await service.saveSource({ ...schedule, autoRefresh: true, intervalMinutes: 15 });
+    const current = (): FeedSource => service.getState({}).sources.find(row => row.id === id)!;
+    assert.equal(current().nextRefresh, now + 3600000);
+    await assert.rejects(service.refresh(id), hasFailure("feed-rate-limited"));
+    now += 3600000;
+    await service.checkDue();
+    assert.equal(current().nextRefresh, now + 900000);
+    assert.equal(current().error, null);
 });

@@ -154,7 +154,7 @@ async function annotated(t: TestContext): Promise<ReturnType<typeof fixture> & {
 }
 test("purging a paper removes its solely retained annotation pages, PDF bytes and timers", async t => {
     const { service, purge, id, annotation, file } = await annotated(t);
-    service.timers.set(id, "created_at", 0, true);
+    service.timers.set(id, "created_at", { kind: "absolute", at: Math.floor(Date.now() / 1000) + 300 }, true);
     confirm(token => service.trash([id], workspaceHistory, token));
     assert.equal(service.flags(annotation).deleted, true);
     const preview = purge.purge([id], "paper");
@@ -162,7 +162,7 @@ test("purging a paper removes its solely retained annotation pages, PDF bytes an
     if (preview.status === "confirmation") assert.deepEqual(new Set(preview.pages.map(page => page.id)), new Set([id, annotation]));
     assert.deepEqual(new Set(erase(purge, [id])), new Set([id, annotation]));
     assert.equal(existsSync(file), false);
-    for (const table of ["attachments", "timers"]) assert.equal(service.sql.prepare("SELECT count(*) FROM " + table).pluck().get(), 0, table);
+    for (const table of ["attachments", "timers", "notifications"]) assert.equal(service.sql.prepare("SELECT count(*) FROM " + table).pluck().get(), 0, table);
 });
 test("another live or recycled paper retains an annotation and the immutable attachment it still needs", async t => {
     const { service, purge, id, annotation, file } = await annotated(t);

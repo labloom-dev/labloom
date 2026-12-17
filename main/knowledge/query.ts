@@ -400,7 +400,7 @@ function indexedCalendarIds(range: CalendarRange): string[] {
         WHERE e.attr_id=@end AND e.value>@from AND typeof(e.value)='integer' AND d.value<@lower AND typeof(d.value)='integer'`;
     const { date, from, to, end, duration } = range;
     const lower = duration ? from - duration + 1 : from;
-    return statement(start + (end ? overlap : "")).pluck().all({ date, lower, to, ...(end ? { end, from } : {}) }) as string[];
+    return statement(start + (end && duration ? overlap : "")).pluck().all({ date, lower, to, ...(end && duration ? { end, from } : {}) }) as string[];
 }
 
 function calendarMatches(ids: string[], conditions: ViewCondition[], defs: Definitions, context: QueryContext): string[] {
@@ -455,7 +455,7 @@ function readCalendar(range: CalendarRange, conditions: ViewCondition[], defs: D
         LEFT JOIN page_attrs st ON st.page_id=p.id AND st.attr_id=@status
         LEFT JOIN page_attrs f ON f.page_id=p.id AND f.attr_id='pinned'
         WHERE typeof(d.value)='integer' AND d.value<@to AND (d.value>=@from OR @duration>0 AND
-            CASE WHEN typeof(e.value)='integer' AND e.value>d.value THEN e.value ELSE d.value+@duration END > @from)`)
+            CASE WHEN typeof(e.value)='integer' AND e.value>=d.value THEN e.value ELSE d.value+@duration END > @from)`)
         .all({ ...range, ids: JSON.stringify(matches) }) as (Omit<CalendarPage, "hasStatus" | "pinned"> & { hasStatus: number; pinned: number | null })[];
     return rows.map(page => ({ ...page, hasStatus: !!page.hasStatus, pinned: !!page.pinned }));
 }

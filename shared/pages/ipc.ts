@@ -28,7 +28,7 @@ export type RepeatEdit = { settings: RepeatSettings; version: string | null; nex
 
 export type PagesAPI = {
     list(query?: PageQuery): Promise<PageList>;
-    search(keyword: string, offset?: number, limit?: number): Promise<{ items: PageSearchResult[]; total: number }>;
+    search(keyword: string, offset?: number, limit?: number, kind?: PageKind, pageId?: string): Promise<{ items: PageSearchResult[]; total: number }>;
     viewIndex(lookup: ViewLookup, initialColumns?: string[], visibleGroups?: number & tags.Type<"uint32">): Promise<ViewResult>;
     releaseView(session: UUIDString): Promise<void>;
     viewBlock(pageId: UUIDString, blockId: UUIDString): Promise<ContentBlock | null>;

@@ -77,10 +77,13 @@ export function calendarDefinitions(fields: Pick<CalendarFields, "date" | "start
         const def = field && definitions.get(field.id);
         return def && !def.hidden && def.type === type && def.id !== exclude ? def as Definition<T> : undefined;
     }
+    const start = optional(fields.start, "minute");
+    const scheduleEnd: CalendarFields["end"] = { kind: "attribute", type: "minute", id: "schedule_end" };
     return {
         date: date as Definition<CalendarDateType> | undefined,
-        start: optional(fields.start, "minute"),
-        end: date?.type === "minute" || date?.type === "hour" ? optional(fields.end, date.type, date.id) : undefined,
+        start,
+        end: date?.type === "minute" || date?.type === "hour" ? optional(fields.end, date.type, date.id)
+            : date?.id === defaultOverviewDate.id && start?.id === "schedule_start" ? optional(scheduleEnd, "minute") : undefined,
         status: optional(fields.status, "status")
     };
 }

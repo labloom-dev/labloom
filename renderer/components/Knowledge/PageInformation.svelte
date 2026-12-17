@@ -2,7 +2,7 @@
     <LibraryInfo {tabId} {pageId} {source} {readonly}>
         {#snippet paperTitle()}
             {#if page?.kind === "paper" && title}
-                <div class="paper-title">
+                <div class="paper-title" data-search-title>
                     <Input
                         value={blockText(title)}
                         label={t("quickOpen.title")}

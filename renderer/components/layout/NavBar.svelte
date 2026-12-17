@@ -7,6 +7,15 @@
             pressed={!collapsed}
             onclick={() => oncommand("sidebar")}
         />
+        {#each ["back", "forward"] as const as id (id)}
+            <IconButton
+                icon={id === "back" ? "arrow-left" : "arrow-right"}
+                label={commandLabel(id)}
+                shortcut={commandShortcut(id)}
+                disabled={disabled(id)}
+                onclick={() => oncommand(id)}
+            />
+        {/each}
         {#if platform !== "mac"}<Menu {oncommand} {disabled} {onremember} />{/if}
     </div>
     <div class="search-launcher" class:waiting={!!sequence}>{@render children()}</div>

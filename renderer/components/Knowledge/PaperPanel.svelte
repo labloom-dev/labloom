@@ -36,10 +36,7 @@
                                 value={fileId}
                                 options={pdfs.map(file => ({ value: file.id, label: file.originalName }))}
                                 onchange={id => {
-                                    if (id && id !== fileId) {
-                                        onparams({ ...params, fileId: id });
-                                        void openFile(id);
-                                    }
+                                    if (id && id !== fileId) onparams({ ...params, fileId: id });
                                 }}
                             />
                         </div>
@@ -437,6 +434,12 @@
         };
     });
     $effect(() => {
+        const requested = params.fileId;
+        if (requested) untrack(() => {
+            if (fileId !== requested) void openFile(requested);
+        });
+    });
+    $effect(() => {
         const id = fileId;
         void untrack(() => loadAnnotations(id));
         return () => {
@@ -465,8 +468,10 @@
             const files = ids.length ? await window.api.papers.files(ids) : [];
             if (sequence !== fileRequest) return;
             pdfs = files.filter(file => file.mediaType === "application/pdf");
-            if (!pdfs.some(file => file.id === fileId)) {
-                const next = pdfs.find(file => file.id === params.fileId) ?? pdfs[0];
+            const requested = pdfs.find(file => file.id === params.fileId);
+            if (requested && requested.id !== fileId) await openFile(requested.id);
+            else if (!pdfs.some(file => file.id === fileId)) {
+                const next = pdfs[0];
                 if (next) await openFile(next.id);
                 else {
                     openRequest++;

@@ -9,7 +9,7 @@ export function differences(current: Bibliography, proposed: PaperCandidate): pa
     });
 }
 
-export async function supplements(candidates: PaperCandidate[], choices: ImportChoice[]): Promise<paperDialogState.PaperComparison[] | null> {
+export async function supplements(candidates: PaperCandidate[], choices: ImportChoice[], perInput = false): Promise<paperDialogState.PaperComparison[] | null> {
     const targets: (PaperTarget | undefined)[] = [];
     for (const [index, choice] of choices.entries()) {
         if (choice.action === "create") targets[index] = { kind: "candidate", index };
@@ -27,7 +27,7 @@ export async function supplements(candidates: PaperCandidate[], choices: ImportC
     for (const [index, choice] of choices.entries()) {
         const target = targets[index];
         if (choice.action !== "use" || !target) continue;
-        const candidate = candidates[index], key = targetKey(target);
+        const candidate = candidates[index], key = perInput ? String(index) : targetKey(target);
         const saved = target.kind === "paper" ? existing.get(target.id) : candidates[target.index];
         if (!saved) continue;
         const additions = differences(saved.fields, candidate);
@@ -37,7 +37,7 @@ export async function supplements(candidates: PaperCandidate[], choices: ImportC
         if (!additions.length && !attachments.length) continue;
         let comparison = comparisons.get(key);
         if (!comparison) {
-            comparison = { target, expected: saved.fields, changes: [], files: [] };
+            comparison = { target, ...(perInput ? { inputIndex: index, name: candidate.name } : {}), expected: saved.fields, changes: [], files: [] };
             comparisons.set(key, comparison);
         }
         for (const change of additions) if (!comparison.changes.some(previous => previous.field === change.field && previous.value === change.value))

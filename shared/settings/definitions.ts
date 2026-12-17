@@ -1,4 +1,5 @@
 import { validTimeZone } from "../content/time";
+import { defaultDateReminderTime, validDateReminderTime } from "../content/timers";
 import { languages } from "../locale";
 import { feedIntervals } from "../types/feed";
 
@@ -20,7 +21,8 @@ export const definitions = {
         zoom: choice([80, 90, 100, 110, 120, 130, 140, 150], 100),
         readingFont: choice(["sans", "serif", "mono"], "sans"),
         pageWidth: choice(["standard", "full"], "standard"),
-        timeZone: { category: "time", initial: "system", valid: validTimeZone }
+        timeZone: { category: "time", initial: "system", valid: validTimeZone },
+        dateReminderTime: { category: "reminders", initial: defaultDateReminderTime, valid: validDateReminderTime }
     },
     time: { weekStartsOn: choice([1, 0], 1) },
     editor: {
@@ -31,7 +33,13 @@ export const definitions = {
         pdfScale: choice(["auto", "page-actual", "page-width", "page-fit"], "auto"),
         downloadPDF: toggle(true)
     },
-    feed: { intervalMinutes: choice([15, 30, 60, 120, 180, 360, 720, 1440], feedIntervals.default) },
+    feed: {
+        intervalMinutes: {
+            options: [15, 30, 60, 120, 180, 360, 720, 1440],
+            initial: feedIntervals.default as number,
+            valid: (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= feedIntervals.min && value <= feedIntervals.max
+        }
+    },
     reminders: { systemNotifications: toggle(true) },
     history: {
         limit: {

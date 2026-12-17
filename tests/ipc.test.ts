@@ -52,10 +52,12 @@ test("every group rejects malformed IPC arguments before side effects and accept
             [{ batch: 0, blocks: [] }, workspaceHistory], [{ pageId: "A", batch: 0, blocks: [] }, workspaceHistory, undefined, 42],
             [{ pageId: "A", batch: 0, blocks: [] }]]],
         [pagesChannels.syncBlocks, [["A", []]]],
-        [attributesChannels.define, [["A", { id: "A", name: 3, type: "string", metadata: {} }, "B"], ["A", { id: "A", type: "string" }, "B"], ["A", { id: "A", type: "string", name: "A", metadata: { options: 1 } }, "B"]]],
+        [attributesChannels.define, [["A", { id: "A", name: 3, type: "string", metadata: {} }, "B"], ["A", { id: "A", type: "string" }, "B"],
+            ["A", { id: "A", type: "string", name: "A", metadata: { options: 1 } }, "B"], ["A", null, "B", "invalid"]]],
         [historyChannels.state, [["B"], [{ kind: "page" }], [{ kind: "tab", id: "B" }]]],
         [historyChannels.apply, [[workspaceHistory, "wrong"], [], ["", "undo"]]],
         [papersChannels.position, [["A", "B", { page: "1" }], ["A", "B", {}], ["A", "B", { page: 1, scale: false, rotation: 0, left: 0, top: 0 }]]],
+        [timersChannels.remove, [[], ["page", "attr"], ["page", "attr", false]]],
         [timersChannels.set, [["A", "B", false, 4, "C"], [], ["A", null, 0, true, "C"]]],
         [workspaceChannels.showFolder, [["C:/other"]]],
         [workspaceChannels.saveTabs, [[{ groups: "A", layout: {}, focusedGroupId: "B" }], [{ groups: [] }], [{ groups: [], layout: { type: "group", groupId: null }, focusedGroupId: "B" }]]],
@@ -162,8 +164,8 @@ test("review status values, groups and definition changes reschedule every remin
     await save(single);
     await call(attributesChannels.define, date, { id: date, name: "截止日期", type: "minute", metadata: {} });
     const page = await call<PageRecord>(pagesChannels.create, workspaceHistory, "A", { [date]: now + 3600, [id]: "replied" });
-    await call(timersChannels.set, page.id, date, 0, true);
-    await call(timersChannels.set, page.id, date, 300, true);
+    await call(timersChannels.set, page.id, date, { kind: "relative", leadSeconds: 0 }, true);
+    await call(timersChannels.set, page.id, date, { kind: "relative", leadSeconds: 300 }, true);
     const due = (muted: boolean): void => {
         assert.deepEqual(session.getNative().prepare("SELECT due_at FROM timers WHERE page_id=? ORDER BY lead_seconds").pluck().all(page.id),
             muted ? [null, null] : [now + 3600, now + 3300]);
@@ -173,11 +175,17 @@ test("review status values, groups and definition changes reschedule every remin
     const edit = async (attributes: Record<string, AttributeValue>): Promise<void> => {
         assert.equal((await call<CommitResult>(pagesChannels.commitEdit, { pageId: page.id, batch: 0, blocks: [], attributes }, pageHistory(page.id))).status, "saved");
     };
-    await save({ ...single, type: "status" });
+    const target = { ...single, type: "status" as const };
+    const preview = await call<AttributeImpact>(attributesChannels.define, id, target, undefined, "preview");
+    assert.equal(preview.conversion?.mode, "reset");
+    assert.deepEqual(preview.conversion?.values, [{ from: "replied", to: null }]);
+    assert.equal(await value(), "replied");
+    assert.equal(await call(attributesChannels.define, id, target, preview.token), null);
     const status = await field();
     assert.deepEqual(status.metadata.options, options.map(o => ({ ...o, group: "incomplete" })));
-    assert.equal(await value(), "replied");
+    assert.equal(await value(), null);
     due(false);
+    await edit({ [id]: "replied" });
     const last = status.metadata.options!.at(-1)!;
     last.group = "complete";
     await save(status);
@@ -202,9 +210,11 @@ test("review status values, groups and definition changes reschedule every remin
     await save(single);
     due(false);
     assert.deepEqual(await field(), single);
-    assert.equal(await value(), "replied");
-    await save({ ...single, type: "status" });
+    assert.equal(await value(), null);
+    await save(target);
     await save(status);
+    due(false);
+    await edit({ [id]: "replied" });
     due(true);
     await save({ ...status, metadata: { options: status.metadata.options!.slice(0, 2) } });
     due(false);

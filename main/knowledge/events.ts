@@ -11,6 +11,7 @@ export type Event =
     | { type: "feed-due" }
     | { type: "reminder-timers-due" }
     | { type: "repeats-due" }
+    | { type: "reminder-checking"; id: string; dueAt: number }
     | { type: "reminder"; notice: Notice; body: string };
 const listeners = new Set<(event: Event) => void>();
 
@@ -82,6 +83,9 @@ export function repeatsDue(): void {
 }
 export function reminderTimersDue(): void {
     emit({ type: "reminder-timers-due" });
+}
+export function reminderChecking(id: string, dueAt: number): void {
+    emit({ type: "reminder-checking", id, dueAt });
 }
 export function reminder(notice: Notice, body: string): void {
     workspace.requireWorkspace();

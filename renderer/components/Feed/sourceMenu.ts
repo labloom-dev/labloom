@@ -5,7 +5,7 @@ import { type MenuItem } from "../base/Menu.svelte";
 
 export function sourceMenu(scope: FeedScope, source: FeedSource | undefined, anyRefreshing: boolean, canRefresh: boolean, unread: number, actions: {
     refresh: (id?: string) => void;
-    edit: (source: FeedSource) => void;
+    edit: (source: FeedSource, mode: "edit" | "schedule" | "resubscribe") => void;
     status: (source: FeedSource, action: FeedSourceAction) => void;
     markAll: (source?: FeedSource) => void;
 }): MenuItem[] {
@@ -14,11 +14,16 @@ export function sourceMenu(scope: FeedScope, source: FeedSource | undefined, any
         { label: i18n.t("feed.markAllRead"), icon: "check", disabled: !unread, onselect: () => actions.markAll() }
     ];
     if (!source) return [];
-    if (source.status === "cancelled") return [{ label: i18n.t("feed.resubscribe"), icon: "undo", onselect: () => actions.status(source, "resume") }];
+    const schedule = { label: i18n.t("feed.schedule"), icon: "refresh" as const, onselect: () => actions.edit(source, "schedule") };
+    if (source.status === "cancelled") return [
+        { label: i18n.t("feed.resubscribe"), icon: "undo", onselect: () => actions.edit(source, "resubscribe") },
+        schedule
+    ];
     const paused = source.status === "paused";
     return [
         { label: i18n.t("feed.refresh"), icon: "refresh", disabled: paused || source.refreshing, onselect: () => actions.refresh(source.id) },
-        { label: i18n.t("feed.editSource"), icon: "edit", onselect: () => actions.edit(source) },
+        { label: i18n.t("feed.editSource"), icon: "edit", onselect: () => actions.edit(source, "edit") },
+        schedule,
         { label: i18n.t(paused ? "feed.resume" : "feed.pause"), icon: paused ? "undo" : "debug-pause", onselect: () => actions.status(source, paused ? "resume" : "pause") },
         { label: i18n.t("feed.markAllRead"), icon: "check", disabled: !source.unreadCount, onselect: () => actions.markAll(source) },
         { label: i18n.t("feed.cancel"), icon: "close", onselect: () => actions.status(source, "cancel") }

@@ -10,6 +10,7 @@ import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import { EditChanges } from "./changes";
 import * as commit from "./commit";
+import { reminderTimersDue } from "./events";
 import * as data from "./records";
 import * as timers from "./timerState";
 
@@ -70,7 +71,7 @@ export function copyPage(context: commit.Context, sourceId: string, options: {
         before: { [key]: { values: { independent: { value: 0 } } } },
         after: { [key]: { values: { independent: { value: 1 } } } }
     });
-    timers.copyReminders(sourceId, id);
+    if (timers.copyReminders(sourceId, id, options.values !== undefined)) context.after(reminderTimersDue);
     return id;
 }
 

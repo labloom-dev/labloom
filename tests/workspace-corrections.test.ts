@@ -51,17 +51,26 @@ test("retry opens the recent workspace that actually failed", async t => {
     assert.equal(retried.workspace.id, ids[2]);
 });
 
-test("retry keeps the create action and a recent workspace's expected identity", async t => {
+test("an initialized workspace retries opening with its original identity", async t => {
     const { directories } = workspaces(t);
     const ipc = fixture(t);
-    const newDirectory = folder(), keep = join(newDirectory, "keep.txt");
-    writeFileSync(keep, "keep");
-    const rejected = await startup.change(newDirectory, "create", hooks());
-    assert.equal(rejected.error?.kind, "workspace-folder-not-empty");
-    unlinkSync(keep);
+    const parent = folder(), newDirectory = join(parent, "New");
+    const prepare = Database.prototype.prepare;
+    const fault = t.mock.method(Database.prototype, "prepare", function (this: Database.Database, sql: string) {
+        if (this.name === join(newDirectory, "workspace.sqlite") && sql.startsWith("SELECT 1 FROM timers WHERE due_at")) {
+            throw new Error("first activation failed");
+        }
+        return prepare.call(this, sql);
+    });
+    const failed = await startup.create(parent, "New");
+    assert.equal(failed.status, "needs-workspace");
+    assert.equal(failed.attemptedPath, newDirectory);
+    const initialized = failed.initializedWorkspace;
+    assert.ok(initialized);
+    fault.mock.restore();
     const created = await ipc.call<ReturnType<typeof startup.restore>>(startupChannels.retry);
     assert.ok(created.status === "ready");
-    assert.equal(created.workspace.path, newDirectory);
+    assert.deepEqual(created.workspace, initialized);
     startup.close();
     startup.restore();
     const moved = directories[2] + "-moved";

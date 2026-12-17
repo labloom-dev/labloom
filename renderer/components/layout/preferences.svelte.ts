@@ -11,6 +11,7 @@ export const preferences = $state({ loaded: false, saving: false, error: "" as i
 let latest: SettingsSnapshot | undefined;
 let pending = 0, writes = Promise.resolve(), rejected: PreferencePatch = {}, writeError: i18n.ErrorValue = "";
 let savedZone = $state(appearance.timeZone);
+let savedDateReminderTime = $state(appearance.dateReminderTime);
 let savedWeekStart = $state(preferenceDefaults.time.weekStartsOn);
 export function currentWeekStart(): 0 | 1 {
     return savedWeekStart;
@@ -18,6 +19,9 @@ export function currentWeekStart(): 0 | 1 {
 const zone = $derived(resolveTimeZone(savedZone));
 export function currentTimeZone(): string {
     return zone;
+}
+export function currentDateReminderTime(): string {
+    return savedDateReminderTime;
 }
 
 let frameColors = "", appliedAppearance = "";
@@ -55,6 +59,7 @@ function receive(snapshot: SettingsSnapshot): void {
     latest = snapshot;
     keybindings.receiveKeybindings(snapshot);
     savedZone = snapshot.settings.appearance.timeZone;
+    savedDateReminderTime = snapshot.settings.appearance.dateReminderTime;
     savedWeekStart = snapshot.settings.time.weekStartsOn;
     preferences.loaded = true;
     shell.applyPanel(snapshot.settings.layout, snapshot.revision);

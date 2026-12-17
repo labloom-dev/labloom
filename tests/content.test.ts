@@ -490,7 +490,7 @@ test("keywords and display use the current application timezone on the same open
     assert.deepEqual(service.list({ keyword: "2026-11-20" }).items.map(page => page.id), [a.id]);
     assert.deepEqual(service.searchPages("2026-11-20").items[0].match, { field: "attribute", id: experimentDay, name: "实验日期", snippet: "2026-11-20" });
     const tag = randomUUID(), definition = service.attributes.definition("tags");
-    service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Research" }] } }, randomUUID());
+    assert.equal(service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Research" }] } }), null);
     service.commitEdit({ pageId: e.id, batch: 1, blocks: [], attributes: { tags: [tag] } }, pageHistory(e.id));
     assert.equal(service.list({ keyword: tag }).total, 0);
     assert.equal(service.list({ keyword: "research" }).total, 1);
@@ -519,15 +519,27 @@ test("quick open ranks titles, follows the first shared match and pages through 
     assert.equal(first.total, 4);
     assert.deepEqual([...first.items, ...next.items].map(page => page.id), [a.id, d.id, c.id, b.id]);
     assert.deepEqual(first.items[0].match, { field: "title" });
-    const body = { field: "body", snippet: "…" + "前".repeat(36) + "SiGnAl" + "后".repeat(36) + "…" };
+    const body = { field: "body", blockId: nested.id, snippet: "…" + "前".repeat(36) + "SiGnAl" + "后".repeat(36) + "…" };
     assert.deepEqual(first.items[1].match, body);
     assert.deepEqual(next.items[1].match, body);
     assert.deepEqual(next.items[0].match, { field: "attribute", id: "paper_authors", name: "作者", snippet: "Author SIGNAL" });
     assert.deepEqual(service.searchPages("signal", 4), { items: [], total: 4 });
+    assert.deepEqual(service.searchPages("signal", 0, 10, "editable").items.map(({ id }) => id), [a.id, d.id, b.id]);
+    assert.equal(service.searchPages("signal", 0, 10, "paper").items[0].id, c.id);
+    assert.deepEqual(service.searchPages("signal", 0, 1, "editable", d.id).items[0].match, body);
+    assert.deepEqual(service.searchPages("signal", 0, 1, "paper", c.id).items[0].match, next.items[0].match);
+    assert.deepEqual(service.searchPages("signal", 0, 1, undefined, removed.id), { items: [], total: 0 });
     assert.deepEqual(service.list({ keyword: "signal" }).items.map(page => page.id), [d.id, c.id, b.id, a.id]);
     const scoped = viewIndex({ type: "library", keyword: "signal", language: "en",
         query: { conditions: [{ field: { kind: "title" }, operator: "not-equals", values: [c.title] }], sort: [] } });
     assert.deepEqual(new Set(scoped.ids), new Set([a.id, b.id, d.id]));
+    assert.equal(edit(service, b, [text(nested, "Moved elsewhere")]).status, "saved");
+    assert.deepEqual(service.searchPages("signal", 0, 1, undefined, b.id).items[0].match,
+        { field: "body", blockId: later.id, snippet: "later signal" });
+    assert.equal(edit(service, b, [text(later, "Removed every occurrence")]).status, "saved");
+    assert.deepEqual(service.searchPages("signal", 0, 1, undefined, b.id), { items: [], total: 0 });
+    service.restore([removed.id], workspaceHistory);
+    assert.equal(service.searchPages("signal", 0, 1, undefined, removed.id).items[0].id, removed.id);
 });
 
 test("library sorting uses displayed values, pinyin, empty-last and stable ties during search", t => {
@@ -639,7 +651,7 @@ test("a page copy expands shared positions, retargets local links and preserves 
     assert.equal(copy.attributes.independent, true);
     assert.equal(copy.attributes.pinned, false);
     assert.equal(copy.attributes.created_at, Date.UTC(2026, 11, 14) / 1000);
-    assert.deepEqual(service.timers.settings(copyId), { schedule_date: [900] });
+    assert.deepEqual(service.timers.settings(copyId).schedule_date.map(setting => setting.timing), [{ kind: "relative", leadSeconds: 900 }]);
     assert.equal(history.apply(workspaceHistory, "undo").status, "saved");
     assert.equal(service.get(copyId).attributes.deleted, true);
     assert.equal(service.get(blankId).attributes.deleted, true);

@@ -18,7 +18,7 @@ import * as commit from "../main/knowledge/commit";
 import * as events from "../main/knowledge/events";
 import { defaultSettings, minWindowHeight, minWindowWidth } from "../shared/settings/defaults";
 import { definitions, sections } from "../shared/settings/definitions";
-import { dayToSeconds } from "../shared/content/time";
+import { dayToSeconds, wallToSeconds } from "../shared/content/time";
 import { randomUUID } from "node:crypto";
 import { hasFailure } from "./failures";
 
@@ -90,7 +90,8 @@ test("every setting validates individual choices, rejects invalid values and res
     for (const section of sections) for (const [key, item] of Object.entries(definitions[section])) {
         const change = (value: unknown): boolean => settings.update({ [section]: { [key]: value } }).success;
         const options = "options" in item ? item.options : typeof item.initial === "boolean" ? [true, false]
-            : key === "limit" ? [null, 1, Number.MAX_SAFE_INTEGER] : ["system", "UTC", "Asia/Singapore"];
+            : key === "limit" ? [null, 1, Number.MAX_SAFE_INTEGER]
+                : key === "dateReminderTime" ? ["00:00", "08:30", "23:59"] : ["system", "UTC", "Asia/Singapore"];
         for (const option of options) assert.equal(change(option), true, key);
         for (const bad of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, "invalid", {}, undefined]) assert.equal(change(bad), false, key);
         assert.equal(change(options.find(option => option !== item.initial)), true);
@@ -220,23 +221,44 @@ test("invalid settings are backed up intact and startup reports the backup path"
     startup.close();
 });
 
-test("timezone subscriptions recalculate date reminders and notify the workspace without changing page timestamps", async t => {
-    fixture(t);
+test("time preferences recalculate and persist date reminders without shifting exact deadlines", async t => {
+    const root = fixture(t), path = folder();
     effects.initialize();
     t.after(() => effects.release());
+    assert.equal(settings.get().settings.appearance.dateReminderTime, "09:00");
     settings.update({ appearance: { timeZone: "UTC" } });
-    session.open(folder(), "create");
+    let clock = Date.parse("2026-12-15T00:00:00Z");
+    session.open(path, "create", { clock: () => clock });
     t.after(() => session.close());
-    const page = edits.createPage("editable", "A", { schedule_date: dayToSeconds("2027-01-01") });
+    const exact = wallToSeconds("2027-01-01T09:45", "UTC");
+    const page = edits.createPage("editable", "A", { schedule_date: dayToSeconds("2027-01-01"), schedule_end: exact });
     timers.set(page.id, "schedule_date", 0, true);
-    const sql = session.getNative(), due = (): number => sql.prepare("SELECT due_at FROM timers WHERE page_id=?").pluck().get(page.id) as number;
-    const before = due(), modified = records.get(page.id).attributes.modified_at;
+    timers.set(page.id, "schedule_end", 0, true);
+    const due = (field: string): number => session.getNative().prepare("SELECT due_at FROM timers WHERE page_id=? AND attr_id=?").pluck().get(page.id, field) as number;
+    const before = due("schedule_date"), modified = records.get(page.id).attributes.modified_at;
+    assert.equal(before, wallToSeconds("2027-01-01T09:00", "UTC"));
     const observed: events.Event[] = [];
     t.after(events.subscribe(event => observed.push(event)));
     settings.update({ appearance: { timeZone: "Asia/Shanghai", language: "en" } });
-    assert.equal(due(), before - 8 * 3600);
-    assert.ok(observed.some(event => event.type === "knowledge" && event.change.notices));
+    assert.equal(due("schedule_date"), before - 8 * 3600);
+    assert.equal(due("schedule_end"), exact);
+    assert.ok(observed.some(event => event.type === "reminder-timers-due"));
     assert.equal(records.get(page.id).attributes.modified_at, modified);
+    for (const bad of ["24:00", "8:30", "08:30:00", ""]) assert.equal(settings.update({ appearance: { dateReminderTime: bad } }).success, false);
+    assert.equal(settings.update({ appearance: { dateReminderTime: "08:30" } }).success, true);
+    const changed = wallToSeconds("2027-01-01T08:30", "Asia/Shanghai");
+    assert.equal(due("schedule_date"), changed);
+    assert.equal(due("schedule_end"), exact);
+    assert.equal((await settings.flush(settings.get().settingsRevision)).success, true);
+    session.close();
+    settings.initialize(root);
+    session.open(path, "open", { clock: () => clock });
+    assert.equal(settings.get().settings.appearance.dateReminderTime, "08:30");
+    assert.equal(due("schedule_date"), changed);
+    clock = changed * 1000;
+    await timers.check();
+    assert.ok(observed.some(event => event.type === "reminder" && event.notice.attrId === "schedule_date"));
+    assert.ok(observed.every(event => event.type !== "reminder" || event.notice.attrId !== "schedule_end"));
 });
 
 test("workspace settings merge, survive reopen and stay out of page timestamps and undo", t => {

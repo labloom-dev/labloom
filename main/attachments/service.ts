@@ -220,9 +220,13 @@ export function importImage(name: string, mediaType: string, chunks: AsyncIterab
     return transfer.stage(join(session.info.path, "attachments"), chunks, target => publish(target, { originalName, mediaType }, session, signal));
 }
 
-export function releaseHandoffs(ids: string[]): void {
-    for (const id of ids) handedOut.delete(id);
+export function releaseHandoffs(ids: string[], discard = false): void {
+    const released = ids.filter(id => handedOut.delete(id));
     if (!handedOut.size) release();
+    if (discard && released.length && workspace.ready()) {
+        const session = workspace.requireWritableWorkspace();
+        withFileCleanup(session.db, session.info.path, cleanup => cleanup([]), new Set(released));
+    }
 }
 
 // Watch committed references while an imported file is waiting to be linked.
@@ -259,7 +263,7 @@ export function holdFileCleanup(db: WorkspaceDatabase): () => void {
 }
 
 /** Collect irreversible garbage together; failed deletion restores rows and bytes. */
-export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: (cleanup: (blocks: string[]) => string[]) => T): T {
+export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: (cleanup: (blocks: string[]) => string[]) => T, onlyFiles?: Set<string>): T {
     const moved: { from: string; to: string }[] = [];
     let result: T;
     try {
@@ -267,7 +271,7 @@ export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: 
             if (blocks.length) db.$client.prepare("DELETE FROM blocks WHERE id IN (SELECT value FROM json_each(?))").run(JSON.stringify(blocks));
             if (backupReaders.has(db)) return blocks;
             for (const file of unreferencedFiles(db)) {
-                if (handedOut.has(file.id)) continue;
+                if (handedOut.has(file.id) || onlyFiles && !onlyFiles.has(file.id)) continue;
                 const from = attachmentPath(root, file.storedName), to = from + ".purge-" + randomUUID();
                 if (existsSync(from)) {
                     renameSync(from, to);

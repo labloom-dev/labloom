@@ -1,11 +1,11 @@
 import { type HistorySource } from "../../shared/history/ipc";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
-import { attributeTargets, decodeValue, record, validUUID } from "../../shared/attrs/values";
+import { attributeTargetKind, attributeTargets, record, validUUID } from "../../shared/attrs/values";
 import { blockText, payload } from "../../shared/content/blocks";
 import { isTimeType, nowSeconds } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
-import { type AttributeDefinition, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
+import { type AttributeDefinition, type AttributeDefinitionMode, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
 import { bodylessPageKinds, pageKinds, type BlockDeletion, type ChangePreview, type CommitResult, type ContentBlock, type EditCommit, type PageKind, type PageRecord, type Placement, type Target } from "../../shared/types/content";
 import * as workspace from "../workspaceState";
 import { storedAttachment } from "../attachments/service";
@@ -13,10 +13,10 @@ import * as attributes from "./attributes";
 import { fingerprint } from "./attributes";
 import { EditChanges, type PagePatch, type RowChanges } from "./changes";
 import * as commit from "./commit";
+import { reminderTimersDue } from "./events";
 import * as data from "./records";
 import * as retention from "./retention";
 import { clearRulesForMissingField, resumeRepeats } from "./repeat";
-import * as timerState from "./timerState";
 
 
 class DefinitionRollback extends Error {
@@ -39,6 +39,7 @@ type CreationIdentity = { id: string; writeId: string };
 export function create(source: HistorySource, title = "", initial: Record<string, AttributeValue> = {}, parentId?: string, kind: PageKind = "editable",
     identity?: CreationIdentity): PageRecord {
     validateInitial(initial);
+    if (kind === "feed") throw new LabloomError({ kind: "feed-invalid-source" });
     return createPage(kind, title, kind === "annotation" && !parentId ? { independent: true, ...initial } : initial, parentId, source, identity);
 }
 
@@ -377,37 +378,52 @@ function completedOption(definition: AttributeDefinition | undefined, value: Att
     return definition?.type === "status" && !!definition.metadata.options?.some(option => option.id === value && option.group === "complete");
 }
 
-export function setDefinition(id: string, definition: AttributeDefinition | null, token?: string): AttributeImpact | null {
+export function setDefinition(id: string, definition: AttributeDefinition | null, token?: string, mode?: AttributeDefinitionMode): AttributeImpact | null {
     workspace.requireWorkspace();
     try {
         commit.run({ history: false, confirmation: token }, context => {
             const change = attributes.prepareDefinitionChange(id, definition);
-            const { impact, before: previous, owners } = change;
-            for (const page of impact.pages) data.writable(page.id);
-            const plan = new EditChanges();
-            const previousValues = new Map(owners.map(pageId => [pageId, data.valuesFor([pageId]).get(pageId)?.[id]]));
-            const previousLinks = new Map(owners.map(pageId => [pageId, data.outgoing({ kind: "page", id: pageId })]));
-            change.persist();
-            const next = definition ? attributes.definition(id) : undefined;
-            if ([previous?.type, next?.type].some(type => ["page-link", "page-links", "file", "files"].includes(type ?? ""))) {
-                for (const pageId of owners) {
-                    const value = plan.readValue(pageId, id)?.value;
-                    const targets = next && value !== undefined ? attributeTargets(next.type, decodeValue(next, value)) : [];
-                    plan.setLinks({ kind: "page", id: pageId }, id, targets, previousLinks.get(pageId), false);
+            const { impact, before: previous, next, owners, values } = change;
+            if (!impact.conversion) for (const page of impact.pages) data.writable(page.id);
+            const linked = previous && attributeTargetKind(previous.type) || next && attributeTargetKind(next.type);
+            const previousLinks = new Map(linked ? owners.map(pageId => [pageId, data.outgoing({ kind: "page", id: pageId })]) : []);
+            const recycleIds = (projection?: ReturnType<typeof retention.project>): string[] =>
+                projection?.changes.filter(row => !row.deleted && row.reason !== null).map(row => row.id).sort() ?? [];
+
+            function linkPlan(preview: boolean, backup?: AttributeDefinition): EditChanges {
+                const plan = new EditChanges();
+                if (linked) for (const [pageId, value] of values) {
+                    const source = { kind: "page" as const, id: pageId };
+                    plan.setLinks(source, id, next ? attributeTargets(next.type, value.to) : [], previousLinks.get(pageId), preview);
+                    if (backup) plan.setLinks(source, backup.id, attributeTargets(backup.type, value.from), [], false);
                 }
+                return plan;
             }
-            let ids: string[] = [];
-            context.persist(plan, undefined, undefined, projected => {
-                ids = projected?.changes.filter(row => !row.deleted && row.reason !== null).map(row => row.id) ?? [];
-                const combined: AttributeImpact = { ...impact, token: fingerprint({ impact: impact.token, ids }), recycled: ids.map(id => ({ id, title: data.title(id, "") })) };
-                if ((impact.pages.length || ids.length) && token !== combined.token) throw new DefinitionRollback(combined);
+
+            let ids = linked ? recycleIds(commit.forecast(linkPlan(true))) : [];
+            const recycled = ids.map(id => ({ id, title: data.title(id, "") }));
+            const combined = { ...impact, token: fingerprint({ impact: impact.token, recycled }), recycled };
+            if (mode === "preview" || (token !== undefined || mode === "backup" || impact.conversion || impact.pages.length || ids.length) && token !== combined.token)
+                throw new DefinitionRollback(combined);
+
+            let backup: AttributeDefinition | undefined;
+            if (mode === "backup") {
+                if (!impact.conversion?.backupName || !previous) throw new LabloomError({ kind: "attribute-conversion-backup" });
+                backup = { ...previous, id: `custom:${randomUUID()}`, name: impact.conversion.backupName };
+            }
+
+            change.persist(backup);
+            context.persist(linkPlan(false, backup), undefined, undefined, projected => {
+                ids = recycleIds(projected);
             });
-            for (const pageId of owners) {
-                const before = previousValues.get(pageId), after = data.valuesFor([pageId]).get(pageId)?.[id];
-                if (completedOption(previous, before) !== completedOption(next, after)) timerState.recalculate(pageId);
-                else if (previous?.type !== next?.type || JSON.stringify(before) !== JSON.stringify(after)) timerState.recalculate(pageId, [id, "modified_at"]);
+            for (const [pageId, { from, to }] of values) {
+                if (!backup && completedOption(previous, from) !== completedOption(next ?? undefined, to)) commit.recalculateTimers(context, pageId);
+                else if (previous?.type !== next?.type || JSON.stringify(from) !== JSON.stringify(to)) commit.recalculateTimers(context, pageId, [id, "modified_at"]);
             }
-            if (previous && isTimeType(previous.type) && previous.type !== next?.type) clearRulesForMissingField(context, id);
+            if (previous && isTimeType(previous.type) && previous.type !== next?.type) {
+                clearRulesForMissingField(context, id);
+                if (!next) context.after(reminderTimersDue);
+            }
             const removedOptions = previous?.metadata.options?.some(option => !next?.metadata.options?.some(value => value.id === option.id));
             commit.invalidate([...new Set([...impact.pages.map(p => p.id), ...ids])].map(id => "page:" + id)
                 .concat(!next || previous?.type !== next.type || removedOptions ? ["attribute:" + id] : []));

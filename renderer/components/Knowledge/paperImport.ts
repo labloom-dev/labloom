@@ -29,7 +29,9 @@ export async function acquireMetadata<T>(signal: AbortSignal, load: (request: st
     };
     signal.addEventListener("abort", abort, { once: true });
     try {
-        return await load(token);
+        const value = await load(token);
+        signal.throwIfAborted();
+        return value;
     }
     finally {
         signal.removeEventListener("abort", abort);
@@ -38,7 +40,7 @@ export async function acquireMetadata<T>(signal: AbortSignal, load: (request: st
 
 type Input = { name: string };
 export async function acquire<T extends Input>(title: TranslationKey, items: T[],
-    load: (item: T, signal: AbortSignal) => Promise<PaperAcquisition>): Promise<PaperAcquisition> {
+    load: (item: T, signal: AbortSignal) => Promise<PaperAcquisition>): Promise<PaperAcquisition & { cancelled: boolean }> {
     const status = paperDialogState.progress(title, items.length), signal = status.controller.signal;
     const candidates: PaperCandidate[] = [], reports: PaperReport[] = [];
     try {
@@ -47,8 +49,10 @@ export async function acquire<T extends Input>(title: TranslationKey, items: T[]
                 reports.push({ name: item.name, reason: "unprocessed" });
                 continue;
             }
+            status.name = item.name;
             try {
                 const result = await load(item, signal);
+                signal.throwIfAborted();
                 for (const candidate of result.candidates) candidates.push(candidate);
                 for (const report of result.reports) reports.push(report);
             }
@@ -63,29 +67,51 @@ export async function acquire<T extends Input>(title: TranslationKey, items: T[]
     finally {
         paperDialogState.finishProgress(status);
     }
-    return { candidates, reports };
+    return { candidates, reports, cancelled: signal.aborted };
 }
 
 type Commit = (input: PaperImport) => Promise<PaperImportResult>;
-type ConfirmedImport = PaperImportResult & { generation: number };
-type ConfirmOptions = { parentId?: string; commit?: Commit; reports?: PaperReport[] };
+export type ConfirmedImport = PaperImportResult & { generation: number };
+type ConfirmOptions = paperDialogState.ImportPlacement & { commit?: Commit; reports?: PaperReport[] };
+
+export async function duplicateChoices(candidates: PaperCandidate[]): Promise<{ choices: ImportChoice[]; generation: number } | null> {
+    const status = paperDialogState.progress("bibliography.checkingDuplicates");
+    const { signal } = status.controller;
+    try {
+        const { matches, generation } = await window.api.papers.duplicates(candidates);
+        if (signal.aborted) return null;
+        if (!matches.some(entries => entries.length)) return { generation, choices: candidates.map(candidate => ({ action: "create", candidate })) };
+        const choices = await paperDialogState.chooseDuplicates(candidates, matches);
+        return choices && { choices, generation };
+    }
+    finally {
+        paperDialogState.finishProgress(status);
+    }
+}
+
 export async function confirmImport(candidates: PaperCandidate[], source: HistorySource, {
-    parentId, commit = input => window.api.papers.writeBibliographies(input, source), reports
+    parentId, independent, commit = input => window.api.papers.writeBibliographies(input, source), reports
 }: ConfirmOptions = {}): Promise<ConfirmedImport | null> {
-    const api = window.api.papers;
     if (!candidates.length) return null;
     while (true) {
-        const { matches, generation } = await api.duplicates(candidates);
-        const choices: ImportChoice[] | null = matches.some(entries => entries.length)
-            ? await paperDialogState.chooseDuplicates(candidates, matches)
-            : candidates.map(candidate => ({ action: "create", candidate }));
-        if (!choices || choices.every(choice => choice.action === "skip")) return null;
+        const plan = await duplicateChoices(candidates);
+        if (!plan) return null;
+        const { generation, choices } = plan;
         while (true) {
             const comparisons = await supplements(candidates, choices);
             if (!comparisons) break;
             const patches = comparisons.length ? await paperDialogState.comparePapers(comparisons) : [];
+            if (!patches) return null;
+            const status = paperDialogState.progress("bibliography.savingBibliographies", undefined, false);
             try {
-                const result = await write(() => commit({ generation, choices, patches, parentId }));
+                const result = choices.some(choice => choice.action !== "skip")
+                    ? await write(() => commit({ generation, choices, patches, parentId, independent }))
+                    : { pageIds: [], created: [], targets: [] };
+                if (reports) for (const [index, choice] of choices.entries()) {
+                    const pageId = result.targets?.[index] ?? undefined;
+                    reports.push({ name: candidates[index].name, pageId,
+                        reason: choice.action === "create" ? "created" : choice.action === "use" ? "reused" : "skipped" });
+                }
                 return { ...result, generation };
             }
             catch (error) {
@@ -93,23 +119,28 @@ export async function confirmImport(candidates: PaperCandidate[], source: Histor
                 if (failure.kind === "paper-preview-changed") continue;
                 if (!reports) throw error;
                 for (const [index, choice] of choices.entries()) {
-                    if (choice.action !== "skip") reports.push({ name: candidates[index].name, reason: "failed", error: failure });
+                    reports.push(choice.action === "skip"
+                        ? { name: candidates[index].name, reason: "skipped" }
+                        : { name: candidates[index].name, reason: "failed", error: failure });
                 }
                 return null;
+            }
+            finally {
+                paperDialogState.finishProgress(status);
             }
         }
     }
 }
 
 export async function finishImport(acquired: PaperAcquisition, result: ConfirmedImport | null, source: HistorySource,
-    select: (ids: string[], single: boolean) => Promise<void>): Promise<void> {
+    select: (ids: string[], single: boolean) => Promise<void>, retry = false): Promise<boolean> {
     const { candidates, reports } = acquired;
     if (result) {
         if (preferences.values.papers.downloadPDF) void downloadFullTexts(result, candidates, source);
-        if (result.pageIds.length) await select(result.pageIds, result.pageIds.length === 1 && !reports.some(report =>
-            report.reason === "failed" || report.reason === "unprocessed" || report.reason === "bibtexSyntax"));
+        if (result.pageIds.length) await select(result.pageIds, candidates.length === 1 && !reports.some(report =>
+            report.reason === "failed" || report.reason === "unprocessed" || report.reason === "bibtexSyntax" || report.reason === "bibtexFile"));
     }
-    await paperDialogState.showPaperReport(reports);
+    return paperDialogState.showPaperReport(reports, "bibliography.results", retry);
 }
 
 async function downloadFullTexts({ created, generation }: ConfirmedImport, candidates: PaperCandidate[], source: HistorySource): Promise<void> {

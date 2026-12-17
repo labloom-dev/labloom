@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { releaseHandoffs, stagePaths } from "../main/attachments/service";
@@ -9,6 +9,7 @@ import { bibliographies, findDuplicates, writeBibliographies } from "../main/kno
 import { bibTeXCandidates } from "../main/papers/bibtex";
 import { exportScope } from "../main/papers/export";
 import { candidateFromCSL, fetchPaperMetadata } from "../main/papers/metadata";
+import { readBibTeX } from "../main/papers/readBibTeX";
 import { localPDFCandidate } from "../main/papers/pdf";
 import { payload } from "../shared/content/blocks";
 import { workspaceHistory } from "../shared/history/ipc";
@@ -379,4 +380,66 @@ test("duplicate matching distinguishes all three bases and batch repeats across 
     assert.deepEqual(matches.slice(0, 3).map(rows => rows[0].reasons), [["source"], ["doi"], ["title"]]);
     assert.deepEqual(matches[3], []);
     assert.deepEqual(matches[4].map(match => match.target), [{ kind: "paper", id: ids[9999] }, { kind: "candidate", index: 2 }]);
+});
+
+test("BibTeX can be cancelled while a large single file is being parsed", async () => {
+    const dir = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "bibtex-cancel-"));
+    const small = join(dir, "small.bib"), large = join(dir, "large.bib");
+    const entry = "@article{article, title={Worker import}, author={Jane Doe and Kim Lee}}\n";
+    writeFileSync(small, entry);
+    writeFileSync(large, entry.repeat(130_000));
+    const controller = new AbortController();
+    const previous = await readBibTeX(small, controller.signal);
+    assert.deepEqual(previous.candidates[0].authorNames?.map(author => author.display), ["Jane Doe", "Kim Lee"]);
+    const pending = readBibTeX(large, controller.signal);
+    const timer = setTimeout(() => controller.abort(), 75);
+    try {
+        await assert.rejects(pending, { name: "AbortError" });
+    }
+    finally {
+        clearTimeout(timer);
+    }
+});
+
+test("independent imported papers and references undo and redo together", t => {
+    const { knowledge, history } = fixture(t);
+    const parent = knowledge.create("editable", "Import location");
+    const source = pageHistory(parent.id);
+    const { generation } = findDuplicates([]);
+    const { pageIds: [id] } = writeBibliographies({ generation, parentId: parent.id, independent: true,
+        choices: [{ action: "create", candidate: candidate({ title: "Independent reference" }) }], patches: [] }, source);
+    assert.equal(knowledge.get(id).attributes.independent, true);
+    assert.deepEqual(exportScope({ kind: "references", pageId: parent.id }).map(paper => paper.id), [id]);
+    history.apply(source, "undo");
+    assert.equal(knowledge.get(id).attributes.deleted, true);
+    assert.deepEqual(exportScope({ kind: "references", pageId: parent.id }), []);
+    history.apply(source, "redo");
+    assert.equal(knowledge.get(id).attributes.independent, true);
+    assert.deepEqual(exportScope({ kind: "references", pageId: parent.id }).map(paper => paper.id), [id]);
+});
+
+test("write failure after inserting the first bibliography rolls back the whole batch", t => {
+    const { knowledge, database } = fixture(t);
+    const parent = knowledge.create("editable", "Import location");
+    const { generation } = findDuplicates([]);
+    database.exec(`CREATE TRIGGER fail_second_bibliography BEFORE INSERT ON pages
+        WHEN NEW.kind='paper' AND EXISTS(SELECT 1 FROM pages WHERE kind='paper')
+        BEGIN SELECT RAISE(ABORT, 'Injected bibliography failure'); END;`);
+    const choices = ["First paper", "Second paper"].map(title => ({ action: "create" as const, candidate: candidate({ title }) }));
+    assert.throws(() => writeBibliographies({ generation, parentId: parent.id, choices, patches: [] }, pageHistory(parent.id)));
+    assert.equal(database.prepare("SELECT COUNT(*) FROM pages WHERE kind='paper'").pluck().get(), 0);
+    assert.deepEqual(exportScope({ kind: "references", pageId: parent.id }), []);
+});
+
+test("discarding an uncommitted handoff keeps committed attachments", async t => {
+    const { knowledge, database } = fixture(t);
+    const file = join(fixtureRoot, "unidentified.pdf");
+    const { files: [kept, discarded] } = await stagePaths([file, file], true);
+    const incoming = { ...candidate({ title: "Keep committed file" }), fileIds: [kept.id] };
+    const { generation } = findDuplicates([incoming]);
+    const { pageIds: [id] } = writeBibliographies({ generation,
+        choices: [{ action: "create", candidate: incoming }], patches: [] }, workspaceHistory);
+    releaseHandoffs([kept.id, discarded.id], true);
+    assert.deepEqual(knowledge.get(id).attributes.paper_files, [kept.id]);
+    assert.deepEqual(database.prepare("SELECT id FROM attachments").pluck().all(), [kept.id]);
 });

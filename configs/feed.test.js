@@ -508,6 +508,13 @@ test("temporary failures retry after 30 seconds, 2 minutes and 10 minutes, then 
     await service.checkDue();
     assert.equal(source().nextRefresh - clock.now, 45 * minute);
 
+    // Changing the interval cannot bypass the server's Retry-After.
+    const limitedUntil = source().nextRefresh;
+    await service.saveSource({ id, name: "Flaky", url: source().url, intervalMinutes: 15 });
+    assert.equal(source().nextRefresh, limitedUntil);
+    await assert.rejects(service.refresh(id), hasFailure("feed-rate-limited"));
+    clock.now = limitedUntil;
+    await service.saveSource({ id, name: "Flaky", url: source().url, intervalMinutes: 120 });
     // Errors that will not fix themselves are not retried early.
     outcome = "ok";
     await service.refresh(id);
@@ -559,17 +566,19 @@ test("only sources that are due, enabled and automatic are refreshed in the back
     assert.deepEqual(requested.sort(), ["/hourly", "/manual", "/quick"]);
     await assert.rejects(service.refresh(paused), hasFailure("feed-paused"));
 
-    // Resuming makes a source due at once, so what it missed is fetched on the next check.
+    // Confirmation commits the validated content once and schedules the next regular refresh.
     requested.length = 0;
-    service.setSourceStatus(paused, "resume");
-    assert.deepEqual([byId(paused).status, byId(paused).nextRefresh], ["enabled", clock.now]);
+    assert.throws(() => service.setSourceStatus(paused, "resume"), hasFailure("feed-invalid-action"));
+    await service.saveSource({ id: paused, name: "Paused", url: byId(paused).url, mode: "resume" });
+    assert.deepEqual([byId(paused).status, byId(paused).nextRefresh], ["enabled", clock.now + 15 * minute]);
     await service.checkDue();
     assert.deepEqual(requested, ["/paused"]);
 
-    // A shorter interval takes effect from the last check, not from the next success.
+    // The next interval begins when the user saves the new setting.
+    clock.now += 50 * minute;
     requested.length = 0;
     await service.saveSource({ id: hourly, name: "Hourly", url: "https://example.org/hourly", intervalMinutes: 30 });
-    assert.equal(byId(hourly).nextRefresh, byId(hourly).lastChecked + 30 * minute);
+    assert.equal(byId(hourly).nextRefresh, clock.now + 30 * minute);
     await assert.rejects(service.saveSource({ id: hourly, name: "Hourly", url: "https://example.org/hourly", intervalMinutes: 5 }), hasFailure("feed-invalid-interval"));
     assert.deepEqual(requested, [], "changing settings does not fetch again");
 });
@@ -622,7 +631,8 @@ test("a result that arrives after its source was paused, cancelled or readdresse
         const state = service.getState({ sourceId: id });
         assert.deepEqual([state.total, state.sources[0].refreshing, state.sources[0].error], [1, false, null]);
         slow = false;
-        service.setSourceStatus(id, "resume");
+        const { name, url, status } = state.sources[0];
+        await service.saveSource(status === "paused" ? { id, name, url, mode: "resume" } : { name, url });
     }
 });
 
@@ -679,7 +689,11 @@ test("a few sources are fetched at a time, and those waiting their turn already 
             const result = service.knowledge.trash([ids[6]], { kind: "workspace" });
             if (result.status === "confirmation") service.knowledge.trash([ids[6]], { kind: "workspace" }, result.preview.token);
         }
-        else service.knowledge.attributes.write(ids[6], { feed_url: "https://example.org/changed" });
+        else {
+            holding = false;
+            await service.saveSource({ id: ids[6], name: "Changed", url: "https://example.org/changed" });
+            holding = true;
+        }
         while (releases.length) {
             releases.shift()();
             await new Promise(resolve => setImmediate(resolve));

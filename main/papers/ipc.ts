@@ -7,7 +7,7 @@ import * as bibliography from "../knowledge/bibliography";
 import { exportBibTeX } from "../../shared/papers/bibtexExport";
 import { exportScope, saveBibliographyFile } from "./export";
 import { localPDFCandidate } from "./pdf";
-import { readBibTeX } from "./bibtex";
+import { readBibTeX } from "./readBibTeX";
 import { t } from "../ui/i18n";
 import { fetchPaperMetadata, paperUserAgent } from "./metadata";
 import * as workspace from "../workspaceState";
@@ -30,6 +30,11 @@ export function registerPapersIPCs(window: BrowserWindow): void {
             const value = await load(AbortSignal.any([controller.signal, session.controller.signal]), session);
             if (!workspace.isCurrent(session)) throw new LabloomError({ kind: "workspace-not-ready" });
             return value;
+        }
+        catch (error) {
+            if (controller.signal.aborted) throw new LabloomError({ kind: "paper-import-cancelled" });
+            if (!workspace.isCurrent(session)) throw new LabloomError({ kind: "workspace-not-ready" });
+            throw error;
         }
         finally {
             pending.delete(key);

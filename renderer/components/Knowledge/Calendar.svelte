@@ -541,7 +541,8 @@
     function storedFields(next: CalendarSettings): CalendarSettings {
         if (!definitions.length) return next;
         const { date, start, end, status } = calendarDefinitions(next, defs);
-        return { ...next, date: date ? calendarField(date) : defaultCalendar.date, start: start && calendarField(start), end: end && calendarField(end),
+        return { ...next, date: date ? calendarField(date) : defaultCalendar.date, start: start && calendarField(start),
+            end: date?.type !== "day" && end ? calendarField(end) : undefined,
             status: status && calendarField(status) };
     }
     function updateSettings(patch: Partial<CalendarSettings>, block?: Partial<BlockView>): void {
@@ -965,7 +966,8 @@
     let drop = $state.raw<CalendarPoint>();
 
     function canDrag(page: CalendarPage): boolean {
-        return !!(!readonly && fields.date && !fields.date.readonly && (precision !== "day" || page.start === null || !fields.start?.readonly));
+        return !!(!readonly && fields.date && !fields.date.readonly && (precision !== "day" || page.start === null || !fields.start?.readonly)
+            && (page.end === null || !fields.end?.readonly));
     }
     function dragFields(): string {
         return JSON.stringify([fields.date?.id, fields.start?.id, fields.end?.id, precision, zone, weekStartsOn]);
@@ -989,7 +991,7 @@
         if (precision !== "day") {
             const point = pointUnder(origin.x, origin.y);
             if (!point || mode === "resize" && (!fields.end || fields.end.readonly)) return;
-            const value = mode === "move" ? page.date : page.end !== null && page.end > page.date ? page.end : page.date + calendarDuration(precision);
+            const value = mode === "move" ? page.date : page.end !== null && page.end >= page.date ? page.end : page.date + calendarDuration(precision);
             const time = calendarPoint(value, zone);
             offset = point.minute - time.minute + (point.day - time.day) / 60;
         }

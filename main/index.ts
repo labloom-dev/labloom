@@ -1,4 +1,4 @@
-import { app, BrowserWindow, net, session as browserSession } from "electron";
+import { app, BrowserWindow, net, powerMonitor, session as browserSession } from "electron";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import * as logging from "./logging";
@@ -10,6 +10,8 @@ import * as lifecycle from "./lifecycle";
 import { hostPlatform } from "../shared/app/hostPlatform";
 import { initializeMenu } from "./ui/menu";
 import * as windows from "./ui/window";
+import * as scheduler from "./knowledge/scheduler";
+import * as workspace from "./workspaceState";
 import * as reminders from "./ui/reminders";
 import { openReminderPage } from "../shared/timers/ipc";
 import { registerAttachmentProtocol } from "./attachments/protocol";
@@ -40,9 +42,10 @@ else {
     lifecycle.initialize();
     session.configureNetwork((input, init) => net.fetch(input instanceof URL ? input.toString() : input, init));
     reminders.initialize(pageId => {
+        const origin = workspace.requireWorkspace();
         const contents = windows.show(applicationLog).webContents;
         const send = (): void => {
-            if (!contents.isDestroyed()) contents.send(openReminderPage, pageId);
+            if (workspace.isCurrent(origin) && !contents.isDestroyed()) contents.send(openReminderPage, pageId);
         };
         if (contents.isLoadingMainFrame()) contents.once("did-finish-load", send);
         else send();
@@ -50,6 +53,7 @@ else {
 
     app.whenReady().then(() => {
         app.setAppUserModelId("dev.labloom.app");
+        powerMonitor.on("resume", scheduler.resume);
         startup.restore();
         settingsEffects.initializeSpelling(browserSession.defaultSession);
         initializeMenu();

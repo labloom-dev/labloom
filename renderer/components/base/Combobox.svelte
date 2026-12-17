@@ -165,7 +165,7 @@
     function choose(option: Option): void {
         value = option.value;
         setOpen(false);
-        onchange?.(value);
+        onchange?.(option.value);
     }
 
     function keys(event: KeyboardEvent): void {
