@@ -15,7 +15,7 @@
                         icon="add"
                         text={t("startup.newWorkspace")}
                         disabled={pending || !startup.canChoose}
-                        onclick={() => choose("create")}
+                        onclick={beginCreate}
                     />
                     <TextButton
                         class="workspace-link"
@@ -42,10 +42,10 @@
             {#if startup.notice}
                 <div class="message" role="status">{t("startup.configBackup")}&nbsp;<span class="path">{startup.notice.path}</span></div>
             {/if}
-            {#if startup.error}
+            {#if startup.error && !createOpen && !startup.creationFailed}
                 {@const path = startup.attemptedPath}
                 <div class="message" role="alert">
-                    <div class="error-heading">{t("startup.failed")}</div>
+                    <div class="error-heading">{t(startup.initializedWorkspace ? "startup.createdOpenFailed" : "startup.failed")}</div>
                     <div>{message(startup.error)}</div>
                     {#if path}<div class="path">{path}</div>{/if}
                     {#if startup.error.diagnostic}
@@ -64,7 +64,7 @@
                         <div class="path">{startup.fallback.path}</div>
                         {#if startup.fallback.error.diagnostic}<div class="diagnostic">{startup.fallback.error.diagnostic}</div>{/if}
                     {/if}
-                    <div><Button disabled={pending} onclick={retry}>{t("dialog.retry")}</Button></div>
+                    <div><Button disabled={pending} onclick={retry}>{t(startup.initializedWorkspace ? "startup.createRetry" : "dialog.retry")}</Button></div>
                 </div>
             {/if}
         {:else}
@@ -73,8 +73,59 @@
     </div>
 </main>
 
+<Dialog bind:open={createOpen} title={t("startup.createTitle")} locked={pending || browsing} wide>
+    <form onsubmit={submit}>
+        <label>
+            <span>{t("startup.createName")}</span>
+            <span class="ui-field"><input class="ui-field-input" bind:value={name} oninput={clearCreateError} disabled={pending || browsing} /></span>
+        </label>
+        <div class="location">
+            <label>
+                <span>{t("startup.createLocation")}</span>
+                <span class="ui-field"><input class="ui-field-input" bind:value={parent} oninput={clearCreateError} disabled={pending || browsing} /></span>
+            </label>
+            <Button disabled={pending || browsing} onclick={browse}>{t("startup.createBrowse")}</Button>
+        </div>
+        <div class="path">
+            <div>{t("startup.createPreview")}</div>
+            <output>{preview ?? ""}</output>
+        </div>
+        {#if createError}
+            <div class="error-heading">{message(createError)}</div>
+            {#if createError.diagnostic}
+                <details>
+                    <summary>{t("dialog.details")}</summary>
+                    <div class="diagnostic">{createError.diagnostic}</div>
+                </details>
+            {/if}
+        {/if}
+        <div class="footer">
+            <Button disabled={pending || browsing} onclick={() => createOpen = false}>{t("dialog.cancel")}</Button>
+            <Button type="submit" variant="primary" disabled={pending || browsing}>{t("startup.createSubmit")}</Button>
+        </div>
+    </form>
+</Dialog>
+
 
 <style>
+    form, label {
+        display: grid;
+        gap: var(--ui-space-2);
+    }
+    form {
+        gap: var(--ui-space-4);
+    }
+    .location {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: var(--ui-space-2);
+    }
+    .footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--ui-space-2);
+    }
     :global(.startup-titlebar) {
         display: flex;
         gap: var(--ui-space-3);
@@ -148,6 +199,8 @@
 <script lang="ts">
     import { type RecentWorkspaceRef, type StartupState, type WorkspaceAction } from "../../../shared/types/startup";
     import { message, t } from "../../i18n.svelte";
+    import { toFailureInfo, type FailureInfo } from "../../../shared/failure";
+    import Dialog from "../base/Dialog.svelte";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";
     import TitleBar from "../layout/TitleBar.svelte";
@@ -158,16 +211,85 @@
         state: StartupState | null;
         pending: boolean;
         onchoose: (action: WorkspaceAction) => void;
+        oncreate: (parent: string, name: string) => Promise<void>;
         onbackup: () => void;
         onretry: () => void;
         onselect: (item: RecentWorkspaceRef) => void;
         onremove: (item: RecentWorkspaceRef) => void;
     };
 
-    let { state: startup, pending, onchoose, onbackup, onretry, onselect, onremove }: Props = $props();
+    let { state: startup, pending, onchoose, oncreate, onbackup, onretry, onselect, onremove }: Props = $props();
 
     const detailsId = $props.id();
     let details = $state(false);
+
+    let createOpen = $state(false);
+    let browsing = $state(false);
+    let name = $state("");
+    let parent = $state("");
+    let preview = $state<string | null>(null);
+    let createError = $state<FailureInfo>();
+
+    $effect(() => {
+        const location = parent, title = name;
+        if (!createOpen) return;
+        preview = null;
+        let current = true;
+        void window.api.startup.previewCreateWorkspace(location, title).then(path => {
+            if (current) preview = path;
+        }).catch(error => {
+            if (current) createError = toFailureInfo(error);
+        });
+        return () => {
+            current = false;
+        };
+    });
+
+    function clearCreateError(): void {
+        createError = undefined;
+    }
+
+    async function beginCreate(): Promise<void> {
+        name = "";
+        parent = "";
+        createError = undefined;
+        createOpen = true;
+        try {
+            const location = await window.api.startup.createLocation();
+            if (createOpen && !parent) parent = location;
+        }
+        catch (error) {
+            if (createOpen) createError = toFailureInfo(error);
+        }
+    }
+
+    async function browse(): Promise<void> {
+        browsing = true;
+        try {
+            const location = await window.api.startup.browseCreateLocation(parent);
+            if (location) {
+                parent = location;
+                clearCreateError();
+            }
+        }
+        catch (error) {
+            createError = toFailureInfo(error);
+        }
+        finally {
+            browsing = false;
+        }
+    }
+
+    async function submit(event: SubmitEvent): Promise<void> {
+        event.preventDefault();
+        if (pending || browsing) return;
+        createError = undefined;
+        await oncreate(parent, name);
+        if (startup?.status === "needs-workspace") {
+            if (startup.initializedWorkspace) createOpen = false;
+            else createError = startup.error;
+        }
+    }
 
     function choose(action: WorkspaceAction): void {
         details = false;

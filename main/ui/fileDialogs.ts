@@ -1,13 +1,16 @@
+import { dirname } from "node:path";
+import { LabloomError, toFailureInfo } from "../../shared/failure";
+import { childWorkspacePath } from "../storage/workspace";
 import { app, dialog, type BrowserWindow } from "electron";
 import { type RecentWorkspaceRef, type StartupState, type WorkspaceAction } from "../../shared/types/startup";
 import * as startup from "../startup/startup";
 import { t } from "./i18n";
+import { refreshApplicationMenu } from "./menu";
 import * as lifecycle from "../lifecycle";
 import { retireRendererDocument } from "../ipc";
 import { createBackup } from "../workspace/createBackup";
-import { continueRestore, startTransfer, transferRunning, waitForBackup } from "../workspace/transfers";
+import { continueRestore, startTransfer, transferRunning, waitForBackup, restoring } from "../workspace/transfers";
 import { inspectBackup, looksLikeBackup, prepareBackup, type BackupParser } from "../workspace/restoreBackup";
-import { toFailureInfo } from "../../shared/failure";
 import { formatWorkspaceTime } from "../workspace/formatTime";
 import { copyRecovery, waitForRecovery } from "../workspace/recovery";
 import { activeFault } from "../workspaceState";
@@ -43,34 +46,83 @@ function reloadWorkspace(window: BrowserWindow): Promise<void> {
     });
 }
 
-function changeWorkspace(window: BrowserWindow, path: string, action: WorkspaceAction, expectedId?: string): Promise<StartupState> {
+function withSavedWorkspace(
+    window: BrowserWindow, action: "switch" | "close",
+    run: (hooks: Parameters<typeof startup.change>[2]) => Promise<StartupState>
+): Promise<StartupState> {
     let save: ReturnType<typeof lifecycle.requestSave> | undefined;
-    return startup.change(path, action, {
+    return run({
         save: async () => {
-            const backup = waitForBackup(window, "switch");
+            const backup = waitForBackup(window, action);
             if (backup && !await backup) return true;
-            save = lifecycle.requestSave("switch");
+            save = lifecycle.requestSave(action);
             if (await save.result) return true;
             await waitForRecovery();
             return false;
         },
         isolate: () => retireRendererDocument(window.webContents),
-        reload: () => reloadWorkspace(window)
-    }, expectedId).finally(() => save?.release());
+        reload: () => {
+            refreshApplicationMenu();
+            return reloadWorkspace(window);
+        }
+    }).finally(() => save?.release());
+}
+
+function changeWorkspace(window: BrowserWindow, path: string, action: WorkspaceAction, expectedId?: string): Promise<StartupState> {
+    return withSavedWorkspace(window, "switch", hooks => startup.change(path, action, hooks, expectedId));
+}
+
+export function createLocation(): string {
+    const recent = startup.state.recentWorkspaces[0];
+    return recent ? dirname(recent.path) : app.getPath("documents");
+}
+
+export async function browseCreateLocation(window: BrowserWindow, parent: string): Promise<string | null> {
+    if (startup.state.status === "ready" || !lifecycle.canSwitch()) return null;
+    return lifecycle.runSwitch(async () => {
+        const result = await dialog.showOpenDialog(window, {
+            title: t("startup.createLocation"), defaultPath: parent || createLocation(),
+            properties: ["openDirectory"]
+        });
+        return result.canceled ? null : result.filePaths[0] ?? null;
+    });
+}
+
+export function previewCreateWorkspace(parent: string, name: string): string | null {
+    return childWorkspacePath(parent, name);
+}
+
+export async function createWorkspace(parent: string, name: string): Promise<StartupState> {
+    if (startup.state.status === "ready") throw new LabloomError({ kind: "workspace-create-active" });
+    if (!lifecycle.canSwitch()) return startup.state;
+    return lifecycle.runSwitch(async () => {
+        const result = await startup.create(parent, name);
+        refreshApplicationMenu();
+        return result;
+    });
+}
+
+export async function closeWorkspace(window: BrowserWindow): Promise<StartupState> {
+    if (startup.state.status !== "ready") return startup.state;
+    const restore = restoring();
+    if (restore) await (lifecycle.waitForSwitch() ?? restore);
+    if (window.isDestroyed() || !lifecycle.canSwitch()) return startup.state;
+    return lifecycle.runSwitch(() => withSavedWorkspace(window, "close", startup.returnToStartup));
 }
 
 export async function chooseWorkspace(window: BrowserWindow, action: WorkspaceAction, parser: BackupParser): Promise<StartupState> {
+    if (action === "create") throw new LabloomError({ kind: "workspace-create-active" });
     if (!lifecycle.canSwitch() || startup.state.status === "needs-workspace" && !startup.state.canChoose) return startup.state;
     startup.beginWorkspaceOperation();
     return lifecycle.runSwitch(async () => {
         const result = await dialog.showOpenDialog(window, {
-            title: t(action === "create" ? "startup.createTitle" : "startup.openTitle"),
-            buttonLabel: t(action === "create" ? "startup.createHere" : "startup.open"),
+            title: t("startup.openTitle"),
+            buttonLabel: t("startup.open"),
             defaultPath: startup.state.recentWorkspaces[0]?.path,
             properties: ["openDirectory", "createDirectory"]
         });
         if (result.canceled || !result.filePaths[0] || window.isDestroyed()) return startup.state;
-        if (action === "open" && await looksLikeBackup(result.filePaths[0])) return restoreBackup(window, result.filePaths[0], parser);
+        if (await looksLikeBackup(result.filePaths[0])) return restoreBackup(window, result.filePaths[0], parser);
         return changeWorkspace(window, result.filePaths[0], action);
     });
 }

@@ -170,6 +170,12 @@
         "config-not-loaded": "配置尚未成功读取，请重试。",
         "attribute-builtin-missing": "内置属性“{{attrId}}”缺失或类型不兼容。",
         "attachment-invalid-name": "附件存储名称无效。",
+        "workspace-create-active": "请先关闭当前工作区，再新建工作区。",
+        "workspace-name-invalid": "请输入有效的工作区文件夹名称。",
+        "workspace-parent-absolute": "请输入保存位置的绝对路径。",
+        "workspace-create-nested": "请选择已有工作区之外的位置。",
+        "workspace-create-exists": "该位置已存在同名文件或文件夹：{{path}}",
+        "workspace-create-remains": "工作区初始化失败，残留材料位于 {{path}}。",
         "workspace-folder-required": "请选择一个工作区文件夹。",
         "workspace-folder-not-empty": "创建工作区需要空文件夹。已有工作区请使用“打开”。",
         "workspace-foreign-key-check": "新工作区的数据完整性检查失败。",
@@ -260,6 +266,13 @@
         "copied": "已复制"
     },
     "startup": {
+        "createName": "工作区名称",
+        "createLocation": "保存位置",
+        "createPreview": "工作区目录",
+        "createBrowse": "浏览…",
+        "createSubmit": "创建并打开",
+        "createRetry": "重试打开",
+        "createdOpenFailed": "工作区已创建，首次打开失败。",
         "recentWorkspaces": "最近的工作区",
         "searchWorkspaces": "按名称或路径搜索",
         "noMatchingWorkspaces": "没有匹配的工作区",
@@ -272,9 +285,8 @@
         "openWorkspace": "打开工作区…",
         "configBackup": "配置文件损坏，备份已保存到",
         "open": "打开已有工作区",
-        "createTitle": "选择一个空文件夹来创建工作区",
-        "openTitle": "选择已有的工作区",
-        "createHere": "在此创建"
+        "createTitle": "新建工作区",
+        "openTitle": "选择已有的工作区"
     },
     "backup": {
         "title": "工作区备份",
@@ -290,7 +302,7 @@
         "keepPreparing": "继续准备",
         "cancelPreparationAndQuit": "取消并退出",
         "continue": "继续备份",
-        "cancelFor": { "quit": "取消备份并退出", "switch": "取消备份并切换" },
+        "cancelFor": { "close": "取消备份并关闭工作区", "quit": "取消备份并退出", "switch": "取消备份并切换" },
         "saved": "备份已保存到",
         "prepared": "工作区已准备到",
         "stage": { "snapshot": "正在生成数据库快照…", "copy": "正在复制文件…", "verify": "正在校验文件…", "cleanup": "正在删除临时文件…" },
@@ -499,6 +511,7 @@
         "layoutInJSON": "未保存的标签页布局已写入 JSON 文件。",
         "backupBlocked": "备份前必须保存全部更改。",
         "discard": {
+            "close": "放弃并关闭工作区",
             "quit": "放弃并退出",
             "switch": "放弃并切换",
             "restart": "放弃并重新启动"
@@ -551,7 +564,7 @@
         "affectedPages": "受影响的页面"
     },
     "command": {
-        "newWorkspace": "新建工作区…",
+        "closeWorkspace": "关闭工作区",
         "openWorkspace": "打开工作区…",
         "openRecentWorkspace": "打开最近的工作区…",
         "openBackup": "打开备份…",

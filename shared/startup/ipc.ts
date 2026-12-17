@@ -10,6 +10,11 @@ export type StartupAPI = {
     getState(): Promise<StartupState>;
     retry(): Promise<StartupState>;
     chooseWorkspace(action: WorkspaceAction): Promise<StartupState>;
+    createLocation(): Promise<string>;
+    browseCreateLocation(parent: string): Promise<string | null>;
+    previewCreateWorkspace(parent: string, name: string): Promise<string | null>;
+    createWorkspace(parent: string, name: string): Promise<StartupState>;
+    closeWorkspace(): Promise<StartupState>;
     openRecent(item: RecentWorkspaceRef): Promise<StartupState>;
     removeRecent(item: RecentWorkspaceRef): Promise<StartupState>;
     openBackup(): Promise<StartupState>;
@@ -29,6 +34,11 @@ export const startupChannels = {
     getState: "startup:get-state",
     retry: "startup:retry",
     chooseWorkspace: "startup:choose-workspace",
+    createLocation: "startup:create-location",
+    browseCreateLocation: "startup:browse-create-location",
+    previewCreateWorkspace: "startup:preview-create-workspace",
+    createWorkspace: "startup:create-workspace",
+    closeWorkspace: "startup:close-workspace",
     openRecent: "startup:open-recent",
     removeRecent: "startup:remove-recent",
     openBackup: "startup:open-backup",

@@ -1,9 +1,9 @@
-import { failureText, toFailureInfo, type FailureInfo } from "../../shared/failure";
+import { LabloomError, failureText, toFailureInfo, type FailureInfo } from "../../shared/failure";
 import { type RecentWorkspaceRef, type StartupState, type Workspace, type WorkspaceAction } from "../../shared/types/startup";
 import * as settings from "../settings/store";
 import { setLocale, t } from "../ui/i18n";
 import * as session from "../session";
-import { closeWorkspace, sameWorkspacePath, workspaceDirectory, type OpenWorkspace } from "../storage/workspace";
+import { initializeChildWorkspace, closeWorkspace, sameWorkspacePath, workspaceDirectory, type OpenWorkspace } from "../storage/workspace";
 import { omit } from "../../shared/utils/omit";
 
 const initial: StartupState = { status: "needs-workspace", recentWorkspaces: [], canChoose: false };
@@ -50,7 +50,10 @@ export function restore(manual = false): StartupState {
 }
 export function retry(): StartupState {
     const target = failedTarget;
-    return target ? choose(target.path, target.action, target.expectedId) : restore(true);
+    const initialized = state.status === "needs-workspace" ? state.initializedWorkspace : undefined;
+    const next = target ? choose(target.path, target.action, target.expectedId) : restore(true);
+    if (initialized && next.status === "needs-workspace") state = { ...next, initializedWorkspace: initialized };
+    return state;
 }
 
 export function beginWorkspaceOperation(): void {
@@ -65,7 +68,7 @@ export function readState(): StartupState {
 
 function clearAttempt(): void {
     failedTarget = undefined;
-    state = state.status === "ready" ? omit(state, "error", "attemptedPath") : omit(state, "error", "attemptedPath", "fallback");
+    state = state.status === "ready" ? omit(state, "error", "attemptedPath") : omit(state, "error", "attemptedPath", "fallback", "creationFailed", "initializedWorkspace");
 }
 
 export function choose(path: string, action: WorkspaceAction, expectedId?: string): StartupState {
@@ -129,6 +132,7 @@ type ChangeHooks = { save: () => Promise<boolean>; isolate: () => void; reload: 
 
 export async function change(path: string, action: WorkspaceAction, hooks: ChangeHooks, expectedId?: string): Promise<StartupState> {
     if (state.status === "needs-workspace" && !state.canChoose) return state;
+    if (action === "create" && session.ready()) throw new LabloomError({ kind: "workspace-create-active" });
     clearAttempt();
     const origin = session.ready() ? session.getInfo() : null;
     const previous = state;
@@ -173,6 +177,39 @@ export async function change(path: string, action: WorkspaceAction, hooks: Chang
     }
     if (completed) await flushRecents();
     if (replacing) await hooks.reload();
+    return state;
+}
+
+export async function create(parent: string, name: string): Promise<StartupState> {
+    if (state.status === "ready" || session.ready()) throw new LabloomError({ kind: "workspace-create-active" });
+    if (!state.canChoose) return state;
+    clearAttempt();
+    let workspace: Workspace;
+    try {
+        workspace = initializeChildWorkspace(parent, name);
+    }
+    catch (error) {
+        fail(error);
+        state = { ...state, creationFailed: true };
+        return state;
+    }
+    const next = choose(workspace.path, "open", workspace.id);
+    if (next.status === "needs-workspace") state = { ...next, initializedWorkspace: workspace };
+    else await flushRecents();
+    return state;
+}
+
+export async function returnToStartup(hooks: ChangeHooks): Promise<StartupState> {
+    if (state.status !== "ready" || await hooks.save()) return state;
+    hooks.isolate();
+    try {
+        session.close();
+    }
+    finally {
+        state = { status: "needs-workspace", canChoose: true, recentWorkspaces: settings.get().settings.recentWorkspaces, notice };
+        failedTarget = undefined;
+        await hooks.reload();
+    }
     return state;
 }
 

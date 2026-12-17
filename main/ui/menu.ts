@@ -10,12 +10,19 @@ import * as session from "../session";
 import { sameWorkspacePath } from "../storage/workspace";
 import { onRecovery, recoveryNotice } from "../workspace/recovery";
 
+let refreshMenu: (() => void) | undefined;
+
+export function refreshApplicationMenu(): void {
+    refreshMenu?.();
+}
+
 function menuItem(item: NativeMenuItem): MenuItemConstructorOptions {
     const { command, submenu, ...options } = item;
     const zoom = settings.get().settings.appearance.zoom;
     const enabled = command === "zoomIn" || command === "zoomOut" || command === "resetZoom" ? zoomTarget(command, zoom) !== zoom
-        : command === "backupWorkspace" ? !recoveryNotice()
-            : command !== "openRecentWorkspace" || session.ready() && settings.get().settings.recentWorkspaces.some(item => !sameWorkspacePath(item.path, session.getPath()));
+        : command === "closeWorkspace" ? session.ready()
+            : command === "backupWorkspace" ? !recoveryNotice()
+                : command !== "openRecentWorkspace" || session.ready() && settings.get().settings.recentWorkspaces.some(item => !sameWorkspacePath(item.path, session.getPath()));
     return {
         ...options, enabled, submenu: submenu?.map(menuItem),
         click: command ? (_item, window) => {
@@ -40,9 +47,13 @@ export function initializeMenu(): void {
         const t: Translate = (key, options) => i18n.t(key, { ...options, lng: appearance.language });
         Menu.setApplicationMenu(Menu.buildFromTemplate(nativeMenu(hostPlatform, resolveKeybindings(hostPlatform, user), app.name, t).map(menuItem)));
     }
-    update(settings.get());
+    refreshMenu = () => update(settings.get());
+    refreshApplicationMenu();
     const unsubscribe = settings.subscribe(update);
     const stopRecovery = onRecovery(() => update(settings.get()));
-    app.once("will-quit", unsubscribe);
+    app.once("will-quit", () => {
+        refreshMenu = undefined;
+        unsubscribe();
+    });
     app.once("will-quit", stopRecovery);
 }

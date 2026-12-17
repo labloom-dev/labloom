@@ -2,7 +2,7 @@ import { type EditCommit } from "../types/content";
 import { type WorkspaceNavigation } from "../settings/workspace";
 import { type SavedTabs } from "./SavedTabs";
 
-export type SaveAction = "quit" | "switch" | "backup" | "restart";
+export type SaveAction = "quit" | "close" | "switch" | "backup" | "restart";
 export type BufferedInput = { text: string } | { key: "Enter" | "Backspace" | "Delete" | "Tab"; shift: boolean };
 export type UnsavedBatch = Pick<EditCommit, "blocks" | "pageChildren" | "attributes" | "detach"> & { batch?: number };
 export type UnsavedPage = {

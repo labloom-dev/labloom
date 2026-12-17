@@ -25,7 +25,8 @@ let runtime: Runtime;
 let binding: Binding | null = null;
 let allowQuit = false, quitRequested = false;
 let operation: Promise<void> | null = null;
-let switching = false, closeAfterSwitch = false;
+let closeAfterSwitch = false;
+let switchDone: Promise<void> | undefined;
 let previousApp: Runtime["app"] | undefined;
 export function initialize(options: Partial<Runtime> = {}): void {
     previousApp?.removeListener("before-quit", beforeQuit);
@@ -33,7 +34,8 @@ export function initialize(options: Partial<Runtime> = {}): void {
     binding = null;
     allowQuit = quitRequested = false;
     operation = null;
-    switching = closeAfterSwitch = false;
+    closeAfterSwitch = false;
+    switchDone = undefined;
     runtime = { app, dialog, platform: process.platform, ...options };
     previousApp = runtime.app;
     runtime.app.on("before-quit", beforeQuit);
@@ -133,7 +135,7 @@ function attempt(action: "quit" | "restart" = "quit"): void {
     if (operation) return;
     const current = binding;
     const restore = action === "quit" ? waitForRestore(current?.window) : undefined;
-    if (switching && !restore) {
+    if (switchDone && !restore) {
         if (action === "quit") closeAfterSwitch = true;
         return;
     }
@@ -188,16 +190,22 @@ function attempt(action: "quit" | "restart" = "quit"): void {
     });
 }
 export function canSwitch(): boolean {
-    return !switching && !operation;
+    return !switchDone && !operation;
+}
+
+export function waitForSwitch(): Promise<void> | undefined {
+    return switchDone;
 }
 
 export async function runSwitch<T>(action: () => Promise<T>): Promise<T> {
-    switching = true;
+    const completion = Promise.withResolvers<void>();
+    switchDone = completion.promise;
     try {
         return await action();
     }
     finally {
-        switching = false;
+        switchDone = undefined;
+        completion.resolve();
         if (closeAfterSwitch) {
             closeAfterSwitch = false;
             attempt();

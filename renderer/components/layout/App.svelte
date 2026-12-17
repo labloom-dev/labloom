@@ -32,6 +32,7 @@
         state={startup}
         {pending}
         onchoose={chooseWorkspace}
+        oncreate={(parent, name) => run(() => window.api.startup.createWorkspace(parent, name))}
         onbackup={openBackup}
         onretry={retryStartup}
         onselect={openRecent}
@@ -304,7 +305,8 @@
             clearWorkspaceError();
             void window.api.startup.backup().catch(error => showWorkspaceError(failure(error)));
         }
-        else chooseWorkspace(id === "newWorkspace" ? "create" : "open");
+        else if (id === "closeWorkspace") void run(() => window.api.startup.closeWorkspace());
+        else chooseWorkspace("open");
     }
 
     function retryStartup(): void {

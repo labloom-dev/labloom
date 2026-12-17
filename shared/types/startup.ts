@@ -19,6 +19,8 @@ export type StartupState = {
     | {
         status: "needs-workspace";
         canChoose: boolean;
+        creationFailed?: boolean;
+        initializedWorkspace?: Workspace;
         fallback?: { path: string; error: FailureInfo };
         notice?: { kind: "config-backup"; path: string };
     }
