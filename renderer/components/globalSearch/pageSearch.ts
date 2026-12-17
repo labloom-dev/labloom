@@ -1,5 +1,5 @@
 import { type PagesAPI } from "../../../shared/pages/ipc";
-import { type PageSummary } from "../../../shared/types/content";
+import { type PageKind, type PageSummary, type PageSearchResult } from "../../../shared/types/content";
 
 export async function recent(): Promise<(PageSummary & { openedAt: number })[]> {
     const { navigationState } = await import("../Tab/persistence.svelte");
@@ -13,5 +13,7 @@ export async function recent(): Promise<(PageSummary & { openedAt: number })[]> 
     });
 }
 
-export const search: PagesAPI["search"] = (keyword: string, offset: number) => window.api.pages.search(keyword, offset);
+export function search(keyword: string, offset: number, kind?: PageKind, pageId?: string): Promise<{ items: PageSearchResult[]; total: number }> {
+    return window.api.pages.search(keyword, offset, undefined, kind, pageId);
+}
 export const blockList: PagesAPI["blockList"] = id => window.api.pages.blockList(id);

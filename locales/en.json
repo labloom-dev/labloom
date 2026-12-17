@@ -970,7 +970,15 @@
         "noPages": "No matching pages",
         "noCommands": "No matching commands",
         "title": "Title",
-        "body": "Body"
+        "body": "Body",
+        "stale": "The search result is no longer available.",
+        "scope": {
+            "all": "All",
+            "editable": "Pages",
+            "paper": "Papers",
+            "annotation": "Annotations",
+            "feed": "Feeds"
+        }
     },
     "bibliography": {
         "downloadPDF": "Download PDF",

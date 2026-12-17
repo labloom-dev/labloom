@@ -136,6 +136,7 @@
     import { knowledgeState } from "./feedback.svelte";
     import { readingTabs } from "../Tab/activity.svelte";
     import FeedView from "../Feed/FeedView.svelte";
+    import { locateHit, searchHits } from "../globalSearch/location";
     import { openPage } from "../layout/navigation";
     import Editor from "../Editor/Editor.svelte";
     import Properties from "./Properties.svelte";
@@ -164,6 +165,11 @@
     });
     const current = untrack(() => session(tabId, pageId, source));
     const page = $derived(current.state.page);
+    const titleBlockId = $derived(page?.titleBlockId);
+    $effect(() => {
+        const hit = searchHits.get(tabId);
+        return hit && titleBlockId ? locateHit(element, tabId, titleBlockId, hit) : undefined;
+    });
     const syncing = $derived(readingTabs.has(tabId));
     let gone = $state(false);
     const missing = $derived(!!current.state.error && current.state.error.kind === "page-unavailable");

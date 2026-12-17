@@ -19,6 +19,14 @@
     user-select: text;
     font: var(--ui-editor-font-body)/var(--ui-editor-line-height) var(--ui-editor-font-family);
 }
+::highlight(page-search-hit) {
+    background-color: var(--ui-accent);
+    color: var(--ui-text-on-accent, white);
+}
+.search-highlight {
+    outline: var(--ui-active-border) solid var(--ui-accent);
+    outline-offset: var(--ui-space-1);
+}
 .editor-document [data-block-id] {
     position: relative;
     min-width: 0;
@@ -32,7 +40,7 @@
 .editor-document [data-block-id] > [data-block-id] {
     margin-inline-start: var(--ui-editor-indent);
 }
-.editor-document [data-folded] > [data-block-id] {
+.editor-document [data-folded]:not(.search-reveal) > [data-block-id] {
     display: none;
 }
 

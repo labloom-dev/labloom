@@ -3,9 +3,10 @@ import { tick } from "svelte";
 import * as activity from "../Tab/activity.svelte";
 import { type Destination } from "./destinations";
 import { type GroupID, type Tab } from "../Tab/defs";
-import { activateTab, addTab, getTabID, splitGroup } from "../Tab/api";
+import { activateTab, addTab, getTabID, setViewParams, splitGroup } from "../Tab/api";
 import * as state from "../Tab/state.svelte";
 import { type View } from "../../../shared/workspace/View";
+import { requestSearchHit, type SearchHit } from "../globalSearch/location";
 import { requestAnchor } from "../Tab/anchors";
 import { workspaceHistory } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";
@@ -81,15 +82,23 @@ async function focusOpenedPage(tabId: string): Promise<void> {
     if (!find() && !await activity.settleTab(tabId)) return;
     if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === tabId) find()?.focus({ preventScroll: true });
 }
-export function openPage(id: string, options: { duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean } = {}): void {
+export function openPage(id: string, options: { duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean; searchHit?: SearchHit } = {}): void {
     let groupId = state.tabState.focusedGroupId;
     if (options.otherGroup) groupId = state.tabState.groups.find(group => group.id !== groupId)?.id ?? splitCurrent(groupId, "horizontal") ?? groupId;
     const groups = options.currentGroup || options.otherGroup ? state.tabState.groups.filter(group => group.id === groupId) : state.tabState.groups;
-    const existing = !options.duplicate && groups.flatMap(group => group.tabs).find(tab => tab.view.type === "page" && tab.view.params.page.id === id);
+    const existing = options.duplicate ? undefined : groups.flatMap(group => group.tabs).find(tab => tab.view.type === "page" && tab.view.params.page.id === id);
     const tabId = existing ? existing.id : getTabID();
     if (options.anchorId) requestAnchor(tabId, options.anchorId);
-    if (existing) activateTab(tabId);
-    else addTab(groupId, { id: tabId, view: { type: "page", params: { page: { kind: "page", id }, ...(options.fileId ? { fileId: options.fileId } : {}) } } });
+    const hit = options.searchHit;
+    if (hit) requestSearchHit(tabId, hit);
+    const openPanel = hit && (hit.match.field === "attribute" || hit.kind === "paper");
+    const panel = openPanel ? { showProperties: true, paperSidebar: "info" as const } : {};
+    const file = options.fileId ? { fileId: options.fileId } : {};
+    if (existing?.view.type === "page") {
+        if (openPanel || options.fileId) setViewParams(tabId, { ...existing.view.params, ...panel, ...file });
+        activateTab(tabId);
+    }
+    else addTab(groupId, { id: tabId, view: { type: "page", params: { page: { kind: "page", id }, ...panel, ...file } } });
     void focusOpenedPage(tabId);
 }
 export async function openTarget(target: { kind: "page" | "block"; id: string }, otherGroup = false): Promise<void> {

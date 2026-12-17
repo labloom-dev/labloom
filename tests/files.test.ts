@@ -293,8 +293,10 @@ test("a media block validates its file, indexes the file reference, and searches
     writeFileSync(path, "A");
     const [file] = await papers.attachFiles([path], paper.id, "paper_files", pageHistory(paper.id));
     mediaBlock(service, page.id, file.id);
-    assert.deepEqual(service.searchPages("caption").items.find(row => row.id === page.id)?.match, { field: "body", snippet: "A caption" });
-    assert.deepEqual(service.searchPages("lab notes").items.find(row => row.id === page.id)?.match, { field: "body", snippet: file.originalName });
+    assert.deepEqual(service.searchPages("caption").items.find(row => row.id === page.id)?.match, { field: "body", snippet: "A caption", blockId: page.children[0] });
+    assert.deepEqual(service.searchPages("lab notes").items.find(row => row.id === page.id)?.match, { field: "body", snippet: file.originalName, blockId: page.children[0] });
+    assert.deepEqual(service.searchPages("lab notes", 0, 1, undefined, page.id).items[0].match,
+        { field: "body", snippet: file.originalName, blockId: page.children[0] });
     checkIndex(service);
     edit(service, paper.id, { paper_files: [] });
     const stored = papers.externalPath(file.id);

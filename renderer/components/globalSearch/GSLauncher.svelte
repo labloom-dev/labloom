@@ -21,6 +21,7 @@
                         <GSPopover
                             bind:input
                             bind:query={shell.query}
+                            scoped
                             {search}
                             {recent}
                             formatTime={ms => secondsToMinute(ms / 1000, currentTimeZone())}
@@ -91,7 +92,7 @@
         const selected = choice;
         choice = undefined;
         if (!selected) return;
-        if ("page" in selected) openPage(selected.page, { currentGroup: true, otherGroup: selected.otherGroup });
+        if ("page" in selected) openPage(selected.page, { currentGroup: true, otherGroup: selected.otherGroup, searchHit: selected.hit });
         else {
             rememberFocus();
             runCommand(selected.command);

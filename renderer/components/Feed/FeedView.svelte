@@ -2,7 +2,7 @@
     {#snippet heading()}
         {#if sourcePageId}
             <div class="source-heading">
-                <h1>{sourceTitle || source?.name || t("shell.untitled")}</h1>
+                <h1 data-search-title>{sourceTitle || source?.name || t("shell.untitled")}</h1>
                 {@render belowTitle?.()}
             </div>
         {/if}

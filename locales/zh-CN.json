@@ -965,6 +965,14 @@
         "purge": "永久删除"
     },
     "quickOpen": {
+        "stale": "该搜索结果已失效。",
+        "scope": {
+            "all": "全部",
+            "editable": "普通页",
+            "paper": "文献",
+            "annotation": "批注",
+            "feed": "订阅源"
+        },
         "input": "搜索页面或命令…",
         "results": "搜索结果",
         "noPages": "没有匹配的页面",

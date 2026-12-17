@@ -28,7 +28,7 @@
         />
         {#if page.kind === "paper"}
             {#if attachments}
-                <section class="library-attachments"><h3>{t("attributeName.paper_files")}</h3>
+                <section class="library-attachments" data-search-property="paper_files"><h3>{t("attributeName.paper_files")}</h3>
                     <FileInput
                         definition={attachments}
                         value={page.attributes.paper_files}

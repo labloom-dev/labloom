@@ -19,7 +19,7 @@
         {@const repeatable = page.kind === "editable" && !isBuiltin(definition.id) && isRepeatPrecision(definition.type)}
         {@const active = rule?.field === definition.id}
         {@const seriesDate = !!ownRule && !isBuiltin(definition.id) && isTimeType(definition.type)}
-        <div class="property">
+        <div class="property" data-search-property={definition.id}>
             <Tooltip text={label} canOpen={element => element.scrollWidth > element.clientWidth}>
                 {#snippet trigger({ props })}<span {...props} class="property-label">{label}</span>{/snippet}
             </Tooltip>

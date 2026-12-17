@@ -10,6 +10,7 @@
                 "aria-autocomplete": "list", "aria-activedescendant": selected >= start && selected < end ? uid + "-" + selected : undefined, onkeydown: keys }}
         />
     </div>
+    {@render beforeResults?.()}
     <div
         class="search-results"
         id={listId}
@@ -178,6 +179,7 @@
 
 
 <script lang="ts">
+    import { type Snippet } from "svelte";
     import { isComposingKey } from "../../../shared/content/commands";
     import { t } from "../../i18n.svelte";
     import Input from "../base/Input.svelte";
@@ -191,9 +193,11 @@
         input?: HTMLInputElement;
         selected?: number;
         needle?: string;
+        reset?: string;
         pending?: boolean;
         error?: string;
         empty?: string;
+        beforeResults?: Snippet;
         onchoose: (index: number, otherGroup: boolean, keyboard: boolean) => void;
         onbranch?: (index: number) => void;
         onback?: () => void;
@@ -207,9 +211,11 @@
         input = $bindable(),
         selected = $bindable(0),
         needle = query.trim(),
+        reset,
         pending = false,
         error = "",
         empty = "",
+        beforeResults,
         onchoose,
         onbranch,
         onback,
@@ -244,6 +250,7 @@
     const end = $derived(Math.min(options.length, rowHeight && viewport ? firstStartingAtOrAfter(scroll + viewport) : 1));
     $effect.pre(() => {
         void query;
+        void reset;
         scroll = 0;
         if (list) list.scrollTop = 0;
     });

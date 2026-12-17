@@ -284,21 +284,27 @@ function attributeText(): string {
         ) END) END`;
 }
 
-const blockHits = `file_hits(id, name) AS MATERIALIZED (
-    SELECT l.source_id, f.original_name FROM attachments f CROSS JOIN link_refs l
+function blockSearchHits(scoped = false): string {
+    const blocks = scoped ? "visible_blocks i CROSS JOIN blocks b ON b.id=i.id" : "blocks b";
+    const files = scoped
+        ? "visible_blocks i CROSS JOIN link_refs l ON l.source_id=i.id CROSS JOIN attachments f"
+        : "attachments f CROSS JOIN link_refs l";
+    return `file_hits(id, name) AS MATERIALIZED (
+    SELECT l.source_id, f.original_name FROM ${files}
     ON l.target_kind='file' AND l.target_id=f.id AND l.source_kind='block'
     WHERE instr(knowledge_lower(f.original_name), @keyword)>0
     UNION ALL
-    SELECT b.id, b.content ->> '$.media.name' FROM blocks b WHERE b.type IN ('image','video','file')
+    SELECT b.id, b.content ->> '$.media.name' FROM ${blocks} WHERE b.type IN ('image','video','file')
         AND b.content ->> '$.media.fileId' IS NULL AND instr(knowledge_lower(coalesce(b.content ->> '$.media.name', '')), @keyword)>0
 ), block_hits(id) AS MATERIALIZED (
-    SELECT b.id FROM blocks b WHERE instr(knowledge_lower(knowledge_text(b.type,b.content)), @keyword)>0
+    SELECT b.id FROM ${blocks} WHERE instr(knowledge_lower(knowledge_text(b.type,b.content)), @keyword)>0
     UNION SELECT id FROM file_hits
 ), owners(kind,id) AS (
     SELECT 'block', id FROM block_hits
     UNION SELECT u.container_kind,u.container_id FROM owners o JOIN sync_refs u ON u.block_id=o.id WHERE o.kind='block'
 )`;
-const searchMatches = `WITH RECURSIVE ${blockHits}, ${attributeHits}, matches(id) AS (
+}
+const searchMatches = `WITH RECURSIVE ${blockSearchHits()}, ${attributeHits}, matches(id) AS (
     SELECT id FROM owners WHERE kind='page' UNION SELECT id FROM attribute_hits
 ) `;
 
@@ -428,11 +434,22 @@ type SearchRow = ListRow & {
     attr: string | null;
     name: string | null;
     text: string | null;
+    blockId: string | null;
 };
 
 // Within each selected page follow only the first matching branch, in document order.
 // UNION in owners deduplicates shared subtrees regardless of how often they occur.
-const searchSQL = searchMatches + `, ranked AS MATERIALIZED (
+const singlePageMatches = `WITH RECURSIVE visible_blocks(id) AS (
+    SELECT block_id FROM sync_refs WHERE container_kind='page' AND container_id=@pageId
+    UNION SELECT r.block_id FROM visible_blocks b CROSS JOIN sync_refs r ON r.container_kind='block' AND r.container_id=b.id
+), ${blockSearchHits(true)}, attribute_hits AS (
+    SELECT v.page_id AS id, min(v.attr_id) AS attr FROM page_attrs v JOIN attrs_meta a ON a.id=v.attr_id
+    WHERE v.page_id=@pageId AND v.value IS NOT NULL AND v.attr_id NOT IN (${unsearchableIds})
+        AND instr(knowledge_lower(${attributeText()}), @keyword)>0 GROUP BY v.page_id
+), matches(id) AS (
+    SELECT id FROM owners WHERE kind='page' AND id=@pageId UNION SELECT id FROM attribute_hits
+) `;
+const searchDetails = `, ranked AS MATERIALIZED (
     SELECT p.id, p.kind, p.title_block_id AS titleBlockId, p.children, a.attr, s.value AS modified,
         CASE WHEN p.title_block_id IN block_hits THEN 'title'
              WHEN p.id IN (SELECT id FROM owners WHERE kind='page') THEN 'body' ELSE 'attribute' END AS field,
@@ -441,6 +458,7 @@ const searchSQL = searchMatches + `, ranked AS MATERIALIZED (
     JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted' AND d.value=0
     JOIN page_attrs s ON s.page_id=p.id AND s.attr_id='modified_at'
     LEFT JOIN attribute_hits a ON a.id=p.id
+    WHERE (@kind IS NULL OR p.kind=@kind)
     ORDER BY (field='title') DESC, s.value DESC, p.id LIMIT @limit OFFSET @offset
 ), walk(page,kind,id) AS (
     SELECT id,'page',id FROM ranked WHERE field='body'
@@ -451,34 +469,36 @@ const searchSQL = searchMatches + `, ranked AS MATERIALIZED (
           AND r.block_id IN (SELECT id FROM owners WHERE kind='block') ORDER BY r.position LIMIT 1
     ) FROM walk w WHERE w.kind='page' OR w.id NOT IN block_hits
 ), body AS (
-    SELECT w.page, coalesce(f.name, knowledge_text(b.type,b.content)) AS text
-    FROM walk w JOIN blocks b ON b.id=w.id LEFT JOIN file_hits f ON f.id=b.id WHERE w.kind='block' AND w.id IN block_hits
+    SELECT w.page, w.id AS blockId, coalesce((SELECT name FROM file_hits f WHERE f.id=b.id ORDER BY name LIMIT 1), knowledge_text(b.type,b.content)) AS text
+    FROM walk w JOIN blocks b ON b.id=w.id WHERE w.kind='block' AND w.id IN block_hits
 )
-SELECT r.*, a.name, CASE r.field WHEN 'body' THEN b.text
+SELECT r.*, a.name, b.blockId, CASE r.field WHEN 'body' THEN b.text
     WHEN 'attribute' THEN ${attributeText()} END AS text FROM ranked r
 LEFT JOIN body b ON b.page=r.id
 LEFT JOIN page_attrs v ON r.field='attribute' AND v.page_id=r.id AND v.attr_id=r.attr
 LEFT JOIN attrs_meta a ON a.id=v.attr_id
 ORDER BY (r.field='title') DESC, r.modified DESC, r.id`;
 
-export function searchPages(keyword: string, offset = 0, limit = 30): { items: PageSearchResult[]; total: number } {
+export function searchPages(keyword: string, offset = 0, limit = 30, kind?: PageKind, pageId?: string): { items: PageSearchResult[]; total: number } {
     workspace.requireWorkspace();
     if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) throw new LabloomError({ kind: "page-invalid-range" });
+    if ((kind !== undefined && !pageKinds.includes(kind)) || (pageId !== undefined && !validUUID(pageId))) throw new LabloomError({ kind: "page-invalid-query" });
     keyword = keyword.trim().toLocaleLowerCase();
     if (!keyword) return { items: [], total: 0 };
-    const params = { keyword, zone: resolveTimeZone(workspace.timeZone()) };
-    const rows = statement(searchSQL).all({ ...params, offset, limit }) as SearchRow[];
+    const params = { keyword, zone: resolveTimeZone(workspace.timeZone()), kind: kind ?? null, ...(pageId ? { pageId } : {}) };
+    const cte = pageId ? singlePageMatches : searchMatches;
+    const rows = statement(cte + searchDetails).all({ ...params, offset, limit }) as SearchRow[];
     const pages = summaries(rows);
     const items = rows.map((row, index): PageSearchResult => {
         const page = pages[index];
         if (row.field === "title") return { ...page, match: { field: "title" } };
         const snippet = matchSnippet(row.text!, keyword);
-        if (row.field === "body") return { ...page, match: { field: "body", snippet } };
+        if (row.field === "body") return { ...page, match: { field: "body", snippet, blockId: row.blockId! } };
         const id = row.attr!;
         return { ...page, match: { field: "attribute", id, name: row.name ?? definition(id)!.name, snippet } };
     });
-    const total = rows[0]?.total ?? (offset ? statement(searchMatches +
-        "SELECT count(*) FROM matches m JOIN page_attrs d ON d.page_id=m.id AND d.attr_id='deleted' AND d.value=0").pluck().get(params) as number : 0);
+    const total = rows[0]?.total ?? (offset ? statement(cte +
+        "SELECT count(*) FROM matches m JOIN pages p ON p.id=m.id JOIN page_attrs d ON d.page_id=m.id AND d.attr_id='deleted' AND d.value=0 WHERE (@kind IS NULL OR p.kind=@kind)").pluck().get(params) as number : 0);
     return { items, total };
 }
 
