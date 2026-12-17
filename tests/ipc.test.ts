@@ -56,6 +56,7 @@ test("every group rejects malformed IPC arguments before side effects and accept
         [historyChannels.state, [["B"], [{ kind: "page" }], [{ kind: "tab", id: "B" }]]],
         [historyChannels.apply, [[workspaceHistory, "wrong"], [], ["", "undo"]]],
         [papersChannels.position, [["A", "B", { page: "1" }], ["A", "B", {}], ["A", "B", { page: 1, scale: false, rotation: 0, left: 0, top: 0 }]]],
+        [timersChannels.remove, [[], ["page", "attr"], ["page", "attr", false]]],
         [timersChannels.set, [["A", "B", false, 4, "C"], [], ["A", null, 0, true, "C"]]],
         [workspaceChannels.showFolder, [["C:/other"]]],
         [workspaceChannels.saveTabs, [[{ groups: "A", layout: {}, focusedGroupId: "B" }], [{ groups: [] }], [{ groups: [], layout: { type: "group", groupId: null }, focusedGroupId: "B" }]]],
@@ -162,8 +163,8 @@ test("review status values, groups and definition changes reschedule every remin
     await save(single);
     await call(attributesChannels.define, date, { id: date, name: "截止日期", type: "minute", metadata: {} });
     const page = await call<PageRecord>(pagesChannels.create, workspaceHistory, "A", { [date]: now + 3600, [id]: "replied" });
-    await call(timersChannels.set, page.id, date, 0, true);
-    await call(timersChannels.set, page.id, date, 300, true);
+    await call(timersChannels.set, page.id, date, { kind: "relative", leadSeconds: 0 }, true);
+    await call(timersChannels.set, page.id, date, { kind: "relative", leadSeconds: 300 }, true);
     const due = (muted: boolean): void => {
         assert.deepEqual(session.getNative().prepare("SELECT due_at FROM timers WHERE page_id=? ORDER BY lead_seconds").pluck().all(page.id),
             muted ? [null, null] : [now + 3600, now + 3300]);

@@ -13,10 +13,10 @@ import * as attributes from "./attributes";
 import { fingerprint } from "./attributes";
 import { EditChanges, type PagePatch, type RowChanges } from "./changes";
 import * as commit from "./commit";
+import { reminderTimersDue } from "./events";
 import * as data from "./records";
 import * as retention from "./retention";
 import { clearRulesForMissingField, resumeRepeats } from "./repeat";
-import * as timerState from "./timerState";
 
 
 class DefinitionRollback extends Error {
@@ -404,10 +404,13 @@ export function setDefinition(id: string, definition: AttributeDefinition | null
             });
             for (const pageId of owners) {
                 const before = previousValues.get(pageId), after = data.valuesFor([pageId]).get(pageId)?.[id];
-                if (completedOption(previous, before) !== completedOption(next, after)) timerState.recalculate(pageId);
-                else if (previous?.type !== next?.type || JSON.stringify(before) !== JSON.stringify(after)) timerState.recalculate(pageId, [id, "modified_at"]);
+                if (completedOption(previous, before) !== completedOption(next, after)) commit.recalculateTimers(context, pageId);
+                else if (previous?.type !== next?.type || JSON.stringify(before) !== JSON.stringify(after)) commit.recalculateTimers(context, pageId, [id, "modified_at"]);
             }
-            if (previous && isTimeType(previous.type) && previous.type !== next?.type) clearRulesForMissingField(context, id);
+            if (previous && isTimeType(previous.type) && previous.type !== next?.type) {
+                clearRulesForMissingField(context, id);
+                if (!next) context.after(reminderTimersDue);
+            }
             const removedOptions = previous?.metadata.options?.some(option => !next?.metadata.options?.some(value => value.id === option.id));
             commit.invalidate([...new Set([...impact.pages.map(p => p.id), ...ids])].map(id => "page:" + id)
                 .concat(!next || previous?.type !== next.type || removedOptions ? ["attribute:" + id] : []));

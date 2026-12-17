@@ -128,6 +128,7 @@ export type KnowledgeChange = Changed & {
     summaryPages?: string[];
     definition?: string;
     notices?: boolean;
+    expiredReminders?: string[];
     purged?: string[];
     recycledPages?: string[];
     paperStates?: Record<string, "saved" | "recycled">;

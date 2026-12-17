@@ -140,7 +140,7 @@ export async function change(path: string, action: WorkspaceAction, hooks: Chang
         const prepared = session.prepare(actualPath, action, expectedId);
         if (prepared.action === "open") target = prepared.workspace;
         if (origin && await hooks.save()) return previous;
-        target ??= session.materialize(prepared);
+        target = session.materialize(prepared);
         if (origin) {
             hooks.isolate();
             replacing = true;

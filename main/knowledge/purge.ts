@@ -3,6 +3,7 @@ import * as workspace from "../workspaceState";
 import { fingerprint } from "./attributes";
 import { EditChanges } from "./changes";
 import * as commit from "./commit";
+import { reminderTimersDue } from "./events";
 import * as data from "./records";
 import * as retention from "./retention";
 
@@ -25,6 +26,7 @@ export function purge(ids: string[] | null, confirmation?: string): PurgeResult 
                 context.persist(unlink);
             }
             data.statement("DELETE FROM pages WHERE id IN (SELECT value FROM json_each(?))").run(selected);
+            context.after(reminderTimersDue);
         }
         const blocks = context.cleanup();
         context.invalidate([...pages.map(id => "page:" + id), ...blocks.map(id => "block:" + id)], true);

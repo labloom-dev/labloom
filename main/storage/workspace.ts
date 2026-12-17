@@ -4,7 +4,7 @@ import { accessSync, closeSync, constants, mkdirSync, openSync, readdirSync, rea
 import { basename, join, relative } from "node:path";
 import Database from "better-sqlite3";
 import { type Workspace } from "../../shared/types/startup";
-import { createBaseline, validateBaseline } from "./migrations/runner";
+import { createBaseline, upgradeDatabase, validateBaseline } from "./migrations/runner";
 import { initializeWorkspaceAttrs, validateBuiltinAttrs } from "./builtinAttrs";
 import { createWorkspaceDatabase, type WorkspaceDatabase } from "./database";
 import { workspaceMeta } from "./tables";
@@ -100,7 +100,7 @@ export function createWorkspace(path: string): OpenWorkspace {
     }
 }
 
-export function openWorkspace(path: string, expectedId?: string): OpenWorkspace {
+export function openWorkspace(path: string, expectedId?: string, options: { deferUpgrade?: boolean } = {}): OpenWorkspace {
     const root = workspaceDirectory(path);
     const databasePath = join(root, "workspace.sqlite");
     try {
@@ -122,9 +122,10 @@ export function openWorkspace(path: string, expectedId?: string): OpenWorkspace 
             reader.close();
         }
         database = new Database(databasePath, { fileMustExist: true });
-        const info = validateWorkspace(database, root, expectedId);
-        const db = createWorkspaceDatabase(database);
         database.pragma("foreign_keys = ON");
+        const info = validateWorkspace(database, root, expectedId);
+        if (!options.deferUpgrade) upgradeDatabase(database);
+        const db = createWorkspaceDatabase(database);
         return { info, database, db, lock };
     }
     catch (error) {
@@ -151,7 +152,7 @@ export function validateWorkspace(database: Database.Database, root: string, exp
     if (database.pragma("application_id", { simple: true }) !== applicationId) {
         throw new LabloomError({ kind: "workspace-not-workspace", path: root });
     }
-    validateBaseline(database);
+    validateBaseline(database, true);
     const db = createWorkspaceDatabase(database);
     const rows = db.select({ id: workspaceMeta.id, name: workspaceMeta.name }).from(workspaceMeta).all();
     const row = rows[0];

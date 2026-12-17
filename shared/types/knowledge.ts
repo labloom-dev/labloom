@@ -8,13 +8,27 @@ export type PurgeResult = {
 } | { status: "deleted"; pages: string[]; blocks: string[] };
 
 export type HistoryState = { canUndo: boolean; canRedo: boolean };
-export type NoticeKey = {
+export type ReminderTiming = {
+    kind: "relative";
+    leadSeconds: number;
+} | {
+    kind: "absolute";
+    at: number;
+};
+export type ReminderSetting = {
+    id: string;
+    timing: ReminderTiming;
+    dueAt: number | null;
+    enabled: boolean;
+    status: "scheduled" | "elapsed" | "disabled" | "expired";
+};
+export type NoticeKey = { id: string };
+export type Notice = NoticeKey & {
     pageId: string;
     attrId: string;
-    leadSeconds: number;
+    leadSeconds: number | null;
+    dueAt: number | null;
     firedAt: number;
-};
-export type Notice = NoticeKey & {
     title: string;
     attrName: string;
     attrType: TimePrecision;

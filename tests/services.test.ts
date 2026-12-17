@@ -103,7 +103,7 @@ test("every public service operation rejects a closed session before validating 
         () => papers.resources(page.id), () => papers.prepareAnnotation(page.id, ""),
         () => papers.unlockPDF("", ""), () => paperServices().importFile(""), () => papers.position("", "", {} as never),
         () => purge.purge(null), () => timers.settings(""), () => timers.notices(), () => timers.check(),
-        () => timers.set("", "", -1, false), () => timers.read("", "", -1), () => timers.recalculateAll(),
+        () => timers.set("", "", -1, false), () => timers.read({ id: "" }), () => timers.recalculateAll(),
         () => feed.getState({}), () => feed.getItem(""), () => feed.saveSource({} as never), () => feed.setSourceStatus("", "pause"),
         () => feed.setRead("", false), () => feed.markAllRead(), () => feed.setPosition("", -1), () => feed.setKeywords([]),
         () => feed.importItem(""), () => feed.fetchPDF(""), () => feed.refresh(), () => feed.itemURL("")
@@ -238,8 +238,7 @@ test("all write paths publish after committing, including direct paper and subsc
     now += 60000;
     await check("reminder dispatch", () => timers.check());
     assert.ok(observed.some(event => event.type === "reminder"));
-    await check("read notice", () => timers.read(page.id, "schedule_start", 0));
-    await check("time-zone recalculation", () => timers.recalculateAll());
+    await check("read notice", () => timers.read(timers.notices()[0]));
     confirm(token => edits.trash([page.id], workspaceHistory, token));
     await check("purge unrelated page", () => erase([page.id]), false);
     const recycled = edits.create(workspaceHistory);

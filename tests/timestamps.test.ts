@@ -27,7 +27,7 @@ test("attribute and timer timestamps use seconds while workspace and published i
     const notices: string[] = [];
     await service.timers.check(notice => notices.push(notice.pageId));
     assert.deepEqual(notices, [page.id]);
-    assert.equal(sql.prepare("SELECT fired_at FROM timers").pluck().get(), due);
+    assert.equal(sql.prepare("SELECT fired_at FROM notifications").pluck().get(), due);
     assert.equal(service.get(page.id).attributes.schedule_start, due);
     history.apply(pageHistory(page.id), "undo");
     assert.equal(service.get(page.id).attributes.schedule_start, undefined);

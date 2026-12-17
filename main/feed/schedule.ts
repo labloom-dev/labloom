@@ -14,5 +14,5 @@ export function reconcileFeedTimer(db: WorkspaceDatabase, pageId: string, values
     const previous = restoring ? db.$client.prepare("SELECT due_at FROM timers WHERE page_id=? AND attr_id='feed_refresh' AND lead_seconds=0").pluck().get(pageId) as number | null | undefined : null;
     const due = previous ?? (!reset && typeof values.feed_last_checked === "number" ? values.feed_last_checked + interval * 60 : now);
     db.$client.prepare(`INSERT INTO timers(page_id,attr_id,lead_seconds,due_at) VALUES (?,'feed_refresh',0,?)
-        ON CONFLICT(page_id,attr_id,lead_seconds) DO UPDATE SET due_at=excluded.due_at,fired_at=NULL,seen=0`).run(pageId, Math.max(now, due));
+        ON CONFLICT(page_id,attr_id,lead_seconds) WHERE exact_at IS NULL DO UPDATE SET due_at=excluded.due_at`).run(pageId, Math.max(now, due));
 }

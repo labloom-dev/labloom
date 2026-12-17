@@ -77,7 +77,7 @@
     import { copyData } from "../copyData";
     import { cancelShortcut, captureShortcut, commandDisabled, globalShortcut, nativeMenuCommand, pointerNavigate, prepareCommands, rememberFocus } from "./commands";
     import { refreshKeyboardLayout } from "../../keys";
-    import { shell, workspaceCommands } from "./shell.svelte";
+    import { shell, showNotices, workspaceCommands } from "./shell.svelte";
     import { openPage } from "./navigation";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
     import { onMount, tick, untrack } from "svelte";
@@ -101,7 +101,7 @@
     import Dialogs from "../Knowledge/Dialogs.svelte";
     import UnsavedDialog from "../Knowledge/UnsavedDialog.svelte";
     import { syncInspected, closeSession, reschedulePages, saveAll, unsavedPages, write } from "../Knowledge/pageSessions";
-    import { knowledgeState } from "../Knowledge/feedback.svelte";
+    import { knowledgeState, notify } from "../Knowledge/feedback.svelte";
     import { tabState } from "../Tab/state.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";
     import { pendingLayout, persistTabs, recordOpen, restoreTabs, navigationState } from "../Tab/persistence.svelte";
@@ -190,12 +190,12 @@
             id, action, reason: cause, pages: unsavedPages().map(page => page.title), snapshot, resolve
         });
     }
-    let reminderPage = $state<string>();
+    let reminderPage = $state<string | null>();
     $effect(() => {
-        if (startup?.status !== "ready" || !reminderPage) return;
+        if (startup?.status !== "ready" || reminderPage === undefined) return;
         const id = reminderPage;
         reminderPage = undefined;
-        untrack(() => openPage(id));
+        untrack(() => id === null ? showNotices() : openPage(id));
     });
     let pending = $state(true);
     let showRecents = $state(false);
@@ -345,6 +345,7 @@
         };
         const stopChanges = window.api.pages.onChanged(change => {
             notifyViews(change);
+            if (change.expiredReminders?.length) notify(t("notice.expired"));
             syncInspected(change.pages);
             knowledgeState.change = { ...change, seq: knowledgeState.change.seq + 1 };
         });

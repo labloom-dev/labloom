@@ -420,7 +420,7 @@ function next(source: SourceRow, dueAt: number): void {
     return commit.run({ feed: true, history: false, updateModified: false }, () => {
         if (!source.autoRefresh || source.status !== "enabled" || source.deleted) return;
         knowledge.statement(`INSERT INTO timers(page_id,attr_id,lead_seconds,due_at) VALUES (?,'feed_refresh',0,?)
-        ON CONFLICT(page_id,attr_id,lead_seconds) DO UPDATE SET due_at=excluded.due_at,fired_at=NULL,seen=0`).run(source.id, dueAt);
+        ON CONFLICT(page_id,attr_id,lead_seconds) WHERE exact_at IS NULL DO UPDATE SET due_at=excluded.due_at`).run(source.id, dueAt);
 
     });
 }

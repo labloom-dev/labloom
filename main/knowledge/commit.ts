@@ -59,6 +59,11 @@ function current(): Context {
 export function invalidate(keys: string[]): void {
     current().invalidate(keys);
 }
+export function recalculateTimers(context: Context, pageId: string, fields?: string[], pendingRelativeOnly = false): void {
+    const { changed, expired } = timers.recalculate(pageId, fields, { pendingRelativeOnly });
+    if (changed) context.after(events.reminderTimersDue);
+    if (expired) context.change({ expiredReminders: [pageId] });
+}
 export function run<T>(options: Options, action: (context: Context) => T): T {
     const session = workspace.requireWritableWorkspace(), start = effects.length;
     let cleanup: (() => string[]) | undefined;
@@ -91,13 +96,14 @@ export function run<T>(options: Options, action: (context: Context) => T): T {
                     if (status.backlinks.length) result.backlinks = [...new Set([...(result.backlinks ?? []), ...status.backlinks])];
                     for (const id of status.timers) schedules.set(id, [...(schedules.get(id) ?? []), "deleted"]);
                     if (status.pages.length) context.change({ recycledPages: status.pages });
+                    if (status.removedNotices) context.change({ notices: true });
                     if (status.restored.length && status.timers.length) context.after(() => {
                         if (data.statement(`SELECT 1 FROM timers WHERE attr_id='feed_refresh' AND due_at<=?
                             AND page_id IN (SELECT value FROM json_each(?)) LIMIT 1`).get(workspace.seconds(), JSON.stringify(status.restored))) events.feedDue();
                     });
                 }
-                for (const [id, fields] of schedules) if (timers.recalculate(id, fields)) context.change({ notices: true });
-                if (plan.removesNotice) context.change({ notices: true });
+                for (const [id, fields] of schedules) recalculateTimers(context, id, fields);
+                if (plan.removesTimer) context.after(events.reminderTimersDue);
                 if (options.history && pageId) captures.push({ source: options.history, page: pageId, rows, dependencies: plan.dependencies, replay: options.replay });
                 context.change(result);
                 return result;

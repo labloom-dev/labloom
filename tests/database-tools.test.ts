@@ -99,7 +99,7 @@ test("generation replaces the baseline after definition changes and old workspac
     finally {
         closeWorkspace(workspace);
     }
-    assert.match(cli(root, ["status", "--workspace", fresh]), /Stored version: 1/);
+    assert.match(cli(root, ["status", "--workspace", fresh]), new RegExp("Stored version: " + baselineVersion));
     cli(root, ["init", "--workspace", fresh], 1);
 });
 

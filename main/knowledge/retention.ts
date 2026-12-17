@@ -63,8 +63,8 @@ export function previewTrash(selected: string[]): string[] {
         .filter(row => !row.deleted && row.reason !== null).map(row => row.id);
 }
 
-export function apply({ changes }: Projection): { pages: string[]; backlinks: string[]; timers: string[]; restored: string[] } {
-    if (!changes.length) return { pages: [], backlinks: [], timers: [], restored: [] };
+export function apply({ changes }: Projection): { pages: string[]; backlinks: string[]; timers: string[]; restored: string[]; removedNotices: number } {
+    if (!changes.length) return { pages: [], backlinks: [], timers: [], restored: [], removedNotices: 0 };
     const restored = changes.filter(row => row.deleted && row.reason === null).map(row => row.id);
     const trashed = changes.filter(row => !row.deleted && row.reason !== null).map(row => row.id);
     if (restored.length) {
@@ -88,13 +88,15 @@ export function apply({ changes }: Projection): { pages: string[]; backlinks: st
         update.run(BigInt(now), id, "modified_at", BigInt(now));
     }
     const switched = JSON.stringify([...restored, ...trashed]);
+    const removedNotices = trashed.length ? data.statement("DELETE FROM notifications WHERE page_id IN (SELECT value FROM json_each(?))")
+        .run(JSON.stringify(trashed)).changes : 0;
     const backlinks = data.statement(`WITH RECURSIVE sources(kind,id) AS (
         SELECT 'page',value FROM json_each(?)
         UNION SELECT 'block',s.block_id FROM sources p CROSS JOIN sync_refs s ON s.container_kind=p.kind AND s.container_id=p.id
     ) SELECT DISTINCT l.target_id FROM sources p CROSS JOIN link_refs l ON l.source_kind=p.kind AND l.source_id=p.id WHERE l.target_kind='page'`).pluck().all(switched) as string[];
     const timers = data.statement(`SELECT p.id FROM json_each(?) j CROSS JOIN pages p ON p.id=j.value
         WHERE p.kind='feed' OR EXISTS (SELECT 1 FROM timers t WHERE t.page_id=p.id)`).pluck().all(switched) as string[];
-    return { pages: changes.map(row => row.id), backlinks, timers, restored };
+    return { pages: changes.map(row => row.id), backlinks, timers, restored, removedNotices };
 }
 
 /** During purge, every page outside the downstream candidates can retain them,

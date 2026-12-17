@@ -1,10 +1,12 @@
 import { diagnostic, LabloomError, sqliteFaultCode, toFailureInfo, type FailureInfo } from "../shared/failure";
+import { defaultDateReminderTime } from "../shared/content/timers";
 import { type OpenWorkspace } from "./storage/workspace";
 import { fetchFeed, type FeedRequest, type FeedResult } from "./feed/parser";
 
 export type SessionOptions = {
     clock?: () => number;
     timeZone?: () => string;
+    dateReminderTime?: () => string;
     loadFeed?: (request: FeedRequest) => Promise<FeedResult>;
     fetchAttachment?: typeof fetch;
 };
@@ -13,6 +15,7 @@ export type WorkspaceState = OpenWorkspace & {
     controller: AbortController;
     clock: () => number;
     timeZone: () => string;
+    dateReminderTime: () => string;
     loadFeed: (request: FeedRequest) => Promise<FeedResult>;
     fetchAttachment: typeof fetch;
 };
@@ -27,6 +30,7 @@ export function initialize(workspace: OpenWorkspace, options: SessionOptions): v
     current = {
         ...workspace, generation: ++generation, controller: new AbortController(),
         clock: options.clock ?? Date.now, timeZone: options.timeZone ?? (() => "system"),
+        dateReminderTime: options.dateReminderTime ?? (() => defaultDateReminderTime),
         loadFeed: options.loadFeed ?? fetchFeed, fetchAttachment: options.fetchAttachment ?? fetch
     };
 }
@@ -152,4 +156,7 @@ export function seconds(): number {
 }
 export function timeZone(): string {
     return requireWorkspace().timeZone();
+}
+export function dateReminderTime(): string {
+    return requireWorkspace().dateReminderTime();
 }

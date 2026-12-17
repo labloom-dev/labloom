@@ -3,21 +3,142 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import Database from "better-sqlite3";
 import * as session from "../main/session";
 import * as settings from "../main/workspaceSettings";
 import * as startup from "../main/startup/startup";
 import * as edits from "../main/knowledge/edits";
 import * as records from "../main/knowledge/records";
 import * as timers from "../main/knowledge/timers";
+import { readRepeat, saveRepeat } from "../main/knowledge/repeat";
+import { baselineVersion } from "../main/storage/migrations/generated";
+import { closeWorkspace } from "../main/storage/workspace";
 import { backupDatabaseName, backupManifestName, createBackup } from "../main/workspace/createBackup";
 import { inspectBackup, looksLikeBackup, prepareBackup } from "../main/workspace/restoreBackup";
 import { parseBackup } from "../main/startup/ipc";
 import { type WorkspaceBackup } from "../shared/workspace/backup";
-import { workspaceHistory } from "./support/history";
+import { pageHistory, workspaceHistory } from "./support/history";
+import { feedServices } from "./support/session";
 import { payload } from "../shared/content/blocks";
 import { hasFailure } from "./failures";
 
 const folder = (): string => mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "backup-restore-"));
+
+test("a version 1 workspace and complete backup migrate plans, notification state and background rules once", async t => {
+    let now = 1800000000;
+    const origin = folder(), oldBackup = folder(), upgraded = folder();
+    const options = {
+        timeZone: () => "UTC", clock: () => now * 1000,
+        loadFeed: async (request: { url: string }) => ({ title: "Subscription", url: request.url, entries: [], etag: null, lastModified: null })
+    };
+    const { info } = session.open(origin, "create", options);
+    t.after(() => session.close());
+    const page = edits.create(workspaceHistory, "Legacy reminders", { schedule_start: now + 3600 });
+    const repeated = edits.create(workspaceHistory, "Recurring", { schedule_start: now + 7200 });
+    saveRepeat(repeated.id, "schedule_start", { version: null, settings: { every: "1", unit: "day", weekdays: [], end: { kind: "never" } } }, pageHistory(repeated.id));
+    const rule = readRepeat(repeated.id, "schedule_start");
+    const feed = await feedServices().saveSource({ name: "Subscription", url: "https://example.org/feed", intervalMinutes: 60 });
+    const background = session.getNative().prepare("SELECT page_id,attr_id,due_at FROM timers ORDER BY attr_id").all();
+    assert.equal(background.length, 2);
+    session.close();
+
+    const file = join(origin, "workspace.sqlite");
+    const versionOne = new Database(file, { fileMustExist: true });
+    // The exact timers table and index shipped with format 1.
+    versionOne.exec(`CREATE TEMP TABLE background AS SELECT page_id,attr_id,lead_seconds,due_at FROM timers;
+        DROP TABLE notifications;
+        DROP TABLE timers;
+        CREATE TABLE \`timers\` (
+	\`page_id\` text NOT NULL,
+	\`attr_id\` text NOT NULL,
+	\`lead_seconds\` integer DEFAULT 0 NOT NULL,
+	\`due_at\` integer,
+	\`fired_at\` integer,
+	\`seen\` integer DEFAULT false NOT NULL,
+	PRIMARY KEY(\`page_id\`, \`attr_id\`, \`lead_seconds\`),
+	FOREIGN KEY (\`page_id\`,\`attr_id\`) REFERENCES \`page_attrs\`(\`page_id\`,\`attr_id\`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "timers_lead_seconds" CHECK("timers"."lead_seconds" >= 0),
+	CONSTRAINT "timers_seen" CHECK("timers"."seen" IN (0, 1))
+);
+        CREATE INDEX \`timers_due\` ON \`timers\` (\`due_at\`);
+        INSERT INTO timers(page_id,attr_id,lead_seconds,due_at) SELECT * FROM background;
+        DROP TABLE background;
+        PRAGMA user_version=1;`);
+    const legacy = versionOne.prepare("INSERT INTO timers VALUES (?,'schedule_start',?,?,?,?)");
+    legacy.run(page.id, 0, now + 3600, null, 0);
+    legacy.run(page.id, 600, null, now - 120, 1);
+    legacy.run(page.id, 1200, null, now - 60, 0);
+    versionOne.close();
+    const beforePrepare = hash(file), pendingWorkspace = session.prepare(origin, "open", info.id);
+    assert.equal(pendingWorkspace.action, "open");
+    closeWorkspace(pendingWorkspace.workspace);
+    assert.equal(hash(file), beforePrepare);
+
+    const active = folder(), invalid = folder();
+    const invalidFile = join(invalid, "workspace.sqlite");
+    mkdirSync(join(invalid, "attachments"));
+    cpSync(file, invalidFile);
+    const broken = new Database(invalidFile, { fileMustExist: true });
+    broken.pragma("foreign_keys = OFF");
+    broken.exec("INSERT INTO timers(page_id,attr_id,due_at) VALUES ('missing','schedule_start',1)");
+    broken.close();
+    const beforeFailure = hash(invalidFile);
+    session.open(active, "create", options);
+    assert.throws(() => session.open(invalid, "open", options), /FOREIGN KEY constraint failed/);
+    assert.equal(session.getPath(), active);
+    assert.equal(hash(invalidFile), beforeFailure);
+    session.close();
+
+    const oldSnapshot = join(oldBackup, backupDatabaseName);
+    mkdirSync(join(oldBackup, "attachments"));
+    cpSync(file, oldSnapshot);
+    const oldDigest = hash(oldSnapshot);
+    const manifest: WorkspaceBackup = {
+        type: "labloom-workspace-backup", formatVersion: 1, databaseVersion: 1, appVersion: "legacy",
+        workspace: { id: info.id, name: info.name }, createdAt: new Date().toISOString(), timeZone: "UTC",
+        database: { size: readFileSync(oldSnapshot).length, sha256: oldDigest }, attachments: [], linkedPapers: 0
+    };
+    writeFileSync(join(oldBackup, backupManifestName), JSON.stringify(manifest));
+    const signal = new AbortController().signal;
+    await prepareBackup(await inspectBackup(oldBackup, parseBackup, signal), upgraded, { signal });
+    assert.equal(hash(join(upgraded, "workspace.sqlite")), oldDigest);
+    const open = (path: string): void => {
+        session.open(path, "open", options, info.id);
+    };
+    for (const path of [origin, upgraded]) {
+        open(path);
+        const sql = session.getNative();
+        assert.equal(sql.pragma("user_version", { simple: true }), baselineVersion);
+        assert.deepEqual(sql.pragma("foreign_key_check"), []);
+        assert.deepEqual(sql.prepare("SELECT page_id,attr_id,due_at FROM timers WHERE attr_id IN ('feed_refresh','repeat_rule') ORDER BY attr_id").all(), background);
+        assert.deepEqual(readRepeat(repeated.id, "schedule_start").rule, rule.rule);
+        assert.equal(records.header(feed).kind, "feed");
+        assert.deepEqual(timers.notices().map(notice => [notice.leadSeconds, notice.seen, notice.attrValue, notice.dueAt]),
+            [[1200, false, now + 3600, null], [600, true, now + 3600, null]]);
+        assert.equal(timers.nextReminderDue(), now + 3600);
+        await timers.check("reminders");
+        assert.equal(timers.notices().length, 2);
+        session.close();
+    }
+    assert.equal(hash(oldSnapshot), oldDigest);
+
+    open(upgraded);
+    const pending = timers.settings(page.id), previous = timers.notices();
+    const backup = await createBackup(folder(), { appVersion: "test" });
+    const restored = folder(), checked = await inspectBackup(backup, parseBackup, signal);
+    assert.equal(checked.manifest.databaseVersion, baselineVersion);
+    await prepareBackup(checked, restored, { signal });
+    open(restored);
+    assert.deepEqual(timers.settings(page.id), pending);
+    assert.deepEqual(timers.notices(), previous);
+    now += 3600;
+    await timers.check("reminders");
+    assert.equal(timers.notices().length, 3);
+    open(restored);
+    await timers.check("reminders");
+    assert.equal(timers.notices().length, 3);
+});
+
 test("prepared and reopened workspaces preserve inline and display formula source", async t => {
     const origin = folder(), prepared = folder(), source = String.raw`  \alpha{中}\$\%  `;
     startup.initialize(folder());

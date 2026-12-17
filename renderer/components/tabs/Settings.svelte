@@ -38,7 +38,8 @@
                                         label={t("settings.reset")}
                                         onclick={() => {
                                             if (field.key === "limit") clearLimit();
-                                            field.change(field.initial);
+                                            if (field.key === "timeZone") previewZone(String(field.initial));
+                                            else field.change(field.initial);
                                         }}
                                     />
                                 {/if}
@@ -52,8 +53,19 @@
                                         <Combobox
                                             label={field.name}
                                             options={zones}
+                                            bind:value={() => String(value), () => {}}
+                                            disabled={!preferences.loaded}
+                                            onchange={previewZone}
+                                        />
+                                    {:else if field.key === "dateReminderTime"}
+                                        <Input
+                                            label={field.name}
+                                            type="time"
                                             value={String(value)}
                                             disabled={!preferences.loaded}
+                                            inputProps={{ step: 60, onblur: event => {
+                                                if (!event.currentTarget.value) event.currentTarget.value = String(value);
+                                            } }}
                                             onchange={field.change}
                                         />
                                     {:else if field.key === "limit"}
@@ -108,6 +120,15 @@
         </div>
     </div>
 </div>
+<ConfirmDialog
+    bind:open={zonePreviewOpen}
+    title={t("settings.timeZonePreview")}
+    body={t("settings.timeZonePreviewBody", zonePreview)}
+    confirmLabel={t("dialog.confirm")}
+    cancelLabel={t("dialog.cancel")}
+    dismissOutside={false}
+    onconfirm={() => void savePreferences({ appearance: { timeZone: proposedZone } })}
+/>
 
 
 <style>
@@ -232,9 +253,9 @@
 
 
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, tick } from "svelte";
     import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
-    import { resolveTimeZone } from "../../../shared/content/time";
+    import { nowSeconds, resolveTimeZone, secondsToDay, secondsToMinute, wallToSeconds } from "../../../shared/content/time";
     import { definitions } from "../../../shared/settings/definitions";
     import { type Workspace } from "../../../shared/types/startup";
     import { platform } from "../../keys";
@@ -245,6 +266,7 @@
     import Button from "../base/Button.svelte";
     import Checkbox from "../base/Checkbox.svelte";
     import Combobox from "../base/Combobox.svelte";
+    import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
     import ListRow from "../base/ListRow.svelte";
@@ -263,6 +285,18 @@
 
     const supportedZones = Intl.supportedValuesOf("timeZone");
     let systemZone = $state(resolveTimeZone("system"));
+    let proposedZone = $state("");
+    let zonePreviewOpen = $state(false);
+    let zonePreview = $state({ current: "", before: "", proposed: "", after: "" });
+    function previewZone(next: string): void {
+        const current = values.appearance.timeZone;
+        if (next === current) return;
+        const before = resolveTimeZone(current), after = resolveTimeZone(next);
+        const example = wallToSeconds(secondsToDay(nowSeconds(), before) + "T09:30", before);
+        zonePreview = { current: before, before: secondsToMinute(example, before), proposed: after, after: secondsToMinute(example, after) };
+        proposedZone = next;
+        void tick().then(() => zonePreviewOpen = true);
+    }
     const zones = $derived([
         { value: "system", label: t("settings.system"), detail: systemZone },
         ...[...new Set(["UTC", ...supportedZones, values.appearance.timeZone])].filter(name => name !== "system").sort()

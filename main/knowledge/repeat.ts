@@ -15,9 +15,8 @@ import { EditChanges } from "./changes";
 import * as commit from "./commit";
 import { copyPage } from "./copyPage";
 import * as data from "./records";
-import { reminderTimersDue } from "./events";
 import { valueHistoryKey } from "./historyState";
-import { armUpcomingReminders, recalculate } from "./timerState";
+import { recalculate } from "./timerState";
 
 const fields = ["repeat_rule", "repeat_series", "deleted"];
 type TargetSeries = { id: string; rule: RepeatRule | null; deleted: boolean };
@@ -92,7 +91,6 @@ function writeValues(context: commit.Context, pageId: string, values: Record<str
 
 function makeOccurrence(context: commit.Context, seriesId: string, rule: RepeatRule, date: RepeatDate): RepeatRule {
     const id = copyPage(context, seriesId, { values: { ...timeValues(seriesId, rule, date.day), repeat_series: seriesId } });
-    if (date.at > workspace.seconds() && armUpcomingReminders(id)) context.after(reminderTimersDue);
     const { skippedThrough, ...active } = rule;
     return { ...active, progress: { day: date.day, at: date.at, id, before: Math.max(rule.progress.at, skippedThrough ?? rule.progress.at), count: rule.progress.count + 1 } };
 }

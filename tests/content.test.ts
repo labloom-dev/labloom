@@ -639,7 +639,7 @@ test("a page copy expands shared positions, retargets local links and preserves 
     assert.equal(copy.attributes.independent, true);
     assert.equal(copy.attributes.pinned, false);
     assert.equal(copy.attributes.created_at, Date.UTC(2026, 11, 14) / 1000);
-    assert.deepEqual(service.timers.settings(copyId), { schedule_date: [900] });
+    assert.deepEqual(service.timers.settings(copyId).schedule_date.map(setting => setting.timing), [{ kind: "relative", leadSeconds: 900 }]);
     assert.equal(history.apply(workspaceHistory, "undo").status, "saved");
     assert.equal(service.get(copyId).attributes.deleted, true);
     assert.equal(service.get(blankId).attributes.deleted, true);

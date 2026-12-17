@@ -127,6 +127,10 @@
     import { tick } from "svelte";
     import { t, setLocale } from "../../i18n.svelte";
     import { attributeTypes, type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
+    import { type ReminderSetting, type ReminderTiming } from "../../../shared/types/knowledge";
+    import { reminderDue } from "../../../shared/content/timers";
+    import { isTimeType } from "../../../shared/content/time";
+    import { currentDateReminderTime, currentTimeZone } from "../../components/layout/preferences.svelte";
     import { type ContentBlockKind, type PageSearchResult, type Target } from "../../../shared/types/content";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "../../components/Editor/menus";
     import { pageActions } from "../../components/Knowledge/pageHeader";
@@ -164,7 +168,13 @@
     let shared = $state(true);
     let language = $state("zh-CN");
     let position = $state<{ x: number; y: number; left: number; right: number; bottom: number }>();
-    let offsets: Record<string, number[]> = {};
+    const reminders: Record<string, ReminderSetting[]> = {};
+    function previewReminder(_page: string, attr: string, timing: ReminderTiming): Promise<number | null> {
+        const type = definitions.find(definition => definition.id === attr)?.type, value = attributes[attr];
+        if (!type || !isTimeType(type) || typeof value !== "number") return Promise.resolve(null);
+        return Promise.resolve(timing.kind === "absolute" ? timing.at
+            : reminderDue(type, value, timing.leadSeconds, currentTimeZone(), currentDateReminderTime()));
+    }
     const files = [{ id: "recording", originalName: "点位 A.wav", mediaType: "audio/wav", size: 32000 }];
     const source = {
         recent: async () => pages.map(page => ({ ...page, openedAt: 0 })),
@@ -189,9 +199,14 @@
         files: async ids => files.filter(file => !ids || ids.includes(file.id)), openFile: async () => {
             status = files[0].originalName;
         },
-        reminders: async () => offsets, setReminder: async (_page, attr, seconds, enabled) => {
-            const old = offsets[attr] ?? [];
-            offsets = { ...offsets, [attr]: enabled ? [...old, seconds] : old.filter(s => s !== seconds) };
+        reminders: async () => reminders, previewReminder,
+        removeReminder: async (_page, attr, id) => {
+            reminders[attr] = (reminders[attr] ?? []).filter(item => item.id !== id);
+        },
+        setReminder: async (page, attr, timing, enabled, id) => {
+            const other = (reminders[attr] ?? []).filter(item => item.id !== id);
+            reminders[attr] = [...other, { id: id ?? crypto.randomUUID(), timing, enabled,
+                dueAt: await previewReminder(page, attr, timing), status: enabled ? "scheduled" : "disabled" }];
         }
     });
     const header = $derived(pageActions(show, recycled, false, () => show = !show, () => recycled = !recycled));

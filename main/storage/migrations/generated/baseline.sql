@@ -66,6 +66,28 @@ CREATE TABLE `link_refs` (
 --> statement-breakpoint
 CREATE INDEX `link_refs_target` ON `link_refs` (`target_kind`,`target_id`);
 --> statement-breakpoint
+CREATE TABLE `notifications` (
+	`id` text PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))) NOT NULL,
+	`timer_id` text NOT NULL,
+	`page_id` text NOT NULL,
+	`attr_id` text NOT NULL,
+	`attr_name` text NOT NULL,
+	`attr_type` text NOT NULL,
+	`attr_value` integer,
+	`lead_seconds` integer,
+	`due_at` integer,
+	`fired_at` integer NOT NULL,
+	`seen` integer DEFAULT false NOT NULL,
+	FOREIGN KEY (`page_id`) REFERENCES `pages`(`id`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "notifications_attr_type" CHECK("notifications"."attr_type" IN ('minute', 'hour', 'day', 'month', 'year')),
+	CONSTRAINT "notifications_lead_seconds" CHECK("notifications"."lead_seconds" >= 0),
+	CONSTRAINT "notifications_seen" CHECK("notifications"."seen" IN (0, 1))
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `notifications_timer_id_unique` ON `notifications` (`timer_id`);
+--> statement-breakpoint
+CREATE INDEX `notifications_page` ON `notifications` (`page_id`);
+--> statement-breakpoint
 CREATE TABLE `page_attrs` (
 	`page_id` text NOT NULL,
 	`attr_id` text NOT NULL,
@@ -109,19 +131,28 @@ CREATE TABLE `sync_refs` (
 CREATE INDEX `sync_refs_by_block` ON `sync_refs` (`block_id`);
 --> statement-breakpoint
 CREATE TABLE `timers` (
+	`id` text PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))) NOT NULL,
 	`page_id` text NOT NULL,
 	`attr_id` text NOT NULL,
 	`lead_seconds` integer DEFAULT 0 NOT NULL,
+	`exact_at` integer,
+	`planned_at` integer,
 	`due_at` integer,
-	`fired_at` integer,
-	`seen` integer DEFAULT false NOT NULL,
-	PRIMARY KEY(`page_id`, `attr_id`, `lead_seconds`),
+	`pending` integer DEFAULT true NOT NULL,
+	`state` text DEFAULT 'enabled' NOT NULL,
 	FOREIGN KEY (`page_id`,`attr_id`) REFERENCES `page_attrs`(`page_id`,`attr_id`) ON UPDATE no action ON DELETE cascade,
-	CONSTRAINT "timers_lead_seconds" CHECK("timers"."lead_seconds" >= 0),
-	CONSTRAINT "timers_seen" CHECK("timers"."seen" IN (0, 1))
+	CONSTRAINT "timers_lead_seconds" CHECK("timers"."lead_seconds" >= 0 AND ("timers"."exact_at" IS NULL OR "timers"."lead_seconds" = 0)),
+	CONSTRAINT "timers_pending" CHECK("timers"."pending" IN (0, 1)),
+	CONSTRAINT "timers_state" CHECK("timers"."state" IN ('enabled', 'disabled', 'expired'))
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `timers_relative` ON `timers` (`page_id`,`attr_id`,`lead_seconds`) WHERE "timers"."exact_at" IS NULL;
+--> statement-breakpoint
+CREATE UNIQUE INDEX `timers_absolute` ON `timers` (`page_id`,`attr_id`,`exact_at`) WHERE "timers"."exact_at" IS NOT NULL;
+--> statement-breakpoint
 CREATE INDEX `timers_due` ON `timers` (`due_at`);
+--> statement-breakpoint
+CREATE INDEX `timers_reminder_due` ON `timers` (`due_at`) WHERE "timers"."due_at" IS NOT NULL AND "timers"."attr_id" NOT IN ('feed_refresh','repeat_rule');
 --> statement-breakpoint
 CREATE TABLE `workspace_meta` (
 	`id` text PRIMARY KEY NOT NULL,

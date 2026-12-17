@@ -4,6 +4,7 @@ import * as workspaceSettings from "./workspaceSettings";
 import { checkNewWorkspace, createWorkspace, openWorkspace, closeWorkspace, sameWorkspacePath, workspaceDirectory, type OpenWorkspace } from "./storage/workspace";
 import { LabloomError } from "../shared/failure";
 import { observeSQLite } from "./storage/observeSQLite";
+import { upgradeDatabase } from "./storage/migrations/runner";
 import { fetchFeed } from "./feed/parser";
 import * as state from "./workspaceState";
 import * as records from "./knowledge/records";
@@ -28,14 +29,22 @@ export function getInfo(): Workspace {
 export type PreparedWorkspace = { action: "create"; path: string } | { action: "open"; workspace: OpenWorkspace };
 
 export function prepare(path: string, action: WorkspaceAction, expectedId?: string): PreparedWorkspace {
-    if (action === "open") return { action, workspace: openWorkspace(path, expectedId) };
+    if (action === "open") return { action, workspace: openWorkspace(path, expectedId, { deferUpgrade: true }) };
     const root = workspaceDirectory(path);
     checkNewWorkspace(root);
     return { action, path: root };
 }
 
 export function materialize(target: PreparedWorkspace): OpenWorkspace {
-    return target.action === "create" ? createWorkspace(target.path) : target.workspace;
+    if (target.action === "create") return createWorkspace(target.path);
+    try {
+        upgradeDatabase(target.workspace.database);
+        return target.workspace;
+    }
+    catch (error) {
+        closeWorkspace(target.workspace, true);
+        throw error;
+    }
 }
 
 export function activate(workspace: OpenWorkspace, options: state.SessionOptions = {}): OpenWorkspace {
@@ -43,6 +52,7 @@ export function activate(workspace: OpenWorkspace, options: state.SessionOptions
     try {
         state.initialize(workspace, {
             clock: Date.now, timeZone: () => settings.get().settings.appearance.timeZone,
+            dateReminderTime: () => settings.get().settings.appearance.dateReminderTime,
             loadFeed: request => fetchFeed(request, network), fetchAttachment: network, ...options
         });
         const observed = state.requireWorkspace();
@@ -54,6 +64,7 @@ export function activate(workspace: OpenWorkspace, options: state.SessionOptions
             const blocks = context.cleanup();
             context.change({ blocks, purged: [] });
         });
+        timers.recalculateAll();
         scheduler.start();
         state.armFaultProtection();
         return workspace;
@@ -85,7 +96,6 @@ export function close(): void {
     scheduler.stop();
     state.release();
     feed.release();
-    timers.release();
     papers.release();
     attachments.release();
     commit.release();
