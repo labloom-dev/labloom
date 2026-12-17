@@ -107,39 +107,17 @@ test("display and search use UTC for calendar precision and the selected zone fo
     assert.equal(search(definition("hour"), hour, { zone: hourZone }), text);
 });
 
-test("retyping truncates or expands calendar precision and preserves seconds between instant precisions", () => {
-    const cases: [AttributeType, AttributeValue, AttributeType, AttributeValue][] = [
-        ["minute", instant, "day", dayToSeconds("2026-11-08")],
-        ["hour", instant, "month", monthToSeconds("2026-11")],
-        ["minute", instant, "year", yearToSeconds("2026")],
-        ["day", dayToSeconds("2026-11-11"), "month", monthToSeconds("2026-11")],
-        ["day", dayToSeconds("2026-11-11"), "year", yearToSeconds("2026")],
-        ["month", monthToSeconds("2026-11"), "year", yearToSeconds("2026")],
-        ["year", yearToSeconds("2026"), "month", monthToSeconds("2026-01")],
-        ["month", monthToSeconds("2026-11"), "day", dayToSeconds("2026-11-01")],
-        ["day", dayToSeconds("2026-11-08"), "minute", Date.UTC(2026, 10, 7, 16) / 1000],
-        ["month", monthToSeconds("2026-11"), "hour", Date.UTC(2026, 9, 31, 16) / 1000],
-        ["year", yearToSeconds("2026"), "minute", Date.UTC(2025, 11, 31, 16) / 1000],
-        ["minute", instant, "hour", instant], ["hour", instant, "minute", instant],
-        ["string", "2026-11-11 14:30", "minute", wallToSeconds("2026-11-11T14:30", zone)],
-        ["string", "2026-11-11 14:00", "hour", wallToSeconds("2026-11-11T14:00", zone)],
-        ["string", "2026-11-11", "day", dayToSeconds("2026-11-11")],
-        ["string", "2026-11", "month", monthToSeconds("2026-11")],
-        ["string", "2026", "year", yearToSeconds("2026")],
-        ["day", dayToSeconds("2026-11-11"), "string", "2026-11-11"],
-        ["hour", instant, "string", "2026-11-08 01:00"],
-        ["number", dayToSeconds("2026-11-11"), "day", dayToSeconds("2026-11-11")],
-        ["number", instant, "day", null], ["minute", instant, "number", instant],
-        ["string", "2026-11-11", "month", null], ["day", null, "boolean", false]
-    ];
-    for (const [from, value, to, expected] of cases) assert.deepEqual(convertValue(definition(from), definition(to), value, zone), expected, `${from} → ${to}`);
-    for (const type of timeTypes) {
-        assert.equal(convertValue(definition("string"), definition(type), "无法解析", zone), null);
-        assert.equal(convertValue(definition(type), definition("number"), null, zone), null);
+test("retyping date precision resets values, including valid dates represented as text or numbers", () => {
+    const samples = [instant, instant, dayToSeconds("2026-11-11"), monthToSeconds("2026-11"), yearToSeconds("2026")];
+    for (const [index, from] of timeTypes.entries()) {
+        const value = samples[index], source = definition(from);
+        assert.equal(convertValue(source, source, value), value);
+        for (const to of [...timeTypes, "number", "string", "boolean"] as const) {
+            if (to !== from) assert.equal(convertValue(source, definition(to), value), defaultValue(to));
+        }
+        assert.equal(convertValue(definition("string"), source, display(source, value, { zone })), null);
+        assert.equal(convertValue(definition("number"), source, value), null);
     }
-    assert.equal(convertValue(definition("string"), definition("minute"), "2026-03-08 02:30", "America/New_York"), null);
-    assert.equal(convertValue(definition("string"), definition("hour"), "2026-11-01 01时", "America/New_York"), null);
-    assert.equal(convertValue(definition("day"), definition("hour"), dayToSeconds("2011-12-30"), "Pacific/Apia"), null);
 });
 
 test("all precisions persist as SQLite integers and rejected writes roll back atomically", t => {
@@ -179,12 +157,13 @@ test("definition preview and commit share conversion, invalidate undo, and refre
     assert.notEqual(updated.token, preview.token);
     assert.equal(service.get(page.id).attributes[def.id], instant);
     assert.equal(service.setDefinition(def.id, target, updated.token), null);
-    assert.equal(service.get(page.id).attributes[def.id], convertValue(def, target, instant, "UTC"));
+    assert.equal(service.get(page.id).attributes[def.id], null);
     assert.equal(history.state(pageHistory(page.id)).canUndo, false);
+    service.attributes.write(page.id, { [def.id]: dayToSeconds("2026-11-07") });
     const text = { ...target, type: "string" as const };
     const back = service.setDefinition(def.id, text)!;
     service.setDefinition(def.id, text, back.token);
-    assert.equal(service.get(page.id).attributes[def.id], "2026-11-07");
+    assert.equal(service.get(page.id).attributes[def.id], "");
 });
 
 test("calendar search and grouping stay on the same day after changing zones and reopening", t => {

@@ -1,8 +1,8 @@
 import { omit } from "../../shared/utils/omit";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { builtinAttrs, builtinAttrsByPageKind, editableBuiltinMetadata, isBuiltin, optionalBuiltinValues } from "../../shared/attrs/builtins";
-import { convertValue } from "../../shared/attrs/convert";
+import { convertValue, retainsValues } from "../../shared/attrs/convert";
 import { resolveAttributeDefinition } from "../../shared/attrs/definitions";
 import { attributeTargetKind, attributeTargets, decodeValue, defaultValue, encodeValue, record, validUUID, validateDefinition } from "../../shared/attrs/values";
 import { isTimeType, resolveTimeZone } from "../../shared/content/time";
@@ -12,9 +12,10 @@ import { type AttributeDefinition, type AttributeImpact, type AttributeValue } f
 import { pageKinds, type PageKind } from "../../shared/types/content";
 import { normalizeDOI } from "../../shared/papers/bibliography";
 import { feedURL } from "../../shared/utils/feed";
-import { attachments, attrsMeta, blocks, pageAttrs, pages } from "../storage/tables";
+import { attachments, attrsMeta, pageAttrs, pages } from "../storage/tables";
+import { t } from "../ui/i18n";
 import * as workspace from "../workspaceState";
-import { statement } from "./records";
+import { statement, targetNames } from "./records";
 
 export function fingerprint(value: unknown): string {
     const ordered = (item: unknown): unknown => Array.isArray(item) ? item.map(ordered)
@@ -128,6 +129,11 @@ function prepareDefinition(id: string, input: AttributeDefinition | null, before
         }
         validateDefinition(input);
         if (id !== input.id) throw new LabloomError({ kind: "attribute-id-immutable" });
+        const targetOptions = input.metadata.options;
+        if (before?.type === "select" && input.type === "multiselect"
+            && before.metadata.options?.some(option => !targetOptions?.some(target => target.id === option.id))) {
+            throw new LabloomError({ kind: "attribute-conversion-options" });
+        }
     }
     if (isBuiltin(id)) {
         const base = builtinAttrs[id];
@@ -143,56 +149,95 @@ function prepareDefinition(id: string, input: AttributeDefinition | null, before
     return input;
 }
 
+function backupName(name: string): string {
+    const base = t("attributes.backupName", { name });
+    const names = new Set(workspace.database().select({ name: attrsMeta.name }).from(attrsMeta).all().map(row => row.name));
+    for (const definition of Object.values(builtinAttrs)) names.add(definition.name);
+    let candidate = base;
+    for (let number = 2; names.has(candidate); number++) candidate = t("attributes.numberedBackupName", { name: base, number });
+    return candidate;
+}
+
+function storeDefinition(definition: AttributeDefinition, replace: boolean): void {
+    const { id, type } = definition;
+    const name = isBuiltin(id) ? null : definition.name;
+    const metadata = isBuiltin(id) && !editableBuiltinMetadata(id) ? {} : definition.metadata;
+    const insert = workspace.database().insert(attrsMeta).values({ id, type, name, metadata });
+    if (replace) insert.onConflictDoUpdate({ target: attrsMeta.id, set: { type, name, metadata } }).run();
+    else insert.run();
+}
+
 // Prepare and persist within the same transaction so the confirmation describes the rows being written.
 export function prepareDefinitionChange(id: string, input: AttributeDefinition | null): {
     impact: AttributeImpact;
     before: AttributeDefinition | undefined;
+    next: AttributeDefinition | null;
     owners: string[];
-    persist: () => void;
+    values: ReadonlyMap<string, { from: AttributeValue; to: AttributeValue }>;
+    persist: (backup?: AttributeDefinition) => void;
 } {
     workspace.requireWorkspace();
     const row = byId(id), before = row ? resolveAttributeDefinition(row) : undefined;
     const next = prepareDefinition(id, input, before);
-    const rows = workspace.database().select().from(pageAttrs).where(eq(pageAttrs.attrId, id)).all();
+    const rows = workspace.database().select().from(pageAttrs).where(eq(pageAttrs.attrId, id)).orderBy(pageAttrs.pageId).all();
     const zone = resolveTimeZone(workspace.timeZone());
-    const affected = rows.filter(row => !next || before?.type !== next.type || encodeValue(next, convertStored(before!, next, row.value, zone)) !== row.value);
-    const titles = new Map((affected.length ? workspace.database().select({ id: pages.id, title: blocks.content }).from(pages).innerJoin(blocks, eq(pages.titleBlockId, blocks.id)).where(inArray(pages.id, affected.map(row => row.pageId))).all() : []).map(row => {
-        const title = row.title ? JSON.parse(row.title).inline?.map((node: { text?: string }) => node.text ?? "").join("") : "";
-        return [row.id, title];
-    }));
-    const impact: AttributeImpact = { token: fingerprint({ id, input: next, before: row ?? null, rows, zone }),
-        pages: affected.map(row => ({ id: row.pageId, title: titles.get(row.pageId) ?? "" })) };
-    function persist(): void {
+    const retyping = !!before && !!next && before.type !== next.type;
+    const values = rows.map(row => {
+        if (!before) throw new LabloomError({ kind: "attribute-missing" });
+        const from = decodeValue(before, row.value);
+        const to = next ? convertValue(before, next, from) : null;
+        if (retyping) prepareValues(row.pageId, { [id]: from }, [], true);
+        return { ...row, from, to, affected: !next || retyping || encodeValue(next, to) !== row.value };
+    });
+    const affected = values.filter(row => row.affected);
+    const named = affected.length ? statement(`SELECT p.id, knowledge_text(b.type,b.content) AS title, d.value AS deleted
+        FROM pages p JOIN blocks b ON b.id=p.title_block_id JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted'
+        WHERE p.id IN (SELECT value FROM json_each(?)) ORDER BY p.id`).all(JSON.stringify(affected.map(row => row.pageId))) as
+        { id: string; title: string; deleted: number }[] : [];
+    const names = new Map(named.map(row => [row.id, row]));
+    const pagesAffected = affected.map(row => {
+        const page = names.get(row.pageId);
+        return { id: row.pageId, title: page?.title ?? "", recycled: page?.deleted === 1 };
+    });
+    let conversion: AttributeImpact["conversion"];
+    if (retyping) {
+        const preserve = retainsValues(before.type, next.type);
+        conversion = { mode: preserve ? "preserve" : "reset", from: before, to: next, values: values.map(({ from, to }) => ({ from, to })),
+            names: targetNames(values.flatMap(({ from, to }) => [[before, from], [next, to]])),
+            ...(preserve ? {} : { backupName: backupName(before.name) }) };
+        if (isTimeType(before.type)) {
+            conversion.reminders = Number(statement("SELECT COUNT(*) FROM timers WHERE attr_id=?").pluck().get(id));
+            conversion.repeatRules = Number(statement(`SELECT COUNT(*) FROM page_attrs WHERE attr_id='repeat_rule'
+                AND json_extract(value,'$.field')=?`).pluck().get(id));
+        }
+    }
+    const impact: AttributeImpact = { token: fingerprint({ id, input: next, before: row ?? null, rows, zone, pagesAffected, conversion }),
+        pages: pagesAffected, conversion };
+    function persist(backup?: AttributeDefinition): void {
+        if (backup) {
+            storeDefinition(backup, false);
+            for (const row of values) persistValues(row.pageId, prepareValues(row.pageId, { [backup.id]: row.from }, [], true));
+        }
         if (!next) {
             workspace.database().delete(pageAttrs).where(eq(pageAttrs.attrId, id)).run();
             workspace.database().delete(attrsMeta).where(eq(attrsMeta.id, id)).run();
         }
         else {
             if (before && attributeTargetKind(before.type) && !attributeTargetKind(next.type)) workspace.database().$client.prepare("DELETE FROM link_refs WHERE source_kind='page' AND source_field=?").run(id);
-            const name = isBuiltin(id) ? null : next.name;
-            const metadata = isBuiltin(id) && !editableBuiltinMetadata(id) ? {} : next.metadata;
-            workspace.database().insert(attrsMeta).values({ id, type: next.type, name, metadata }).onConflictDoUpdate({ target: attrsMeta.id, set: { type: next.type, name, metadata } }).run();
-            for (const row of rows) persistValues(row.pageId, prepareValues(row.pageId, { [id]: convertStored(before!, next, row.value, zone) }, [], true));
+            storeDefinition(next, true);
+            for (const row of affected) persistValues(row.pageId, prepareValues(row.pageId, { [id]: row.to }, [], true));
         }
         for (const page of impact.pages) persistValues(page.id, prepareValues(page.id, { modified_at: workspace.seconds() }, [], true));
     }
-    return { impact, before, owners: rows.map(row => row.pageId), persist };
-}
-
-function convertStored(before: AttributeDefinition, target: AttributeDefinition, stored: unknown, zone: string): AttributeValue {
-    try {
-        return convertValue(before, target, decodeValue(before, stored), zone);
-    }
-    catch {
-        return defaultValue(target.type);
-    }
+    return { impact, before, next, owners: rows.map(row => row.pageId),
+        values: new Map(values.map(({ pageId, from, to }) => [pageId, { from, to }])), persist };
 }
 
 export function persistDefinition(id: string, input: AttributeDefinition | null, token?: string): AttributeImpact | null {
     workspace.requireWorkspace();
     return workspace.database().$client.transaction(() => {
         const change = prepareDefinitionChange(id, input);
-        if (change.impact.pages.length && token !== change.impact.token) return change.impact;
+        if ((token !== undefined || change.impact.pages.length || change.impact.conversion) && token !== change.impact.token) return change.impact;
         change.persist();
         return null;
     })();

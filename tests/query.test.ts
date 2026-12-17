@@ -400,6 +400,7 @@ test("repairing calendar settings only affects the display and switching preserv
     const retype = { ...definitions().get(date)!, type: "string" as const };
     const preview = service.setDefinition(date, retype)!;
     service.setDefinition(date, retype, preview.token);
+    assert.equal(service.get(event.id).attributes[date], "");
     assert.equal(calendarIndex(calendarLookup(settings)).rows[0]?.id, event.id);
     assert.equal(calendarDefinitions(settings, definitions()).date?.id, "schedule_date");
     const remove = service.setDefinition(date, null);
@@ -587,7 +588,9 @@ test("deleted and retyped attributes repair only the settings that depend on the
         } };
     assert.equal(repairTableFields(params, definitions(), "library"), params);
     assert.equal(service.attributes.applyDefinition(deleted, null), null);
-    assert.equal(service.attributes.applyDefinition(changed, { id: changed, name: "Number", type: "number", metadata: {} }), null);
+    const next = { id: changed, name: "Number", type: "number" as const, metadata: {} };
+    const preview = service.attributes.applyDefinition(changed, next)!;
+    assert.equal(service.attributes.applyDefinition(changed, next, preview.token), null);
     const repaired = repairTableFields(params, definitions(), "library");
     assert.deepEqual(repaired, { ...params, columns: [params.columns![0], params.columns![2]],
         query: { conditions: [keep], sort: [params.query.sort[0]] } });

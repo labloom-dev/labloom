@@ -490,7 +490,7 @@ test("keywords and display use the current application timezone on the same open
     assert.deepEqual(service.list({ keyword: "2026-11-20" }).items.map(page => page.id), [a.id]);
     assert.deepEqual(service.searchPages("2026-11-20").items[0].match, { field: "attribute", id: experimentDay, name: "实验日期", snippet: "2026-11-20" });
     const tag = randomUUID(), definition = service.attributes.definition("tags");
-    service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Research" }] } }, randomUUID());
+    assert.equal(service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Research" }] } }), null);
     service.commitEdit({ pageId: e.id, batch: 1, blocks: [], attributes: { tags: [tag] } }, pageHistory(e.id));
     assert.equal(service.list({ keyword: tag }).total, 0);
     assert.equal(service.list({ keyword: "research" }).total, 1);

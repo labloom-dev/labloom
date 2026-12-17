@@ -52,7 +52,8 @@ test("every group rejects malformed IPC arguments before side effects and accept
             [{ batch: 0, blocks: [] }, workspaceHistory], [{ pageId: "A", batch: 0, blocks: [] }, workspaceHistory, undefined, 42],
             [{ pageId: "A", batch: 0, blocks: [] }]]],
         [pagesChannels.syncBlocks, [["A", []]]],
-        [attributesChannels.define, [["A", { id: "A", name: 3, type: "string", metadata: {} }, "B"], ["A", { id: "A", type: "string" }, "B"], ["A", { id: "A", type: "string", name: "A", metadata: { options: 1 } }, "B"]]],
+        [attributesChannels.define, [["A", { id: "A", name: 3, type: "string", metadata: {} }, "B"], ["A", { id: "A", type: "string" }, "B"],
+            ["A", { id: "A", type: "string", name: "A", metadata: { options: 1 } }, "B"], ["A", null, "B", "invalid"]]],
         [historyChannels.state, [["B"], [{ kind: "page" }], [{ kind: "tab", id: "B" }]]],
         [historyChannels.apply, [[workspaceHistory, "wrong"], [], ["", "undo"]]],
         [papersChannels.position, [["A", "B", { page: "1" }], ["A", "B", {}], ["A", "B", { page: 1, scale: false, rotation: 0, left: 0, top: 0 }]]],
@@ -174,11 +175,17 @@ test("review status values, groups and definition changes reschedule every remin
     const edit = async (attributes: Record<string, AttributeValue>): Promise<void> => {
         assert.equal((await call<CommitResult>(pagesChannels.commitEdit, { pageId: page.id, batch: 0, blocks: [], attributes }, pageHistory(page.id))).status, "saved");
     };
-    await save({ ...single, type: "status" });
+    const target = { ...single, type: "status" as const };
+    const preview = await call<AttributeImpact>(attributesChannels.define, id, target, undefined, "preview");
+    assert.equal(preview.conversion?.mode, "reset");
+    assert.deepEqual(preview.conversion?.values, [{ from: "replied", to: null }]);
+    assert.equal(await value(), "replied");
+    assert.equal(await call(attributesChannels.define, id, target, preview.token), null);
     const status = await field();
     assert.deepEqual(status.metadata.options, options.map(o => ({ ...o, group: "incomplete" })));
-    assert.equal(await value(), "replied");
+    assert.equal(await value(), null);
     due(false);
+    await edit({ [id]: "replied" });
     const last = status.metadata.options!.at(-1)!;
     last.group = "complete";
     await save(status);
@@ -203,9 +210,11 @@ test("review status values, groups and definition changes reschedule every remin
     await save(single);
     due(false);
     assert.deepEqual(await field(), single);
-    assert.equal(await value(), "replied");
-    await save({ ...single, type: "status" });
+    assert.equal(await value(), null);
+    await save(target);
     await save(status);
+    due(false);
+    await edit({ [id]: "replied" });
     due(true);
     await save({ ...status, metadata: { options: status.metadata.options!.slice(0, 2) } });
     due(false);

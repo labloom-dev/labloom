@@ -108,9 +108,13 @@ test("submitted metadata must match the destination type when creating or retypi
         { ...select, type: "status", metadata: { ...select.metadata, name: "Wrong location" } }
     ] as const) assert.throws(() => service.setDefinition(select.id, value), hasFailure("attribute-invalid-metadata"));
     assert.deepEqual(service.attributes.definition(select.id), select);
-    service.setDefinition(select.id, { ...select, type: "multiselect" });
+    const multi = { ...select, type: "multiselect" as const };
+    const multiPreview = service.setDefinition(select.id, multi)!;
+    assert.equal(service.setDefinition(select.id, multi, multiPreview.token), null);
     assert.deepEqual(service.attributes.definition(select.id).metadata, select.metadata);
-    service.setDefinition(select.id, { ...select, type: "string", metadata: {} });
+    const text = { ...select, type: "string" as const, metadata: {} };
+    const textPreview = service.setDefinition(select.id, text)!;
+    assert.equal(service.setDefinition(select.id, text, textPreview.token), null);
     assert.deepEqual(service.attributes.definition(select.id).metadata, {});
     assert.deepEqual(database.prepare("SELECT name,metadata FROM attrs_meta WHERE id=?").get(select.id), { name: "A", metadata: "{}" });
 });
