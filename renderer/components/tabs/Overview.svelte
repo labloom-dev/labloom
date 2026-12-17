@@ -55,10 +55,15 @@
         {#snippet row(id)}
             {@const page = taskRows.rows.get(id)}
             {#if page}
+                {@const overdue = overviewOverdue(page, now / 1000, today)}
                 <span class="page-title"><span data-list-label>{page.title || t("shell.untitled")}</span></span>
-                {#if page.date !== null}
+                {#if page.deadline !== null}
+                    <time datetime={new Date(page.deadline * 1000).toISOString()} class="page-meta" class:overdue>
+                        {date.type === "hour" ? secondsToHour(page.deadline, zone) : secondsToMinute(page.deadline, zone)}
+                    </time>
+                {:else if page.date !== null}
                     {@const day = secondsToDay(page.date)}
-                    <time datetime={day} class="page-meta" class:overdue={day < today}>{day}</time>
+                    <time datetime={day} class="page-meta" class:overdue>{day}</time>
                 {/if}
             {/if}
         {/snippet}
@@ -206,10 +211,10 @@
 <script lang="ts">
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { commandShortcut } from "../../keybindings.svelte";
-    import { secondsToDay } from "../../../shared/content/time";
+    import { secondsToDay, secondsToHour, secondsToMinute } from "../../../shared/content/time";
     import { type AttributeDefinition } from "../../../shared/types/attributes";
     import { feedBatchSize, type FeedItem } from "../../../shared/types/feed";
-    import { defaultOverviewDate, defaultOverviewStatus, overviewBatchSize, type OverviewPage } from "../../../shared/workspace/overview";
+    import { defaultOverviewDate, defaultOverviewStatus, isOverviewDateType, overviewBatchSize, overviewOverdue, type OverviewPage } from "../../../shared/workspace/overview";
     import { commandLabel, failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
@@ -258,7 +263,8 @@
     let definitionVersion = 0;
     let now = $state(Date.now());
     let pagesLoaded = false, feedLoaded = false;
-    const today = $derived(secondsToDay(now / 1000, currentTimeZone()));
+    const zone = $derived(currentTimeZone());
+    const today = $derived(secondsToDay(now / 1000, zone));
     let pagesTimer: ReturnType<typeof setTimeout> | undefined, feedTimer: ReturnType<typeof setTimeout> | undefined;
     function range(ids: string[], rows: WindowRows<OverviewPage> | WindowRows<FeedItem>, size: number, first: number, end: number): void {
         void rows.request(ids.slice(Math.floor(first / size) * size, Math.ceil((end + 12) / size) * size));
@@ -331,7 +337,7 @@
     });
     function header(): MenuItem[] {
         const states = definitions.filter(entry => entry.type === "status");
-        const dates = definitions.filter(entry => entry.type === "day");
+        const dates = definitions.flatMap(entry => isOverviewDateType(entry.type) ? [{ ...entry, type: entry.type }] : []);
         return [
             { label: t("overview.chooseStatus"), disabled: !states.length, items: states.map(entry => ({
                 label: propertyName(entry), checked: status.id === entry.id,
@@ -339,7 +345,7 @@
             })) },
             { label: t("overview.chooseDate"), disabled: !dates.length, items: dates.map(entry => ({
                 label: propertyName(entry), checked: date.id === entry.id,
-                onselect: () => onparams({ ...params, date: { kind: "attribute", type: "day", id: entry.id } })
+                onselect: () => onparams({ ...params, date: { kind: "attribute", type: entry.type, id: entry.id } })
             })) }
         ];
     }
@@ -357,7 +363,7 @@
             clearTimeout(feedTimer);
             feedTimer = setTimeout(() => void loadFeed(), 100);
         });
-        const clock = setInterval(() => now = Date.now(), 60000);
+        const clock = setInterval(() => now = Date.now(), 1000);
         return () => {
             if (pagesLoaded) {
                 location.tasks = taskList?.position();

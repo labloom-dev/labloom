@@ -14,7 +14,7 @@ import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
 import * as workspace from "../workspaceState";
 
-import { overviewBatchSize, type OverviewIndex, type OverviewPage, type OverviewQuery } from "../../shared/workspace/overview";
+import { defaultOverviewDate, isOverviewDateType, overviewBatchSize, type OverviewIndex, type OverviewPage, type OverviewQuery } from "../../shared/workspace/overview";
 import { readBlockView } from "../../shared/workspace/viewBlock";
 
 export type BlockRow = typeof blocks.$inferSelect;
@@ -530,7 +530,7 @@ export function overviewIndex(query: OverviewQuery): OverviewIndex {
     workspace.requireWorkspace();
     const status = definition(query.status), date = definition(query.date);
     const options = status?.type === "status" ? status.metadata.options?.filter(option => option.group === "incomplete").map(option => option.id) ?? [] : [];
-    const hasDate = date?.type === "day";
+    const hasDate = isOverviewDateType(date?.type);
     const order = hasDate ? { join: "LEFT JOIN page_attrs sort ON sort.page_id=s.page_id AND sort.attr_id=@date", sql: "sort.value ASC NULLS LAST" }
         : { join: "JOIN page_attrs sort ON sort.page_id=s.page_id AND sort.attr_id='modified_at'", sql: "sort.value DESC" };
     const taskIds = options.length ? statement(`SELECT s.page_id FROM page_attrs s
@@ -553,13 +553,18 @@ export function overviewIndex(query: OverviewQuery): OverviewIndex {
 export function overviewRows(ids: string[], date?: string): OverviewPage[] {
     workspace.requireWorkspace();
     if (!ids.length) return [];
-    const day = date && definition(date)?.type === "day" ? date : null;
-    const rows = statement(`SELECT p.id,p.kind,knowledge_text(b.type,b.content) AS title,f.value AS pinned,day.value AS date,
+    const type = date ? definition(date)?.type : undefined;
+    const field = isOverviewDateType(type) ? date : null;
+    const schedule = field === defaultOverviewDate.id;
+    const deadline = schedule ? "COALESCE(finish.value,start.value)" : type === "hour" || type === "minute" ? "day.value" : "NULL";
+    const scheduleFields = schedule ? `LEFT JOIN page_attrs start ON start.page_id=p.id AND start.attr_id='schedule_start'
+        LEFT JOIN page_attrs finish ON finish.page_id=p.id AND finish.attr_id='schedule_end'` : "";
+    const rows = statement(`SELECT p.id,p.kind,knowledge_text(b.type,b.content) AS title,f.value AS pinned,day.value AS date,${deadline} AS deadline,
         EXISTS(SELECT 1 FROM page_attrs r WHERE r.page_id=p.id AND r.attr_id='repeat_rule' AND r.value IS NOT NULL) AS series
         FROM json_each(?) j CROSS JOIN pages p ON p.id=j.value CROSS JOIN blocks b ON p.title_block_id=b.id
         CROSS JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted' AND d.value=0
         LEFT JOIN page_attrs f ON f.page_id=p.id AND f.attr_id='pinned'
-        LEFT JOIN page_attrs day ON day.page_id=p.id AND day.attr_id=? ORDER BY j.key`).all(JSON.stringify(ids), day) as (Omit<OverviewPage, "series"> & { series: number })[];
+        LEFT JOIN page_attrs day ON day.page_id=p.id AND day.attr_id=? ${scheduleFields} ORDER BY j.key`).all(JSON.stringify(ids), field) as (Omit<OverviewPage, "series"> & { series: number })[];
     return rows.map(({ series, ...row }) => ({ ...row, pinned: !!row.pinned, ...(series ? { series: true } : {}) }));
 }
 

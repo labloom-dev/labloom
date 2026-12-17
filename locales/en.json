@@ -214,6 +214,7 @@
         "time-incomplete": "Enter a complete date and time.",
         "time-invalid": "The date and time are invalid.",
         "time-dst-gap": "This local time does not exist in this time zone. Choose a time outside the daylight-saving transition.",
+        "schedule-end-before-start": "The end time must be at or after the start time.",
         "time-dst-overlap": "This time occurs twice during the daylight-saving transition. Temporarily select UTC and enter an unambiguous time.",
         "time-incomplete-day": "Enter a complete date.",
         "time-invalid-day": "The date is invalid.",

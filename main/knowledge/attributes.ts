@@ -75,6 +75,13 @@ export function prepareValues(pageId: string, values: Record<string, AttributeVa
         return { id, definition: localDefinition, row };
     });
     validateOwnership(pageId, prepared);
+    const start = prepared.find(value => value.id === "schedule_start"), end = prepared.find(value => value.id === "schedule_end");
+    if (start || end) {
+        const stored = statement("SELECT value FROM page_attrs WHERE page_id=? AND attr_id=?");
+        const first = (start ? start.row : stored.get(pageId, "schedule_start") as PreparedValue["row"] | undefined)?.value;
+        const last = (end ? end.row : stored.get(pageId, "schedule_end") as PreparedValue["row"] | undefined)?.value;
+        if (typeof first === "number" && typeof last === "number" && last < first) throw new LabloomError({ kind: "schedule-end-before-start" });
+    }
     return prepared;
 }
 

@@ -1,4 +1,4 @@
-import { secondsPerDay, secondsToDay, secondsToMinute, timeToSeconds } from "../content/time";
+import { secondsPerDay, secondsToDay, secondsToMinute, secondsToSecond, timeToSeconds } from "../content/time";
 import { type AttributeDefinition, type AttributeValue } from "../types/attributes";
 import { type CalendarDateType, calendarDefinitions, type CalendarSettings } from "./calendar";
 import { resolveCurrentPage } from "./query";
@@ -53,7 +53,7 @@ export function calendarCreation(settings: CalendarSettings, definitions: Readon
     const creation = viewCreation(pageId ? resolveCurrentPage(query, pageId) : query, definitions, zone, now, weekStartsOn);
     const value = date.type === "day" ? point.day : atTime(point, zone);
     creation.initial[date.id] = value;
-    if (end && !end.readonly) creation.initial[end.id] = value + calendarDuration(date.type);
+    if (date.type !== "day" && end && !end.readonly) creation.initial[end.id] = value + calendarDuration(date.type);
     return creation;
 }
 
@@ -62,14 +62,21 @@ export function calendarEdit(fields: Fields, attributes: Record<string, Attribut
     const { date, start, end } = fields;
     const before = date && attributes[date.id];
     if (!date || date.readonly || typeof before !== "number") return;
+    const previousEnd = end && attributes[end.id];
     if (date.type === "day") {
         if (mode === "resize" || before === point.day) return;
-        const time = start && attributes[start.id];
-        if (!start || typeof time !== "number") return { [date.id]: point.day };
-        if (start.readonly) return;
-        return { [date.id]: point.day, [start.id]: atTime({ day: point.day, minute: calendarPoint(time, zone).minute }, zone) };
+        const previousStart = start && attributes[start.id];
+        if (start?.readonly && typeof previousStart === "number" || end?.readonly && typeof previousEnd === "number") return;
+        const next = { [date.id]: point.day };
+        const first = typeof previousStart === "number" ? previousStart : previousEnd;
+        if (typeof first !== "number") return next;
+        const clock = calendarPoint(first, zone), day = clock.day + point.day - before;
+        const value = atTime({ day, minute: clock.minute }, zone) + Number(secondsToSecond(first, zone).slice(-2));
+        const shift = value - first;
+        if (start && typeof previousStart === "number") next[start.id] = previousStart + shift;
+        if (end && typeof previousEnd === "number") next[end.id] = previousEnd + shift;
+        return next;
     }
-    const previousEnd = end && attributes[end.id];
     if (mode === "resize") {
         if (!end || end.readonly) return;
         const step = date.type === "hour" ? 60 : 15, earliest = before + step * 60;
@@ -82,8 +89,13 @@ export function calendarEdit(fields: Fields, attributes: Record<string, Attribut
         return previousEnd !== next ? { [end.id]: next } : undefined;
     }
     const value = atTime(calendarSnap(point, date.type), zone);
-    if (value === before) return;
+    if (value === before || end?.readonly && typeof previousEnd === "number") return;
     const next = { [date.id]: value };
-    if (end && !end.readonly && typeof previousEnd === "number") next[end.id] = previousEnd + value - before;
+    if (end && typeof previousEnd === "number") next[end.id] = previousEnd + value - before;
+    const pairedField = date.id === "schedule_start" ? "schedule_end" : date.id === "schedule_end" ? "schedule_start" : undefined;
+    if (pairedField && pairedField !== end?.id) {
+        const pairedValue = attributes[pairedField];
+        if (typeof pairedValue === "number") next[pairedField] = pairedValue + value - before;
+    }
     return next;
 }

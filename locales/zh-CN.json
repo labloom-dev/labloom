@@ -214,6 +214,7 @@
         "time-incomplete": "请输入完整日期和时间。",
         "time-invalid": "日期和时间无效。",
         "time-dst-gap": "该时区不存在这个本地时间，请避开夏令时跳变时间。",
+        "schedule-end-before-start": "结束时间须等于或晚于开始时间，请修正后重试。",
         "time-dst-overlap": "此时间在夏令时切换时出现两次。请暂将时区设为 UTC 后输入明确时间。",
         "time-incomplete-day": "请输入完整日期。",
         "time-invalid-day": "日期无效。",

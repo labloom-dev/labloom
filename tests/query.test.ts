@@ -26,6 +26,7 @@ import { calendarDefinitions, defaultCalendar, type CalendarLookup, type Calenda
 import { calendarCreation, calendarCreationPoint, calendarEdit } from "../shared/workspace/calendarTime";
 import { calendarWeek } from "../renderer/components/Knowledge/calendarWeek";
 import { historyServices, knowledgeServices, openTest, watchKnowledge } from "./support/session";
+import { hasFailure } from "./failures";
 
 const absolute = (precision: TimePrecision, seconds: number): QueryDate => ({ kind: "absolute", precision, seconds });
 const seconds = (text: string): number => Date.parse(text) / 1000;
@@ -276,15 +277,18 @@ test("timed calendars use local half-open weeks, index overlaps and split events
     const c = service.create("editable", "C", { schedule_start: at("2026-11-22 23:45") });
     const d = service.create("editable", "D", { schedule_start: at("2026-11-22 23:00"), schedule_end: at("2026-11-23 00:00") });
     const e = service.create("editable", "E", { schedule_start: at("2026-11-23 00:15"), schedule_end: at("2026-11-23 01:15") });
+    const zero = at("2026-11-22 23:50");
+    const f = service.create("editable", "F", { schedule_start: zero, schedule_end: zero });
     const lookup = calendarLookup({ ...defaultCalendar, date: defaultCalendar.start!, end: { kind: "attribute", type: "minute", id: "schedule_end" } }, { session: randomUUID() });
     const previous = calendarIndex({ ...lookup, to: monday, from: monday - 7 * day }).rows;
-    assert.deepEqual(new Set(previous.map(row => row.id)), new Set([a.id, b.id, c.id, d.id]));
+    assert.deepEqual(new Set(previous.map(row => row.id)), new Set([a.id, b.id, c.id, d.id, f.id]));
     const mondayRows = calendarIndex(lookup).rows;
     assert.deepEqual(new Set(mondayRows.map(row => row.id)), new Set([a.id, b.id, c.id, e.id]));
     const compare = new Intl.Collator("en").compare;
     const [sun, mon] = calendarWeek([...new Map([...previous, ...mondayRows].map(row => [row.id, row])).values()], [before, monday], "minute", zone, compare);
     assert.deepEqual(sun.filter(row => row.page.id === a.id).map(({ from, to, last }) => [from, to, last]), [[1425, 1440, false]]);
     assert.deepEqual(mon.filter(row => row.page.id === a.id).map(({ from, to, last }) => [from, to, last]), [[0, 30, true]]);
+    assert.deepEqual(sun.filter(row => row.page.id === f.id).map(({ from, to, last }) => [from, to, last]), [[1430, 1430, true]]);
     const overlapping = mon.filter(row => row.from <= 15 && row.to > 15);
     assert.equal(new Set(overlapping.map(row => row.lane)).size, overlapping.length);
     zone = "UTC";
@@ -306,7 +310,7 @@ test("calendar relative dates refresh across local midnight with the same sessio
 test("dragging calendar entries commits a single edit in both histories and observes precision and readonly fields", t => {
     const zone = "Asia/Kolkata", { service, definitions, define } = fixture(t, () => zone);
     const at = (text: string): number => timeToSeconds("minute", text, zone);
-    const start = at("2026-11-23 23:40"), end = at("2026-11-24 00:20");
+    const start = at("2026-11-23 23:40") + 15, end = at("2026-11-24 00:20") + 15;
     const owner = service.create("editable", "Owner"), page = service.create("editable", "Event", { schedule_date: monday, schedule_start: start, schedule_end: end });
     const source = { kind: "page", id: owner.id } as const, target = { kind: "page", id: page.id } as const;
     const fields = calendarDefinitions(defaultCalendar, definitions());
@@ -318,15 +322,23 @@ test("dragging calendar entries commits a single edit in both histories and obse
         assert.equal(service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: next }, source).status, "saved");
     }
     edit(calendarEdit(fields, read(), { day: monday + day, minute: 0 }, zone, "move"));
-    assert.equal(read().schedule_start, at("2026-11-24 23:40"));
+    assert.equal(read().schedule_start, at("2026-11-24 23:40") + 15);
+    assert.equal(read().schedule_end, at("2026-11-25 00:20") + 15);
     assert.ok(historyServices().state(source).canUndo && historyServices().state(target).canUndo);
     historyServices().apply(source, "undo");
     assert.equal(read().schedule_date, monday);
     assert.equal(read().schedule_start, start);
+    assert.equal(read().schedule_end, end);
+    assert.equal(historyServices().state(source).canUndo, false);
+    const beforeFailure = calendarIndex(calendarLookup(defaultCalendar)).rows;
+    assert.throws(() => edit({ schedule_date: monday + day, schedule_start: at("2026-11-24 23:40") }), hasFailure("schedule-end-before-start"));
+    assert.deepEqual(calendarIndex(calendarLookup(defaultCalendar)).rows, beforeFailure);
     assert.equal(historyServices().state(source).canUndo, false);
     const invalidMove = calendarEdit({ ...fields, start: { ...fields.start!, readonly: true } }, read(), { day: monday + day, minute: 0 }, zone, "move");
     assert.equal(invalidMove, undefined);
-    edit(calendarEdit(timed, read(), { day: monday + day, minute: 71 }, zone, "move"));
+    const targetPoint = { day: monday + day, minute: 71 };
+    assert.deepEqual(calendarEdit({ ...timed, end: undefined }, read(), targetPoint, zone, "move"), calendarEdit(timed, read(), targetPoint, zone, "move"));
+    edit(calendarEdit(timed, read(), targetPoint, zone, "move"));
     const moved = at("2026-11-24 01:15");
     assert.equal(read().schedule_start, moved);
     assert.equal(read().schedule_end, moved + end - start);
@@ -337,13 +349,19 @@ test("dragging calendar entries commits a single edit in both histories and obse
     historyServices().apply(source, "undo");
     assert.equal(read().schedule_end, moved + end - start);
     const locked = { ...timed, end: { ...timed.end!, readonly: true } };
-    assert.deepEqual(calendarEdit(locked, read(), { day: monday + day, minute: 124 }, zone, "move"), { schedule_start: at("2026-11-24 02:00") });
+    assert.equal(calendarEdit(locked, read(), { day: monday + day, minute: 124 }, zone, "move"), undefined);
     assert.equal(calendarEdit(locked, read(), { day: monday + day, minute: 124 }, zone, "resize"), undefined);
     assert.equal(calendarEdit({ ...timed, date: { ...timed.date!, readonly: true } }, read(), { day: monday + day, minute: 125 }, zone, "move"), undefined);
     const hour = define("hour"), hourEnd = define("hour");
     const hourFields = calendarDefinitions({ ...defaultCalendar, date: { kind: "attribute", type: "hour", id: hour }, end: { kind: "attribute", type: "hour", id: hourEnd } }, definitions());
     assert.deepEqual(calendarEdit(hourFields, { [hour]: at("2026-11-23 08:00"), [hourEnd]: at("2026-11-23 10:00") },
         { day: monday + day, minute: 515 }, zone, "move"), { [hour]: at("2026-11-24 09:00"), [hourEnd]: at("2026-11-24 11:00") });
+    const dstZone = "America/New_York", dstDay = dayToSeconds("2026-03-07"), dstNext = { day: dstDay + day, minute: 0 };
+    const first = timeToSeconds("minute", "2026-03-07 01:30", dstZone) + 15;
+    const shifted = timeToSeconds("minute", "2026-03-08 01:30", dstZone) + 15;
+    assert.deepEqual(calendarEdit(fields, { schedule_date: dstDay, schedule_start: first, schedule_end: first + 7200 }, dstNext, dstZone, "move"),
+        { schedule_date: dstNext.day, schedule_start: shifted, schedule_end: shifted + 7200 });
+    assert.throws(() => calendarEdit(fields, { schedule_date: dstDay, schedule_start: first + 3600 }, dstNext, dstZone, "move"), hasFailure("time-dst-gap"));
 });
 
 test("calendar creation writes location and inferred conditions across layouts", t => {

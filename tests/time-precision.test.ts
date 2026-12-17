@@ -8,7 +8,9 @@ import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
 import { builtinAttrs } from "../shared/attrs/builtins";
 import { calendarIndex } from "../main/knowledge/query";
+import { overviewIndex } from "../main/knowledge/records";
 import { defaultCalendar } from "../shared/workspace/calendar";
+import { overviewOverdue } from "../shared/workspace/overview";
 import { convertValue } from "../shared/attrs/convert";
 import { display, libraryText, search } from "../shared/attrs/format";
 import { createI18n } from "../shared/i18n";
@@ -18,6 +20,7 @@ import { repeatText } from "../shared/content/repeatText";
 import { changeRepeatTime, nextRepeatAfter, nextRepeatDay, repeatAllows, repeatDate, shiftedRepeatTime, type RepeatRule, type RepeatSettings } from "../shared/content/repeat";
 import { dayToSeconds, monthToSeconds, secondsToDay, secondsToHour, secondsToMinute, secondsToMonth, secondsToSecond, secondsToYear, timeToSeconds, timeTypes, wallToSeconds, yearToSeconds } from "../shared/content/time";
 import { type AttributeDefinition, type AttributeType, type AttributeValue } from "../shared/types/attributes";
+import { hasFailure } from "./failures";
 
 const definition = (type: AttributeType, id = "custom:" + randomUUID()): AttributeDefinition => ({ name: "属性", id, type, metadata: {} });
 const zone = "Asia/Shanghai";
@@ -70,6 +73,50 @@ test("fixed timestamps show seconds, minutes and hours in the selected time zone
     assert.equal(secondsToDay(timestamp, "America/Los_Angeles"), "2026-11-23");
     assert.equal(secondsToSecond(dayToSeconds("0001-01-02"), "UTC"), "0001-01-02 00:00:00");
     assert.equal(secondsToSecond(dayToSeconds("0000-01-02"), "UTC"), "0000-01-02 00:00:00");
+    const sample = wallToSeconds("2026-12-15T09:30", "Asia/Shanghai");
+    assert.equal(secondsToMinute(sample, "UTC"), "2026-12-15 01:30");
+    assert.throws(() => wallToSeconds("2026-03-08T02:30", "America/New_York"), hasFailure("time-dst-gap"));
+    assert.throws(() => wallToSeconds("2026-11-01T01:30", "America/New_York"), hasFailure("time-dst-overlap"));
+});
+
+test("a schedule validates the submitted range against the effective stored endpoints", t => {
+    const { service } = fixture(t);
+    const start = wallToSeconds("2026-12-15T23:30", zone), end = start + 3600;
+    const page = service.create("editable", "Range", { schedule_end: end }), pageId = page.id;
+    const source = pageHistory(pageId), original = service.get(pageId).attributes;
+    const write = (attributes: Record<string, AttributeValue>): string => service.commitEdit({ pageId, batch: 0, blocks: [], attributes }, source).status;
+    assert.throws(() => write({ schedule_start: end + 1, pinned: true }), hasFailure("schedule-end-before-start"));
+    assert.deepEqual(service.get(pageId).attributes, original);
+    assert.equal(historyServices().state(source).canUndo, false);
+    assert.equal(write({ schedule_start: end }), "saved");
+    assert.throws(() => service.attributes.write(pageId, { schedule_end: start }), hasFailure("schedule-end-before-start"));
+    assert.equal(service.get(pageId).attributes.schedule_end, end);
+    assert.equal(write({ schedule_start: end + 86400, schedule_end: end + 90000 }), "saved");
+    assert.equal(write({ schedule_start: start, schedule_end: end }), "saved");
+    assert.equal(write({ schedule_end: null }), "saved");
+    assert.equal(service.get(pageId).attributes.schedule_start, start);
+    assert.throws(() => service.create("editable", "Invalid range", { schedule_start: end, schedule_end: start }), hasFailure("schedule-end-before-start"));
+    assert.equal(service.list({ keyword: "Invalid range" }).total, 0);
+});
+
+test("overview uses an explicit deadline or waits for the end of the local calendar day", t => {
+    const { service } = fixture(t);
+    const day = dayToSeconds("2026-12-15"), midnight = wallToSeconds("2026-12-16T00:00", zone);
+    const start = midnight - 7200, end = midnight - 3600;
+    const dated = service.create("editable", "Day", { schedule_date: day, task_status: "todo" });
+    const timed = service.create("editable", "Time", { schedule_date: day, schedule_start: start, schedule_end: end, task_status: "todo" });
+    const finished = service.create("editable", "Done", { schedule_date: day, schedule_end: end, task_status: "done" });
+    const query = { date: "schedule_date", status: "task_status", recent: [] };
+    const { tasks } = overviewIndex(query);
+    const calendarDay = tasks.find(task => task.id === dated.id)!, deadline = tasks.find(task => task.id === timed.id)!;
+    assert.equal(tasks.some(task => task.id === finished.id), false);
+    assert.equal(deadline.deadline, end);
+    assert.equal(overviewOverdue(deadline, end - 1, secondsToDay(end - 1, zone)), false);
+    assert.equal(overviewOverdue(deadline, end, secondsToDay(end, zone)), true);
+    assert.equal(overviewOverdue(calendarDay, midnight - 1, secondsToDay(midnight - 1, zone)), false);
+    assert.equal(overviewOverdue(calendarDay, midnight, secondsToDay(midnight, zone)), true);
+    const exact = overviewIndex({ ...query, date: "schedule_start" }).tasks.find(task => task.id === timed.id)!;
+    assert.equal(exact.deadline, start);
 });
 
 test("library cell text for every time precision is the same in Chinese and English", () => {

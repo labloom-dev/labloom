@@ -42,7 +42,7 @@ export function calendarWeek(pages: CalendarPage[], days: number[], precision: C
             continue;
         }
         const start = calendarPoint(page.date, zone);
-        const end = calendarPoint(page.end !== null && page.end > page.date ? page.end : page.date + calendarDuration(precision), zone);
+        const end = calendarPoint(page.end !== null && page.end >= page.date ? page.end : page.date + calendarDuration(precision), zone);
         for (let i = Math.max(0, (start.day - first) / secondsPerDay); i < days.length; i++) {
             const day = days[i];
             if (day > end.day || day === end.day && day > start.day && !end.minute) break;
