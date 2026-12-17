@@ -75,6 +75,7 @@ test("new workspaces contain the core and feed tables and reopen without changin
         { name: "attrs_meta", strict: 1 },
         { name: "blocks", strict: 1 },
         { name: "feed_items", strict: 0 },
+        { name: "feed_schedule", strict: 1 },
         { name: "link_refs", strict: 0 },
         { name: "notifications", strict: 0 },
         { name: "page_attrs", strict: 1 },

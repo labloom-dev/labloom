@@ -1,3 +1,4 @@
+{#if page.kind === "feed"}<SourceDialog bind:this={sourceDialog} />{/if}
 <section class="properties">
     {#if page.kind === "annotation"}
         <div class="property"><span class="property-label">{t("property.sourcePaper")}</span>
@@ -24,7 +25,13 @@
                 {#snippet trigger({ props })}<span {...props} class="property-label">{label}</span>{/snippet}
             </Tooltip>
             <div class="value" class:repeatable-date={repeatable && !seriesDate && !locked}>
-                <div class="value-input">{#if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
+                <div class="value-input">{#if isFeedSetting(definition.id)}
+                    <TextButton
+                        text={propertyText(definition, page.attributes[definition.id], currentTimeZone()) || label}
+                        disabled={locked}
+                        onclick={() => void sourceDialog?.editSetting(page.id, definition.id)}
+                    />
+                {:else if definition.id === "tags"}<TagInput {definition} value={page.attributes.tags} disabled={locked} onchange={value => onattr("tags", value)} />
                 {:else}<AttributeInput
                     {definition}
                     {session}
@@ -44,7 +51,7 @@
                             !ownRule && typeof page.attributes[definition.id] !== "number"}
                     />
                 {/if}
-                {#if !definition.readonly && (!seriesDate || !active)}
+                {#if !definition.readonly && !isFeedSetting(definition.id) && (!seriesDate || !active)}
                     <div class="property-actions">
                         {#if !seriesDate && nullable(definition.type) && definition.type !== "file" && definition.type !== "files"}
                             <IconButton
@@ -180,7 +187,10 @@
     import { type PageSession } from "./pageSession.svelte";
     import { propertyControls } from "./propertyControls";
     import { recoveryState } from "../layout/recoveryState.svelte";
-    import { propertyName } from "./attributeLabels";
+    import { propertyName, propertyText } from "./attributeLabels";
+    import { currentTimeZone } from "../layout/preferences.svelte";
+    import { isFeedSetting } from "../../../shared/types/feed";
+    import SourceDialog from "../Feed/SourceDialog.svelte";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";
@@ -216,6 +226,7 @@
         ondetach
     }: Props = $props();
     const services = propertyControls();
+    let sourceDialog = $state<SourceDialog>();
     const locked = $derived(disabled || !!page.attributes.deleted || !!recoveryState.current);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");
     let original = $state.raw<AnnotationPaper | null>();

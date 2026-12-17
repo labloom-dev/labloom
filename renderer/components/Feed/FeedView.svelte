@@ -24,7 +24,7 @@
             onread={read => change({ read })}
             onorder={() => change({ order: order === "newest" ? "oldest" : "newest" })}
             onrefresh={() => refresh()}
-            onadd={event => openForm(undefined, event.currentTarget as HTMLElement)}
+            onadd={event => sourceDialog.show("edit", undefined, event.currentTarget as HTMLElement)}
         />
     {/snippet}
     {#snippet sources()}
@@ -108,16 +108,19 @@
         }}
     />
 {/if}
-<Dialog
-    title={t(editing ? "feed.editSource" : "feed.addSource")}
-    bind:open={formOpen}
-    locked={saving}
-    restoreFocus={restoreFormFocus}
->
-    {#key editing?.id}
-        <SourceForm source={editing} pending={saving} error={formError} onsave={saveSource} oncancel={() => formOpen = false} />
-    {/key}
-</Dialog>
+<SourceDialog
+    bind:this={sourceDialog}
+    {api}
+    {cancelledSources}
+    fallbackFocus={() => activeTab()?.querySelector("[data-feed-add]")}
+    onsaved={(id, added) => {
+        if (!sourcePageId) {
+            if (added) keyword = applied = "";
+            change({ scope: id, ...(added ? { read: "all" } : {}) });
+        }
+        queueReload();
+    }}
+/>
 
 
 <style>
@@ -149,12 +152,12 @@
     import { type FeedAPI } from "../../../shared/feed/ipc";
     import { workspaceHistory } from "../../../shared/history/ipc";
     import { type KnowledgeChange } from "../../../shared/types/content";
-    import { feedBatchSize, type FeedItem, type FeedItemDetail, type FeedPaperState, type FeedQuery, type FeedSource, type FeedSourceAction, type FeedSourceInput } from "../../../shared/types/feed";
+    import { feedBatchSize, type FeedItem, type FeedItemDetail, type FeedPaperState, type FeedQuery, type FeedSource } from "../../../shared/types/feed";
     import { type FeedParams, type FeedScope } from "../../../shared/workspace/FeedParams";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import ConfirmDialog from "../base/ConfirmDialog.svelte";
-    import Dialog from "../base/Dialog.svelte";
+    import SourceDialog from "./SourceDialog.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import { type SelectOption } from "../base/Select.svelte";
     import VirtualList from "../base/VirtualList.svelte";
@@ -171,10 +174,9 @@
     import FeedToolbar from "./FeedToolbar.svelte";
     import { registerViewMenu } from "../Tab/viewMenu";
     import { feedRequests } from "./navigation";
-    import { downloadAttachment, saveSubscription } from "./operations";
+    import { downloadAttachment } from "./operations";
     import { confirmImport, paperTask } from "../Knowledge/paperImport";
     import { sourceMenu } from "./sourceMenu";
-    import SourceForm from "./SourceForm.svelte";
 
     type Props = Partial<ViewProps<"feed">> & {
         sourcePageId?: string;
@@ -249,11 +251,7 @@
 
     let alive = true, loads = 0, opening = 0, previousQuery = "", kept = "", pinnedQuery = "";
     let reloadTimer: ReturnType<typeof setTimeout> | undefined, openTimer: ReturnType<typeof setTimeout> | undefined;
-    let formOpen = $state(false);
-    let editing = $state.raw<FeedSource>();
-    let saving = $state(false);
-    let formError = $state<ErrorValue>("");
-    let formOpener: HTMLElement | undefined;
+    let sourceDialog: SourceDialog;
     let importing = $state(false);
     const downloads = new SvelteSet<string>();
 
@@ -432,50 +430,8 @@
             queueReload();
         });
     }
-    function openForm(target?: FeedSource, opener?: HTMLElement): void {
-        if (formOpen) return;
-        formOpener = opener;
-        editing = target;
-        formError = "";
-        formOpen = true;
-    }
     function activeTab(): HTMLElement | null {
         return tabId ? document.querySelector(`[data-tabs-content][data-value="${CSS.escape(tabId)}"]`) : document.querySelector(".feed-view");
-    }
-    function restoreFormFocus(): HTMLElement | null | undefined {
-        return formOpener?.isConnected ? formOpener : activeTab()?.querySelector("[data-feed-add]");
-    }
-    async function saveSource(input: FeedSourceInput): Promise<void> {
-        saving = true;
-        formError = "";
-        try {
-            const id = await saveSubscription(api, input, write);
-            if (!id) return;
-            formOpen = false;
-            if (!sourcePageId) {
-                if (!input.id) keyword = applied = "";
-                change({ scope: id, ...(input.id ? {} : { read: "all" }) });
-            }
-            queueReload();
-        }
-        catch (cause) {
-            formError = failure(cause);
-        }
-        finally {
-            saving = false;
-        }
-    }
-    function setSourceStatus(row: FeedSource, action: FeedSourceAction): void {
-        const apply = (): void => {
-            void operate(async () => {
-                await write(() => api.setSourceStatus(row.id, action));
-                queueReload();
-                if (action === "resume") refresh(row.id);
-            });
-        };
-        if (action !== "cancel") apply();
-        else confirmation = { title: t("dialog.confirmCancelFeed"), body: t("dialog.cancelFeed"), confirmLabel: t("dialog.confirmCancelFeed"),
-            cancelLabel: t("dialog.keepFeed"), danger: true, run: apply };
     }
     function markAll(row?: FeedSource): void {
         confirmation = { title: t("feed.markAllRead"), body: t("dialog.markRead", { source: row?.name || t("dialog.allSources"), count: row?.unreadCount ?? unread }),
@@ -485,7 +441,10 @@
             }) };
     }
     function sourceActions(target: FeedScope, opener?: HTMLElement): MenuItem[] {
-        return sourceMenu(target, sources.find(row => row.id === target), refreshing, canRefresh, unread, { refresh, edit: row => openForm(row, opener), status: setSourceStatus, markAll });
+        return sourceMenu(target, sources.find(row => row.id === target), refreshing, canRefresh, unread, {
+            refresh, edit: (row, mode) => sourceDialog.show(mode, row, opener),
+            status: (row, action) => sourceDialog.show(action, row, opener), markAll
+        });
     }
     async function saveKeywords(words: string[]): Promise<boolean> {
         return operate(async () => {
@@ -604,7 +563,7 @@
         untrack(() => {
             feedRequests.delete(tabId);
             if (request.kind === "add") {
-                openForm();
+                sourceDialog.show("edit");
                 return;
             }
             want = request.id;

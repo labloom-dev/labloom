@@ -55,6 +55,15 @@ CREATE INDEX `feed_items_paper` ON `feed_items` (`paper_id`);
 --> statement-breakpoint
 CREATE UNIQUE INDEX `feed_items_source_id_external_id_unique` ON `feed_items` (`source_id`,`external_id`);
 --> statement-breakpoint
+CREATE TABLE `feed_schedule` (
+	`source_id` text PRIMARY KEY NOT NULL,
+	`automatic` integer DEFAULT true NOT NULL,
+	`revision` integer DEFAULT 0 NOT NULL,
+	`retry_after` integer,
+	FOREIGN KEY (`source_id`) REFERENCES `pages`(`id`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "feed_schedule_automatic" CHECK("feed_schedule"."automatic" IN (0, 1))
+) STRICT;
+--> statement-breakpoint
 CREATE TABLE `link_refs` (
 	`source_kind` text NOT NULL,
 	`source_id` text NOT NULL,

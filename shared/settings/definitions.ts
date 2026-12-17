@@ -33,7 +33,13 @@ export const definitions = {
         pdfScale: choice(["auto", "page-actual", "page-width", "page-fit"], "auto"),
         downloadPDF: toggle(true)
     },
-    feed: { intervalMinutes: choice([15, 30, 60, 120, 180, 360, 720, 1440], feedIntervals.default) },
+    feed: {
+        intervalMinutes: {
+            options: [15, 30, 60, 120, 180, 360, 720, 1440],
+            initial: feedIntervals.default as number,
+            valid: (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= feedIntervals.min && value <= feedIntervals.max
+        }
+    },
     reminders: { systemNotifications: toggle(true) },
     history: {
         limit: {

@@ -250,7 +250,7 @@ test("all write paths publish after committing, including direct paper and subsc
     }, true);
     await check("edit source", () => saveFeed({ id: source, name: "B", url: "https://example.org/feed" }), true);
     await check("source status", () => feed.setSourceStatus(source, "pause"), true);
-    feed.setSourceStatus(source, "resume");
+    await saveFeed({ id: source, name: "B", url: "https://example.org/feed", mode: "resume" });
     await check("refresh results", () => feed.refresh(source), true);
     const item = feed.getState({}).items[0];
     await check("read item", () => feed.setRead(item.id, false), true);

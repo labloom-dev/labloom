@@ -78,6 +78,16 @@ export const syncRefs = sqliteTable("sync_refs", {
     check("sync_refs_title", sql`${table.slot} != 'title' OR (${table.containerKind} = 'page' AND ${table.position} = 0)`)
 ]);
 
+// The interval is a searchable page attribute. Stopping automatic refresh must not erase it.
+export const feedSchedule = sqliteTable("feed_schedule", {
+    sourceId: text("source_id").primaryKey().notNull().references(() => pages.id, { onDelete: "cascade" }),
+    automatic: integer("automatic", { mode: "boolean" }).notNull().default(true),
+    revision: integer("revision").notNull().default(0),
+    retryAfter: integer("retry_after")
+}, table => [
+    check("feed_schedule_automatic", sql`${table.automatic} IN (0, 1)`)
+]);
+
 export const feedItems = sqliteTable("feed_items", {
     id: text("id").primaryKey().notNull(),
     // Cancelling retains items; permanent deletion of the source page removes them.

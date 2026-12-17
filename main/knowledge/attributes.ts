@@ -1,3 +1,4 @@
+import { isFeedSetting } from "../../shared/types/feed";
 import { omit } from "../../shared/utils/omit";
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -68,6 +69,7 @@ export function prepareValues(pageId: string, values: Record<string, AttributeVa
             const minutes = recurrenceMinutes(value);
             if (minutes === null || minutes < 15 || minutes > 1440) throw new LabloomError({ kind: "feed-invalid-interval" });
         }
+        if (!internal && isFeedSetting(id)) throw new LabloomError({ kind: "attribute-readonly" });
         const row = removing || optional && value === null ? null : { value: encodeValue(localDefinition, value) };
         for (const target of attributeTargets(localDefinition.type, removing ? null : values[id])) {
             if (target.kind === "file" && !workspace.database().select({ id: attachments.id }).from(attachments).where(eq(attachments.id, target.id)).get()) throw new LabloomError({ kind: "attachment-missing" });

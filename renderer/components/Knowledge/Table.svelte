@@ -221,6 +221,7 @@
         {/if}
     </div>
 </section>
+<SourceDialog bind:this={sourceDialog} />
 
 
 <style>
@@ -318,6 +319,8 @@
     import { type ViewProps } from "../Tab/views";
     import { copyData } from "../copyData";
     import { propertyName } from "./attributeLabels";
+    import { isFeedSetting } from "../../../shared/types/feed";
+    import SourceDialog from "../Feed/SourceDialog.svelte";
     import { pageMenu } from "./pageMenu";
     import { registerPageView } from "./pageVisits";
     import { write } from "./pageSessions";
@@ -475,6 +478,7 @@
         value: AttributeValue;
         handoffs: string[];
     };
+    let sourceDialog: SourceDialog;
     let editing = $state.raw<CellDraft>();
     let editSequence = 0;
     const creationWrites = new SvelteSet<string>();
@@ -968,6 +972,10 @@
         const page = rows.get(entry.id);
         if (!page || !editable(page, column) || editing?.entry.key === entry.key && editing.column === column) return;
         if (editing) void finishEdit(true);
+        if (page.kind === "feed" && isFeedSetting(column)) {
+            void sourceDialog.editSetting(page.id, column);
+            return;
+        }
         const value = column === "title" ? page.title : page.attributes[column] ?? defaultValue(defs.get(column)!.type);
         editing = { sequence: ++editSequence, entry, column, value, original: value, handoffs: [] };
     }

@@ -39,6 +39,7 @@ type CreationIdentity = { id: string; writeId: string };
 export function create(source: HistorySource, title = "", initial: Record<string, AttributeValue> = {}, parentId?: string, kind: PageKind = "editable",
     identity?: CreationIdentity): PageRecord {
     validateInitial(initial);
+    if (kind === "feed") throw new LabloomError({ kind: "feed-invalid-source" });
     return createPage(kind, title, kind === "annotation" && !parentId ? { independent: true, ...initial } : initial, parentId, source, identity);
 }
 

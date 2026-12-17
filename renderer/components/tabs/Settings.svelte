@@ -68,6 +68,8 @@
                                             } }}
                                             onchange={field.change}
                                         />
+                                    {:else if field.key === "intervalMinutes"}
+                                        <RefreshInterval minutes={Number(value)} disabled={!preferences.loaded} onchange={field.change} />
                                     {:else if field.key === "limit"}
                                         <Input
                                             label={field.name}
@@ -269,6 +271,7 @@
     import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
+    import RefreshInterval from "../Feed/RefreshInterval.svelte";
     import ListRow from "../base/ListRow.svelte";
     import Select from "../base/Select.svelte";
 

@@ -11,7 +11,7 @@ export async function check(mode: "all" | "background" = "all"): Promise<void> {
     for (const id of await timers.check(mode)) {
         if (!workspace.isCurrent(session)) return;
         try {
-            await feed.refresh(id);
+            await feed.refreshDue(id);
         }
         catch (error) {
             if (workspace.isCurrent(session)) console.error("Feed timer dispatch failed", error);

@@ -46,6 +46,7 @@ test("a version 1 workspace and complete backup migrate plans, notification stat
     const versionOne = new Database(file, { fileMustExist: true });
     // The exact timers table and index shipped with format 1.
     versionOne.exec(`CREATE TEMP TABLE background AS SELECT page_id,attr_id,lead_seconds,due_at FROM timers;
+        DROP TABLE feed_schedule;
         DROP TABLE notifications;
         DROP TABLE timers;
         CREATE TABLE \`timers\` (
@@ -305,4 +306,28 @@ test("cancelling during preparation leaves no workspace and preserves the origin
     assert.equal(existsSync(join(target, "workspace.sqlite")), false);
     assert.deepEqual(readdirSync(target), []);
     assert.deepEqual(fingerprints(backup), before);
+});
+
+test("format 2 retains scheduled deadlines and upgrades manual subscriptions with a disabled 60 minute interval", async t => {
+    const root = folder(), now = Date.UTC(2026, 10, 15, 14);
+    const options = { clock: () => now, loadFeed: async ({ url }: { url: string }) => ({ title: "News", url, entries: [], etag: null, lastModified: null }) };
+    session.open(root, "create", options);
+    t.after(() => session.close());
+    const service = feedServices();
+    const manual = await service.saveSource({ name: "Manual", url: "https://example.org/manual", autoRefresh: false });
+    const active = await service.saveSource({ name: "Auto", url: "https://example.org/auto", intervalMinutes: 85 });
+    session.close();
+    const db = new Database(join(root, "workspace.sqlite"), { fileMustExist: true });
+    db.exec("DROP TABLE feed_schedule; PRAGMA user_version=2");
+    db.prepare("UPDATE page_attrs SET value=NULL WHERE page_id=? AND attr_id='feed_refresh'").run(manual);
+    db.close();
+    for (let round = 0; round < 2; round++) {
+        session.open(root, "open", options);
+        const rows = service.getState({}).sources;
+        const off = rows.find(row => row.id === manual)!, on = rows.find(row => row.id === active)!;
+        assert.deepEqual([off.autoRefresh, off.intervalMinutes, off.nextRefresh], [false, 60, null]);
+        assert.deepEqual([on.autoRefresh, on.intervalMinutes, on.nextRefresh], [true, 85, now + 85 * 60000]);
+        assert.equal(session.getNative().pragma("user_version", { simple: true }), baselineVersion);
+        session.close();
+    }
 });

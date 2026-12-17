@@ -8,6 +8,8 @@ let expectedSchema: string | undefined;
 // The schema shipped before reminders and notifications were split.
 const versionOneSchemaHash = "0c6b04376649aef7976035666d29286e4f8c58c16870bef47bf69f84fdd6b8d0";
 
+const versionTwoSchemaHash = "2b08fdc457ce030858eb176f06a13d7cee3eae462509bd28a36c8b5dcc35e7d3";
+
 function schemaDefinition(database: Database.Database): string {
     return JSON.stringify(database.prepare("SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT GLOB 'sqlite_*' ORDER BY type, name").all());
 }
@@ -28,14 +30,14 @@ export function createBaseline(database: Database.Database): void {
 }
 
 export function supportsDatabaseVersion(version: unknown): boolean {
-    return version === 1 || version === baselineVersion;
+    return version === 1 || version === 2 || version === baselineVersion;
 }
 
 export function validateBaseline(database: Database.Database, allowUpgrade = false): void {
     const version = database.pragma("user_version", { simple: true });
-    if (allowUpgrade && version === 1) {
+    if (allowUpgrade && (version === 1 || version === 2)) {
         const hash = createHash("sha256").update(schemaDefinition(database)).digest("hex");
-        if (hash !== versionOneSchemaHash) throw new LabloomError({ kind: "workspace-incompatible" });
+        if (hash !== (version === 1 ? versionOneSchemaHash : versionTwoSchemaHash)) throw new LabloomError({ kind: "workspace-incompatible" });
         return;
     }
     if (version !== baselineVersion) throw new LabloomError({ kind: "workspace-incompatible" });
@@ -56,7 +58,14 @@ export function upgradeDatabase(database: Database.Database): void {
     if (database.pragma("user_version", { simple: true }) === baselineVersion) return;
     database.transaction(() => {
         validateBaseline(database, true);
-        upgradeReminders(database);
+        if (database.pragma("user_version", { simple: true }) === 1) upgradeReminders(database);
+        const schedule = baselineSql.split("\n--> statement-breakpoint\n").find(statement => statement.startsWith("CREATE TABLE `feed_schedule`"));
+        if (!schedule) throw new LabloomError({ kind: "workspace-incompatible", diagnostic: "Missing feed schedule baseline" });
+        database.exec(schedule);
+        // Formats 1 and 2 represented manual refresh by discarding the interval.
+        database.exec(`INSERT INTO feed_schedule(source_id,automatic)
+            SELECT page_id,value IS NOT NULL FROM page_attrs WHERE attr_id='feed_refresh';
+            UPDATE page_attrs SET value='{"every":60,"unit":"minute"}' WHERE attr_id='feed_refresh' AND value IS NULL;`);
         database.pragma(`user_version = ${baselineVersion}`);
         validateBaseline(database);
         if ((database.pragma("foreign_key_check") as unknown[]).length) throw new LabloomError({ kind: "workspace-foreign-key-check" });

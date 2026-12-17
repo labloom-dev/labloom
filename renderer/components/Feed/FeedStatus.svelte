@@ -1,5 +1,5 @@
 {#if source || followed || total}
-    <div class="feed-status">
+    <div class="feed-status" class:source-status={!!source}>
         {#if source}
             {#if source.status === "cancelled"}
                 <span>{t("feed.cancelled")}</span>
@@ -20,9 +20,17 @@
                         {t("dialog.details")}
                     </Button>
                 {/if}
-            {:else}
-                <span class="last-refresh">{source.lastRefreshed === null ? t("feed.neverRefreshed") : t("feed.lastRefreshed", { time: formatDate(source.lastRefreshed) })}
-                    · {source.autoRefresh ? t("feed.refreshInterval", { interval: intervalLabel(source.intervalMinutes) }) : t("feed.manualRefresh")}</span>
+            {/if}
+            <span class="last-refresh">{source.lastRefreshed === null ? t("feed.neverRefreshed") : t("feed.lastRefreshed", { time: statusTime(source.lastRefreshed) })}</span>
+            {#if source.status === "enabled"}
+                {#if !failed && source.lastRefreshed !== null}<span>{t("feed.addedCount", { count: source.lastAdded })}</span>{/if}
+                {#if source.refreshing}
+                    <span>{t("feed.refreshing")}</span>
+                {:else if source.nextRefresh !== null}
+                    <span>{t(failed ? "feed.retryTime" : "feed.nextTime", { time: statusTime(source.nextRefresh) })}</span>
+                {:else if !source.autoRefresh}
+                    <span>{t("feed.manualRefresh")}</span>
+                {/if}
             {/if}
         {:else if followed}
             <div class="keywords">
@@ -63,6 +71,10 @@
         font-size: var(--ui-font-small);
         line-height: 1.3;
         color: var(--ui-text-secondary);
+    }
+    .source-status {
+        flex-wrap: wrap;
+        padding-block: var(--ui-space-1);
     }
     .feed-status :global(button) {
         font-size: inherit;
@@ -130,7 +142,7 @@
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
     import Tooltip from "../base/Tooltip.svelte";
-    import { intervalLabel, formatDate } from "./labels";
+    import { formatDate } from "./labels";
 
     type Props = {
         source?: FeedSource;
@@ -148,6 +160,10 @@
     let diagnostic = $state("");
     const failed = $derived(source?.status === "enabled" ? source.error : null);
     const open = $derived(!!failed?.diagnostic && diagnostic === source?.id + failed.diagnostic);
+    function statusTime(time: number): string {
+        const formatted = formatDate(time);
+        return formatted.slice(0, 10) === formatDate(Date.now()).slice(0, 10) ? formatted.slice(11) : formatted;
+    }
     async function save(words: string[], added?: string): Promise<void> {
         if (editing) return;
         editing = true;
