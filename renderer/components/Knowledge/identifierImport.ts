@@ -12,9 +12,13 @@ export function importIdentifiers(source: HistorySource, select?: (ids: string[]
     return paperTask(async () => {
         const identifiers = await paperDialogState.enterIdentifiers();
         if (!identifiers?.length) return;
-        const items = identifiers.map(doi => ({ name: doi }));
-        const acquired = await acquire("command.addByIdentifier", items,
-            async ({ name }, signal) => ({ candidates: [await lookupMetadata(name, signal)], reports: [] }));
-        await libraryImport.importAcquired(acquired, source, select);
+        let items = identifiers.map(doi => ({ name: doi }));
+        while (items.length) {
+            const acquired = await acquire("command.addByIdentifier", items,
+                async ({ name }, signal) => ({ candidates: [await lookupMetadata(name, signal)], reports: [] }));
+            if (!await libraryImport.importAcquired(acquired, source, select, true)) return;
+            const failed = new Set(acquired.reports.filter(report => report.reason === "failed").map(report => report.name));
+            items = items.filter(item => failed.has(item.name));
+        }
     });
 }

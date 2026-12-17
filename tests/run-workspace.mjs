@@ -33,6 +33,7 @@ async function runWorkspace() {
             absWorkingDir: projectRoot,
             entryPoints: benchmark ? ["tests/perf/bench.ts", "tests/perf/ipc.ts"] : {
                 workspaceCheck: "main/storage/workspaceCheckWorker.ts",
+                bibTeX: "main/papers/bibTeXWorker.ts",
                 ...Object.fromEntries(suites.map(name => [name + ".test", `tests/${name}.test.ts`]))
             },
             outdir: testRoot,

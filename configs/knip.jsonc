@@ -1,6 +1,6 @@
 {
     "entry": [
-        "main/index.ts", "main/storage/workspaceCheckWorker.ts", "preload/index.ts", "preload/*.d.ts", "renderer/env.d.ts",
+        "main/index.ts", "main/storage/workspaceCheckWorker.ts", "main/papers/bibTeXWorker.ts", "preload/index.ts", "preload/*.d.ts", "renderer/env.d.ts",
         "renderer/preview/feed.ts", "renderer/svelte.config.js",
         "tests/*.test.ts", "tests/support/feed-entry.ts", "scripts/check-paper-metadata.mjs",
         "tests/perf/{bench,ipc,*-main,editor-preload,editor-renderer}.ts", "tests/perf/{*-run,editor-live}.mjs",

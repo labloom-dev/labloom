@@ -35,15 +35,19 @@ export type PaperImport = {
     choices: ImportChoice[];
     patches: BibliographyPatch[];
     parentId?: string;
+    independent?: boolean;
 };
-export type PaperImportResult = { pageIds: string[]; created: { index: number; pageId: string; hasPDF: boolean }[] };
+export type PaperImportResult = { pageIds: string[]; targets?: (string | null)[]; created: { index: number; pageId: string; hasPDF: boolean }[] };
 export type PaperBibliography = { id: string; fields: Bibliography; fileIds: string[]; authorNames?: AuthorName[] };
 export type PaperReport = {
     name: string;
-    reason: "failed" | "unprocessed" | "unidentified" | "bibtexFile" | "bibtexSyntax" | "missingFields";
+    reason: "created" | "reused" | "supplemented" | "attached" | "skipped" | "dependencyFailed" | "failed" | "unprocessed" | "unidentified" | "bibtexFile" | "bibtexSyntax" | "missingFields";
     error?: FailureInfo;
+    pageId?: string;
+    fileId?: string;
     line?: number;
     fields?: BibliographyField[];
+    warnings?: PaperReport[];
 };
 export type PaperExportScope = { kind: "papers"; ids: string[] } | { kind: "references"; pageId: string };
 export type PaperAcquisition = { candidates: PaperCandidate[]; reports: PaperReport[] };

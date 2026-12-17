@@ -18,7 +18,7 @@ export type AttachmentsAPI = {
     uploadChunk(id: string, bytes: Uint8Array): Promise<void>;
     uploadFinish(id: string): Promise<MediaFile>;
     cancelTransfer(id: string): Promise<void>;
-    releaseHandoffs(ids: string[]): Promise<void>;
+    releaseHandoffs(ids: string[], discard?: boolean): Promise<void>;
     onTransferProgress(listener: (progress: TransferProgress) => void): () => void;
 };
 
