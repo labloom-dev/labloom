@@ -25,6 +25,7 @@
         "workspace-recents-not-saved": "最近的工作区列表未能保存。",
         "workspace-open-folder-failed": "无法打开工作区文件夹。",
         "paper-export-empty": "此范围没有可导出的文献。",
+        "paper-invalid-bibtex": "BibTeX 文件中有格式错误的条目。",
         "paper-preview-changed": "文献在预览打开后已变更。",
         "paper-unprocessed": "未处理。",
         "paper-metadata-missing": "未找到此标识符。",
@@ -645,6 +646,7 @@
         "about": "关于知织",
         "devtools": "开发者工具",
         "showNotices": "显示通知",
+        "showOperations": "后台操作",
         "blockMenu": "块菜单",
         "toggleProperties": "切换属性面板",
         "reopenTab": "重新打开关闭的标签",
@@ -1214,6 +1216,40 @@
         "feed_failures": "连续失败次数",
         "feed_etag": "ETag",
         "feed_last_modified": "Last-Modified"
+    },
+    "operation": {
+        "clearFinished": "清除已结束的操作",
+        "empty": "没有后台操作",
+        "space": "占用空间",
+        "database": "数据库 {{size}}",
+        "attachments": "附件 {{count}} 个，共 {{size}}",
+        "missing": "缺少 {{count}} 个文件",
+        "linkedPapers": "只存链接的文献 {{count}} 篇，不占用本机空间",
+        "loading": "正在读取占用空间…",
+        "progress": "{{done}} / {{total}}",
+        "kind": {
+            "backup": "备份工作区",
+            "openBackup": "打开备份",
+            "attachmentImport": "导入附件",
+            "attachmentDownload": "下载附件",
+            "pdfImport": "导入 PDF",
+            "bibtex": "导入 BibTeX",
+            "identifier": "获取标识符条目",
+            "fullText": "下载全文",
+            "bibliography": "更新书目",
+            "feed": "刷新订阅",
+            "packageExport": "导出页面包",
+            "packageImport": "导入页面包"
+        },
+        "status": {
+            "waiting": "等待",
+            "running": "进行中",
+            "writing": "正在写入",
+            "completed": "已完成",
+            "failed": "失败",
+            "cancelled": "已取消",
+            "unprocessed": "未处理"
+        }
     },
     "notice": {
         "summary": "有 {{count}} 条提醒到期，点击查看通知。",

@@ -6,6 +6,8 @@ import { attachmentURL, type MediaFile } from "../../../shared/content/media";
 import { LabloomError, type FailureInfo } from "../../../shared/failure";
 import { payload } from "../../../shared/content/blocks";
 import { type BlockMedia, type EditCommit, type MediaKind } from "../../../shared/types/content";
+import { type OperationHandle, type OperationKind } from "../../../shared/operations";
+import * as operations from "../layout/operations.svelte";
 import * as i18n from "../../i18n.svelte";
 import * as feedback from "../Knowledge/feedback.svelte";
 import * as pageSession from "../Knowledge/pageSession.svelte";
@@ -24,6 +26,7 @@ export type MediaJob = {
     anchor: MediaAnchor;
     cancel: AbortController;
     transfer?: string;
+    operation?: OperationHandle;
     files: string[];
     committing: boolean;
     failures: { name: string; error: FailureInfo }[];
@@ -62,7 +65,10 @@ export class MediaInsertions {
         const api = window.api.attachments, session = this.session(), signal = job.cancel.signal;
         const progress = api.onTransferProgress(data => {
             const meter = this.jobs.get(job);
-            if (job.transfer === data.id && meter) this.jobs.set(job, { ...meter, bytes: data.bytes, length: data.total });
+            if (job.transfer !== data.id) return;
+            if (meter) this.jobs.set(job, { ...meter, bytes: data.bytes, length: data.total });
+            job.operation?.progress(data.bytes, data.total);
+            if (data.writing) job.operation?.writing();
         });
         signal.addEventListener("abort", () => {
             if (job.transfer) void api.cancelTransfer(job.transfer).catch(() => {});
@@ -96,30 +102,60 @@ export class MediaInsertions {
         finally {
             this.jobs.delete(job);
             progress();
-            if (job.files.length) await api.releaseHandoffs(job.files).catch(() => {});
+            if (job.files.length) await api.releaseHandoffs(job.files, true).catch(() => {});
         }
     }
 
     async collect<T, R>(job: MediaJob, inputs: T[], name: (value: T) => string,
-        load: (value: T, transfer: string) => Promise<R>): Promise<(R | undefined)[]> {
+        load: (value: T, transfer: string, signal: AbortSignal) => Promise<R>, kind: OperationKind = "attachmentImport"): Promise<(R | undefined)[]> {
         const result: (R | undefined)[] = [], signal = job.cancel.signal;
-        for (const [index, value] of inputs.entries()) {
-            signal.throwIfAborted();
-            const key = job.transfer = crypto.randomUUID();
-            this.jobs.set(job, { current: index + 1, total: inputs.length, bytes: 0 });
-            try {
-                result.push(await load(value, key));
-            }
-            catch (error) {
+        const entries = inputs.map(value => ({ value, operation: operations.queueOperation(kind, name(value), this.session().state.page?.id) }));
+        try {
+            for (const [index, { value, operation }] of entries.entries()) {
                 signal.throwIfAborted();
-                job.failures.push({ name: name(value), error: i18n.failure(error) });
-                result.push(undefined);
+                if (operation.signal.aborted) {
+                    result.push(undefined);
+                    continue;
+                }
+                const key = job.transfer = operation.id;
+                const current = AbortSignal.any([signal, operation.signal]);
+                const abort = (): void => {
+                    void window.api.attachments.cancelTransfer(key).catch(() => {});
+                };
+                operation.signal.addEventListener("abort", abort, { once: true });
+                job.operation = operation;
+                operation.start();
+                this.jobs.set(job, { current: index + 1, total: inputs.length, bytes: 0 });
+                try {
+                    const item = await load(value, key, current);
+                    operation.signal.throwIfAborted();
+                    operation.complete();
+                    result.push(item);
+                }
+                catch (error) {
+                    if (current.aborted) {
+                        operation.cancel();
+                        operation.complete();
+                    }
+                    else {
+                        const failure = i18n.failure(error);
+                        operation.fail(failure);
+                        job.failures.push({ name: name(value), error: failure });
+                    }
+                    signal.throwIfAborted();
+                    result.push(undefined);
+                }
+                finally {
+                    operation.signal.removeEventListener("abort", abort);
+                    job.transfer = undefined;
+                    job.operation = undefined;
+                }
             }
-            finally {
-                job.transfer = undefined;
-            }
+            return result;
         }
-        return result;
+        finally {
+            for (const { operation } of entries) operation.skip();
+        }
     }
 
     progress(job: MediaJob, bytes: number, length: number): void {
@@ -142,7 +178,7 @@ export function localFiles(files: File[]): Input[] {
 export async function uploadImage(input: { name: string; blob: Blob }, id: string, signal: AbortSignal,
     progress: (bytes: number, length: number) => void): Promise<MediaFile> {
     const api = window.api.attachments;
-    await api.uploadStart(id, input.name, input.blob.type);
+    await api.uploadStart(id, input.name, input.blob.type, input.blob.size, true);
     const reader = input.blob.stream().getReader();
     let done = false, bytes = 0;
     try {
@@ -165,9 +201,9 @@ export async function uploadImage(input: { name: string; blob: Blob }, id: strin
     }
 }
 
-export async function copyLocal(input: Input, id: string, job: MediaJob, transfers: MediaInsertions): Promise<MediaFile> {
-    const file = "path" in input ? await window.api.attachments.importPath(id, input.path)
-        : await uploadImage(input, id, job.cancel.signal, (bytes, length) => transfers.progress(job, bytes, length));
+export async function copyLocal(input: Input, id: string, job: MediaJob, transfers: MediaInsertions, signal: AbortSignal): Promise<MediaFile> {
+    const file = "path" in input ? await window.api.attachments.importPath(id, input.path, undefined, true)
+        : await uploadImage(input, id, signal, (bytes, length) => transfers.progress(job, bytes, length));
     job.files.push(file.id);
     return file;
 }

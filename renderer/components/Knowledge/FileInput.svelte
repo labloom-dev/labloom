@@ -241,7 +241,7 @@
             const api = window.api, pageId = current?.state.page?.id, attribute = definition.id;
             const paths = await api.attachments.choose("file", definition.type === "files");
             if (!paths.length) return;
-            const staged = await api.attachments.stagePaths(paths, false, true);
+            const staged = await api.attachments.stagePaths(paths, false, true, undefined, pageId);
             const ids = staged.files.map(file => file.id);
             let handedOff = false;
             try {
@@ -252,7 +252,7 @@
                 });
             }
             finally {
-                if (!handedOff) await api.attachments.releaseHandoffs(ids);
+                if (!handedOff) await api.attachments.releaseHandoffs(ids, true);
             }
             error = "";
         }

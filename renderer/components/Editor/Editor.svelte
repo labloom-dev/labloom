@@ -773,7 +773,7 @@
                 const copied = await mediaInsertions.collect(job, ids, id => clipboard.files?.[id]?.originalName ?? id, async (id, transfer) => {
                     const source = clipboard.files?.[id];
                     if (!source) throw new LabloomError({ kind: "attachment-missing" });
-                    const file = await window.api.attachments.importPath(transfer, source.path, source);
+                    const file = await window.api.attachments.importPath(transfer, source.path, source, true);
                     job.files.push(file.id);
                     return file;
                 });
@@ -948,14 +948,14 @@
     function importFiles(instance: Editor, anchor: MediaAnchor, select: () => ReturnType<typeof localFiles> | Promise<ReturnType<typeof localFiles>>, kind?: MediaKind): void {
         void mediaInsertions.run(instance, anchor, async job => {
             const inputs = await select();
-            const nodes = (await mediaInsertions.collect(job, inputs, input => input.name, async (input, id) => {
-                const file = await copyLocal(input, id, job, mediaInsertions);
+            const nodes = (await mediaInsertions.collect(job, inputs, input => input.name, async (input, id, signal) => {
+                const file = await copyLocal(input, id, job, mediaInsertions, signal);
                 if (!kind && file.mediaType === "application/pdf") {
                     const page = { id: crypto.randomUUID(), fileId: file.id };
                     (job.linkedPapers ??= []).push(page);
                     return instance.schema.nodes.blocked_reference.create({ blockId: crypto.randomUUID(), target: { kind: "page", id: page.id } });
                 }
-                const media = kind === "file" ? { kind, data: { fileId: file.id } } : await probeMedia(file, job.cancel.signal);
+                const media = kind === "file" ? { kind, data: { fileId: file.id } } : await probeMedia(file, signal);
                 return mediaNode(instance.schema, media.kind, media.data);
             })).filter(node => node !== undefined);
             return nodes.length ? (state, at) => insertMedia(state, at, nodes) : undefined;

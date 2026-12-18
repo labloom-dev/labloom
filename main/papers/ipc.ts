@@ -11,6 +11,7 @@ import { readBibTeX } from "./readBibTeX";
 import { t } from "../ui/i18n";
 import { fetchPaperMetadata, paperUserAgent } from "./metadata";
 import * as workspace from "../workspaceState";
+import { attachmentProgress } from "../../shared/attachments/ipc";
 import { download } from "../attachments/service";
 import { LabloomError } from "../../shared/failure";
 
@@ -82,9 +83,20 @@ export function registerPapersIPCs(window: BrowserWindow): void {
         bibliographies: route(typia.createAssert<Args<"bibliographies">>(invalid), ids => bibliography.bibliographies(ids)),
         writeBibliographies: route(typia.createAssert<Args<"writeBibliographies">>(invalid), bibliography.writeBibliographies),
         pdfDownload: route(typia.createAssert<Args<"pdfDownload">>(invalid), papers.pdfDownload),
-        downloadPDF: route(typia.createAssert<Args<"downloadPDF">>(invalid), (url, generation) => inWorkspace(generation) ? download(url, {
-            expectedType: "application/pdf", userAgent: paperUserAgent(app.getVersion())
-        }) : null),
+        downloadPDF: route(typia.createAssert<Args<"downloadPDF">>(invalid), (url, generation, key?: string) => {
+            if (!inWorkspace(generation)) return null;
+            const id = key ?? crypto.randomUUID();
+            let last = -Infinity;
+            return acquire(id, signal => download(url, {
+                expectedType: "application/pdf", userAgent: app ? paperUserAgent(app.getVersion()) : undefined, signal,
+                progress(bytes, total) {
+                    const now = performance.now();
+                    if (!key || now - last < 80 && bytes !== total || window.webContents.isDestroyed()) return;
+                    last = now;
+                    window.webContents.send(attachmentProgress, { id, bytes, total });
+                }
+            }));
+        }),
         importPrepared: route(typia.createAssert<Args<"importPrepared">>(invalid), papers.importPrepared),
         attachImported: route(typia.createAssert<Args<"attachImported">>(invalid), papers.attachImported),
         attachFile: route(typia.createAssert<Args<"attachFile">>(invalid), (pageId, attributeId, fileId, source, generation?: number) => {

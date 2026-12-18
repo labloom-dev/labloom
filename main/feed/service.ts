@@ -1,3 +1,4 @@
+import { queueOperation } from "../operations";
 import * as settings from "../settings/store";
 import { fullTextURL } from "../papers/metadata";
 import { omit } from "../../shared/utils/omit";
@@ -420,7 +421,8 @@ function duplicate(url: string, except?: string): SourceRow | undefined {
     return other;
 }
 
-async function refreshSource(queued: SourceRow, session: WorkspaceState, automatic: boolean, signal: AbortSignal): Promise<void> {
+async function refreshSource(queued: SourceRow, session: WorkspaceState, automatic: boolean, cancellation: AbortSignal,
+    waiting?: ReturnType<typeof queueOperation>): Promise<void> {
     const { id } = queued;
     if (!workspace.isCurrent(session)) return;
     let requested: SourceRow;
@@ -431,9 +433,12 @@ async function refreshSource(queued: SourceRow, session: WorkspaceState, automat
         return;
     }
     // Paused or cancelled while it waited its turn.
-    if (requested.status !== "enabled" || requested.revision !== queued.revision || signal.aborted || requested.retryAfter > workspace.clock()) return;
+    if (requested.status !== "enabled" || requested.revision !== queued.revision || cancellation.aborted || requested.retryAfter > workspace.clock()) return;
     if (automatic && (!requested.autoRefresh || requested.nextRefresh === null || requested.nextRefresh > workspace.clock())) return;
     // A source changed while its request was in flight no longer wants this result.
+    const operation = waiting ?? queueOperation("feed", requested.name, id);
+    const signal = AbortSignal.any([cancellation, operation.signal]);
+    operation.start();
     const current = (): SourceRow | undefined => {
         if (!workspace.isCurrent(session)) return undefined;
         const row = sources().find(source => source.id === id);
@@ -441,15 +446,25 @@ async function refreshSource(queued: SourceRow, session: WorkspaceState, automat
     };
     try {
         const result = await session.loadFeed({ url: requested.url, etag: requested.etag, lastModified: requested.lastModified, signal });
-        if (!workspace.isCurrent(session)) return;
-        commit.run({ feed: true, history: false, updateModified: false }, () => {
-            const localSource = current();
-            if (localSource) store(localSource, result);
-        });
+        const localSource = current();
+        if (!localSource) {
+            operation.cancel();
+            if (automatic) operation.dismiss();
+            return;
+        }
+        if (result.entries) operation.progress(result.entries.length, result.entries.length, "items");
+        operation.writing();
+        commit.run({ feed: true, history: false, updateModified: false }, () => store(localSource, result));
+        if (automatic) operation.dismiss();
+        else operation.complete();
     }
     catch (error) {
         const localSource = current();
-        if (!localSource) return;
+        if (!localSource) {
+            operation.cancel();
+            if (automatic) operation.dismiss();
+            return;
+        }
         // Network failures all read alike to the user; the log keeps what went wrong. Addresses may carry private tokens, so only the host is recorded.
         if (error instanceof Error && error.cause !== undefined) console.warn(`Feed request to ${new URL(localSource.url).host} failed:`, error.cause);
         const failures = localSource.failures + 1;
@@ -459,6 +474,7 @@ async function refreshSource(queued: SourceRow, session: WorkspaceState, automat
         const requestedWait = error instanceof FeedError ? error.retryAfter ?? 0 : 0;
         const now = workspace.clock();
         const failure = toFailureInfo(error);
+        operation.fail(failure);
         if (failure.diagnostic) console.error("Feed refresh failed", error);
         commit.run({ feed: true, history: false, updateModified: false }, () => {
             edits.cacheAttributes(id, { feed_error: JSON.stringify(failure), feed_last_added: 0, feed_last_checked: Math.floor(now / 1000), feed_failures: failures });
@@ -542,18 +558,32 @@ export function fetchPDF(id: string): Promise<FeedDownload | null> {
     if (!address) throw new LabloomError({ kind: "feed-no-pdf" });
     const pageId = row.paperId, url = feedURL(address);
     active.pdfFailures.delete(id);
-    const attempt = attachments.download(url, { expectedType: "application/pdf" }).then(fileId => {
-        if (!fileId || !workspace.isCurrent(session) || item(id).paperId !== pageId || paperState(pageId) !== "saved") return null;
+    const operation = queueOperation("fullText", row.title, pageId);
+    operation.start();
+    let unclaimed: string | undefined;
+    const attempt = attachments.download(url, {
+        expectedType: "application/pdf", signal: operation.signal, progress: operation.progress, writing: operation.writing
+    }).then(fileId => {
+        if (!fileId || !workspace.isCurrent(session)) return null;
+        unclaimed = fileId;
+        if (item(id).paperId !== pageId || paperState(pageId) !== "saved") throw new LabloomError({ kind: "feed-paper-required" });
+        operation.complete();
+        unclaimed = undefined;
         return { pageId, fileId };
     }).catch(error => {
-        if (workspace.isCurrent(session)) {
+        if (workspace.isCurrent(session) && !operation.signal.aborted) {
+            const failure = toFailureInfo(error);
+            operation.fail(failure);
             console.error("Feed PDF import failed", error);
-            active.pdfFailures.set(id, toFailureInfo(error));
+            active.pdfFailures.set(id, failure);
         }
         return null;
     }).finally(() => {
         active.pdfDownloads.delete(id);
-        if (workspace.isCurrent(session)) events.feedChanged();
+        if (workspace.isCurrent(session)) {
+            if (unclaimed) attachments.releaseHandoffs([unclaimed], true);
+            events.feedChanged();
+        }
     });
     active.pdfDownloads.set(id, attempt);
     events.feedChanged();
@@ -566,8 +596,10 @@ async function refreshAll(rows: SourceRow[], automatic = false): Promise<void> {
         const previous = active.pending.get(id);
         if (previous?.revision === revision) return previous.request;
         const controller = new AbortController();
-        const signal = AbortSignal.any([session.controller.signal, controller.signal]);
-        const request = inTurn(() => refreshSource(row, session, automatic, signal), session, active).finally(() => {
+        const waiting = automatic ? undefined : queueOperation("feed", row.name, id);
+        const signal = AbortSignal.any([session.controller.signal, controller.signal, ...(waiting ? [waiting.signal] : [])]);
+        const request = inTurn(() => refreshSource(row, session, automatic, signal, waiting), session, active, signal).finally(() => {
+            waiting?.skip();
             if (active.pending.get(id)?.controller === controller) active.pending.delete(id);
             if (workspace.isCurrent(session)) events.feedChanged();
         });
@@ -577,11 +609,29 @@ async function refreshAll(rows: SourceRow[], automatic = false): Promise<void> {
     if (requests.length) events.feedChanged();
     await Promise.all(requests);
 }
-async function inTurn(run: () => Promise<void>, session: WorkspaceState, active: Shared): Promise<void> {
+async function inTurn(run: () => Promise<void>, session: WorkspaceState, active: Shared, signal: AbortSignal): Promise<void> {
     if (active.active < concurrency) active.active++;
-    else await new Promise<void>(resolve => active.waiting.push(resolve));
+    else {
+        const acquired = await new Promise<boolean>(resolve => {
+            const resume = (): void => {
+                signal.removeEventListener("abort", abandon);
+                resolve(true);
+            };
+            const abandon = (): void => {
+                const index = active.waiting.indexOf(resume);
+                if (index >= 0) active.waiting.splice(index, 1);
+                resolve(false);
+            };
+            if (signal.aborted) abandon();
+            else {
+                active.waiting.push(resume);
+                signal.addEventListener("abort", abandon, { once: true });
+            }
+        });
+        if (!acquired) return;
+    }
     try {
-        if (workspace.isCurrent(session)) await run();
+        if (workspace.isCurrent(session) && !signal.aborted) await run();
     }
     finally {
         const localNext = active.waiting.shift();

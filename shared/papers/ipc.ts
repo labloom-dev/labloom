@@ -21,7 +21,7 @@ export type PapersAPI = {
     metadata(doi: string, request: string): Promise<PaperCandidate>;
     cancelAcquisition(request: string): Promise<void>;
     pdfDownload(pageId: string): Promise<{ url: string; generation: number } | null>;
-    downloadPDF(url: string, generation: number): Promise<string | null>;
+    downloadPDF(url: string, generation: number, request?: string): Promise<string | null>;
     importPrepared(ids: string[], source: HistorySource, pageId?: string, initial?: Record<string, AttributeValue>): Promise<string[]>;
     attachImported(ids: string[], pageId: string, attributeId: string, source: HistorySource): Promise<Attachment[]>;
     attachFile(pageId: string, attributeId: string, fileId: string, source: HistorySource, generation?: number): Promise<void>;

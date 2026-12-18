@@ -80,6 +80,7 @@
     import { refreshKeyboardLayout } from "../../keys";
     import { shell, showNotices, workspaceCommands } from "./shell.svelte";
     import { openPage } from "./navigation";
+    import { listenOperations, readOperations, resetOperations } from "./operations.svelte";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
     import { onMount, tick, untrack } from "svelte";
     import { type UUIDString } from "../../../shared/types/UUIDString";
@@ -258,8 +259,15 @@
         pending = true;
         try {
             const next = await action();
-            const opening = next.status === "ready" && startup?.status !== "ready";
+            const previous = startup?.status === "ready" ? startup.workspace.id : undefined;
+            const current = next.status === "ready" ? next.workspace.id : undefined;
+            const opening = !!current && previous !== current;
+            if (previous && previous !== current) {
+                resetOperations();
+                shell.operationsOpen = false;
+            }
             if (opening) {
+                void readOperations().catch(error => knowledgeState.error = failure(error));
                 await restoreTabs();
                 await readSavedViews().catch(error => knowledgeState.error = failure(error));
             }
@@ -321,6 +329,7 @@
     onMount(() => {
         workspaceCommands.run = workspaceCommand;
         const stopAppearance = initializeAppearance();
+        const stopOperations = listenOperations();
         const stopSavedViews = listenSavedViews();
         const keyboard = (event: KeyboardEvent): void => {
             if (startup?.status === "ready" && !holdingSave) globalShortcut(event);
@@ -392,6 +401,8 @@
             window.removeEventListener("focusin", focusIn);
             stopCommands();
             stopAppearance();
+            stopOperations();
+            resetOperations();
             stopSavedViews();
             stopChanges();
             stopReminders();

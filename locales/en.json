@@ -25,6 +25,7 @@
         "workspace-recents-not-saved": "Recent workspaces could not be saved.",
         "workspace-open-folder-failed": "Could not open the workspace folder.",
         "paper-export-empty": "There are no papers in this export scope.",
+        "paper-invalid-bibtex": "The BibTeX file contains invalid entries.",
         "paper-preview-changed": "The paper changed after the preview opened.",
         "paper-unprocessed": "Not processed.",
         "paper-metadata-missing": "The identifier was not found.",
@@ -645,6 +646,7 @@
         "about": "About Labloom",
         "devtools": "Developer Tools",
         "showNotices": "Show notifications",
+        "showOperations": "Background operations",
         "blockMenu": "Block menu",
         "toggleProperties": "Toggle properties panel",
         "reopenTab": "Reopen Closed Tab",
@@ -1214,6 +1216,40 @@
         "feed_failures": "Consecutive Failures",
         "feed_etag": "ETag",
         "feed_last_modified": "Last-Modified"
+    },
+    "operation": {
+        "clearFinished": "Clear finished",
+        "empty": "No background operations",
+        "space": "Storage usage",
+        "database": "Database {{size}}",
+        "attachments": "Attachments ({{count}}) {{size}}",
+        "missing": "Missing files ({{count}})",
+        "linkedPapers": "Link-only papers ({{count}}) use no local space",
+        "loading": "Reading storage usage…",
+        "progress": "{{done}} / {{total}}",
+        "kind": {
+            "backup": "Back up workspace",
+            "openBackup": "Open backup",
+            "attachmentImport": "Import attachment",
+            "attachmentDownload": "Download attachment",
+            "pdfImport": "Import PDF",
+            "bibtex": "Import BibTeX",
+            "identifier": "Look up identifier",
+            "fullText": "Download full text",
+            "bibliography": "Update bibliography",
+            "feed": "Refresh feed",
+            "packageExport": "Export page package",
+            "packageImport": "Import page package"
+        },
+        "status": {
+            "waiting": "Waiting",
+            "running": "Running",
+            "writing": "Writing",
+            "completed": "Completed",
+            "failed": "Failed",
+            "cancelled": "Cancelled",
+            "unprocessed": "Unprocessed"
+        }
     },
     "notice": {
         "summary": "{{count}} reminders are due. Open notifications to review them.",

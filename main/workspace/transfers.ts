@@ -2,11 +2,14 @@ import { dialog, shell, type BrowserWindow } from "electron";
 import { LabloomError, toFailureInfo } from "../../shared/failure";
 import { workspaceTransfer, type TransferProgress, type WorkspaceTransfer } from "../../shared/workspace/backup";
 import { t } from "../ui/i18n";
+import { type OperationHandle } from "../../shared/operations";
+import { queueOperation } from "../operations";
 
 type RestorePhase = "preparing" | "choosing" | "switching";
 type Transfer = {
     kind: WorkspaceTransfer["kind"];
-    controller: AbortController;
+    operation: OperationHandle;
+    writing: boolean;
     done: Promise<void>;
     restorePhase?: RestorePhase;
     quitDecision?: Promise<boolean>;
@@ -20,40 +23,54 @@ export function transferRunning(): boolean {
 }
 
 export function cancelTransfer(): void {
-    active?.controller.abort();
+    active?.operation.cancel();
 }
 export function stopBackup(): Promise<void> | undefined {
     if (active?.kind !== "backup") return;
-    active.controller.abort();
+    active.operation.cancel();
     return active.done;
 }
 
-export function startTransfer(window: BrowserWindow, kind: Transfer["kind"], action: (signal: AbortSignal, report: (progress: TransferProgress) => void) => Promise<string | undefined>): Promise<void> {
+export function startTransfer(window: BrowserWindow, kind: Transfer["kind"], name: string,
+    action: (signal: AbortSignal, report: (progress: TransferProgress) => void, writing: () => void) => Promise<string | undefined>): Promise<void> {
     if (active) return Promise.resolve();
-    const controller = new AbortController();
+    const operation = queueOperation(kind === "backup" ? "backup" : "openBackup", name);
     let lastStage: TransferProgress["stage"] | undefined, lastSent = 0;
     const publish = (result: WorkspaceTransfer | null): void => {
         if (!window.isDestroyed() && !window.webContents.isDestroyed()) window.webContents.send(workspaceTransfer, result);
     };
     location = undefined;
     const report = (progress: TransferProgress): void => {
+        operation.stage(progress.stage);
+        if (progress.stage === "copy") operation.progress(progress.bytes, progress.total);
         const now = Date.now();
         if (progress.stage === lastStage && progress.stage === "copy" && progress.bytes !== progress.total && now - lastSent < 80) return;
         lastStage = progress.stage;
         lastSent = now;
         publish({ kind, progress });
     };
-    const done = Promise.resolve().then(() => action(controller.signal, report)).then(path => {
+    const done = Promise.resolve().then(() => {
+        operation.start();
+        return action(operation.signal, report, () => {
+            operation.signal.throwIfAborted();
+            transfer.writing = true;
+            operation.writing();
+        });
+    }).then(path => {
+        if (path || transfer.writing) operation.complete();
+        else operation.cancel();
         if (path) location = { window, path };
         publish(path ? { kind, path } : null);
     }).catch(error => {
         const failure = toFailureInfo(error);
         transfer.cleanupFailed = failure.kind === "backup-cleanup-failed";
-        publish({ kind, error: controller.signal.aborted && failure.kind !== "backup-cleanup-failed" ? { kind: "backup-cancelled" } : failure });
+        if (operation.signal.aborted && !transfer.cleanupFailed) operation.cancel();
+        else operation.fail(failure);
+        publish({ kind, error: operation.signal.aborted && !transfer.cleanupFailed ? { kind: "backup-cancelled" } : failure });
     }).finally(() => {
         active = undefined;
     });
-    const transfer: Transfer = { kind, controller, done, restorePhase: kind === "restore" ? "preparing" : undefined };
+    const transfer: Transfer = { kind, operation, done, writing: false, restorePhase: kind === "restore" ? "preparing" : undefined };
     active = transfer;
     return done;
 }
@@ -73,7 +90,7 @@ export function waitForBackup(window: BrowserWindow | undefined, action: "quit" 
         buttons: [t("backup.continue"), t(`backup.cancelFor.${action}`)], defaultId: 0, cancelId: 0
     }).then(async ({ response }) => {
         if (response !== 1) return false;
-        backup.controller.abort();
+        backup.operation.cancel();
         await backup.done;
         return action !== "close" || !backup.cleanupFailed;
     });
@@ -85,7 +102,7 @@ export function restoring(): Promise<void> | undefined {
 
 export async function continueRestore(signal: AbortSignal, phase: RestorePhase): Promise<boolean> {
     const restore = active;
-    if (restore?.controller.signal !== signal) return false;
+    if (restore?.operation.signal !== signal) return false;
     if (restore.quitDecision) await restore.quitDecision;
     if (signal.aborted) return false;
     restore.restorePhase = phase;
@@ -93,14 +110,14 @@ export async function continueRestore(signal: AbortSignal, phase: RestorePhase):
 }
 
 export function waitForRestore(window: BrowserWindow | undefined): Promise<boolean> | undefined {
-    const restore = active?.restorePhase === "preparing" ? active : undefined;
+    const restore = active?.restorePhase === "preparing" && !active.writing ? active : undefined;
     if (!restore || !window || window.isDestroyed()) return;
     const decision = restore.quitDecision ??= Promise.resolve().then(() => dialog.showMessageBox(window, {
         type: "warning", message: t("backup.preparing"),
         buttons: [t("backup.keepPreparing"), t("backup.cancelPreparationAndQuit")], defaultId: 0, cancelId: 0
     })).then(({ response }) => {
         if (response !== 1) return false;
-        restore.controller.abort();
+        restore.operation.cancel();
         return true;
     }, error => {
         console.error("Could not ask about quitting during backup preparation", error);

@@ -13,7 +13,7 @@ import { backupDirectory, cleanupFailure, copyWithDigest, createOutputFile, file
 export const backupManifestName = "backup.json";
 export const backupDatabaseName = "workspace.backup.sqlite";
 
-type Options = { appVersion: string; signal?: AbortSignal; report?: (progress: TransferProgress) => void };
+type Options = { appVersion: string; signal?: AbortSignal; report?: (progress: TransferProgress) => void; writing?: () => void };
 let running = false;
 
 async function makeDestination(parent: string, name: string, date: Date): Promise<string> {
@@ -121,10 +121,10 @@ export async function createBackup(location: string, options: Options): Promise<
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, database: digest, attachments: copied, linkedPapers: checked.linkedPapers
         };
         signal.throwIfAborted();
+        options.writing?.();
         const file = await createOutputFile(output, join(destination, backupManifestName));
         try {
             await file.writeFile(JSON.stringify(manifest, null, 2), "utf8");
-            signal.throwIfAborted();
         }
         finally {
             await file.close();

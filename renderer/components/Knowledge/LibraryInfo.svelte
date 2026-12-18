@@ -44,7 +44,7 @@
                             <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
                         </div>
                     {:else if download}
-                        <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source)}>{t("bibliography.downloadPDF")}</Button>
+                        <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source, page?.title)}>{t("bibliography.downloadPDF")}</Button>
                     {/if}
                 </section>
             {/if}
@@ -130,6 +130,6 @@
         void perform(() => refreshBibliography([pageId], current.source));
     }
     function retry(): void {
-        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source);
+        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source, page?.title);
     }
 </script>

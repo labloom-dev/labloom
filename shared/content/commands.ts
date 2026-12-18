@@ -63,6 +63,7 @@ export type CommandContext = {
     focusGroup(index: number): void;
     devtools(): void;
     notices(): void;
+    operations(): void;
 };
 const menuOrder = ["file", "edit", "format", "view", "go", "help"] as const;
 type Menu = typeof menuOrder[number];
@@ -181,6 +182,7 @@ export const commands = {
     closeTabsRight: define(null, [], context => context.close("right"), { enabled: context => context.canClose("right") }),
     closeAllTabs: define(null, [], context => context.close("all"), { enabled: context => context.canClose("all") }),
     showNotices: define(null, [], context => context.notices()),
+    showOperations: define(null, [], context => context.operations()),
     trash: destination("trash", null),
     reapplyForeground: define(null, [], context => context.reapplyColor("fgColor"), { enabled: context => context.canReapplyColor("fgColor") }),
     reapplyBackground: define(null, [], context => context.reapplyColor("bgColor"), { enabled: context => context.canReapplyColor("bgColor") })

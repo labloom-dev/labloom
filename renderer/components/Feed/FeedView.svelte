@@ -503,7 +503,7 @@
         if (downloads.has(id)) return;
         downloads.add(id);
         try {
-            await downloadAttachment(api, id, attachPDF, write);
+            await downloadAttachment(api, id, attachPDF, write, fileId => window.api.attachments.releaseHandoffs([fileId], true));
         }
         catch (cause) {
             if (detail?.id !== id) fail(cause);

@@ -4,11 +4,12 @@ import { knowledgeServices, historyServices, paperServices, purgeServices, sessi
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openTest, openWorkspace } from "./support/session";
 import * as attachments from "../main/attachments/service";
+import { cancel as cancelOperation, list as operationRows, subscribe as onOperations } from "../main/operations";
 import { readAttachment } from "../main/attachments/read";
 import { attachmentPath } from "../main/storage/files";
 import { defaultMetadata } from "../shared/attrs/values";
@@ -473,4 +474,43 @@ test("save as streams immutable bytes to the chosen name and cancellation leaves
     assert.equal(readFileSync(output, "utf8"), bytes);
     assert.equal(readFileSync(file.path, "utf8"), bytes);
     await assert.rejects(attachments.saveAs(file.id, async () => file.path), hasFailure("attachment-save-directory"));
+});
+
+test("attachment batches keep independent completed, failed and cancelled outcomes", async t => {
+    const { info, service } = fixture(t);
+    const done = join(info.path, "complete.txt"), missing = join(info.path, "missing.txt"), cancelled = join(info.path, "cancelled.txt");
+    writeFileSync(done, "stays");
+    writeFileSync(cancelled, "skip");
+    const off = onOperations(rows => {
+        const writing = rows.find(row => row.status === "writing" && row.name === "complete.txt");
+        if (writing) cancelOperation(writing.id);
+    });
+    t.after(off);
+    const attempt = attachments.stagePaths([done, missing, cancelled], false);
+    const queued = operationRows().find(row => row.name === "cancelled.txt");
+    assert.equal(queued?.status, "waiting");
+    cancelOperation(queued!.id);
+    const result = await attempt;
+    assert.deepEqual(result.files.map(file => file.originalName), ["complete.txt"]);
+    assert.deepEqual(result.failures.map(failure => failure.name), ["missing.txt"]);
+    const statuses = Object.fromEntries(operationRows().map(row => [row.name, row.status]));
+    assert.deepEqual(statuses, { "complete.txt": "completed", "missing.txt": "failed", "cancelled.txt": "cancelled" });
+    assert.equal(service.statement("SELECT count(*) FROM attachments").pluck().get(), 1);
+    assert.equal(readdirSync(join(info.path, "attachments")).some(path => path.endsWith(".part")), false);
+});
+
+test("cancelled PDF staging discards partially copied bytes without adding an attachment", async t => {
+    const { info, service } = fixture(t);
+    const path = join(info.path, "document.pdf"), bytes = Buffer.concat([knownCoordinatePdf(), Buffer.alloc(512 * 1024)]);
+    writeFileSync(path, bytes);
+    const cancel = new AbortController();
+    await assert.rejects(attachments.stagePaths([path], true, true, {
+        signal: cancel.signal,
+        progress: written => {
+            if (written > 0) cancel.abort();
+        }
+    }));
+    assert.ok(cancel.signal.aborted);
+    assert.equal(service.statement("SELECT count(*) FROM attachments").pluck().get(), 0);
+    assert.deepEqual(readdirSync(join(info.path, "attachments")), []);
 });

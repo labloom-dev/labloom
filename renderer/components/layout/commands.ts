@@ -297,7 +297,8 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             else focusTabGroup(target.id);
         },
         devtools: () => window.api.app.openDevTools(),
-        notices: shell.showNotices
+        notices: shell.showNotices,
+        operations: shell.showOperations
     };
 }
 export function commandDisabled(id: Command, tabId?: TabID): boolean {

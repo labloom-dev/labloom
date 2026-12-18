@@ -9,6 +9,7 @@
             onclick={() => onopen(id)}
         />
     {/each}
+    {@render operations?.()}
     {@render notifications?.()}
     <IconButton
         class={notifications ? undefined : "settings"}
@@ -53,7 +54,7 @@
         width: var(--ui-active-border);
         background: var(--ui-accent);
     }
-    .activity :global(:is(.notification-toggle, .settings)) {
+    .activity :global(:is(.operations-toggle, .settings)) {
         margin-top: auto;
     }
 </style>
@@ -66,6 +67,7 @@
     import { commandLabel, t } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
 
-    let { active, onopen, notifications }: { active?: Destination; onopen: (id: Destination) => void; notifications?: Snippet } = $props();
+    type Props = { active?: Destination; onopen: (id: Destination) => void; notifications?: Snippet; operations?: Snippet };
+    let { active, onopen, notifications, operations }: Props = $props();
     const order = ["overview", "feed", "library", "papers", "calendar"] as const;
 </script>

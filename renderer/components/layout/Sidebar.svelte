@@ -1,4 +1,5 @@
 <ActivityBar active={activeDestination} onopen={openDestination}>
+    {#snippet operations()}<OperationsCenter />{/snippet}
     {#snippet notifications()}<NoticeCenter />{/snippet}
 </ActivityBar>
 {#if !shell.collapsed}
@@ -42,6 +43,7 @@
     import SidePanel from "./SidePanel.svelte";
     import ActivityBar from "./ActivityBar.svelte";
     import NoticeCenter from "./NoticeCenter.svelte";
+    import OperationsCenter from "./OperationsCenter.svelte";
     import { t } from "../../i18n.svelte";
     import { onMount } from "svelte";
     import { tabState } from "../Tab/state.svelte";

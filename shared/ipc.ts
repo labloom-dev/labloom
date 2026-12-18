@@ -9,5 +9,6 @@ export * from "./workspace/ipc";
 export * from "./settings/ipc";
 export * from "./startup/ipc";
 export * from "./feed/ipc";
+export * from "./operations/ipc";
 export * from "./ipc/bridge";
 export type { AppAPI } from "./app";

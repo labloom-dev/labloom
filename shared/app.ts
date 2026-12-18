@@ -9,6 +9,7 @@ import { type WorkspaceAPI } from "./workspace/ipc";
 import { type SettingsAPI } from "./settings/ipc";
 import { type StartupAPI } from "./startup/ipc";
 import { type FeedAPI } from "./feed/ipc";
+import { type OperationsAPI } from "./operations/ipc";
 
 export type AppAPI = {
     app: AppCommands & AppQueries;
@@ -22,4 +23,5 @@ export type AppAPI = {
     settings: SettingsAPI;
     startup: StartupAPI;
     feed: FeedAPI;
+    operations: OperationsAPI;
 };

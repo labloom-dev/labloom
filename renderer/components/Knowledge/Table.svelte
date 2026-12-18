@@ -1160,7 +1160,7 @@
         finally {
             if (handoffs.length) {
                 try {
-                    await window.api.attachments.releaseHandoffs(handoffs);
+                    await window.api.attachments.releaseHandoffs(handoffs, true);
                 }
                 catch (problem) {
                     error = failure(problem);

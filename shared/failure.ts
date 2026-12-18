@@ -16,6 +16,7 @@ type Details = {
     "attribute-builtin-missing": { attrId: string };
     "attribute-builtin-storage": { attrId: string };
     "attribute-builtin-metadata-storage": { attrId: string };
+    "paper-invalid-bibtex": { line?: number };
     "feed-denied": { status: number };
     "feed-address-missing": { status: number };
     "feed-unavailable": { status: number };

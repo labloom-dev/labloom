@@ -4,7 +4,7 @@ import { hostPlatform } from "../shared/app/hostPlatform";
 import { type SaveAction } from "../shared/workspace/unsaved";
 import { workspaceRecovery, workspaceTransfer } from "../shared/startup/ipc";
 import { saveReleased } from "../shared/app/ipc";
-import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, spelling, feedChanged, savedViewsChanged, historyChanged, pagesChanged, pageRepeatsDue, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
+import { appChannels, appQueryChannels, attachmentProgress, beforeQuit, nativeCommand, spelling, feedChanged, operationsChanged, operationsChannels, savedViewsChanged, historyChanged, pagesChanged, pageRepeatsDue, settingsChanged, openReminderPage, pagesChannels, attachmentsChannels, attributesChannels, historyChannels, papersChannels, timersChannels, workspaceChannels, settingsChannels, startupChannels, feedChannels, type AppAPI, type AppCommands, type AppQueries, type BridgeAPI } from "../shared/ipc";
 
 const documentId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 
@@ -55,6 +55,7 @@ const api: BridgeAPI<AppAPI> = {
     papers: invokes<AppAPI["papers"]>(papersChannels),
     attachments: { ...invokes<AppAPI["attachments"]>(attachmentsChannels), onTransferProgress: listener => subscribe(attachmentProgress, listener) },
     timers: { ...invokes<AppAPI["timers"]>(timersChannels), onOpenNotice: listener => subscribe(openReminderPage, listener) },
+    operations: { ...invokes<AppAPI["operations"]>(operationsChannels), onChange: listener => subscribe(operationsChanged, listener) },
     workspace: { ...invokes<AppAPI["workspace"]>(workspaceChannels), onSavedViewsChanged: listener => subscribe(savedViewsChanged, listener) },
     settings: { ...invokes<AppAPI["settings"]>(settingsChannels), onChanged: listener => subscribe(settingsChanged, listener) },
     startup: {

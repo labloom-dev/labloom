@@ -15,6 +15,7 @@ import * as papers from "./knowledge/papers";
 import * as feed from "./feed/service";
 import * as timers from "./knowledge/timers";
 import * as commit from "./knowledge/commit";
+import { reset as resetOperations } from "./operations";
 import * as scheduler from "./knowledge/scheduler";
 export { type SessionOptions } from "./workspaceState";
 export { database as getDatabase, native as getNative, root as getPath, ready } from "./workspaceState";
@@ -95,6 +96,7 @@ export function close(): void {
     const workspace = state.ready() ? state.requireWorkspace() : undefined;
     scheduler.stop();
     state.release();
+    resetOperations();
     feed.release();
     papers.release();
     attachments.release();
