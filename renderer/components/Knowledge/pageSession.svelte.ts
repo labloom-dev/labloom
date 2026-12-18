@@ -46,7 +46,7 @@ export type PageSession = {
     stage(edit: Fields): void;
     review(edit: Fields, rollback: () => void, accept: (saved: boolean) => void, finish: () => void): void;
     action(commit: SessionCommit): Promise<void>;
-    watchObject(id: string, read: () => Promise<void>, own?: boolean): () => void;
+    watchObject(id: string, read: () => Promise<void>, own?: boolean, initial?: boolean): () => void;
     undo(direction: "undo" | "redo", historySource?: HistorySource): Promise<void>;
     composition(active: boolean): void;
     attr(id: string, value: AttributeValue): void;
@@ -87,12 +87,12 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     // Mounted reference cards and PDF resources have their own object dependencies.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const observers = new Map<string, Map<() => Promise<void>, boolean>>();
-    function watchObject(id: string, read: () => Promise<void>, own = false): () => void {
+    function watchObject(id: string, read: () => Promise<void>, own = false, initial = true): () => void {
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const group = observers.get(id) ?? new Map();
         group.set(read, own);
         observers.set(id, group);
-        void activity.settleTab(tabId).then(ok => {
+        if (initial) void activity.settleTab(tabId).then(ok => {
             if (ok && group.has(read)) return read();
             return undefined;
         }).catch(error => {
@@ -104,9 +104,12 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         };
     }
     function ownChange(change: KnowledgeChange): void {
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Subscription bookkeeping.
+        const reads = new Set<() => Promise<void>>();
         for (const id of [...(change.summaryPages ?? change.pages), ...change.blocks]) {
-            for (const [read, own] of observers.get(id) ?? []) if (own || change.highlightPages?.includes(id)) void feedback.perform(read);
+            for (const [read, own] of observers.get(id) ?? []) if (own || change.highlightPages?.includes(id)) reads.add(read);
         }
+        for (const read of reads) void feedback.perform(read);
         if (change.backlinks?.includes(pageId)) void feedback.perform(async () => {
             state.backlinks = await api.pages.backlinks(pageId);
         });
@@ -409,7 +412,9 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
                 }
                 if (!initial && (ids.includes(pageId) || ids.some(id => state.backlinks.some(link => link.sourceId === id))))
                     state.backlinks = await api.pages.backlinks(pageId);
-                for (const id of ids) if (observers.has(id)) await Promise.all([...observers.get(id)!.keys()].map(read => read()));
+                // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Subscription bookkeeping.
+                const reads = new Set(ids.flatMap(id => [...(observers.get(id)?.keys() ?? [])]));
+                await Promise.all([...reads].map(read => read()));
             }
             finally {
                 readingObjects = false;

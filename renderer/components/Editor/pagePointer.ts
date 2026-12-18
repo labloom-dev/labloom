@@ -28,6 +28,7 @@ export function followTextSelection(view: EditorView, root: HTMLElement): () => 
     let cancel: (() => void) | undefined;
     function start(down: MouseEvent): void {
         if (down.button !== 0 || down.detail !== 1 || down.defaultPrevented || primaryModifier(down) || otherModifier(down) || view.composing) return;
+        if (down.target instanceof Element && down.target.closest(".reference-body")) return;
         cancel?.();
         const movement = new AbortController();
         let frame = 0, point = { x: down.clientX, y: down.clientY };
@@ -36,7 +37,7 @@ export function followTextSelection(view: EditorView, root: HTMLElement): () => 
             if (view.composing) return;
             const { x, y } = point;
             const hit = document.elementFromPoint(x, y), selection = document.getSelection();
-            if (!hit || !root.contains(hit) || hit.closest(textField) && view.dom.contains(hit) || !selection?.anchorNode ||
+            if (!hit || !root.contains(hit) || hit.closest(".reference-body") || hit.closest(textField) && view.dom.contains(hit) || !selection?.anchorNode ||
                 selection.isCollapsed || !view.dom.contains(selection.anchorNode)) return;
             // Blink may map the indentation before a nested item to a later block.
             const row = rowAtHeight(view, y);
@@ -83,16 +84,19 @@ export function followTextSelection(view: EditorView, root: HTMLElement): () => 
 
 /** The block of this page at an element. Content shown inside a reference card belongs to the card. */
 export function containingBlock(view: EditorView, element: Element): HTMLElement | null {
+    if (!view.dom.contains(element)) return null;
     let inner: Element | null = element;
     for (let body = element.closest(".reference-body"); body && view.dom.contains(body); body = inner?.closest(".reference-body") ?? null) inner = body.parentElement;
-    return inner?.closest<HTMLElement>("[data-block-id]") ?? null;
+    const block = inner?.closest<HTMLElement>("[data-block-id]");
+    return block && view.dom.contains(block) ? block : null;
 }
 
 export function rowAtHeight(view: EditorView, y: number): HTMLElement {
     if (y >= 0 && y < innerHeight) {
         const column = view.dom.getBoundingClientRect();
         const hit = document.elementFromPoint((column.left + column.right) / 2, y)?.closest<HTMLElement>("[data-body], [data-code-line], [data-kind=title], [data-kind=hr], [data-kind=blocked_reference], .media-resource, td, th");
-        if (hit && view.dom.contains(hit)) return containingBlock(view, hit)!;
+        const block = hit && containingBlock(view, hit);
+        if (block) return block;
     }
     return containingBlock(view, nearest(view.dom, y)) ?? view.dom.firstElementChild as HTMLElement;
 }

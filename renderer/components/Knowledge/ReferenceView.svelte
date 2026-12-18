@@ -15,6 +15,7 @@
     import ReferenceCard from "../Editor/ReferenceCard.svelte";
     import { t, currentLanguage } from "../../i18n.svelte";
     import { mount, unmount, untrack } from "svelte";
+    import { referenceDependencies } from "../../../shared/content/referenceDependencies";
     import { attributeTargetKind, isEmpty } from "../../../shared/attrs/values";
     import { libraryText } from "../../../shared/attrs/format";
     import { type ReferenceDisplay, type Target, type ResolvedTarget } from "../../../shared/types/content";
@@ -62,22 +63,44 @@
     $effect(() => {
         const current: Target = { kind: target.kind, id: target.id }, { expanded, properties } = display;
         const shown: ReferenceDisplay = { ...(expanded && !limit ? { expanded } : {}), ...(properties ? { properties } : {}) };
-        let active = true;
+        const owner = session;
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Subscription bookkeeping.
+        const subscriptions = new Map<string, () => void>();
+        let active = true, request = 0;
         async function load(): Promise<void> {
+            if (!active) return;
+            const revision = ++request;
             try {
-                const value = await window.api.pages.resolve(current, shown);
-                if (active) targetValue = value ?? { title: "", text: "", status: "deleted" };
+                // Read again after adding subscriptions so a change during the first read cannot be missed.
+                while (active && revision === request) {
+                    const value = await window.api.pages.resolve(current, shown);
+                    if (!active || revision !== request) return;
+                    const dependencies = referenceDependencies(current, value);
+                    let added = false;
+                    for (const id of dependencies) {
+                        if (subscriptions.has(id)) continue;
+                        subscriptions.set(id, owner.watchObject(id, load, true, false));
+                        added = true;
+                    }
+                    if (added) continue;
+                    for (const [id, off] of subscriptions) {
+                        if (dependencies.has(id)) continue;
+                        off();
+                        subscriptions.delete(id);
+                    }
+                    targetValue = value ?? { title: "", text: "", status: "deleted" };
+                    break;
+                }
             }
             finally {
-                if (active) pending = false;
+                if (active && revision === request) pending = false;
             }
         }
         pending = true;
-        const owner = session;
-        const off = untrack(() => owner.watchObject(current.id, load, true));
+        subscriptions.set(current.id, untrack(() => owner.watchObject(current.id, load, true)));
         return () => {
             active = false;
-            off();
+            for (const off of subscriptions.values()) off();
         };
     });
 </script>

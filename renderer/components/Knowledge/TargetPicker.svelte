@@ -19,21 +19,25 @@
             }}
         />
     {:else if creating}
-        <form
-            class="new-page"
-            aria-label={t("editor.createPage")}
-            onsubmit={event => {
-                event.preventDefault();
-                void create();
-            }}
-        >
-            <Input bind:input bind:value={pageQuery} label={t("editor.pageTitle")} placeholder={t("shell.untitled")} disabled={loading} />
+        <div class="new-page">
+            <Input
+                bind:input
+                bind:value={pageQuery}
+                label={t("editor.pageTitle")}
+                placeholder={t("shell.untitled")}
+                disabled={loading}
+                inputProps={{ onkeydown: event => {
+                    if (event.key !== "Enter" || event.isComposing) return;
+                    event.preventDefault();
+                    void create();
+                } }}
+            />
             <Checkbox bind:checked={independent} label={t("attributeName.independent")} disabled={loading} />
             <div class="new-page-actions">
                 <Button disabled={loading} onclick={back}>{t("dialog.cancel")}</Button>
-                <Button variant="primary" type="submit" disabled={loading}>{t("editor.createReference")}</Button>
+                <Button variant="primary" disabled={loading} onclick={() => void create()}>{t("editor.createReference")}</Button>
             </div>
-        </form>
+        </div>
     {:else}
         <GSPopover
             bind:input

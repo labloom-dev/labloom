@@ -25,15 +25,15 @@ export function answer(value: boolean): void {
     confirmation.current = null;
     request?.resolve(value);
 }
-export function confirmChange(preview: ChangePreview, heading = (): string => i18n.t("dialog.change")): Promise<boolean> {
+export function confirmChange(preview: ChangePreview, heading = (): string => i18n.t(preview.sharedRemoval ? "editor.removeHere" : preview.deletedBlocks.length ? "dialog.deleteBlock" : "dialog.change")): Promise<boolean> {
     const names = recycledPageNames(preview);
-    return ask(heading, () => confirmationText(preview, i18n.t, names.length), names, false, preview.owners?.map(page => page.title));
+    return ask(heading, () => [preview.sharedRemoval ? i18n.t("editor.removeSynced") : "", confirmationText(preview, i18n.t, names.length)].filter(Boolean).join("\n"), names, false, preview.owners?.map(page => page.title));
 }
 export async function confirmed(commit: (token?: string) => Promise<CommitResult>): Promise<boolean> {
     let result = await commit();
     while (result.status === "confirmation") {
         const { preview } = result;
-        if (!await confirmChange(preview, () => i18n.t(preview.deletedBlocks.length ? "dialog.deleteBlock" : "dialog.change"))) return false;
+        if (!await confirmChange(preview)) return false;
         result = await commit(preview.token);
     }
     return true;

@@ -62,7 +62,11 @@ export function documentViews(glyph: Element, mountCard: MountCard, mediaView?: 
                 dom.className = "reference-card missing";
                 dom.dataset.missingTarget = "";
             }
-            return { dom, destroy, stopEvent: event => event.target instanceof Element && !!event.target.closest("button") };
+            return {
+                dom, destroy,
+                stopEvent: event => event.target instanceof Element && !!event.target.closest("button, .reference-body"),
+                ignoreMutation: mutation => mutation.type !== "selection" || dom.contains(mutation.target)
+            };
         }
     });
     const code = codeBlock.configure({ nodeView: codeView.render });

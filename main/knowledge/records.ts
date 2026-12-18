@@ -9,7 +9,7 @@ import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
-import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type NamedPage, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type ResolvedTarget, type Target } from "../../shared/types/content";
+import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type ResolvedTarget, type Target } from "../../shared/types/content";
 import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
 import * as workspace from "../workspaceState";
@@ -595,10 +595,6 @@ export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?
     const items = summaries(selected.filter(row => !keep.has(row.id)), paperSummary ? paperSummaryFields(labelColumns ?? []) : undefined);
     const names = summaryNames(items, labelColumns);
     return { order: selected.map(row => row.id), items, total, ...(names ? { names } : {}) };
-}
-
-export function blockPages(ids: string[]): NamedPage[] {
-    return [...new Set(ids.flatMap(owners))].map(id => ({ id, title: title(id, "") }));
 }
 
 export function resolve(target: Target, display: ReferenceDisplay = {}): ResolvedTarget | null {

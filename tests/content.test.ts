@@ -22,6 +22,7 @@ import { dayToSeconds } from "../shared/content/time";
 import { validateValue } from "../shared/attrs/values";
 import { pageKinds } from "../shared/types/content";
 import { confirmationText, recycledPageNames } from "../shared/content/confirmation";
+import { referenceDependencies } from "../shared/content/referenceDependencies";
 import { payload, blockText, convertInline, validateBlock } from "../shared/content/blocks";
 import { type ContentBlock, type EditCommit, type CommitResult, type PageRecord } from "../shared/types/content";
 
@@ -379,7 +380,6 @@ test("deleteBlock removes every use, keeps live links and undo restores nested a
     assert.equal(pending.status, "confirmation");
     assert.equal(confirmationText(pending.preview), "“Common”将从2个页面的3个位置消失，1个链接引用将显示“已删除”。");
     assert.deepEqual(pending.preview.owners?.map(page => page.title).sort(), ["A", "B"]);
-    assert.deepEqual(service.blockPages([shared.id]).map(page => page.title).sort(), ["A", "B"]);
     assert.equal(service.uses(shared.id).length, 3);
     assert.equal(remove(pending.preview.token).status, "saved");
     assert.deepEqual(service.get(a.id).children, []);
@@ -505,11 +505,12 @@ test("new pages have valid typed values, independent retention and system timest
     }
 });
 
-test("keywords and display use the current application timezone on the same open workspace", t => {
+test("keywords and display use the current application timezone on the same open workspace", async t => {
     settings.initialize(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "preferences-")));
     fixture(t);
     const service = knowledgeServices();
     settings.update({ appearance: { timeZone: "Asia/Shanghai" } });
+    await settings.flush(settings.get().settingsRevision);
     const e = service.create("editable", "A");
     const anchor = randomUUID(), a = service.create("annotation", "B", { independent: true, annotation_context: anchor });
     assert.ok(!("task_status" in e.attributes) && !("priority" in e.attributes));
@@ -522,6 +523,7 @@ test("keywords and display use the current application timezone on the same open
     for (const keyword of ["tags", "true", "modified", anchor, "1794", "01:12", "02:12", "17:12", "未开始", "asia"]) assert.equal(service.list({ keyword }).total, 0, keyword);
     for (const keyword of ["2026", "03:12"]) assert.deepEqual(service.list({ keyword }).items.map(p => p.id), [e.id], keyword);
     settings.update({ appearance: { timeZone: "UTC" } });
+    await settings.flush(settings.get().settingsRevision);
     assert.equal(timestamp("created_at"), "2026-11-07 17:12");
     assert.equal(timestamp("modified_at"), "2026-11-07 18:12");
     for (const keyword of ["17:12", "18:12", "03:12"]) {
@@ -723,4 +725,28 @@ test("copies a page with 10,000 body blocks", t => {
 
     const [id] = duplicate([source.id], workspaceHistory);
     assert.equal(service.get(id).children.length, blocks.length);
+});
+
+test("an expanded page reference observes a shared block edited from another page", t => {
+    const { service } = fixture(t);
+    const a = service.create("editable", "A"), b = service.create("editable", "B"), c = service.create("editable", "C");
+    const shared = b.blocks[b.children[0]], target = { kind: "page" as const, id: b.id };
+    const reference: ContentBlock = { id: randomUUID(), type: "blocked_reference", children: [],
+        payload: { ...payload("blocked_reference"), target, display: { expanded: true } } };
+    assert.equal(edit(service, a, [reference], [reference.id]).status, "saved");
+    assert.equal(edit(service, b, [text(shared, "Before")]).status, "saved");
+    assert.equal(edit(service, c, [], [...c.children, shared.id]).status, "saved");
+
+    const display = service.get(a.id).blocks[reference.id].payload.display;
+    const before = service.resolve(target, display);
+    assert.equal(blockText(before!.content!.blocks[shared.id]), "Before");
+    const subscriptions = referenceDependencies(target, before);
+    assert.ok(subscriptions.has(b.id));
+    assert.ok(!subscriptions.has(c.id));
+
+    const change = edit(service, service.get(c.id), [text(shared, "After")], [...c.children, shared.id]);
+    assert.equal(change.status, "saved");
+    if (change.status !== "saved") return;
+    assert.ok(change.changed.blocks.some(id => id === shared.id && subscriptions.has(id)));
+    assert.equal(blockText(service.resolve(target, display)!.content!.blocks[shared.id]), "After");
 });

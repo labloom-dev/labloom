@@ -304,7 +304,6 @@
     import { isImageURL, pastedURL } from "../../../shared/content/media";
     import { type PageSession } from "../Knowledge/pageSession.svelte";
     import { perform } from "../Knowledge/feedback.svelte";
-    import { ask } from "../Knowledge/confirmation.svelte";
     import { readingTabs } from "../Tab/activity.svelte";
     import { values } from "../layout/preferences.svelte";
     import { tabState } from "../Tab/state.svelte";
@@ -327,7 +326,7 @@
     import { dragPreview } from "./dragPreview";
     import { trackPointer } from "./pointerGesture";
     import { blockPosition, clickPage, followTextSelection, containingBlock, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
-    import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
+    import { blankBlock, blockData, blockJSON, canNest, childIds, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
     import { backlinkRow, documentLabels, documentViews } from "./documentView.svelte";
     import { copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
     import { mediaViews } from "./mediaView.svelte";
@@ -419,6 +418,7 @@
     let picker = $state<"inline" | "reference" | "sync" | "retarget" | null>(null);
     let groupFold = $state.raw<(Pick<Handle, "folded" | "children" | "shared"> & { media: boolean }) | null>(null);
     let pickerVersion = 0;
+    let pickerDoc: DocNode | null = null;
     let menuOrigin: SelectionBookmark | null = null;
     let bodyOpen = $state(false);
     let caret: SelectionBookmark | null = null;
@@ -833,7 +833,8 @@
         preview = null;
     }
     function hoverReference(event: PointerEvent): void {
-        const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".inline-reference") : null;
+        const candidate = event.target instanceof Element ? event.target.closest<HTMLElement>(".inline-reference") : null;
+        const link = candidate?.closest(".reference-body") ? null : candidate;
         if (link === hoveredReference) return;
         clearPreview();
         if (!link || !editor) return;
@@ -936,6 +937,7 @@
         groupFold = null;
         menuOrigin = null;
         picker = null;
+        pickerDoc = null;
         handle = null;
         caret = null;
         brackets = null;
@@ -1176,6 +1178,7 @@
             handle = { id: loc.node.attrs.blockId, pos: loc.pos, top: 0, left: 0, kind: kindOf(loc.node), shared: false, folded: false, children: false };
         }
         pickerVersion++;
+        pickerDoc = editor.state.doc;
         caret = menuOrigin ?? editor.state.selection.getBookmark();
         menuOrigin = null;
         menu = false;
@@ -1184,44 +1187,60 @@
     type ReferencePlace = { mode: typeof picker; loc: Location; saved: SelectionBookmark | null };
     function referenceEdit(state: EditorState, { mode, loc, saved }: ReferencePlace, destination: Target, label: string): Transaction | null {
         const tr = state.tr, { nodes } = state.schema;
-        if (mode === "inline" && saved) {
+        if (mode === "inline") {
+            if (!saved) return null;
             const selection = saved.resolve(tr.doc);
-            if (selection.$head.parent.type.name === "formulaLine") return null;
+            if (!(selection instanceof TextSelection) || !selection.$anchor.sameParent(selection.$head) ||
+                isSourceLine(selection.$head.parent) || selection.from <= loc.pos || selection.to >= loc.pos + loc.node.nodeSize) return null;
             return tr.setSelection(selection).replaceSelectionWith(nodes.inlineReference.create({ target: destination, label }));
         }
-        if (mode === "retarget") return tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination });
+        if (mode === "retarget") return loc.node.type === nodes.blocked_reference
+            ? tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination }) : null;
+        if (mode !== "reference") return null;
         return tr.insert(loc.pos + loc.node.nodeSize, nodes.blocked_reference.create({ target: destination }));
     }
     // The page and its first reference share one commit, so a failure leaves neither of them.
     async function createTarget(title: string, independent: boolean): Promise<boolean> {
-        const instance = editor, mode = picker, page = { id: crypto.randomUUID(), title, independent };
-        if (!instance || !target()) return false;
-        let edit: ReturnType<typeof documentEdit> | undefined, saved = false;
+        const instance = editor, mode = picker, request = pickerVersion, loc = target(), pageId = session.state.page?.id;
+        if (!instance || !loc || !pageId || locked) return false;
+        const state = instance.state, page = { id: crypto.randomUUID(), title, independent };
+        if (state.doc !== pickerDoc) throw new LabloomError({ kind: "block-position-changed" });
+        const tr = referenceEdit(state, { mode, loc, saved: brackets ?? caret }, { kind: "page", id: page.id }, title || t("shell.untitled"));
+        if (!tr) throw new LabloomError({ kind: "block-position-changed" });
+        const edit = documentEdit(state.doc, state.applyTransaction(tr).state.doc);
+        let saved = false;
         await session.action(async (token, writeId) => {
-            const loc = target();
-            if (instance.isDestroyed || readOnly || session.state.page?.attributes.deleted || !loc) throw new LabloomError({ kind: "block-position-changed" });
-            if (!edit) {
-                const tr = referenceEdit(instance.state, { mode, loc, saved: brackets ?? caret }, { kind: "page", id: page.id }, title || t("shell.untitled"));
-                if (!tr) throw new LabloomError({ kind: "block-position-changed" });
-                edit = documentEdit(instance.state.doc, instance.state.applyTransaction(tr).state.doc);
-            }
-            const result = await window.api.pages.commitEdit({ ...edit, pageId: session.state.page!.id, batch: 0, linkedPages: [page] }, session.source, token, writeId);
+            if (request !== pickerVersion || instance.isDestroyed || editor !== instance || locked ||
+                session.state.page?.id !== pageId || session.state.page.attributes.deleted || instance.state.doc !== state.doc)
+                throw new LabloomError({ kind: "block-position-changed" });
+            const result = await window.api.pages.commitEdit({ ...edit, pageId, batch: 0, linkedPages: [page] }, session.source, token, writeId);
             saved = result.status === "saved";
             return result;
         });
         if (!saved) return false;
-        close();
-        await tick();
-        if (!instance.isDestroyed) instance.view.focus();
+        if (request === pickerVersion) {
+            close();
+            await tick();
+            if (!instance.isDestroyed) instance.view.focus();
+        }
         return true;
     }
     function choose(destination: Target, label: string): void {
         const instance = editor, mode = picker, request = ++pickerVersion;
-        if (!instance || !target()) return close();
+        if (!instance || !target() || locked) return close();
         void perform(async () => {
-            const existing = mode === "sync" ? indexDoc(instance.state.doc).get(destination.id)?.[0].node : null;
+            const doc = pickerDoc;
+            if (instance.state.doc !== doc) {
+                close();
+                throw new LabloomError({ kind: "block-position-changed" });
+            }
+            const existing = mode === "sync" ? indexDoc(doc).get(destination.id)?.[0].node : null;
             if (mode === "sync" && !existing) await session.objects([destination.id]);
-            if (request !== pickerVersion || instance.isDestroyed) return;
+            if (request !== pickerVersion || instance.isDestroyed || editor !== instance || locked) return;
+            if (instance.state.doc !== doc) {
+                close();
+                throw new LabloomError({ kind: "block-position-changed" });
+            }
             const loc = target(), saved = brackets ?? caret;
             close();
             if (!loc || instance.isDestroyed) return;
@@ -1276,23 +1295,25 @@
         if (tr.docChanged) instance.view.dispatch(tr);
         instance.view.focus();
     }
-    // Removing a block from a synced parent also removes it wherever that parent appears.
     async function removeHere(instance: Editor, places: Location[]): Promise<void> {
-        const doc = instance.state.doc, uses = session.state.page?.sharedUses ?? {};
-        const parents = places.flatMap(place => {
-            const at = doc.resolve(place.pos);
-            return Array.from({ length: at.depth }, (_, depth) => at.node(depth + 1).attrs.blockId as string);
-        }).filter(id => uses[id] > 1);
-        if (parents.length) {
-            const pages = await window.api.pages.blockPages([...new Set(parents)]);
-            if (!await ask(() => t("editor.removeHere"), () => t("editor.removeSynced"), pages.map(page => page.title))) return;
+        const doc = instance.state.doc, pageId = session.state.page?.id;
+        if (!pageId || locked) return;
+        const placements: Record<string, { containerId: string; children: string[]; indices: number[] }> = {};
+        for (const { pos } of places) {
+            const at = doc.resolve(pos), parent = at.parent, containerId = at.depth ? parent.attrs.blockId as string : pageId;
+            const placement = placements[containerId] ??= { containerId, children: childIds(parent), indices: [] };
+            const index = at.index() - 1;
+            if (placement.children[index] !== doc.nodeAt(pos)?.attrs.blockId) throw new LabloomError({ kind: "block-position-changed" });
+            placement.indices.push(index);
         }
-        if (instance.isDestroyed || locked || instance.state.doc !== doc) throw new LabloomError({ kind: "block-position-changed" });
-        const tr = instance.state.tr;
-        for (const { pos, node } of places.toReversed()) tr.delete(pos, pos + node.nodeSize);
-        instance.view.dispatch(tr.scrollIntoView());
-        session.checkpoint();
-        instance.view.focus();
+        const input = { pageId, placements: Object.values(placements) };
+        await session.action((token, writeId) => {
+            if (instance.isDestroyed || editor !== instance || locked || instance.state.doc !== doc ||
+                session.state.page?.id !== pageId || session.state.page.attributes.deleted)
+                throw new LabloomError({ kind: "block-position-changed" });
+            return window.api.pages.deleteBlock(input, session.source, token, writeId);
+        });
+        if (!instance.isDestroyed) instance.view.focus();
     }
     function showReference(display: ReferenceDisplay): void {
         const loc = target(), instance = editor;
@@ -1566,7 +1587,7 @@
                     mediaInsertions.map(tr);
                     if (handle && tr.docChanged) {
                         const pos = tr.mapping.map(handle.pos, 1), node = tr.doc.nodeAt(pos);
-                        if (!node || node.attrs.blockId !== handle.id) close();
+                        if (!node || tr.mapping.mapResult(handle.pos, 1).deleted || node.attrs.blockId !== handle.id) close();
                         else handle = { ...handle, pos, folded: !!node.attrs.collapsed, children: node.type.name === "pageBlock" && node.childCount > 1,
                             caption: node.type.name === "mediaBlock" && !node.firstChild!.content.size };
                     }

@@ -128,7 +128,7 @@ export type Placement = {
     action: "insert" | "remove" | "clone" | "duplicate" | "move-up" | "move-down";
     blockId?: string;
 };
-export type BlockDeletion = { pageId: string } & ({ blockId: string } | { blockIds: string[] });
+export type BlockDeletion = { pageId: string } & ({ blockId: string } | { blockIds: string[] } | { placements: { containerId: string; children: string[]; indices: number[] }[] });
 export type Changed = {
     pages: string[];
     blocks: string[];
@@ -147,13 +147,14 @@ export type KnowledgeChange = Changed & {
     recycledPages?: string[];
     paperStates?: Record<string, "saved" | "recycled">;
 };
-export type NamedPage = { id: string; title: string };
+type NamedPage = { id: string; title: string };
 export type ChangePreview = {
     token: string;
     recycled: NamedPage[];
     direct: NamedPage[];
     deletedBlocks: { id: string; excerpt: string; pages: number; positions: number; links: number }[];
     owners?: NamedPage[];
+    sharedRemoval?: true;
     causes: string[];
 };
 export type CommitResult = {

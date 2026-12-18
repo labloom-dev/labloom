@@ -51,8 +51,8 @@ export function activate(workspace: OpenWorkspace, options: state.SessionOptions
     if (state.ready()) throw new LabloomError({ kind: "workspace-in-use" });
     try {
         state.initialize(workspace, {
-            clock: Date.now, timeZone: () => settings.get().settings.appearance.timeZone,
-            dateReminderTime: () => settings.get().settings.appearance.dateReminderTime,
+            clock: Date.now, timeZone: () => settings.saved().appearance.timeZone,
+            dateReminderTime: () => settings.saved().appearance.dateReminderTime,
             loadFeed: request => fetchFeed(request, network), fetchAttachment: network, ...options
         });
         const observed = state.requireWorkspace();

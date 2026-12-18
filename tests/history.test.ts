@@ -10,7 +10,7 @@ import { blockText, payload } from "../shared/content/blocks";
 import { historyChanged, historyChannels, pagesChannels, settingsChannels, workspaceChannels } from "../shared/ipc";
 import { type HistorySource } from "../shared/history/ipc";
 import { type CommitResult, type PageRecord } from "../shared/types/content";
-import { type SettingsResult } from "../shared/settings/Settings";
+import { type SettingsChange } from "../shared/settings/Settings";
 import { type SavedTabs } from "../shared/workspace/SavedTabs";
 import { type HistoryState } from "../shared/types/knowledge";
 import { knowledgeServices, session } from "./support/session";
@@ -189,11 +189,15 @@ test("invalidation reconnects the surviving predecessor and successor on one lin
     assert.equal((await f.state(W)).canUndo, false);
 });
 
-test("the global record limit trims shared roots immediately, on commit, and stops at null", async t => {
+test("the global record limit trims shared roots after confirmation and persistence, on commit, and stops at null", async t => {
     const f = setup(t), a = await f.create(), b = await f.create(), A = pageHistory(a.id), B = pageHistory(b.id), W = workspaceHistory;
     const limit = async (value: number | null): Promise<void> => {
-        const { snapshot } = await f.call<SettingsResult>(settingsChannels.update, { history: { limit: value } });
-        await f.call(settingsChannels.flush, snapshot.settingsRevision);
+        const patch = { history: { limit: value } };
+        const change = await f.call<SettingsChange>(settingsChannels.change, patch);
+        if (value !== null) assert.ok("impact" in change && change.impact.records > 0);
+        const accepted = "impact" in change ? await f.call<SettingsChange>(settingsChannels.change, patch, change.token) : change;
+        assert.ok("result" in accepted && accepted.result.success);
+        await f.call(settingsChannels.flush, accepted.result.snapshot.settingsRevision);
     };
     await f.edit(a, "one", W);
     f.changed(A, W);
@@ -401,4 +405,30 @@ test("removing a detached attribute definition invalidates history that could re
     assert.equal(history.state(source).canUndo, true);
     service.setDefinition(definition.id, null);
     assert.deepEqual(history.state(source), { canUndo: false, canRedo: false });
+});
+
+test("removing a position inside a synced parent reviews all owners and uses one undo", async t => {
+    const f = setup(t), a = await f.create(), b = await f.create(), c = await f.create(), source = pageHistory(a.id);
+    const parent = a.blocks[a.children[0]], child = b.blocks[b.children[0]];
+    const save = (page: PageRecord, blocks: PageRecord["blocks"][string][], pageChildren?: string[]): Promise<CommitResult> =>
+        f.call(pagesChannels.commitEdit, { pageId: page.id, batch: 0, blocks, pageChildren }, pageHistory(page.id));
+    assert.equal((await save(a, [{ ...parent, children: [child.id] }])).status, "saved");
+    assert.equal((await save(b, [], [child.id, parent.id])).status, "saved");
+    const remove = (children: string[], token?: string): Promise<CommitResult> =>
+        f.call(pagesChannels.deleteBlock, { pageId: a.id, placements: [{ containerId: parent.id, children, indices: [0] }] }, source, token);
+    const first = await remove([child.id]);
+    assert.equal(first.status, "confirmation");
+    assert.equal(first.preview.sharedRemoval, true);
+    assert.deepEqual(new Set(first.preview.owners?.map(owner => owner.id)), new Set([a.id, b.id]));
+    assert.deepEqual((await f.read(a.id)).blocks[parent.id].children, [child.id]);
+    assert.equal((await save(c, [], [parent.id])).status, "saved");
+    const next = await remove([child.id], first.preview.token);
+    assert.equal(next.status, "confirmation");
+    assert.notEqual(next.preview.token, first.preview.token);
+    assert.deepEqual(new Set(next.preview.owners?.map(owner => owner.id)), new Set([a.id, b.id, c.id]));
+    assert.equal((await remove([child.id], next.preview.token)).status, "saved");
+    assert.deepEqual((await f.read(b.id)).children, [child.id, parent.id]);
+    assert.deepEqual((await f.read(c.id)).blocks[parent.id].children, []);
+    assert.equal((await f.apply(source, "undo")).status, "saved");
+    assert.deepEqual((await f.read(c.id)).blocks[parent.id].children, [child.id]);
 });

@@ -368,10 +368,21 @@
 
     /** Asks first when saving the value would drop undo records or expire reminders. */
     async function change(field: typeof rows[number], value: string | number | boolean | null): Promise<void> {
+        if (field.key !== "limit" && field.key !== "timeZone" && field.key !== "dateReminderTime") {
+            field.change(value);
+            return;
+        }
+        if (value === "" || value === field.value()) return;
         await perform(async () => {
-            const { records, reminders } = await window.api.settings.impact(field.patch(value));
-            const lines = [...records ? [t("settings.losesRecords", { count: records })] : [], ...reminders ? [t("settings.expiresReminders", { count: reminders })] : []];
-            if (!lines.length || await ask(() => t("settings.confirmChange"), () => lines.join("\n"), [], true)) field.change(value);
+            const patch = field.patch(value);
+            let response = await window.api.settings.change(patch);
+            while ("impact" in response) {
+                const { records, reminders } = response.impact;
+                const lines = [...records ? [t("settings.losesRecords", { count: records })] : [], ...reminders ? [t("settings.expiresReminders", { count: reminders })] : []];
+                if (lines.length && !await ask(() => t("settings.confirmChange"), () => lines.join("\n"), [], true)) return;
+                response = await window.api.settings.change(patch, response.token);
+            }
+            if (!response.result.success) throw response.result.error;
         });
     }
 

@@ -86,16 +86,18 @@ export function commitEdit(input: EditCommit, source: HistorySource | false, con
         const plan = planEdit(input);
         const papers = input.linkedPapers ?? [], pages = input.linkedPages ?? [];
         let rows: RowChanges | undefined;
+        if (!Array.isArray(papers) || !Array.isArray(pages)) throw new LabloomError({ kind: "page-invalid-create" });
         if (papers.length || pages.length) {
             const links = new Set<string>();
             for (const block of input.blocks) if (plan.owners(block.id).includes(input.pageId))
                 for (const target of references(block)) if (target.kind === "page") links.add(target.id);
             const newPages = new Set<string>(), independent: string[] = [];
             const claim = (id: string): void => {
-                if (!validUUID(id) || newPages.has("page:" + id) || !links.has(id)) throw new LabloomError({ kind: "page-invalid-create" });
+                if (!validUUID(id) || newPages.has("page:" + id) || !links.has(id) || data.statement("SELECT 1 FROM pages WHERE id=?").get(id)) throw new LabloomError({ kind: "page-invalid-create" });
                 newPages.add("page:" + id);
             };
             for (const page of pages) {
+                if (!record(page) || typeof page.title !== "string" || typeof page.independent !== "boolean") throw new LabloomError({ kind: "page-invalid-create" });
                 claim(page.id);
                 for (const block of createPageRows(plan, page.id, "editable", page.title, { independent: page.independent })) plan.blocks.add(block);
                 if (page.independent) independent.push("page:" + page.id);
@@ -171,6 +173,7 @@ export function deleteBlock(input: BlockDeletion, source: HistorySource, confirm
     return commit.edit({ history: source, confirmation, writeId }, () => {
         const { pageId } = input;
         data.writable(pageId);
+        if ("placements" in input) return removeHere(input);
         const ids = [...new Set("blockId" in input ? [input.blockId] : input.blockIds)];
         if (!ids.length) throw new LabloomError({ kind: "block-delete-not-owned" });
         const plan = new EditChanges(), deleted: ChangePreview["deletedBlocks"] = [];
@@ -188,6 +191,42 @@ export function deleteBlock(input: BlockDeletion, source: HistorySource, confirm
         const owners = [...new Set(positions.flatMap(position => position.pages))];
         return commit.finish(plan, pageId, 0, { action: input, deletedBlocks: deleted, positions, owners });
     });
+}
+
+function removeHere(input: Extract<BlockDeletion, { placements: unknown }>): CommitResult {
+    const { pageId, placements } = input, plan = new EditChanges();
+    const affected = new Set<string>(), containers = new Set<string>(), positions = new Map<string, data.Use[]>();
+    if (!placements.length) throw new LabloomError({ kind: "block-invalid-position" });
+    for (const { containerId, children, indices } of placements) {
+        const container: Target = { kind: containerId === pageId ? "page" : "block", id: containerId };
+        const current = data.children(container);
+        if (containers.has(containerId) || !indices.length || indices.some(index => !Number.isSafeInteger(index) || index < 0 || index >= current.length))
+            throw new LabloomError({ kind: "block-invalid-position" });
+        containers.add(containerId);
+        if (current.length !== children.length || current.some((id, index) => id !== children[index])) throw new LabloomError({ kind: "block-position-changed" });
+        if (container.kind === "block") {
+            const owners = data.owners(containerId);
+            if (!owners.includes(pageId)) throw new LabloomError({ kind: "block-container-not-owned" });
+            const seen = new Set<string>(), ancestors = [containerId];
+            let shared = false;
+            for (const id of ancestors) {
+                if (seen.has(id)) continue;
+                seen.add(id);
+                const uses = data.uses(id);
+                positions.set(id, uses);
+                shared ||= uses.length > 1;
+                for (const use of uses) if (use.kind === "block") ancestors.push(use.id);
+            }
+            if (shared) for (const owner of owners) affected.add(owner);
+        }
+        const removed = new Set(indices);
+        writeChildren(plan, container, current.filter((_, index) => !removed.has(index)));
+    }
+    plan.verifyContainment();
+    plan.pages.add(pageId);
+    plan.touches.add(pageId);
+    return commit.finish(plan, pageId, 0, { action: input, positions: [...positions], owners: [...affected].sort(),
+        ...(affected.size ? { sharedRemoval: true } : {}) });
 }
 
 export function place(input: Placement, source: HistorySource, confirmation?: string, writeId?: string): CommitResult {

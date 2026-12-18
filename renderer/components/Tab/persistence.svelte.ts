@@ -1,6 +1,6 @@
 import { copyData } from "../copyData";
-import { t } from "../../i18n.svelte";
-import { ask } from "../Knowledge/confirmation.svelte";
+import * as i18n from "../../i18n.svelte";
+import * as confirmation from "../Knowledge/confirmation.svelte";
 import { destinationViews } from "../layout/navigation";
 import { recordFocusedTab } from "./api";
 import { getTabID, getGroupID } from "./ids";
@@ -51,7 +51,7 @@ export function canClearHistory(): boolean {
     return navigationState.recentPages.length > 0 || state.tabNavigation.entries.length > 1;
 }
 export async function clearHistory(): Promise<void> {
-    if (!await ask(() => t("shell.clearHistory"), () => t("shell.clearHistoryImpact"), [], true)) return;
+    if (!await confirmation.ask(() => i18n.t("shell.clearHistory"), () => i18n.t("shell.clearHistoryImpact"), [], true)) return;
     const layout = captureLayout();
     layout.navigation.recentPages = [];
     await persistTabs(layout);
