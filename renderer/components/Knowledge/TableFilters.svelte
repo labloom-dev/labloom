@@ -3,19 +3,21 @@
         {@const field = fieldColumn(condition.field)}
         {@const type = fieldType(condition.field, definitions)}
         {#if type}
-            <div class="filter-row" data-filter-row>
+            <div class="filter-row" class:boolean={type === "boolean"} data-filter-row>
                 <Combobox
                     label={t("table.field")}
                     options={selectable}
                     value={field}
                     onchange={value => update(i, newCondition(value))}
                 />
-                <Select
-                    label={t("table.operator")}
-                    value={condition.operator}
-                    options={operatorsFor(type).map(value => ({ value, label: operatorLabel(value, type) }))}
-                    onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })}
-                />
+                {#if type !== "boolean"}
+                    <Select
+                        label={t("table.operator")}
+                        value={condition.operator}
+                        options={operatorsFor(type).map(value => ({ value, label: operatorLabel(value, type) }))}
+                        onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })}
+                    />
+                {/if}
                 <div>
                     {#key field + ":" + condition.operator}
                         <TableFilterValue
@@ -66,6 +68,9 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto;
         align-items: start;
         gap: var(--ui-space-2);
+    }
+    .filter-row.boolean {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1.8fr) auto;
     }
     .filter-list > :global(.ui-control) {
         align-self: start;

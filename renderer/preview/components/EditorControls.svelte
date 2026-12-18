@@ -37,11 +37,11 @@
     <Tabs.Root value="page">
         <TabBar
             focused
-            canMerge={false}
+            canCloseGroup={false}
             hasTabs
             {header}
             onsplit={() => status = t("command.splitRight")}
-            onmerge={() => status = t("command.mergeGroup")}
+            onclosegroup={() => status = t("command.closeTabGroup")}
             oncloseall={() => status = t("shell.closeAll")}
             oncreate={() => status = t("command.newPage")}
         >

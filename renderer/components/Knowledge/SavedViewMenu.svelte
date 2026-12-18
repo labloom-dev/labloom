@@ -1,8 +1,9 @@
 <Popover label={t("savedView.choose")} bind:open>
     {#snippet trigger({ props })}
         <span class="view-trigger" {@attach rememberButton}>
-            <Button {...props} class="view-picker" icon="chevron-down">
-                <span class="view-name">{views.active?.name ?? t("savedView.all")}</span>
+            <Button {...props} class="view-picker" icon="layout">
+                <span class="view-name">{t("savedView.caption", { name: views.active?.name ?? t("savedView.all") })}</span>
+                <Icon name="chevron-down" size="var(--ui-icon-small)" />
             </Button>
         </span>
     {/snippet}
@@ -79,6 +80,7 @@
     import Button from "../base/Button.svelte";
     import ListRow from "../base/ListRow.svelte";
     import Popover from "../base/Popover.svelte";
+    import Icon from "../utils/Icon.svelte";
     import { perform } from "./feedback.svelte";
     import SavedViewDialogs, { type DeleteRequest, type NameRequest } from "./SavedViewDialogs.svelte";
 

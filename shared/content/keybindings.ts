@@ -20,7 +20,9 @@ export function repairUserKeybindings(value: unknown, platform: ShortcutPlatform
     if (!record(value)) return {};
     const repaired: UserKeybindings = {};
     const fixed = fixedEditingSteps(platform);
-    for (const [id, bindings] of Object.entries(value)) {
+    for (const [key, bindings] of Object.entries(value)) {
+        if (key === "mergeGroup" && Object.hasOwn(value, "closeTabGroup")) continue;
+        const id = key === "mergeGroup" ? "closeTabGroup" : key;
         if (!isCommand(id) || isFixedCommand(id) || !Array.isArray(bindings)) continue;
         const keys = bindings.flatMap(binding => {
             const normalized = typeof binding === "string" && normalizeShortcut(binding, platform);

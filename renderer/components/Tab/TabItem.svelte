@@ -6,10 +6,11 @@
             class="tab"
             class:active
             class:dirty
+            class:drop-before={dropBefore}
+            class:drop-after={dropAfter}
             draggable="true"
             role="presentation"
             {ondragstart}
-            {ondrop}
             onmousedown={event => {
                 if (event.button === 1) event.preventDefault();
             }}
@@ -58,6 +59,21 @@
     .tab.active {
         background: var(--ui-surface-window);
         box-shadow: inset 0 var(--ui-active-border) var(--ui-divider);
+    }
+    .tab:is(.drop-before, .drop-after)::after {
+        content: "";
+        position: absolute;
+        inset-block: 3px;
+        width: 2px;
+        background: var(--ui-accent);
+        pointer-events: none;
+        z-index: 1;
+    }
+    .tab.drop-before::after {
+        inset-inline-start: 0;
+    }
+    .tab.drop-after::after {
+        inset-inline-end: 0;
     }
     :global(.group-header.focused) .tab.active {
         box-shadow: inset 0 var(--ui-active-border) var(--ui-accent);
@@ -119,12 +135,13 @@
         icon: IconName;
         active: boolean;
         dirty?: boolean;
+        dropBefore?: boolean;
+        dropAfter?: boolean;
         syncing?: boolean;
         menu: MenuItem[];
         onactivate: () => void;
         onclose: () => void;
         ondragstart?: (event: DragEvent) => void;
-        ondrop?: (event: DragEvent) => void;
     };
 
     let {
@@ -133,11 +150,12 @@
         icon,
         active,
         dirty = false,
+        dropBefore,
+        dropAfter,
         syncing = false,
         menu,
         onactivate,
         onclose,
-        ondragstart,
-        ondrop
+        ondragstart
     }: Props = $props();
 </script>

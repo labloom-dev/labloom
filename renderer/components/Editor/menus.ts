@@ -30,8 +30,11 @@ export function block(handle: Handle, convert: (kind: ContentBlockKind) => void,
     if (!multiple) items.push({ label: i18n.t("editor.reference"), onselect: () => pick("reference") }, { label: i18n.t("editor.sync"), onselect: () => pick("sync") });
     if (!multiple && handle.shared) items.push({ label: i18n.t("editor.unsync"), onselect: () => act("unsync") });
     if (handle.children) items.push({ label: i18n.t(handle.folded ? "editor.unfold" : "editor.fold"), shortcut: shortcutText(shortcuts.blockShortcuts.fold), onselect: () => act("fold") });
-    return [...items, { label: i18n.t("editor.up"), shortcut: shortcutText(shortcuts.blockShortcuts.up), onselect: () => move(-1) },
+    return [...(items.length ? [{ group: i18n.t("menuGroup.block") }, ...items] : []),
+        { group: i18n.t("menuGroup.arrange") },
+        { label: i18n.t("editor.up"), shortcut: shortcutText(shortcuts.blockShortcuts.up), onselect: () => move(-1) },
         { label: i18n.t("editor.down"), shortcut: shortcutText(shortcuts.blockShortcuts.down), onselect: () => move(1) },
+        { group: i18n.t("menuGroup.remove") },
         ...(handle.shared ? [{ label: i18n.t("editor.removeHere"), onselect: () => act("removeHere") }] : []),
         { label: i18n.t(handle.shared ? "editor.deleteEverywhere" : "editor.delete"), icon: "trash" as const, onselect: () => act("delete") }];
 }
@@ -52,8 +55,9 @@ function referenceDisplay({ target, display }: NonNullable<Handle["reference"]>,
 }
 
 export function body(run: (id: "cut" | "copy" | "paste" | "inlineReference" | "inlineFormula") => void, writable: boolean, formula = false, reference = true): MenuItem[] {
-    return [...(["cut", "copy", "paste"] as const).map(id => ({ label: i18n.commandLabel(id), shortcut: keybindings.commandShortcut(id),
-        disabled: id !== "copy" && !writable, onselect: () => run(id) })), { label: i18n.t("editor.inline"), disabled: !writable || !reference, onselect: () => run("inlineReference") },
+    return [{ group: i18n.t("menuGroup.clipboard") }, ...(["cut", "copy", "paste"] as const).map(id => ({ label: i18n.commandLabel(id), shortcut: keybindings.commandShortcut(id),
+        disabled: id !== "copy" && !writable, onselect: () => run(id) })), { group: i18n.t("menuGroup.insert") },
+    { label: i18n.t("editor.inline"), disabled: !writable || !reference, onselect: () => run("inlineReference") },
     { label: i18n.t("editor.inlineFormula"), disabled: !writable || !formula, onselect: () => run("inlineFormula") }];
 }
 

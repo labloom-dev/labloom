@@ -16,9 +16,16 @@
 {/snippet}
 
 {#snippet entries(list: MenuItem[])}
-    {#each list as item (item)}
+    {@const needsGroups = list.filter(item => "label" in item).length > 8}
+    {#each list as item, index (item)}
+        {#if needsGroups && "label" in item && (!index || "separator" in list[index - 1])}
+            <div class="ui-menu-group">{t(list.every(item => "checked" in item || !("label" in item)) ? "menuGroup.fields" : "menuGroup.actions")}</div>
+        {/if}
         {#if "separator" in item}
             <DropdownMenu.Separator class="ui-menu-separator" />
+        {:else if "group" in item}
+            {#if index && !("separator" in list[index - 1])}<DropdownMenu.Separator class="ui-menu-separator" />{/if}
+            <div class="ui-menu-group">{item.group}</div>
         {:else if "items" in item}
             {@const sub = { trigger: null as HTMLElement | null }}
             <DropdownMenu.Sub>
@@ -65,7 +72,7 @@
         {#if trigger}<ContextMenu.Trigger tabindex={0} onkeydown={contextKey} child={trigger} />{/if}
         <ContextMenu.Content class="ui-popup ui-menu" strategy="fixed" onCloseAutoFocus={closed} collisionPadding={8} loop>
             {#snippet child({ props, wrapperProps })}
-                <TopLayer props={wrapperProps}><div {...props}>{@render entries(items)}</div></TopLayer>
+                <TopLayer props={wrapperProps} onReplace={replace}><div {...props}>{@render entries(items)}</div></TopLayer>
             {/snippet}
         </ContextMenu.Content>
     </ContextMenu.Root>
@@ -85,7 +92,7 @@
             loop
         >
             {#snippet child({ props, wrapperProps })}
-                <TopLayer props={wrapperProps}><div {...props}>{@render entries(items)}</div></TopLayer>
+                <TopLayer props={wrapperProps} onReplace={replace}><div {...props}>{@render entries(items)}</div></TopLayer>
             {/snippet}
         </DropdownMenu.Content>
     </DropdownMenu.Root>
@@ -109,13 +116,14 @@
         disabled?: boolean;
         items: MenuItem[];
     };
-    export type MenuItem = MenuCommand | Submenu | { separator: true };
+    export type MenuItem = MenuCommand | Submenu | { separator: true } | { group: string };
 </script>
 
 
 <script lang="ts">
     import { isComposingKey, tabShortcuts } from "../../../shared/content/commands";
     import { tick } from "svelte";
+    import { t } from "../../i18n.svelte";
     import { ContextMenu, DropdownMenu } from "bits-ui";
     import Icon from "../utils/Icon.svelte";
     import TopLayer from "./TopLayer.svelte";
@@ -144,13 +152,22 @@
     }: Props = $props();
 
     let content = $state<HTMLElement | null>(null);
+    let replaced = false;
+    function replace(): void {
+        replaced = true;
+        open = false;
+    }
     function opened(event: Event): void {
         if (!first) return;
         event.preventDefault();
         void tick().then(() => content?.querySelector<HTMLElement>("[role=\"menuitem\"]:not([data-disabled])")?.focus({ preventScroll: true }));
     }
     function closed(event: Event): void {
-        if (onrestore) {
+        if (replaced) {
+            replaced = false;
+            event.preventDefault();
+        }
+        else if (onrestore) {
             event.preventDefault();
             onrestore();
         }

@@ -52,10 +52,10 @@
                     <Tabs.Root bind:value={owner.active}>
                         <TabBar
                             focused={focused === owner.id}
-                            canMerge={groups.length > 1}
+                            canCloseGroup={groups.length > 1}
                             hasTabs={!!owner.tabs.length}
                             onsplit={split}
-                            onmerge={merge}
+                            onclosegroup={closeTabGroup}
                             oncloseall={() => {
                                 owner.tabs = [];
                                 owner.active = "";
@@ -200,12 +200,10 @@
         focused = id;
         sideBySide = !down;
     }
-    function merge(): void {
+    function closeTabGroup(): void {
         if (groups.length < 2) return;
-        const source = group, target = groups.find(item => item !== source)!;
-        focused = target.id;
-        for (const tab of source.tabs) add(tab);
-        groups = groups.filter(item => item.id !== source.id);
+        groups = groups.filter(item => item.id !== focused);
+        focused = groups[0].id;
     }
     function close(owner: Group, id: string): void {
         owner.tabs = owner.tabs.filter(tab => tab.id !== id);
@@ -217,7 +215,7 @@
             if (id === "commandPalette") query = ">";
             overlay = true;
         }
-        else if (id === "mergeGroup") merge();
+        else if (id === "closeTabGroup") closeTabGroup();
         else if (id === "splitRight" || id === "splitDown") split(id === "splitDown");
         else if (id === "closeTab") close(group, group.active);
         else if (id === "newPage") add({ id: String(nextId++), title: t("shell.untitled"), icon: "edit" });
@@ -241,5 +239,5 @@
         }
         return { items, total: items.length };
     }
-    const disabled = (id: Command): boolean => id === "mergeGroup" && groups.length === 1;
+    const disabled = (id: Command): boolean => id === "closeTabGroup" && groups.length === 1;
 </script>

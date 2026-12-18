@@ -242,8 +242,13 @@
 }
 .ui-menu-separator {
     height: var(--ui-stroke);
-    margin: var(--ui-space-2);
+    margin: 4px var(--ui-space-2);
     background: var(--ui-divider);
+}
+.ui-menu-group {
+    padding-inline: var(--ui-space-2);
+    color: var(--ui-text-secondary);
+    font-size: var(--ui-font-small);
 }
 
 .ui-tooltip, .ui-popover {

@@ -266,8 +266,12 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             if (newGroup) void tick().then(() => focusTabGroup(newGroup));
         },
         groupCount: () => groups.length,
-        mergeGroup() {
-            if (closeGroup(group.id)) void tick().then(() => focusTabGroup(state.tabState.focusedGroupId));
+        closeTabGroup() {
+            void closeGroup(group.id).then(async closed => {
+                if (!closed) return;
+                await tick();
+                focusTabGroup(state.tabState.focusedGroupId);
+            }).catch(console.error);
         },
         showSearch(palette) {
             const active = origin() ?? document.activeElement;
@@ -327,6 +331,7 @@ export function nativeMenuCommand(id: Command): void {
 
 let pending: Parameters<typeof dispatchShortcut>[1];
 let pendingTree: ReturnType<typeof keybindings.currentShortcutTree> | undefined;
+const nativeHistory = new Set((["undo", "redo"] as const).flatMap(id => defaultShortcuts(id, platform)));
 export const shortcutStatus = new SvelteMap<"sequence", string>();
 export function cancelShortcut(): void {
     pending = undefined;
@@ -376,8 +381,19 @@ function dispatch(event: KeyboardEvent, continuing: boolean, step: string | unde
     return continuing;
 }
 export function captureShortcut(event: KeyboardEvent): void {
-    if (!pending || isComposingKey(event) || typingAltGraph(event) || isModifierKey(event.key)) return;
-    if (pendingTree !== keybindings.currentShortcutTree()) {
+    if (event.defaultPrevented || isComposingKey(event) || typingAltGraph(event) || isModifierKey(event.key)) return;
+    const tree = keybindings.currentShortcutTree(), step = pressedStep(event);
+    if (!pending) {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (!step || field(target) || !target?.closest(".tiptap,.library,.calendar")?.matches(".tiptap")) return;
+        const binding = dispatchShortcut(tree, undefined, step);
+        // ProseMirror consumes native undo keys before the window's bubble listener.
+        if (nativeHistory.has(step) || binding.kind === "command" && (binding.command === "undo" || binding.command === "redo")) {
+            if (!dispatch(event, false, step) && nativeHistory.has(step)) event.preventDefault();
+        }
+        return;
+    }
+    if (pendingTree !== tree) {
         cancelShortcut();
         return;
     }
@@ -385,9 +401,8 @@ export function captureShortcut(event: KeyboardEvent): void {
         consume(event);
         return;
     }
-    dispatch(event, true, pressedStep(event));
+    dispatch(event, true, step);
 }
-const nativeHistory = new Set((["undo", "redo"] as const).flatMap(id => defaultShortcuts(id, platform)));
 const nativeFormatting = new Set((["bold", "italic", "underline", "strike", "code"] as const).flatMap(id => defaultShortcuts(id, platform)));
 export function globalShortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented || isComposingKey(event) || isModifierKey(event.key)) return;

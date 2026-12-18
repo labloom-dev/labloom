@@ -204,18 +204,16 @@ function removeLeaf(node: LayoutNode, id: GroupID): LayoutNode | null {
     return node;
 }
 
-export function closeGroup(id: GroupID): boolean {
+export async function closeGroup(id: GroupID): Promise<boolean> {
     const source = findGroup(id);
     if (!source || state.tabState.groups.length === 1) return false;
+    for (const tabId of tabsToClose(source, null, "all")) {
+        if (findTabGroup(tabId)?.id === id) await closeOne(tabId);
+    }
+    if (!findGroup(id) || source.tabs.length || state.tabState.groups.length === 1) return false;
     const order = collectGroups(state.tabState.layout);
     const index = order.indexOf(id);
-    const target = findGroup(order[index + 1] ?? order[index - 1])!;
-    target.tabs.push(...source.tabs);
-    if (target.activeTabId === null) target.activeTabId = source.activeTabId;
-    if (state.tabState.focusedGroupId === id) {
-        state.tabState.focusedGroupId = target.id;
-        if (source.activeTabId !== null) target.activeTabId = source.activeTabId;
-    }
+    if (state.tabState.focusedGroupId === id) state.tabState.focusedGroupId = order[index + 1] ?? order[index - 1];
     state.tabState.layout = removeLeaf(state.tabState.layout, id)!;
     state.tabState.groups.splice(state.tabState.groups.findIndex(group => group.id === id), 1);
     recordFocusedTab();

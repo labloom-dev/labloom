@@ -24,11 +24,15 @@ class PageState {
     page = $state.raw<PageRecord | null>(null);
     loading = $state(true);
     saving = $state(false);
+    slowSave = $state(false);
     dirty = $state(false);
     error = $state<i18n.ErrorValue>("");
     history = $state<HistoryState>({ canUndo: false, canRedo: false });
     definitions = $state.raw<AttributeDefinition[]>([]);
     backlinks = $state.raw<Backlink[]>([]);
+    showUnsaved(): boolean {
+        return this.slowSave || this.dirty && !!this.error;
+    }
 }
 export type PageSession = {
     state: PageState;
@@ -198,6 +202,8 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         if (structural) pruneDetached();
         schedule();
     }
+    let saves = 0;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
     async function drain(all = true): Promise<boolean> {
         clearTimeout(timer);
         if (composing) return false;
@@ -206,7 +212,10 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             state.error = { kind: "workspace-saving-stopped" };
             return false;
         }
-        state.saving = true;
+        if (saves++ === 0) {
+            state.saving = true;
+            slowTimer = setTimeout(() => state.slowSave = true, 1000);
+        }
         try {
             await writes.flush(all, () => !composing && !recoveryState.recoveryState.current);
             state.error = "";
@@ -217,7 +226,11 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
             return false;
         }
         finally {
-            state.saving = false;
+            if (--saves === 0) {
+                clearTimeout(slowTimer);
+                state.saving = false;
+                state.slowSave = false;
+            }
             state.dirty = writes.hasUnsavedChanges() || !!reviewing;
         }
     }

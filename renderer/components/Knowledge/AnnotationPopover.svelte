@@ -200,7 +200,7 @@
         if (!retain() && mountedSession(tabId, pageId) === current) current.release();
     });
     $effect(() => {
-        if (current.state.dirty || current.state.saving) dirtyPages.set(key, tabId);
+        if (current.state.dirty || current.state.saving) dirtyPages.set(key, { tabId, show: current.state.showUnsaved() });
         else dirtyPages.delete(key);
     });
     $effect(() => {

@@ -68,9 +68,13 @@ export async function syncViewOwners(blockId: string, origin: string): Promise<v
     await Promise.all(owners.map(current => activity.settleTab(current.tabId)));
 }
 
-async function flushPages(): Promise<void> {
+function sessionsFor(tabId?: string): pageSession.PageSession[] {
+    return [...sessions.values()].filter(current => tabId === undefined || current.tabId === tabId);
+}
+
+async function flushPages(tabId?: string): Promise<void> {
     window.dispatchEvent(new Event("workspace-flush"));
-    await Promise.all([...sessions.values()].map(async value => {
+    await Promise.all(sessionsFor(tabId).map(async value => {
         // Buffered keystrokes become page edits when a visit finishes reading.
         if (value.input.isWaiting() && (!await activity.settleTab(value.tabId) || value.input.isWaiting())) {
             throw new LabloomError({ kind: "page-pending-input" });
@@ -84,11 +88,11 @@ export function write<T>(action: () => Promise<T>): Promise<T> {
     const ready = Promise.all([flushPages(), ...pendingWrites()]);
     return trackWrite(ready.then(action));
 }
-export async function saveAll(): Promise<boolean> {
+export async function saveAll(tabId?: string): Promise<boolean> {
     try {
         do {
-            await Promise.all([flushPages(), ...pendingWrites()]);
-        } while (pendingWrites().length || [...sessions.values()].some(value => value.state.dirty || value.input.isWaiting()));
+            await Promise.all([flushPages(tabId), ...pendingWrites()]);
+        } while (pendingWrites().length || sessionsFor(tabId).some(value => value.state.dirty || value.input.isWaiting()));
         return true;
     }
     catch (error) {
@@ -109,7 +113,7 @@ export async function closeSession(tabId: string): Promise<boolean> {
     const active = document.activeElement;
     const group = state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId);
     if (group?.activeTabId === tabId && active instanceof HTMLInputElement && active.closest(".formula-input")) active.blur();
-    if (!await saveAll()) return false;
-    for (const value of sessions.values()) if (value.tabId === tabId) value.release();
+    if (!await saveAll(tabId)) return false;
+    for (const value of sessionsFor(tabId)) value.release();
     return true;
 }

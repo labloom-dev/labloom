@@ -217,7 +217,7 @@
     const pageId = $derived(params.page.id);
     $effect(() => {
         const dirty = current.state.dirty || current.state.saving;
-        if (dirty) dirtyPages.set(tabId + ":" + pageId, tabId);
+        if (dirty) dirtyPages.set(tabId + ":" + pageId, { tabId, show: current.state.showUnsaved() });
         else dirtyPages.delete(tabId + ":" + pageId);
         return () => {
             dirtyPages.delete(tabId + ":" + pageId);

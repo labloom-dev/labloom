@@ -285,7 +285,7 @@
     import { Editor, Extension } from "@tiptap/core";
     import History from "@tiptap/extension-history";
     import { type Node as DocNode } from "@tiptap/pm/model";
-    import { TextSelection, type EditorState, type SelectionBookmark, type Transaction } from "@tiptap/pm/state";
+    import { NodeSelection, TextSelection, type EditorState, type SelectionBookmark, type Transaction } from "@tiptap/pm/state";
     import { type EditorView } from "@tiptap/pm/view";
     import { Mapping, type Step } from "@tiptap/pm/transform";
     import { commandLabel, t } from "../../i18n.svelte";
@@ -1563,10 +1563,23 @@
                         return false;
                     }
                 },
-                handleClickOn(_view, _pos, node, _nodePos, event, direct) {
-                    if (!direct || node.type.name !== "inlineReference") return false;
-                    clearPreview();
-                    void perform(() => openTarget(node.attrs.target, primaryModifier(event)));
+                handleClickOn(view, _pos, node, nodePos, event, direct) {
+                    if (!direct) return false;
+                    if (node.type.name === "inlineReference") {
+                        clearPreview();
+                        void perform(() => openTarget(node.attrs.target, primaryModifier(event)));
+                        return true;
+                    }
+                    if (!primaryModifier(event) || !node.isAtom || !NodeSelection.isSelectable(node)) return false;
+                    view.focus();
+                    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)).setMeta("pointer", true));
+                    return true;
+                },
+                handleClick(view, pos, event) {
+                    if (!primaryModifier(event)) return false;
+                    // Handle the click before ProseMirror falls back to selecting an enclosing node.
+                    view.focus();
+                    view.dispatch(selectionIn(view.state.tr, pos).setMeta("pointer", true));
                     return true;
                 }
             },

@@ -52,7 +52,7 @@ export type CommandContext = {
     toggleProperties(): void;
     split(direction: "horizontal" | "vertical"): void;
     groupCount(): number;
-    mergeGroup(): void;
+    closeTabGroup(): void;
     showSearch(palette: boolean): void;
     fullscreen(): void;
     zoom(): Zoom;
@@ -160,7 +160,7 @@ export const commands = {
     toggleProperties: define("view", ["Alt+Mod+P"], context => context.toggleProperties(), { enabled: context => context.canToggleProperties() }),
     splitRight: define("view", ["Mod+\\"], context => context.split("horizontal")),
     splitDown: define("view", [], context => context.split("vertical")),
-    mergeGroup: define("view", [], context => context.mergeGroup(), { enabled: context => context.groupCount() > 1 }),
+    closeTabGroup: define("view", [], context => context.closeTabGroup(), { enabled: context => context.groupCount() > 1 }),
     commandPalette: define("view", ["Shift+Mod+P"], context => context.showSearch(true)),
     zoomIn: zoomCommand("zoomIn", ["Mod+=", "Mod++", "Shift+Mod+=", "Mod+NumpadAdd"]),
     zoomOut: zoomCommand("zoomOut", ["Mod+-", "Mod+NumpadSubtract"]),

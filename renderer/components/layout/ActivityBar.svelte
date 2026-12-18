@@ -12,7 +12,15 @@
     {@render operations?.()}
     {@render notifications?.()}
     <IconButton
-        class={notifications ? undefined : "settings"}
+        class={operations ? undefined : "bottom"}
+        icon={destinationIcons.trash}
+        size="var(--ui-icon-large)"
+        label={commandLabel("trash")}
+        shortcut={commandShortcut("trash")}
+        pressed={active === "trash"}
+        onclick={() => onopen("trash")}
+    />
+    <IconButton
         icon={destinationIcons.settings}
         size="var(--ui-icon-large)"
         label={commandLabel("settings")}
@@ -54,7 +62,7 @@
         width: var(--ui-active-border);
         background: var(--ui-accent);
     }
-    .activity :global(:is(.operations-toggle, .settings)) {
+    .activity :global(:is(.operations-toggle, .bottom)) {
         margin-top: auto;
     }
 </style>

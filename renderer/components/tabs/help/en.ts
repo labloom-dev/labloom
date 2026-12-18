@@ -53,11 +53,13 @@ export const chapters: readonly HelpChapter[] = [
     },
     {
         id: "views",
-        heading: "Save and pin views",
-        intro: ["A saved view remembers its filters, sorting, grouping, and columns. Tabs bound to that view share those settings and each keep their own search terms, selection, and collapsed groups."],
+        heading: "Views",
+        intro: [c("library"), ", ", c("papers"), ", ", c("calendar"), ", ", c("feed"), ", and ", c("overview"), " are built-in views in the activity bar. You can also save a view's settings or insert a view block into a page."],
         steps: [
-            ["Open ", c("library"), " or ", c("papers"), " and configure ", l("library.filter"), ", ", l("table.sort"), ", ", l("table.group"), ", and the columns. Open the view selector at the left of the toolbar, choose ", l("savedView.save"), " from ", l("savedView.all"), ", and name the view."],
-            ["To open the view from the side bar, choose ", l("savedView.pin"), " from the view menu first, then find it under ", l("shell.pinned"), "."],
+            ["Built-in views are outside individual pages. For example, open ", c("calendar"), " in the activity bar to see dated pages in the workspace."],
+            ["A saved view belongs to its built-in view. For example, filter ", c("library"), " to show unfinished tasks, open “View: All” on the toolbar, and choose ", l("savedView.save"), " to name it “To do.” Choose ", l("savedView.pin"), " to find it under ", l("shell.pinned"), " in the sidebar."],
+            ["Table, board, and calendar blocks belong to the page where you insert them. For example, add a board to a project page to show its tasks, then edit or delete the board on that page."],
+            ["A saved view remembers its filters, sorting, grouping, and columns. Tabs bound to that view share those settings and each keep their own search terms, selection, and collapsed groups."],
             ["To try out different settings, choose ", l("savedView.temporary"), " from the view menu. To keep an independently editable copy, choose ", l("savedView.copy"), "."]
         ]
     },

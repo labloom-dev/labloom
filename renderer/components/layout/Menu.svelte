@@ -28,6 +28,13 @@
                     <TopLayer props={wrapperProps}>
                         <div {...props}>
                             {#each menu.items as item (item)}
+                                {@const group = menuGroup(menu.id, item, menu.items[0] === item)}
+                                {#if group}
+                                    {#if item !== menu.items[0] && item !== "closeWorkspace" && item !== "importPDF"}
+                                        <Menubar.Separator class="ui-menu-separator" />
+                                    {/if}
+                                    <div class="ui-menu-group">{t(group)}</div>
+                                {/if}
                                 {#if typeof item === "string"}
                                     {@render entry(item)}
                                 {:else if "separator" in item}
@@ -43,7 +50,13 @@
                                             {#snippet child({ props, wrapperProps })}
                                                 <TopLayer props={wrapperProps}>
                                                     <div {...props}>
-                                                        {#each item.items as id (id)}
+                                                        {#each item.items as id, index (id)}
+                                                            {#if index === 0 || id === "convert:unordered_list" || id === "convert:code"}
+                                                                {#if index}<Menubar.Separator class="ui-menu-separator" />{/if}
+                                                                <div class="ui-menu-group">
+                                                                    {t(index === 0 ? "menuGroup.text" : id === "convert:code" ? "menuGroup.specialBlocks" : "menuGroup.structure")}
+                                                                </div>
+                                                            {/if}
                                                             {@render entry(id)}
                                                         {/each}
                                                     </div>
@@ -83,7 +96,8 @@
 
 <script lang="ts">
     import { Menubar } from "bits-ui";
-    import { commandMenus, commandTitle, type Command } from "../../../shared/content/commands";
+    import { commandMenus, commandTitle, type Command, type MenuEntry } from "../../../shared/content/commands";
+    import { type TranslationKey } from "../../../shared/i18n";
     import { platform } from "../../keys";
     import { commandShortcut } from "../../keybindings.svelte";
     import { t } from "../../i18n.svelte";
@@ -100,6 +114,28 @@
 
     let { oncommand, disabled, onremember }: Props = $props();
     const menus = commandMenus(platform);
+    function menuGroup(menu: typeof menus[number]["id"], entry: MenuEntry, first: boolean): TranslationKey | undefined {
+        if (menu === "file") {
+            if (first) return "menuGroup.pages";
+            if (entry === "closeWorkspace") return "menuGroup.workspace";
+            if (entry === "importPDF") return "menuGroup.transfer";
+            if (entry === "closeTab") return "menuGroup.tabs";
+            if (entry === "settings" || entry === "quit" && platform === "mac") return "menuGroup.preferences";
+        }
+        if (menu === "view") {
+            if (first) return "menuGroup.panels";
+            if (entry === "splitRight") return "menuGroup.groups";
+            if (entry === "commandPalette") return "menuGroup.commands";
+            if (entry === "zoomIn") return "menuGroup.display";
+        }
+        if (menu === "go") {
+            if (first) return "menuGroup.destinations";
+            if (entry === "search") return "menuGroup.navigation";
+            if (entry === "nextTab") return "menuGroup.tabs";
+            if (entry === "group1") return "menuGroup.groups";
+        }
+        return undefined;
+    }
     let chosen = false;
     function choose(id: Command): void {
         chosen = true;

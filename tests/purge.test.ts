@@ -307,7 +307,7 @@ test("menus and default dispatch share a translated command table", () => {
     assert.deepEqual(menus.map(menu => zh.t("menu." + menu.id)), ["文件", "编辑", "格式", "视图", "前往", "帮助"]);
     assert.deepEqual(menus.map(menu => en.t("menu." + menu.id)), ["File", "Edit", "Format", "View", "Go", "Help"]);
     const items = menus.flatMap(menu => menu.items.flatMap(item => typeof item === "string" ? [item] : item.items));
-    for (const id of ["attributes", "mergeGroup", "commandPalette", "convert:paragraph"] as const) assert.ok(items.includes(id));
+    for (const id of ["attributes", "closeTabGroup", "commandPalette", "convert:paragraph"] as const) assert.ok(items.includes(id));
     const tree = shortcutTree(resolveKeybindings("win", {}));
     for (const id of commandIds) {
         const label = commands[id].label ?? "command." + id;

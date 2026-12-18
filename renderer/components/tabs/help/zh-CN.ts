@@ -53,11 +53,13 @@ export const chapters: readonly HelpChapter[] = [
     },
     {
         id: "views",
-        heading: "保存和固定视图",
-        intro: ["保存的视图会记住条件、排序、分组和列设置。打开同一视图的标签共享这些设置，各自保留搜索词、选中项和分组折叠。"],
+        heading: "视图",
+        intro: ["活动栏里的", c("library"), "、", c("papers"), "、", c("calendar"), "、", c("feed"), "和", c("overview"), "是内置视图。你还可以保存一套视图设置，或在页面中插入视图块。"],
         steps: [
-            ["打开", c("library"), "或", c("papers"), "，设好", l("library.filter"), "、", l("table.sort"), "、", l("table.group"), "和列。点击工具栏最左的视图选择按钮，从", l("savedView.all"), "选择", l("savedView.save"), "并输入名称。"],
-            ["要从侧栏打开，先在视图菜单选择", l("savedView.pin"), "，然后在", l("shell.pinned"), "找到它。"],
+            ["内置视图不属于任何页面。例如，点击活动栏的", c("calendar"), "可查看工作区里有日期的页面。"],
+            ["已保存视图属于它的内置视图。例如，在", c("library"), "筛选未完成任务，点击工具栏左侧的“视图：全部”，选择", l("savedView.save"), "并命名为“待办”。选择", l("savedView.pin"), "后，就能从侧栏的", l("shell.pinned"), "打开它。"],
+            ["表格、看板和日历块跟随所在页面。例如，在项目页插入一个只显示该项目任务的看板，在项目页里编辑或删除这个看板。"],
+            ["保存的视图会记住条件、排序、分组和列设置。打开同一视图的标签共享这些设置，各自保留搜索词、选中项和分组折叠。"],
             ["要试用另一套设置，在视图菜单选择", l("savedView.temporary"), "。要保存一个可独立修改的副本，使用", l("savedView.copy"), "。"]
         ]
     },
