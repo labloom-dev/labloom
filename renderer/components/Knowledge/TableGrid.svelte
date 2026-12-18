@@ -294,7 +294,7 @@
         onreset: () => void;
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
-        actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
+        actions: (row: PageSummary) => { id: string; label: string; disabled?: boolean; run: () => void }[];
         paperActions?: (ids: string[], hasDOI: boolean) => MenuItem[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
@@ -481,7 +481,7 @@
     let contextEntry = $state.raw<TablePage>();
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived<MenuItem[]>(menu && contextRow ? [
-        ...actions(contextRow).map(a => ({ label: a.label, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
+        ...actions(contextRow).map(a => ({ label: a.label, disabled: a.disabled, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
         ...(paperActions && paperIDs.length ? [{ separator: true } as const, ...paperActions(paperIDs, hasDOI)] : []),
         ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(contextEntry!, "title") }] : [])
     ] : []);

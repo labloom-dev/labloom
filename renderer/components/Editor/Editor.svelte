@@ -1195,7 +1195,7 @@
             return tr.setSelection(selection).replaceSelectionWith(nodes.inlineReference.create({ target: destination, label }));
         }
         if (mode === "retarget") return loc.node.type === nodes.blocked_reference
-            ? tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination }) : null;
+            ? tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination, referenceLabel: null }) : null;
         if (mode !== "reference") return null;
         return tr.insert(loc.pos + loc.node.nodeSize, nodes.blocked_reference.create({ target: destination }));
     }
@@ -1361,8 +1361,8 @@
             const state = await window.api.startup.getState();
             if (state.status === "ready") workspaceId = state.workspace.id;
         });
-        const views = documentViews(linkGlyph.firstElementChild!, (element, target, display) => {
-            const component = mount(ReferenceView, { target: element, props: { target, display, session, path: [page.id] } });
+        const views = documentViews(linkGlyph.firstElementChild!, (element, target, display, fallbackLabel) => {
+            const component = mount(ReferenceView, { target: element, props: { target, display, fallbackLabel, session, path: [page.id] } });
             return () => {
                 void unmount(component);
             };

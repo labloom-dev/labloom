@@ -245,7 +245,7 @@
         cell: (row: PageSummary, id: string) => string;
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
-        actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
+        actions: (row: PageSummary) => { id: string; label: string; disabled?: boolean; run: () => void }[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
         onedit?: (row: TablePage, column: string) => void;
@@ -443,7 +443,7 @@
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
         if (!menu || !entry || !page) return [];
-        return [...actions(page).map(action => ({ label: action.label, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
+        return [...actions(page).map(action => ({ label: action.label, disabled: action.disabled, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
             ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
     });
     function context(i: number, x: number, y: number): void {

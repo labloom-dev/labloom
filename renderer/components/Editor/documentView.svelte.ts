@@ -37,7 +37,7 @@ export function documentLabels(element: HTMLElement): void {
     });
 }
 
-export type MountCard = (element: HTMLElement, target: Target, display: ReferenceDisplay) => () => void;
+export type MountCard = (element: HTMLElement, target: Target, display: ReferenceDisplay, fallbackLabel?: string) => () => void;
 export function documentViews(glyph: Element, mountCard: MountCard, mediaView?: NodeViewRenderer,
     embeddedView?: NodeViewRenderer, checkpoint: () => void = () => {}, composition: (active: boolean) => void = () => {}): Extensions {
     const label = (): string => i18n.t("block.blocked_reference");
@@ -57,7 +57,7 @@ export function documentViews(glyph: Element, mountCard: MountCard, mediaView?: 
             dom.dataset.editorUi = "";
             dom.dataset.blockId = node.attrs.blockId;
             dom.contentEditable = "false";
-            const destroy = node.attrs.target ? mountCard(dom, node.attrs.target, node.attrs.display ?? {}) : undefined;
+            const destroy = node.attrs.target ? mountCard(dom, node.attrs.target, node.attrs.display ?? {}, node.attrs.referenceLabel ?? undefined) : undefined;
             if (!destroy) {
                 dom.className = "reference-card missing";
                 dom.dataset.missingTarget = "";

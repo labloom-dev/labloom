@@ -83,6 +83,8 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
     if (type === "view" ? body.inline.length > 0 || !validBlockView(body.view) : body.view !== undefined) throw new LabloomError({ kind: "block-invalid-view" });
     if (value.type === "blocked_reference" && body.target !== null && !validTarget(body.target)) throw new LabloomError({ kind: "block-reference-required" });
     if (value.type === "blocked_reference" ? body.display !== undefined && !validDisplay(body.display) : body.display !== undefined) throw new LabloomError({ kind: "block-invalid-version" });
+    if (body.referenceLabel !== undefined && (type !== "blocked_reference" || typeof body.referenceLabel !== "string"))
+        throw new LabloomError({ kind: "block-invalid-inline-target" });
     if (value.type !== "blocked_reference" && body.target !== undefined) throw new LabloomError({ kind: "block-reference-only" });
     if (value.type === "table") {
         const visit = (node: unknown, parent: string): boolean => {

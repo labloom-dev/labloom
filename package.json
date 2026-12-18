@@ -58,7 +58,9 @@
         "pdfjs-dist": "6.3.289",
         "rss-parser": "^3.13.0",
         "typia": "~12.2.1",
-        "uuid": "^14.0.2"
+        "uuid": "^14.0.2",
+        "yauzl": "^3.4.0",
+        "yazl": "^3.3.1"
     },
     "devDependencies": {
         "@electron-toolkit/eslint-config-ts": "^3.1.0",
@@ -71,6 +73,8 @@
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "@types/better-sqlite3": "^9.6.0",
         "@types/node": "^22.20.2",
+        "@types/yauzl": "^3.4.0",
+        "@types/yazl": "^3.3.1",
         "@typia/unplugin": "~12.2.1",
         "drizzle-kit": "0.31.11",
         "drizzle-lab": "0.11.0",

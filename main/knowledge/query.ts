@@ -352,14 +352,15 @@ function lookup(input: Lookup, columns?: string[], visibleGroups?: number): View
     const ordered = buckets ? buckets.rows : rows;
     const groups = buckets ? buckets.groups : undefined;
 
-    const ids: string[] = [], titles: string[] = [], nonEditable: string[] = [];
+    const ids: string[] = [], titles: string[] = [], nonEditable: string[] = [], feedIds: string[] = [];
     const includeKinds = type !== "trash" && type !== "papers";
     for (const row of ordered) {
         ids.push(row.id);
         titles.push(row.title);
         if (includeKinds && row.kind !== "editable") nonEditable.push(row.id);
+        if (includeKinds && row.kind === "feed") feedIds.push(row.id);
     }
-    const result: ViewResult = { ids, titles, ...(groups ? { groups } : {}), ...(nonEditable.length ? { nonEditable } : {}) };
+    const result: ViewResult = { ids, titles, ...(groups ? { groups } : {}), ...(nonEditable.length ? { nonEditable } : {}), ...(feedIds.length ? { feedIds } : {}) };
     if (missingPages.length) result.missingPages = missingPages;
     if (columns?.length && ordered.length) {
         const first = new Set<string>(), collapsed = new Set(query.group?.collapsed);

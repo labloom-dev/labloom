@@ -10,6 +10,7 @@ import { type SettingsAPI } from "./settings/ipc";
 import { type StartupAPI } from "./startup/ipc";
 import { type FeedAPI } from "./feed/ipc";
 import { type OperationsAPI } from "./operations/ipc";
+import { type PagePackageAPI } from "./pagePackage/ipc";
 
 export type AppAPI = {
     app: AppCommands & AppQueries;
@@ -24,4 +25,5 @@ export type AppAPI = {
     startup: StartupAPI;
     feed: FeedAPI;
     operations: OperationsAPI;
+    pagePackage: PagePackageAPI;
 };

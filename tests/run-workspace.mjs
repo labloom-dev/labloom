@@ -8,7 +8,7 @@ import { build } from "esbuild";
 
 const require = createRequire(import.meta.url);
 const benchmark = process.argv.includes("--perf");
-const suites = ["ipc", "operations", "services", "workspace", "builtin-attrs", "drizzle", "attributes", "query", "content", "history", "papers", "bibliography", "files", "schedule", "reminder-delivery", "retention", "timestamps", "time-precision", "editor", "clipboard", "tabs", "session-views", "pdf-text", "feed", "purge", "failure", "appearance", "lifecycle", "workspace-lock", "workspace-switch", "workspace-backup", "workspace-restore", "workspace-recovery", "workspace-corrections"];
+const suites = ["ipc", "operations", "page-package", "services", "workspace", "builtin-attrs", "drizzle", "attributes", "query", "content", "history", "papers", "bibliography", "files", "schedule", "reminder-delivery", "retention", "timestamps", "time-precision", "editor", "clipboard", "tabs", "session-views", "pdf-text", "feed", "purge", "failure", "appearance", "lifecycle", "workspace-lock", "workspace-switch", "workspace-backup", "workspace-restore", "workspace-recovery", "workspace-corrections"];
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 export function buildTestMain(options) {
     return build({ ...options, plugins: [typia({ include: [/[/\\]main[/\\](?:[^/\\]+[/\\]ipc|workspace[/\\]savedViewValidation)\.ts$/, /[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(projectRoot, "configs/tsconfig.node.json") })] });

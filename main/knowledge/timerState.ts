@@ -114,6 +114,13 @@ export function set(pageId: string, attrId: string, timing: ReminderTiming, enab
     return true;
 }
 
+export function importDisabledReminder(pageId: string, attrId: string, timing: ReminderTiming): void {
+    const { lead, exactAt } = timingValues(timing);
+    target(pageId, attrId);
+    data.statement("INSERT INTO timers(page_id,attr_id,lead_seconds,exact_at,planned_at,state,pending) VALUES (?,?,?,?,NULL,'disabled',0)")
+        .run(pageId, attrId, lead, exactAt);
+}
+
 export function remove(pageId: string, attrId: string, id: string): void {
     data.writable(pageId);
     const deleted = data.statement(`DELETE FROM timers WHERE id=? AND page_id=? AND attr_id=? AND ${reminderCondition}`)

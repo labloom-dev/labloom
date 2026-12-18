@@ -72,7 +72,7 @@ export async function saveAs(id: string, select: (name: string) => Promise<strin
 }
 type Store = (info: metadata.Metadata, path: string) => MediaFile;
 
-function storing<T>(action: (store: Store) => T): T {
+export function storing<T>(action: (store: Store) => T): T {
     const created: string[] = [], session = workspace.requireWritableWorkspace(), db = session.db;
     try {
         return action((info, path) => {
@@ -314,11 +314,16 @@ export function unreferencedFiles(db: WorkspaceDatabase): StoredAttachment[] {
         AND NOT EXISTS (SELECT 1 FROM link_refs l WHERE l.target_kind='file' AND l.target_id=a.id AND l.source_kind='block')`).all() as StoredAttachment[];
 }
 
-const backupReaders = new Set<WorkspaceDatabase>();
+const backupReaders = new Map<WorkspaceDatabase, number>();
 export function holdFileCleanup(db: WorkspaceDatabase): () => void {
-    backupReaders.add(db);
+    backupReaders.set(db, (backupReaders.get(db) ?? 0) + 1);
+    let active = true;
     return () => {
-        backupReaders.delete(db);
+        if (!active) return;
+        active = false;
+        const count = backupReaders.get(db)!;
+        if (count === 1) backupReaders.delete(db);
+        else backupReaders.set(db, count - 1);
     };
 }
 

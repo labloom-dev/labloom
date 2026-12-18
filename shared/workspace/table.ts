@@ -31,6 +31,7 @@ export type ViewResult = {
     ids: string[];
     titles: string[];
     nonEditable?: string[];
+    feedIds?: string[];
     groups?: QueryGroup[];
     names?: Record<string, string>;
     initial?: PageSummary[];

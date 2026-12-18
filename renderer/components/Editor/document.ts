@@ -167,7 +167,7 @@ function atom(name: "hr" | "blocked_reference"): ExtensionNode<{ nodeView: NodeV
     return ExtensionNode.create<{ nodeView: NodeViewRenderer | null; label: () => string }>({
         name, group: "workspaceBlock", atom: true, selectable: true,
         addOptions: () => ({ nodeView: null, label: () => zhCN.block.blocked_reference }),
-        addAttributes: () => ({ ...blockAttrs(), ...name === "blocked_reference" ? { target: { default: null }, display: { default: null, rendered: false } } : {} }),
+        addAttributes: () => ({ ...blockAttrs(), ...name === "blocked_reference" ? { target: { default: null }, display: { default: null, rendered: false }, referenceLabel: { default: null, rendered: false } } : {} }),
         renderHTML({ node }) {
             return ["div", domAttrs(node), name === "hr" ? ["hr"] : this.options.label()];
         },
@@ -226,7 +226,7 @@ export function blockJSON(b: ContentBlock, children: JSONContent[] = []): JSONCo
     if (b.type === "title") return { type: "pageTitle", attrs, content: b.payload.inline };
     if (b.type === "table") return { type: "pageTable", attrs, content: [b.payload.table ?? blankTable()] };
     if (b.type === "hr") return { type: b.type, attrs };
-    if (b.type === "blocked_reference") return { type: b.type, attrs: { ...attrs, target: b.payload.target, display: b.payload.display ?? null } };
+    if (b.type === "blocked_reference") return { type: b.type, attrs: { ...attrs, target: b.payload.target, display: b.payload.display ?? null, referenceLabel: b.payload.referenceLabel ?? null } };
     if (b.type === "view") return { type: "view", attrs: { ...attrs, view: readBlockView(b.payload.view) } };
     const body = { type: "blockBody", attrs: bodyAttributes(b.type) ?? undefined, content: b.payload.inline };
     if (isMediaKind(b.type)) return { type: "mediaBlock", attrs: { ...attrs, kind: b.type, media: b.payload.media }, content: [body] };
@@ -272,6 +272,7 @@ export function blockData(node: DocNode): ContentBlock {
     else if (type === "blocked_reference") {
         value.target = node.attrs.target;
         if (node.attrs.display) value.display = node.attrs.display;
+        if (typeof node.attrs.referenceLabel === "string") value.referenceLabel = node.attrs.referenceLabel;
     }
     else if (type === "code" || type === "formula") value.inline = codeInline(node);
     else if (node.type.name === "pageBlock" || node.type.name === "mediaBlock" || type === "title") value.inline = ((type === "title" ? node : node.firstChild!).content.toJSON() ?? []) as InlineNode[];

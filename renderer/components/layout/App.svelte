@@ -80,6 +80,7 @@
     import { refreshKeyboardLayout } from "../../keys";
     import { shell, showNotices, workspaceCommands } from "./shell.svelte";
     import { openPage } from "./navigation";
+    import { resetPagePackage } from "../Knowledge/pagePackage.svelte";
     import { listenOperations, readOperations, resetOperations } from "./operations.svelte";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
     import { onMount, tick, untrack } from "svelte";
@@ -264,6 +265,7 @@
             const opening = !!current && previous !== current;
             if (previous && previous !== current) {
                 resetOperations();
+                resetPagePackage();
                 shell.operationsOpen = false;
             }
             if (opening) {

@@ -1,6 +1,6 @@
 <ReferenceCard
     kind={target.kind}
-    value={targetValue}
+    value={targetValue?.status === "deleted" && fallbackLabel ? { ...targetValue, title: fallbackLabel } : targetValue}
     {pending}
     {hover}
     {display}
@@ -31,12 +31,13 @@
         target: Target;
         session: PageSession;
         display?: ReferenceDisplay;
+        fallbackLabel?: string;
         hover?: boolean;
         // The page being edited, followed by every expanded target around this card.
         path?: string[];
     };
     const maxDepth = 3, systemFields = new Set(["deleted", "independent", "pinned"]);
-    let { target, session, display = {}, hover = false, path = [] }: Props = $props();
+    let { target, session, display = {}, fallbackLabel, hover = false, path = [] }: Props = $props();
     let targetValue = $state.raw<ResolvedTarget | null>(null);
     let pending = $state(true);
     const limit = $derived(!display.expanded ? undefined : path.includes(target.id) ? "cycle" : path.length > maxDepth ? "depth" : undefined);
@@ -54,8 +55,8 @@
     function open(): void {
         void perform(() => openTarget(target));
     }
-    const mountNested: MountCard = (element, inner, innerDisplay) => {
-        const component = mount(ReferenceView, { target: element, props: { target: inner, session, display: innerDisplay, path: [...path, target.id] } });
+    const mountNested: MountCard = (element, inner, innerDisplay, label) => {
+        const component = mount(ReferenceView, { target: element, props: { target: inner, session, display: innerDisplay, fallbackLabel: label, path: [...path, target.id] } });
         return () => {
             void unmount(component);
         };

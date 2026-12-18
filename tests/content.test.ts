@@ -1,3 +1,4 @@
+import { rangeChoices } from "../renderer/components/Knowledge/pagePackageRange";
 import { patchSavedView, viewParameters } from "../renderer/components/Knowledge/savedViewConfig";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
@@ -833,4 +834,14 @@ test("related pages combine content and attributes and mark cycles before repeat
 
     assert.equal(service.commitEdit({ pageId: a.id, batch: 2, blocks: [], attributes: { links: [] } }, pageHistory(a.id)).status, "saved");
     assert.deepEqual(service.relatedPageIds(a.id), [c.id], "a block-only reference resolves to the same owner as the reference card");
+});
+
+test("the export dialog keeps excluded links selectable without showing unreachable descendants", () => {
+    const root = { id: "a", title: "A", selected: true, required: true };
+    const linked = { id: "b", title: "B", selected: false, required: false };
+    const descendant = { id: "c", title: "C", selected: false, required: false };
+    const range = { pages: [root], attachments: 0, size: 0 };
+    assert.deepEqual(rangeChoices(range, [root, linked, descendant], ["b"]), [root, linked]);
+    assert.deepEqual(rangeChoices({ ...range, pages: [root, linked, descendant] }, [root, linked], []), [root, linked, descendant]);
+    assert.deepEqual(rangeChoices(range, [root, linked], []), [root]);
 });

@@ -17,6 +17,9 @@ type Direction = -1 | 1;
 export type CommandContext = {
     newPage(): void;
     importPDF(): void;
+    importPagePackage(): void;
+    exportPagePackage(): void;
+    canExportPagePackage(): boolean;
     addByIdentifier(): void;
     importBibTeX(): void;
     refreshBibliography(): void;
@@ -126,6 +129,8 @@ export const commands = {
     openBackup: workspaceCommand("openBackup"),
     backupWorkspace: workspaceCommand("backupWorkspace"),
     importPDF: define("file", [], context => context.importPDF()),
+    importPagePackage: define("file", [], context => context.importPagePackage()),
+    exportPagePackage: define("file", [], context => context.exportPagePackage(), { enabled: context => context.canExportPagePackage() }),
     addByIdentifier: define("file", [], context => context.addByIdentifier()),
     importBibTeX: define("file", [], context => context.importBibTeX()),
     refreshBibliography: define(null, [], context => context.refreshBibliography(), { enabled: context => context.canRefreshBibliography() }),

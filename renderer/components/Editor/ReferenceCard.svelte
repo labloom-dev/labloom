@@ -7,7 +7,7 @@
         {:else}
             <button type="button" class="reference-title" onclick={onopen}>
                 <Icon name="link-external" size="var(--ui-icon-normal)" />
-                {value.status === "deleted" ? t("editor.deleted") : value.block?.payload.view
+                {value.status === "deleted" ? value.title ? value.title + t("editor.deletedSuffix") : t("editor.deleted") : value.block?.payload.view
                     ? value.block.payload.view.name || t(`viewBlock.${value.block.payload.view.type}`)
                     : value.title || t(kind === "page" ? "shell.untitled" : "editor.emptyBlock")}{value.status === "recycled" ? t("editor.recycledSuffix") : ""}
             </button>

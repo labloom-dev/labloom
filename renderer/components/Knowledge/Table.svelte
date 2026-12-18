@@ -35,6 +35,7 @@
         empty={resultsPending || !layout.ids.size && !applied.trim()}
         oncreate={trash || readonly ? undefined : newRow}
         onimport={canImport ? () => importPDF() : undefined}
+        onpackage={preset === "library" ? () => void operate(openPagePackage) : undefined}
         onidentifier={canImport ? addByIdentifier : undefined}
         onbibtex={canImport ? addBibTeX : undefined}
         onempty={trash ? () => remove(true) : undefined}
@@ -348,6 +349,7 @@
     import { importIdentifiers } from "./identifierImport";
     import { importBibTeX, importedPages, importPaperFiles } from "./libraryImport.svelte";
     import TableToolbar from "./TableToolbar.svelte";
+    import { openPagePackage, supportsPagePackage } from "./pagePackage.svelte";
     import { type TableViewActions } from "./SavedViewMenu.svelte";
     import { copySavedView, createSavedView, openSavedView, pinSavedView, removeSavedView, renameSavedView, savedView,
         savedViews, updateSavedView } from "./savedViews.svelte";
@@ -401,6 +403,7 @@
     let boardGrid = $state<BoardGrid>();
     let index = $state.raw<ViewResult>({ ids: [], titles: [] });
     const nonEditable = $derived(new Set(index.nonEditable));
+    const feedIds = $derived(new Set(index.feedIds));
     let definitions = $state.raw<AttributeDefinition[]>(untrack(() => user?.initialDefinitions ?? []));
     const rows = new SvelteMap<string, PageSummary>();
     let names = $state.raw<Record<string, string>>({});
@@ -1029,7 +1032,11 @@
             const page = rows.get(id);
             return page ? page.kind === "editable" && !page.attributes.deleted : !nonEditable.has(id);
         });
-        return pageMenu(row, props.source, ids, true, allEditable).filter(item => !readonly || item.id === "open" || item.id === "openSide")
+        const exportable = !trash && ids.some(id => {
+            const page = rows.get(id);
+            return page ? supportsPagePackage(page) : !feedIds.has(id);
+        });
+        return pageMenu(row, props.source, ids, true, allEditable, exportable).filter(item => !readonly || item.id === "open" || item.id === "openSide")
             .map(item => item.id === "open" || item.id === "openSide" ? { ...item, run: () => open(ids, item.id === "openSide") } : item);
     }
     function groupForNew(value?: GroupValue): GroupValue | undefined {

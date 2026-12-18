@@ -42,6 +42,7 @@ export type BlockPayload = {
     language?: CodeLanguage;
     target?: Target | null;
     display?: ReferenceDisplay;
+    referenceLabel?: string;
     table?: RichNode;
     media?: BlockMedia;
     view?: BlockView;

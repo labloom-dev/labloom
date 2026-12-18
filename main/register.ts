@@ -10,6 +10,7 @@ import { registerWorkspaceIPCs } from "./workspace/ipc";
 import { registerSettingsIPCs } from "./settings/ipc";
 import { registerStartupIPCs } from "./startup/ipc";
 import { registerOperationsIPCs } from "./operations/ipc";
+import { registerPagePackageIPCs } from "./pagePackage/ipc";
 import { registerFeedIPCs } from "./feed/ipc";
 import { trackRendererDocuments } from "./ipc";
 
@@ -27,4 +28,5 @@ export function registerIPCs(window: BrowserWindow, rememberWindow: () => void):
     registerStartupIPCs(window);
     registerFeedIPCs(window);
     registerOperationsIPCs(window);
+    registerPagePackageIPCs(window);
 }

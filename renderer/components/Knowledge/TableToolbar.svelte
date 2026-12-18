@@ -72,14 +72,21 @@
     {#if onimport}
         <div class="import-actions">
             <Button data-table-import disabled={busy} onclick={onimport}>{t("command.importPDF")}</Button>
-            {#if onbibtex}
-                <Menu items={[{ label: t("command.importBibTeX"), onselect: onbibtex }]}>
+            {#if onbibtex || onpackage}
+                <Menu
+                    items={[
+                        ...(onbibtex ? [{ label: t("command.importBibTeX"), onselect: onbibtex }] : []),
+                        ...(onpackage ? [{ label: t("command.importPagePackage"), onselect: onpackage }] : [])
+                    ]}
+                >
                     {#snippet trigger({ props })}
                         <IconButton {...props} icon="chevron-down" label={t("bibliography.importOptions")} disabled={busy} />
                     {/snippet}
                 </Menu>
             {/if}
         </div>
+    {:else if onpackage}
+        <Button disabled={busy} onclick={onpackage}>{t("command.importPagePackage")}</Button>
     {/if}
     {#if onidentifier}
         <IconButton
@@ -180,6 +187,7 @@
         addConditionFocus?: string;
         oncreate?: () => void;
         onimport?: () => void;
+        onpackage?: () => void;
         onidentifier?: () => void;
         onbibtex?: () => void;
         onempty?: () => void;
@@ -204,6 +212,7 @@
         addConditionFocus,
         oncreate,
         onimport,
+        onpackage,
         onidentifier,
         onbibtex,
         onempty

@@ -25,6 +25,7 @@ import { type PaperExportScope } from "../../../shared/papers/import";
 import { refreshBibliography } from "../Knowledge/paperRefresh";
 import { importIdentifiers } from "../Knowledge/identifierImport";
 import * as libraryImport from "../Knowledge/libraryImport.svelte";
+import * as pagePackage from "../Knowledge/pagePackage.svelte";
 import { focusTabGroup } from "../Tab/interactions";
 import * as shell from "./shell.svelte";
 
@@ -182,6 +183,14 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             else if (embedded && area?.contains(embedded)) embedded.querySelector<HTMLButtonElement>("[data-calendar-create],[data-table-create]")?.click();
             else if ((isTableView(view?.type) || view?.type === "trash") && active?.closest(".library-grid") && area?.contains(active)) area.querySelector<HTMLButtonElement>("[data-table-create]")?.click();
             else createPage();
+        },
+        importPagePackage: () => void feedback.perform(pagePackage.openPagePackage),
+        exportPagePackage: () => {
+            if (view?.type === "page") void feedback.perform(() => pagePackage.choosePagePackage([view.params.page.id]));
+        },
+        canExportPagePackage: () => {
+            const page = target && view?.type === "page" ? mountedSession(target, view.params.page.id)?.state.page : undefined;
+            return !!page && pagePackage.supportsPagePackage(page);
         },
         importPDF: () => void feedback.perform(async () => {
             const button = isTableView(view?.type) && pane()?.querySelector<HTMLButtonElement>("[data-table-import]");

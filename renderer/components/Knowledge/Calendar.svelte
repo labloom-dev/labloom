@@ -923,7 +923,7 @@
         const allEditable = !readonly && ids.every(id => pageIndex.get(id)?.kind === "editable");
         const items: MenuItem[] = pageMenu({ id: page.id, kind: page.kind, attributes: { pinned: page.pinned } }, props.source, ids, true, allEditable)
             .filter(item => !readonly || item.id === "open" || item.id === "openSide")
-            .map(item => ({ label: item.label, shortcut: item.shortcut, onselect: item.run }));
+            .map(item => ({ label: item.label, disabled: item.disabled, shortcut: item.shortcut, onselect: item.run }));
         if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), onselect: () => toggle(page) });
         return items;
     });
