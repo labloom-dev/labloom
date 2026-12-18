@@ -12,7 +12,7 @@
             }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}
         >
             {#snippet trigger({ props })}
-                <Button {...props} icon="gripper">{t("command.blockMenu")}</Button>
+                <Button {...props} icon={commandIcons.blockMenu}>{t("command.blockMenu")}</Button>
             {/snippet}
         </Menu>
         <Menu
@@ -120,6 +120,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../../components/utils/commandIcons";
     import { openFormula } from "../../components/Editor/formulaView.svelte";
     import { blockListRows } from "../../../shared/content/blockList";
     import { type Editor } from "@tiptap/core";

@@ -30,7 +30,7 @@
 
 .ui-control[data-variant="secondary"] {
     border-color: var(--ui-border-input);
-    background: var(--ui-surface-panel);
+    background: var(--ui-surface-control);
 }
 .ui-control:hover:enabled, .ui-row:hover {
     background-color: var(--ui-hover);

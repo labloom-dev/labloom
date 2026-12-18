@@ -25,7 +25,7 @@
             }}
         />
         <Menu
-            items={[{ label: t("keybindings.resetAll"), disabled: saving || !Object.keys(userKeybindings()).length, onselect: resetAll }]}
+            items={[{ label: t("keybindings.resetAll"), icon: actionIcons.reset, disabled: saving || !Object.keys(userKeybindings()).length, onselect: resetAll }]}
         >
             {#snippet trigger({ props })}
                 <IconButton {...props} icon="ellipsis" label={t("keybindings.menu")} />
@@ -224,6 +224,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { tick } from "svelte";
     import { commandIds, isComposingKey, isFixedCommand, tabShortcuts, type Command } from "../../../shared/content/commands";
     import { conflictsFor, fixedEditingSteps, replaceKeybinding, type KeybindingRow, type UserKeybindings } from "../../../shared/content/keybindings";
@@ -310,10 +311,10 @@
         const row = selected;
         if (!row) return [];
         return [
-            { label: t("keybindings.edit"), disabled: saving, onselect: () => begin(row, row.shortcut) },
-            { label: t("keybindings.add"), disabled: saving, onselect: () => begin(row) },
-            { label: t("keybindings.remove"), disabled: saving || !row.shortcut, onselect: () => remove(row) },
-            { label: t("keybindings.reset"), disabled: saving || !Object.hasOwn(overrides, row.id), onselect: () => reset(row.id) }
+            { label: t("keybindings.edit"), icon: actionIcons.rename, disabled: saving, onselect: () => begin(row, row.shortcut) },
+            { label: t("keybindings.add"), icon: actionIcons.add, disabled: saving, onselect: () => begin(row) },
+            { label: t("keybindings.remove"), icon: actionIcons.remove, disabled: saving || !row.shortcut, onselect: () => remove(row) },
+            { label: t("keybindings.reset"), icon: actionIcons.reset, disabled: saving || !Object.hasOwn(overrides, row.id), onselect: () => reset(row.id) }
         ];
     });
 

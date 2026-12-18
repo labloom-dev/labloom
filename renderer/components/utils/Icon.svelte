@@ -87,6 +87,11 @@
     import calendarWeek from "@fluentui/svg-icons/icons/calendar_work_week_16_regular.svg?inline";
     import documentImport from "@fluentui/svg-icons/icons/document_arrow_down_16_regular.svg?inline";
 
+    import cut16 from "@fluentui/svg-icons/icons/cut_16_regular.svg?inline";
+    import cut20 from "@fluentui/svg-icons/icons/cut_20_regular.svg?inline";
+    import paste16 from "@fluentui/svg-icons/icons/clipboard_paste_16_regular.svg?inline";
+    import paste20 from "@fluentui/svg-icons/icons/clipboard_paste_20_regular.svg?inline";
+
     const codicons = [
         "add", "agent", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "bell", "bell-dot", "bold", "book", "calendar",
         "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "circle-small-filled",
@@ -95,10 +100,14 @@
         "horizontal-rule", "info", "italic", "keyboard", "layout", "layout-sidebar-left", "layout-sidebar-right", "library", "link", "link-external", "loading",
         "list-ordered", "list-unordered", "ellipsis", "music", "play-circle", "project", "quote", "refresh", "rss", "search",
         "settings-gear", "sort-precedence", "split-horizontal", "split-vertical", "strikethrough", "symbol-color", "symbol-operator",
-        "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out"
+        "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out",
+        "clear-all", "debug-restart", "export", "go-to-file", "history", "list-selection", "pin", "pinned",
+        "replace", "save", "screen-full", "sign-out", "terminal", "tools"
     ] as const;
 
     const fluent = {
+        cut: { artwork16: cut16, artwork20: cut20 },
+        "clipboard-paste": { artwork16: paste16, artwork20: paste20 },
         "calendar-today": { artwork20: calendarToday },
         "calendar-month": { artwork20: calendarMonth },
         "calendar-week": { artwork20: calendarWeek },

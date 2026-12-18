@@ -130,7 +130,7 @@
         flex-direction: column;
         flex: 0 0 var(--ui-board-column-width);
         min-height: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
         border-radius: var(--ui-radius-control);
     }
     .board-column.folded {
@@ -214,6 +214,8 @@
 
 
 <script lang="ts">
+    import { type PageMenuAction } from "./pageMenu";
+    import { actionIcons } from "../utils/commandIcons";
     import { primaryModifier, otherModifier, shortcutText } from "../../keys";
     import { onDestroy, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -243,7 +245,7 @@
         cell: (row: PageSummary, id: string) => string;
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
-        actions: (row: PageSummary) => { id: string; label: string; disabled?: boolean; run: () => void }[];
+        actions: (row: PageSummary) => PageMenuAction[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
         onedit?: (row: TablePage, column: string) => void;
@@ -441,8 +443,8 @@
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
         if (!menu || !entry || !page) return [];
-        return [...actions(page).map(action => ({ label: action.label, disabled: action.disabled, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
-            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
+        return [...actions(page).map(action => ({ label: action.label, icon: action.icon, disabled: action.disabled, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
+            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), icon: actionIcons.rename, shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
     });
     function context(i: number, x: number, y: number): void {
         const entry = layout.items[i];

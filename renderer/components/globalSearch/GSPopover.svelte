@@ -55,6 +55,7 @@
 
 
 <script lang="ts">
+    import { commandIcon } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { commandIds } from "../../../shared/content/commands";
     import { isBuiltin } from "../../../shared/attrs/builtins";
@@ -130,7 +131,7 @@
     const commandMode = $derived(!onpage && query.startsWith(">"));
     const needle = $derived(commandMode ? query.slice(1).trim() : shown);
     const options = $derived(commandMode ? commandIds.map(id => ({
-        id, title: commandLabel(id), detail: commandShortcut(id), snippet: "", icon: undefined, disabled: disabled(id), choice: { command: id } as SearchChoice
+        id, title: commandLabel(id), detail: commandShortcut(id), snippet: "", icon: commandIcon(id), disabled: disabled(id), choice: { command: id } as SearchChoice
     })).filter(row => row.title.toLocaleLowerCase().includes(needle.toLocaleLowerCase())) : pages.map(page => ({
         id: page.id, title: page.title || t("shell.untitled"), icon: pageIcon(page.kind, !!page.attributes?.repeat_rule), detail: detail(page),
         snippet: page.match && page.match.field !== "title" ? page.match.snippet : "",

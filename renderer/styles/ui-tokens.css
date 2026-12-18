@@ -135,6 +135,8 @@
     --ui-surface-window: var(--ui-p-canvas);
     --ui-surface-frame: var(--ui-p-frame);
     --ui-surface-panel: var(--ui-p-panel);
+    --ui-surface-control: var(--ui-p-panel);
+    --ui-surface-content: var(--ui-p-panel);
     --ui-surface-tabs: var(--ui-p-tabs);
     --ui-surface-popup: var(--ui-p-popup);
     --ui-surface-input: var(--ui-p-field);

@@ -118,6 +118,31 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe, narro
             assert.equal(await js("document.documentElement.scrollWidth <= innerWidth"), true, theme + ": " + name);
             await shot(`visual/${narrow ? "narrow/" : ""}${theme}-${name}`);
         };
+        const captureMenu = async (name: string, selector: string, button = "left"): Promise<void> => {
+            if (button === "right") {
+                await js(`(() => {
+                    const target = get(${JSON.stringify(selector)});
+                    const { x, y } = point(${JSON.stringify(selector)});
+                    target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }));
+                })()`);
+            }
+            else if (selector.includes(".menubar") || selector === "[data-view-options]") await mouse(selector);
+            else {
+                await wait(`find(${JSON.stringify(selector)}) && !get(${JSON.stringify(selector)}).disabled`);
+                await js(`get(${JSON.stringify(selector)}).focus()`);
+                await key("Enter");
+            }
+            try {
+                await wait("find('.ui-menu .ui-menu-item')");
+            }
+            catch (error) {
+                throw Error("Could not open " + name + " menu in " + theme, { cause: error });
+            }
+            await capture("menus-" + name);
+            console.log("Menu screenshot", theme, name);
+            await key("Escape");
+            await wait("!find('.ui-menu')");
+        };
         await js("nav.openPage(f.page)");
         await wait("edit()?.isContentEditable && body()");
         await capture("shell-editor");
@@ -125,6 +150,12 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe, narro
         await wait("find('.ui-menu-group')");
         await capture("title-menu");
         await key("Escape");
+        await wait("!find('.ui-menu')");
+        if (!narrow) {
+            for (const [index, menu] of ["file", "edit", "format", "view", "go", "help"].entries()) {
+                await captureMenu("title-" + menu, ".menubar .menu-trigger:nth-child(" + (index + 1) + ")");
+            }
+        }
         await mouse("[data-block-id='"+ await js<string>("f.body") + "'] [data-body]", 0, "right");
         await wait("all('.ui-menu-group').some(el => el.textContent === '剪贴板')");
         await capture("editor-menu");
@@ -138,6 +169,43 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe, narro
                 console.error("Visual check did not reach expected state", name, theme, error);
             }
             await capture(name);
+            if (name === "board") {
+                await wait("find('.board-card', pane()) && find('.library aside', pane())");
+                await capture("board-properties");
+                if (!narrow) {
+                    await captureMenu("view-options", "[data-view-options]");
+                    await captureMenu("board-card", ".board-card", "right");
+                }
+            }
+            if (name === "trash") await capture("active-destination");
+            if (narrow) continue;
+            if (name === "table") {
+                await wait("find('.library-row', pane())");
+                await captureMenu("table-row", ".library-row", "right");
+                await captureMenu("sidebar-page", "[data-panel-node=page]", "right");
+                await captureMenu("import-options", ".import-actions button:has([data-icon=chevron-down])");
+            }
+            if (name === "papers") {
+                await wait("find('.library-row[data-kind=paper]', pane())");
+                await captureMenu("paper-row", ".library-row[data-kind=paper]", "right");
+            }
+            if (name === "calendar") {
+                await wait("find('[data-calendar-page]', pane())");
+                await captureMenu("calendar-item", ".calendar [data-calendar-page].month", "right");
+            }
+            if (name === "reader") {
+                await wait("find('[data-paper-options]', pane())");
+                await captureMenu("reader-paper", "[data-paper-options]");
+                await js("tabsApi.setViewParams(tab().id, { ...tab().view.params, paperSidebar: 'annotations' })");
+                await wait("find('.annotation-row', pane())");
+                await captureMenu("annotation", ".annotation-row", "right");
+                await js("tabsApi.setViewParams(tab().id, { ...tab().view.params, paperSidebar: 'info' })");
+            }
+            if (name === "feed") {
+                await wait("find('.feed-sources [data-scope]', pane()) && find('.list-pane .virtual-row', pane())");
+                await captureMenu("feed-sources", ".feed-sources .source-row:nth-child(3) button", "right");
+                await captureMenu("feed-item", ".list-pane .virtual-row", "right");
+            }
         }
         await js("void nav.openDestination('library')");
         await wait("pane() && find('.view-picker', pane())");
@@ -183,4 +251,59 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe, narro
         await wait("!find('.ui-menu')");
         console.log("Visual screenshots captured", theme);
     }
+}
+
+export async function checkVisualCorrections({ js, wait, mouse, key }: Probe): Promise<void> {
+    await js("void nav.openDestination('library')");
+    await wait("find('.library-content', pane()) && find('.activity button:has([data-icon=library])')");
+    await wait(`(() => {
+        const active = getComputedStyle(get(".activity button:has([data-icon=library])"));
+        const inactive = getComputedStyle(get(".activity button:has([data-icon=rss])"));
+        return active.color !== inactive.color && active.backgroundColor !== inactive.backgroundColor;
+    })()`);
+    const activity = await js<{ borders: string; line: string; emphasized: boolean }>(`(() => {
+        const active = get(".activity button:has([data-icon=library])");
+        const control = get(".activity button:has([data-icon=rss])");
+        const css = getComputedStyle(active), inactive = getComputedStyle(control);
+        return { borders: css.borderWidth, line: getComputedStyle(active, "::before").content,
+            emphasized: css.backgroundColor !== inactive.backgroundColor && css.color !== inactive.color };
+    })()`);
+    assert.deepEqual(activity, { borders: "0px", line: "none", emphasized: true });
+
+    async function properties(view: string): Promise<void> {
+        await wait("find('.library-content " + view + "', pane()) && find('.library-body > aside', pane()) && find('.library-content .condition-strip .total', pane())");
+        const geometry = await js(`(() => {
+            const view = find(".library", pane()), toolbar = view.querySelector(".library-toolbar");
+            const content = view.querySelector(".library-content"), aside = view.querySelector(".library-body > aside");
+            const rect = element => element.getBoundingClientRect();
+            const left = getComputedStyle(content), right = getComputedStyle(aside);
+            return { sameBackground: left.backgroundColor === right.backgroundColor, border: right.borderInlineStartWidth,
+                solid: right.borderInlineStartStyle, alignTop: rect(aside).top === rect(content).top && rect(aside).top === rect(toolbar).bottom,
+                alignBottom: rect(aside).bottom === rect(content).bottom && rect(aside).bottom === rect(view).bottom,
+                countOnLeft: !!content.querySelector(".condition-strip .total") };
+        })()`);
+        assert.deepEqual(geometry, { sameBackground: true, border: "1px", solid: "solid", alignTop: true, alignBottom: true, countOnLeft: true }, view);
+    }
+    await properties(".library-grid");
+
+    const toolbarIcon = await js<string>("find('[data-table-create] [data-icon]', pane()).dataset.icon");
+    await mouse(".menubar .menu-trigger");
+    await wait("find('.ui-menu-item[data-command=newPage] .ui-menu-leading [data-icon]')");
+    assert.equal(await js("get('.ui-menu-item[data-command=newPage] .ui-menu-leading [data-icon]').dataset.icon"), toolbarIcon);
+    await key("Escape");
+    await wait("!find('.ui-menu')");
+    await js("runCommand('commandPalette')");
+    await wait("find('.quick-open input')");
+    await js(`(() => {
+        const input = get(".quick-open input");
+        input.value = ">新建";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await wait("find('.quick-open [data-result=newPage] [data-icon]')");
+    assert.equal(await js("get('.quick-open [data-result=newPage] [data-icon]').dataset.icon"), toolbarIcon);
+    await key("Escape");
+
+    await js("void nav.openViewBlock(f.page, f.views[1])");
+    await properties(".board");
+    console.log("Activity emphasis, table and board property separation, and shared menu, toolbar and palette icon");
 }

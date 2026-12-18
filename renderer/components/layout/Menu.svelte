@@ -42,7 +42,7 @@
                                 {:else}
                                     <Menubar.Sub>
                                         <Menubar.SubTrigger class="ui-menu-item" disabled={item.items.every(id => disabled(id))}>
-                                            <span class="ui-menu-leading"></span>
+                                            <span class="ui-menu-leading"><Icon name={actionIcons.convert} size="var(--ui-icon-normal)" /></span>
                                             <span class="ui-menu-label">{t("editor.convert")}</span>
                                             <Icon name="chevron-right" size="var(--ui-icon-small)" />
                                         </Menubar.SubTrigger>
@@ -76,8 +76,10 @@
 
 {#snippet entry(id: Command)}
     {@const shortcut = commandShortcut(id)}
-    <Menubar.Item class="ui-menu-item" disabled={disabled(id)} onSelect={() => choose(id)}>
-        <span class="ui-menu-leading"></span><span class="ui-menu-label">{commandTitle(id, t, true)}</span>
+    {@const icon = commandIcon(id)}
+    <Menubar.Item class="ui-menu-item" data-command={id} disabled={disabled(id)} onSelect={() => choose(id)}>
+        <span class="ui-menu-leading">{#if icon}<Icon name={icon} size="var(--ui-icon-normal)" />{/if}</span>
+        <span class="ui-menu-label">{commandTitle(id, t, true)}</span>
         {#if shortcut}<kbd class="ui-shortcut">{shortcut}</kbd>{/if}
     </Menubar.Item>
 {/snippet}
@@ -95,6 +97,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcon } from "../utils/commandIcons";
     import { Menubar } from "bits-ui";
     import { commandMenus, commandTitle, type Command, type MenuEntry } from "../../../shared/content/commands";
     import { type TranslationKey } from "../../../shared/i18n";

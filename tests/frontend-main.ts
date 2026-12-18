@@ -5,15 +5,18 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { registerIPCs } from "../main/register";
 import { attach } from "../main/ui/windowFrame";
+import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
+import { configureNetwork } from "../main/session";
+import { native } from "../main/workspaceState";
 import { commitEdit, create } from "../main/knowledge/edits";
 import { pagesChannels } from "../shared/pages/ipc";
-import { workspaceHistory } from "../shared/history/ipc";
+import { pageHistory, workspaceHistory } from "./support/history";
 import { payload } from "../shared/content/blocks";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
 import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
-import { paperServices, startupServices } from "./support/session";
-import { captureVisual, checkButtonStates } from "./support/frontendVisual";
+import { knowledgeServices, paperServices, startupServices } from "./support/session";
+import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
@@ -43,11 +46,22 @@ async function seed(): Promise<{ page: string; other: string; paper: string; vie
     commitEdit({ pageId: page, batch: 0, blocks, pageChildren: blocks.map(block => block.id) }, workspaceHistory);
     const pdf = join(root, "阅读示例.pdf");
     writeFileSync(pdf, knownCoordinatePdf());
-    const { pageId: paper } = await paperServices().importFile(pdf);
+    const papers = paperServices();
+    const { pageId: paper } = await papers.importFile(pdf);
+    if (process.env.LABLOOM_VISUAL_ONLY) {
+        const { files } = await papers.resources(paper);
+        await papers.annotate(paper, { fileId: files[0].id, pageNumber: 1, rectangles: [{ x: 50, y: 690, width: 70, height: 30 }],
+            quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, pageHistory(paper), "yellow");
+        const url = "https://example.invalid/feed";
+        const source = knowledgeServices().create("feed", "阅读订阅", { feed_url: url, feed_last_refreshed: Math.floor(Date.now() / 1000) });
+        native().prepare(`INSERT INTO feed_items(id, source_id, external_id, title, url, authors, summary) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+            .run("visual-feed-item", source.id, "sample", "订阅条目示例", url + "/item", "Labloom", "阅读预览中的示例摘要。");
+    }
     return { page, other, paper, body: blocks[1].id, views };
 }
 
 async function run(): Promise<void> {
+    if (process.env.LABLOOM_VISUAL_ONLY) configureNetwork(async () => new Response(null, { status: 304 }));
     const startup = startupServices(join(root, "profile"));
     startup.restore();
     const directory = join(root, "workspace");
@@ -347,6 +361,8 @@ async function run(): Promise<void> {
         assert.equal(await js("getComputedStyle(get('.ui-menu-separator')).marginBlockStart"), "4px");
         await shot("07-menu-groups");
         console.log("Help and noninteractive menu headings");
+        await key("Escape");
+        await checkVisualCorrections({ js, wait, shot, mouse, key });
     }
     finally {
         win.destroy();

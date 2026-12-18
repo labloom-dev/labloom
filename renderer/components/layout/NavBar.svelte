@@ -1,7 +1,7 @@
 <TitleBar class="workspace-titlebar">
     <div class="tools">
         <IconButton
-            icon="layout-sidebar-left"
+            icon={commandIcons.sidebar}
             label={commandLabel("sidebar")}
             shortcut={commandShortcut("sidebar")}
             pressed={!collapsed}
@@ -9,7 +9,7 @@
         />
         {#each ["back", "forward"] as const as id (id)}
             <IconButton
-                icon={id === "back" ? "arrow-left" : "arrow-right"}
+                icon={commandIcons[id]}
                 label={commandLabel(id)}
                 shortcut={commandShortcut(id)}
                 disabled={disabled(id)}
@@ -73,6 +73,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { type Snippet } from "svelte";
     import { platform, shortcutText } from "../../keys";
     import { commandShortcut } from "../../keybindings.svelte";

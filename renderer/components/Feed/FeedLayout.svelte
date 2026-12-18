@@ -50,13 +50,13 @@
         flex: none;
         min-height: 0;
         display: flex;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .list-pane, .reader-pane {
         flex-direction: column;
     }
     .list-pane, .list-pane :global(.virtual-list) {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     [hidden] {
         display: none;

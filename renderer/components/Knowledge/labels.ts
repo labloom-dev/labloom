@@ -1,4 +1,5 @@
 import { type ContentBlockKind, type PageKind } from "../../../shared/types/content";
+import { type BlockView } from "../../../shared/workspace/viewBlock";
 import { type IconName } from "../utils/Icon.svelte";
 const kindIcons: Record<PageKind, IconName> = { editable: "edit", paper: "book", annotation: "edit", feed: "rss" };
 export function pageIcon(kind: PageKind, series = false): IconName {
@@ -10,3 +11,5 @@ export const blockIcons: Record<ContentBlockKind, IconName> = {
     code: "code", formula: "symbol-operator", table: "table", hr: "horizontal-rule", blocked_reference: "link-external", view: "table",
     image: "file-media", video: "play-circle", file: "file"
 };
+
+export const viewBlockIcons = { table: "layout", board: "project", calendar: "calendar" } as const satisfies Record<BlockView["type"], IconName>;

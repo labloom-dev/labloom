@@ -5,7 +5,7 @@
         {#if page.kind === "paper"}
             <div class="paper-menu">
                 <Menu
-                    items={[{ label: t("command.refreshBibliography"), icon: "refresh",
+                    items={[{ label: t("command.refreshBibliography"), icon: commandIcons.refreshBibliography,
                         disabled: locked || !page.attributes.paper_doi, onselect: refresh }]}
                     align="end"
                 >
@@ -83,6 +83,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { type HistorySource } from "../../../shared/history/ipc";
     import { t, message } from "../../i18n.svelte";

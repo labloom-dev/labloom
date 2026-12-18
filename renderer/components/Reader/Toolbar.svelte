@@ -1,4 +1,4 @@
-<div class="toolbar" role="toolbar" aria-label={t("reader.pdf")}>
+<div class="toolbar" bind:clientHeight={height} role="toolbar" aria-label={t("reader.pdf")}>
     {@render extra?.()}
     <div class="group">
         <IconButton
@@ -100,7 +100,7 @@
         gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
         padding: var(--ui-space-menu) var(--ui-space-4);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         font-size: var(--ui-font-small);
     }
@@ -148,6 +148,7 @@
     import { isScalePreset } from "./pdfjs";
 
     type Props = {
+        height?: number;
         disabled: boolean;
         toggleRegion?: () => void;
         regionDisabled: boolean;
@@ -171,6 +172,7 @@
     };
 
     let {
+        height = $bindable(0),
         disabled,
         toggleRegion,
         regionDisabled,

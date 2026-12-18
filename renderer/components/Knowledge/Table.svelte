@@ -62,7 +62,7 @@
                 {:else}
                     <span class="view-name" class:unnamed={!user.block.name}>{title}</span>
                     <IconButton
-                        icon="edit"
+                        icon={actionIcons.rename}
                         label={t("viewBlock.name")}
                         disabled={readonly}
                         onclick={() => {
@@ -77,15 +77,20 @@
         {#snippet tail()}
             {#if user}
                 {#if user.onexpand}
-                    <IconButton icon="link-external" label={t("viewBlock.openTab")} onkeydown={guardButton} onclick={user.onexpand} />
+                    <IconButton
+                        icon={actionIcons.openExternal}
+                        label={t("viewBlock.openTab")}
+                        onkeydown={guardButton}
+                        onclick={user.onexpand}
+                    />
                 {/if}
                 <Menu
                     items={[
                         ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
-                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), onselect: () => propertiesOpen = true }],
-                        { label: t("editor.properties"), checked: props.params.showProperties !== false,
+                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), icon: commandIcons.toggleProperties, onselect: () => propertiesOpen = true }],
+                        { label: t("editor.properties"), icon: commandIcons.toggleProperties, checked: props.params.showProperties !== false,
                             onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
-                        ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                        ...readonly ? [] : [{ label: t("editor.delete"), icon: actionIcons.remove, onselect: user.onremove }]
                     ]}
                 >
                     {#snippet trigger({ props })}
@@ -131,83 +136,85 @@
             onchange={changeCardProperties}
         />
     {/if}
-    <ViewConditions
-        conditions={query.conditions}
-        definitions={defs}
-        {label}
-        {zone}
-        {names}
-        {readonly}
-        {invalidConditions}
-        total={layout.ids.size}
-        onchange={changeConditions}
-        onfocus={index => {
-            focusFilter = { index };
-            filterOpen = true;
-        }}
-    />
-    {#each viewWarnings as warning (warning.key)}
-        <div class="view-warning">{t(warning.message, { view: warning.view, field: warning.field })}</div>
-    {/each}
-    {#if configError}<div class="error">{message(configError)}</div>{/if}
-    {#if error}
-        <div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>
-    {/if}
     <div class="library-body" bind:clientWidth={bodyWidth}>
-        {#if board}
-            <BoardGrid
-                bind:this={boardGrid}
-                {layout}
-                {rows}
-                {columns}
-                bind:selected={() => displayedSelection, next => selected = next}
-                pending={resultsPending}
-                {title}
-                {groupLabel}
-                {cell}
-                onrange={range}
-                ongroup={toggleGroup}
-                {actions}
-                onopen={open}
-                ondelete={() => remove()}
-                onedit={readonly ? undefined : beginEdit}
-                editor={editCell}
-                {canDrag}
-                onmove={moveCards}
-                onposition={user?.onlocation ? queuePosition : undefined}
-                collapsible={!!group && !readonly}
-            />
-        {:else}
-            <TableGrid
-                bind:this={grid}
-                {layout}
-                {rows}
-                {columns}
-                {choices}
-                {sort}
-                bind:selected={() => displayedSelection, next => selected = next}
-                pending={resultsPending}
+        <div class="library-content">
+            <ViewConditions
+                conditions={query.conditions}
+                definitions={defs}
                 {label}
-                {cell}
-                {title}
-                {groupLabel}
+                {zone}
+                {names}
                 {readonly}
-                commitWidth={!!user}
-                onsort={sortBy}
-                oncolumns={columns => changeLayout({ columns })}
-                onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
-                onrange={range}
-                onposition={user?.onlocation ? queuePosition : undefined}
-                ongroup={toggleGroup}
-                onfiles={canImport && !busy ? importPDF : undefined}
-                {actions}
-                paperActions={trash || user ? undefined : paperActions}
-                onopen={open}
-                ondelete={() => remove()}
-                onedit={trash || readonly ? undefined : beginEdit}
-                editor={editCell}
+                {invalidConditions}
+                total={layout.ids.size}
+                onchange={changeConditions}
+                onfocus={index => {
+                    focusFilter = { index };
+                    filterOpen = true;
+                }}
             />
-        {/if}
+            {#each viewWarnings as warning (warning.key)}
+                <div class="view-warning">{t(warning.message, { view: warning.view, field: warning.field })}</div>
+            {/each}
+            {#if configError}<div class="error">{message(configError)}</div>{/if}
+            {#if error}
+                <div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>
+            {/if}
+            {#if board}
+                <BoardGrid
+                    bind:this={boardGrid}
+                    {layout}
+                    {rows}
+                    {columns}
+                    bind:selected={() => displayedSelection, next => selected = next}
+                    pending={resultsPending}
+                    {title}
+                    {groupLabel}
+                    {cell}
+                    onrange={range}
+                    ongroup={toggleGroup}
+                    {actions}
+                    onopen={open}
+                    ondelete={() => remove()}
+                    onedit={readonly ? undefined : beginEdit}
+                    editor={editCell}
+                    {canDrag}
+                    onmove={moveCards}
+                    onposition={user?.onlocation ? queuePosition : undefined}
+                    collapsible={!!group && !readonly}
+                />
+            {:else}
+                <TableGrid
+                    bind:this={grid}
+                    {layout}
+                    {rows}
+                    {columns}
+                    {choices}
+                    {sort}
+                    bind:selected={() => displayedSelection, next => selected = next}
+                    pending={resultsPending}
+                    {label}
+                    {cell}
+                    {title}
+                    {groupLabel}
+                    {readonly}
+                    commitWidth={!!user}
+                    onsort={sortBy}
+                    oncolumns={columns => changeLayout({ columns })}
+                    onreset={() => changeLayout({ columns: defaultColumns(tablePreset) })}
+                    onrange={range}
+                    onposition={user?.onlocation ? queuePosition : undefined}
+                    ongroup={toggleGroup}
+                    onfiles={canImport && !busy ? importPDF : undefined}
+                    {actions}
+                    paperActions={trash || user ? undefined : paperActions}
+                    onopen={open}
+                    ondelete={() => remove()}
+                    onedit={trash || readonly ? undefined : beginEdit}
+                    editor={editCell}
+                />
+            {/if}
+        </div>
         {#if props.params.showProperties !== false}
             <Resizer
                 direction="vertical"
@@ -260,7 +267,8 @@
         color: var(--ui-danger);
     }
     aside {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
         flex: none;
         overflow: auto;
         min-width: 0;
@@ -275,10 +283,19 @@
         color: var(--ui-text-secondary);
     }
     .library-body {
+        --ui-sash-line: transparent;
         flex: 1;
         display: flex;
         min-width: 0;
         min-height: 0;
+    }
+    .library-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        background: var(--ui-surface-window);
     }
 </style>
 
@@ -308,6 +325,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import { libraryText } from "../../../shared/attrs/format";
@@ -1028,7 +1046,7 @@
     function paperActions(ids: string[], hasDOI: boolean): import("../base/Menu.svelte").MenuItem[] {
         const papers = new SvelteSet(ids), ordered = index.ids.filter(id => papers.delete(id)).concat([...papers]);
         return [
-            { label: t("command.refreshBibliography"), icon: "refresh", disabled: readonly || !hasDOI,
+            { label: t("command.refreshBibliography"), icon: commandIcons.refreshBibliography, disabled: readonly || !hasDOI,
                 onselect: () => void operate(() => refreshBibliography(ordered, props.source)) },
             ...bibliographyActions(() => ({ kind: "papers", ids: ordered }))
         ];

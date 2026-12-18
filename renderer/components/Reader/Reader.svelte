@@ -1,6 +1,7 @@
 <div class="reader" onkeydown={onkeydown} oncopy={copySelection}>
     <Toolbar
         bind:this={toolbar}
+        bind:height={toolbarHeight}
         disabled={status.kind !== "ready" || !!error}
         {pageNumber}
         {pagesCount}
@@ -124,7 +125,7 @@
         position: absolute;
         inset: 0;
         overflow: auto;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .viewer.selecting {
         cursor: text;
@@ -208,7 +209,7 @@
         padding: var(--ui-space-4);
         margin: 0;
         overflow: auto;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
     }
@@ -255,6 +256,7 @@
 
     type HighlightRequest = { id: string; fileId: string };
     type Props = {
+        toolbarHeight?: number;
         source: ReaderSource | null;
         /** Restored whenever a document finishes loading; later changes are ignored. */
         viewState?: ReaderViewState;
@@ -289,7 +291,8 @@
         | { kind: "ready" }
         | { kind: "error"; error: FailureInfo };
 
-    const {
+    let {
+        toolbarHeight = $bindable(0),
         source,
         viewState,
         onViewStateChange,

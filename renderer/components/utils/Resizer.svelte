@@ -24,7 +24,6 @@
         flex: none;
         touch-action: none;
         outline: none;
-        background: var(--ui-surface-panel);
     }
     .sash.vertical {
         width: var(--ui-sash-size);
@@ -41,9 +40,10 @@
         pointer-events: none;
     }
     .sash::before {
-        background: var(--ui-divider);
+        background: var(--ui-sash-line, var(--ui-divider));
     }
     .sash.vertical::before {
+        inset-block-start: var(--ui-sash-line-start, 0);
         width: var(--ui-stroke);
         margin-inline: auto;
     }

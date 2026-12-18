@@ -29,13 +29,13 @@
         onclick={onorder}
     />
     <IconButton
-        icon={refreshing ? "loading" : "refresh"}
+        icon={refreshing ? "loading" : actionIcons.refresh}
         label={t(refreshing ? "feed.refreshing" : "feed.refreshAll")}
         aria-busy={refreshing}
         disabled={refreshing || !canRefresh}
         onclick={onrefresh}
     />
-    <IconButton icon="add" label={t("feed.addSource")} data-feed-add onclick={onadd} />
+    <IconButton icon={actionIcons.add} label={t("feed.addSource")} data-feed-add onclick={onadd} />
 </header>
 
 
@@ -90,6 +90,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { type FeedRead, type FeedOrder } from "../../../shared/types/feed";
     import { type FeedScope } from "../../../shared/workspace/FeedParams";
     import { t } from "../../i18n.svelte";

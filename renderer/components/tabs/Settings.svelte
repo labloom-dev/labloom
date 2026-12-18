@@ -148,7 +148,7 @@
         flex: none;
         width: 15em;
         padding-inline: var(--ui-space-4);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         overflow: auto;
         border-inline-end: var(--ui-stroke) solid var(--ui-divider);
     }

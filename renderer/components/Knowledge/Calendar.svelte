@@ -115,7 +115,7 @@
             <IconButton
                 class="calendar-create"
                 data-calendar-create
-                icon="add"
+                icon={commandIcons.newPage}
                 label={commandLabel("newPage")}
                 shortcut={commandShortcut("newPage")}
                 disabled={readonly || !fields.date || !!fields.date.readonly || pending || busy || !!draft}
@@ -133,7 +133,7 @@
                             if (user && !readonly) user.onsettings(switchBlockView({ ...user.block, query: { ...user.block.query, conditions: query.conditions } }, type, defs.values()));
                         }),
                         ...header(),
-                        ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                        ...readonly ? [] : [{ label: t("editor.delete"), icon: actionIcons.remove, onselect: user.onremove }]
                     ]}
                 >
                     {#snippet trigger({ props })}
@@ -400,6 +400,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack } from "svelte";
     import { calendarShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, startOfWeek, validTimeSeconds } from "../../../shared/content/time";
@@ -948,8 +949,8 @@
         const allEditable = !readonly && ids.every(id => pageIndex.get(id)?.kind === "editable");
         const items: MenuItem[] = pageMenu({ id: page.id, kind: page.kind, attributes: { pinned: page.pinned } }, props.source, ids, true, allEditable)
             .filter(item => !readonly || item.id === "open" || item.id === "openSide")
-            .map(item => ({ label: item.label, disabled: item.disabled, shortcut: item.shortcut, onselect: item.run }));
-        if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), onselect: () => toggle(page) });
+            .map(item => ({ label: item.label, icon: item.icon, disabled: item.disabled, shortcut: item.shortcut, onselect: item.run }));
+        if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), icon: done(page) ? actionIcons.unread : actionIcons.read, onselect: () => toggle(page) });
         return items;
     });
     function context(id: string, x: number, y: number, agenda: boolean): void {

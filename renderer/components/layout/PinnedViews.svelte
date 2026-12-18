@@ -29,6 +29,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { type SavedView } from "../../../shared/workspace/table";
     import { t } from "../../i18n.svelte";
     import { primaryModifier } from "../../keys";
@@ -53,18 +54,18 @@
 
     function actions(view: SavedView): MenuItem[] {
         return [
-            { label: t("savedView.open"), onselect: () => openSavedView(view.source, view.id) },
-            { label: t("savedView.openNew"), onselect: () => openSavedView(view.source, view.id, true) },
-            { label: t("savedView.rename"), onselect: () => {
+            { label: t("savedView.open"), icon: actionIcons.open, onselect: () => openSavedView(view.source, view.id) },
+            { label: t("savedView.openNew"), icon: actionIcons.openSide, onselect: () => openSavedView(view.source, view.id, true) },
+            { label: t("savedView.rename"), icon: actionIcons.rename, onselect: () => {
                 restoreId = view.id;
                 nameRequest = { kind: "rename", name: view.name, run: async name => {
                     await renameSavedView(view.id, name);
                 } };
             } },
-            { label: t("savedView.unpin"), onselect: () => void perform(async () => {
+            { label: t("savedView.unpin"), icon: actionIcons.unpin, onselect: () => void perform(async () => {
                 await pinSavedView(view.id, false);
             }) },
-            { label: t("savedView.delete"), onselect: () => deleteRequest = { name: view.name, run: () => removeSavedView(view.id) } }
+            { label: t("savedView.delete"), icon: actionIcons.remove, onselect: () => deleteRequest = { name: view.name, run: () => removeSavedView(view.id) } }
         ];
     }
 </script>

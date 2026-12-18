@@ -83,7 +83,7 @@
         {#if oncreate}
             <IconButton
                 data-table-create
-                icon="add"
+                icon={commandIcons.newPage}
                 label={t("library.create")}
                 shortcut={commandShortcut("newPage")}
                 disabled={busy}
@@ -95,7 +95,7 @@
             <div class="import-actions">
                 <IconButton
                     data-table-import
-                    icon="document-import"
+                    icon={commandIcons.importPDF}
                     label={t("command.importPDF")}
                     shortcut={commandShortcut("importPDF")}
                     disabled={busy}
@@ -104,8 +104,8 @@
                 {#if onbibtex || onpackage}
                     <Menu
                         items={[
-                            ...(onbibtex ? [{ label: t("command.importBibTeX"), onselect: onbibtex }] : []),
-                            ...(onpackage ? [{ label: t("command.importPagePackage"), onselect: onpackage }] : [])
+                            ...(onbibtex ? [{ label: t("command.importBibTeX"), icon: commandIcons.importBibTeX, onselect: onbibtex }] : []),
+                            ...(onpackage ? [{ label: t("command.importPagePackage"), icon: commandIcons.importPagePackage, onselect: onpackage }] : [])
                         ]}
                     >
                         {#snippet trigger({ props })}
@@ -116,7 +116,7 @@
             </div>
         {:else if onpackage}
             <IconButton
-                icon="file-zip"
+                icon={commandIcons.importPagePackage}
                 label={t("command.importPagePackage")}
                 shortcut={commandShortcut("importPagePackage")}
                 disabled={busy}
@@ -126,7 +126,7 @@
         {#if onidentifier}
             <IconButton
                 data-paper-identifier
-                icon="wand"
+                icon={commandIcons.addByIdentifier}
                 label={t("command.addByIdentifier")}
                 shortcut={commandShortcut("addByIdentifier")}
                 disabled={busy}
@@ -203,6 +203,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { untrack, type Snippet } from "svelte";
     import { type ViewQuery, type ViewSort } from "../../../shared/workspace/query";

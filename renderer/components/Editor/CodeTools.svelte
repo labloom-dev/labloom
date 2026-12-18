@@ -75,7 +75,7 @@
         right: 0;
         z-index: 1;
         visibility: hidden;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
     }
     :global([data-kind="code"]:is(:hover, .code-active, :focus-within, .source-block)) .code-tools {
         visibility: visible;

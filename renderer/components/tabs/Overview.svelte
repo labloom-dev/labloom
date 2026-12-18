@@ -8,13 +8,13 @@
 <section class="overview">
     <header class="overview-actions">
         <IconButton
-            icon="add"
+            icon={commandIcons.newPage}
             label={commandLabel("newPage")}
             shortcut={commandShortcut("newPage")}
             onclick={() => runCommand("newPage")}
         />
         <IconButton
-            icon="document-import"
+            icon={commandIcons.importPDF}
             label={commandLabel("importPDF")}
             shortcut={commandShortcut("importPDF")}
             onclick={() => void perform(() => importPapers(source))}
@@ -145,7 +145,7 @@
         gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
         padding-inline: var(--ui-space-4);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         font-size: var(--ui-font-small);
         color: var(--ui-text-secondary);
@@ -220,6 +220,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { commandShortcut } from "../../keybindings.svelte";
     import { secondsToDay, secondsToHour, secondsToMinute } from "../../../shared/content/time";
@@ -400,7 +401,7 @@
     let contextList: VirtualList;
     const anchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const entries = $derived(menu && target ? pageMenu({ id: target.id, kind: target.kind, attributes: { pinned: target.pinned } }, source, [target.id], true)
-        .map(item => ({ label: item.label, disabled: item.disabled, shortcut: item.id === "open" ? item.shortcut : undefined, onselect: item.run })) : []);
+        .map(item => ({ label: item.label, icon: item.icon, disabled: item.disabled, shortcut: item.id === "open" ? item.shortcut : undefined, onselect: item.run })) : []);
     function context(page: OverviewPage | undefined, list: VirtualList, x: number, y: number): void {
         if (!page) return;
         contextList = list;

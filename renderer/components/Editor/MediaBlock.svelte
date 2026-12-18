@@ -52,7 +52,7 @@
     }
     .visual {
         border-radius: var(--ui-radius-control);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
     }
     .media-image, img, video {
         display: block;

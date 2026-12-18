@@ -9,7 +9,7 @@
         <IconButton
             {...props}
             class="operations-toggle"
-            icon="list-ordered"
+            icon={commandIcons.showOperations}
             size="var(--ui-icon-large)"
             label={commandLabel("showOperations")}
             badge={active}
@@ -31,6 +31,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { commandLabel } from "../../i18n.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Popover from "../base/Popover.svelte";

@@ -97,7 +97,7 @@
             style:left={handle.left + "px"}
         >
             <IconButton
-                icon="gripper"
+                icon={commandIcons.blockMenu}
                 label={commandLabel("blockMenu")}
                 shortcut={commandShortcut("blockMenu")}
                 onpointerdown={handleDown}
@@ -112,7 +112,7 @@
             />
             {#if handle.children}
                 <IconButton
-                    icon={handle.folded ? "chevron-right" : "chevron-down"}
+                    icon={handle.folded ? actionIcons.expand : actionIcons.collapse}
                     aria-expanded={!handle.folded}
                     label={t(handle.folded ? "editor.unfold" : "editor.fold")}
                     shortcut={shortcutText(blockShortcuts.fold)}
@@ -169,7 +169,7 @@
         bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)}
         first
         anchor={{ getBoundingClientRect: () => new DOMRect(webChoice?.x, webChoice?.y, 0, 0) }}
-        items={[{ label: t("editor.pasteLink"), onselect: () => resolveWebPaste(false) },
+        items={[{ label: t("editor.pasteLink"), icon: actionIcons.inlineReference, onselect: () => resolveWebPaste(false) },
             { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]}
         onrestore={restoreEditor}
     />
@@ -203,7 +203,8 @@
         gap: var(--ui-space-3);
         padding-inline: var(--ui-editor-gutter);
         min-height: var(--ui-toolbar-height);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
+        border-block-end: var(--ui-stroke) solid var(--ui-divider);
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
     }
@@ -277,6 +278,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { pressedStep, primaryModifier, otherModifier, localShortcut, shortcutText } from "../../keys";
     import Icon from "../utils/Icon.svelte";

@@ -1,4 +1,4 @@
-<Button {...props} class="search-trigger" icon="search" aria-keyshortcuts={commandAria("search")}>{commandLabel("search")}</Button>
+<Button {...props} class="search-trigger" icon={commandIcons.search} aria-keyshortcuts={commandAria("search")}>{commandLabel("search")}</Button>
 
 
 <style>
@@ -16,6 +16,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { commandAria } from "../../keybindings.svelte";
     import { type HTMLButtonAttributes } from "svelte/elements";
     import { commandLabel } from "../../i18n.svelte";

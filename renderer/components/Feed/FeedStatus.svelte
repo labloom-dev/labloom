@@ -123,7 +123,7 @@
         display: inline-flex;
         align-items: center;
         border-radius: var(--ui-radius-control);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
         padding-inline-start: var(--ui-space-2);
         white-space: nowrap;
     }

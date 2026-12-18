@@ -5,7 +5,8 @@ import { convertibleKinds } from "../../../shared/content/blockLabels";
 import { conversionCommand } from "../../../shared/content/commands";
 import en from "../../../locales/en.json";
 import * as i18n from "../../i18n.svelte";
-import { blockIcons } from "../Knowledge/labels";
+import { actionIcons } from "../utils/commandIcons";
+import { blockIcons, viewBlockIcons } from "../Knowledge/labels";
 import { type IconName } from "../utils/Icon.svelte";
 
 type Reference = "inline" | "reference" | "sync";
@@ -24,13 +25,13 @@ const aliases: Record<string, string> = { paragraph: "text plain", heading_1: "h
 export function insertItems(query: string): InsertItem[] {
     const rows: InsertItem[] = convertibleKinds.map(kind => ({ kind, label: i18n.t(`block.${kind}`), icon: blockIcons[kind],
         shortcut: keybindings.commandShortcut(conversionCommand(kind)), terms: en.block[kind] + " " + (aliases[kind] ?? ""), group: 0 }));
-    rows.push({ kind: "table-view", label: i18n.t("viewBlock.table"), icon: "layout", terms: en.viewBlock.table, group: 0 },
-        { kind: "board-view", label: i18n.t("viewBlock.board"), icon: "project", terms: en.viewBlock.board, group: 0 },
-        { kind: "calendar-view", label: i18n.t("viewBlock.calendar"), icon: "calendar", terms: en.viewBlock.calendar, group: 0 });
+    rows.push({ kind: "table-view", label: i18n.t("viewBlock.table"), icon: viewBlockIcons.table, terms: en.viewBlock.table, group: 0 },
+        { kind: "board-view", label: i18n.t("viewBlock.board"), icon: viewBlockIcons.board, terms: en.viewBlock.board, group: 0 },
+        { kind: "calendar-view", label: i18n.t("viewBlock.calendar"), icon: viewBlockIcons.calendar, terms: en.viewBlock.calendar, group: 0 });
     for (const kind of mediaKinds) rows.push({ kind, label: i18n.t(`block.${kind}`), icon: blockIcons[kind], terms: en.block[kind], group: 1 });
     for (const kind of ["inline", "reference", "sync"] as const) rows.push({ kind, label: i18n.t(`insertReference.${kind}`),
-        icon: kind === "sync" ? "sync" : "link-external", terms: en.insertReference[kind], group: 2 });
-    rows.push({ kind: "inline-formula", label: i18n.t("editor.inlineFormula"), icon: "symbol-operator", terms: en.editor.inlineFormula, group: 2 });
+        icon: kind === "sync" ? actionIcons.sync : actionIcons.inlineReference, terms: en.insertReference[kind], group: 2 });
+    rows.push({ kind: "inline-formula", label: i18n.t("editor.inlineFormula"), icon: actionIcons.inlineFormula, terms: en.editor.inlineFormula, group: 2 });
     const needle = query.trim().toLowerCase();
     return rows.filter(item => (item.label + " " + item.terms).toLowerCase().includes(needle));
 }

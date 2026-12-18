@@ -1,7 +1,7 @@
 {#if recycled || error}
     <div class="page-status" role="status">
         {#if recycled}
-            <span>{t("editor.trashed")}</span><Button variant="text" disabled={busy} onclick={onrestore}>{t("pageAction.restore")}</Button>
+            <span>{t("editor.trashed")}</span><Button variant="text" icon={actionIcons.restore} disabled={busy} onclick={onrestore}>{t("pageAction.restore")}</Button>
         {/if}
         {#if error}<span class="failure" title={error}>{error}</span>{/if}
     </div>
@@ -16,7 +16,8 @@
         gap: var(--ui-space-3);
         padding-inline: var(--ui-editor-gutter);
         min-height: var(--ui-toolbar-height);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
     }
@@ -31,6 +32,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
 

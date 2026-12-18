@@ -1,4 +1,8 @@
-<div class="paper-panel" bind:clientWidth={width}>
+<div
+    class="paper-panel"
+    bind:clientWidth={width}
+    style:--paper-toolbar-height={pdfs.length ? (toolbarHeight + (adjustment ? adjustmentHeight : 0)) + "px" : undefined}
+>
     <div
         class="pdf-area"
         class:dropping
@@ -11,7 +15,7 @@
         }}
     >
         {#if adjustment}
-            <div class="adjustment-bar">
+            <div class="adjustment-bar" bind:clientHeight={adjustmentHeight}>
                 <Button
                     variant={adjustment.mode === "text" ? "primary" : "secondary"}
                     disabled={adjustment.applying}
@@ -29,6 +33,7 @@
         {#if pdfs.length}
             <Reader
                 bind:this={reader}
+                bind:toolbarHeight
                 {source}
                 {fileId}
                 {viewState}
@@ -230,7 +235,7 @@
         flex: 1;
         min-width: 0;
         min-height: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .adjustment-bar {
         display: flex;
@@ -239,7 +244,7 @@
         gap: var(--ui-space-2);
         padding: var(--ui-space-2);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .pdf-area.dropping::after {
         content: "";
@@ -267,6 +272,7 @@
         margin: 0;
     }
     .paper-sash {
+        --ui-sash-line-start: var(--paper-toolbar-height, 0px);
         display: flex;
         flex: none;
     }
@@ -275,7 +281,7 @@
         flex: none;
         width: max(240px, min(calc(100% - 364px), var(--paper-sidebar-width)));
         min-height: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .paper-sidebar :global(.paper-sidebar-tabs) {
         display: flex;
@@ -287,12 +293,12 @@
     .paper-sidebar :global(.paper-sidebar-tabs-list) {
         display: flex;
         flex: none;
-        min-height: var(--ui-toolbar-height);
+        min-height: max(var(--ui-toolbar-height), var(--paper-toolbar-height, 0px));
         align-items: center;
         padding-inline: var(--ui-space-4);
         gap: var(--ui-space-2);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .paper-sidebar :global([data-tabs-trigger][data-state="active"]) {
         background: var(--ui-active-surface);
@@ -353,6 +359,9 @@
             height: 40%;
             min-height: var(--ui-toolbar-height);
             border-top: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .paper-sidebar :global(.paper-sidebar-tabs-list) {
+            min-height: var(--ui-toolbar-height);
         }
         .paper-sash {
             display: none;
@@ -422,6 +431,8 @@
     let source = $state.raw<ReaderSource | null>(null);
     let viewState = $state.raw<ReaderViewState>();
     let reader = $state<Reader>();
+    let toolbarHeight = $state(0);
+    let adjustmentHeight = $state(0);
     let selection = $state.raw<AnnotationInput | null>(null);
     let selectionMode: "text" | "area" = "text";
     let selectedId = $state<string | null>(null);

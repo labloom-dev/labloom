@@ -56,16 +56,17 @@
 
 
 <script lang="ts">
+    import { commandIcon } from "../utils/commandIcons";
     import TabBar from "./TabBar.svelte";
     import TabItem from "./TabItem.svelte";
     import { type MenuItem } from "../base/Menu.svelte";
     import { type IconName } from "../utils/Icon.svelte";
-    import { pageIcon } from "../Knowledge/labels";
+    import { pageIcon, viewBlockIcons } from "../Knowledge/labels";
     import { destinationIcons } from "../layout/destinations";
     import { commandLabel, t } from "../../i18n.svelte";
     import { commandDisabled, runCommand } from "../layout/commands";
     import { pageAppearance } from "./pageTitles";
-    import { observeViewBlock, viewBlockIcons } from "../Knowledge/viewBlockState";
+    import { observeViewBlock } from "../Knowledge/viewBlockState";
     import { type XYDirection } from "../XYDirection";
     import { acceptTabDrop, dropTab, focusTabGroup, tabBoundary, tabDragType } from "./interactions";
     import { tick } from "svelte";
@@ -117,7 +118,7 @@
     }
     function tabMenu(id: TabID): MenuItem[] {
         function item(command: Command, label = commandLabel(command)): MenuItem {
-            return { label, shortcut: commandShortcut(command), disabled: commandDisabled(command, id), onselect: () => runCommand(command, id) };
+            return { label, icon: commandIcon(command), shortcut: commandShortcut(command), disabled: commandDisabled(command, id), onselect: () => runCommand(command, id) };
         }
         return [
             { group: t("menuGroup.tabs") },

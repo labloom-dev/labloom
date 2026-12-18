@@ -136,7 +136,7 @@
     .properties {
         padding: var(--ui-space-4);
         color: var(--ui-text);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         font-size: var(--ui-font-small);
     }
     .properties > :global(section + section) {

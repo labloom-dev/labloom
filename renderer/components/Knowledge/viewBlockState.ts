@@ -5,10 +5,8 @@ import { blockViewTypes, type BlockView } from "../../../shared/workspace/viewBl
 import { pageTitle } from "../Tab/pageTitles";
 import * as i18n from "../../i18n.svelte";
 import * as feedback from "./feedback.svelte";
-import { type IconName } from "../utils/Icon.svelte";
+import { viewBlockIcons } from "./labels";
 import { type MenuItem } from "../base/Menu.svelte";
-
-export const viewBlockIcons = { table: "layout", board: "project", calendar: "calendar" } as const satisfies Record<BlockView["type"], IconName>;
 
 export function viewBlockTypeItems(type: BlockView["type"], select: (type: BlockView["type"]) => void): MenuItem[] {
     return blockViewTypes.map(value => ({ label: i18n.t(`viewBlock.${value}`), icon: viewBlockIcons[value], checked: value === type, onselect: () => select(value) }));

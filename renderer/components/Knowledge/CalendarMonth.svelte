@@ -118,7 +118,7 @@
         text-align: center;
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .day {
         display: flex;
@@ -168,10 +168,10 @@
         flex: 0 0 var(--agenda-width);
         min-width: 0;
         min-height: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
-    .agenda :global(.virtual-list) {
-        background: var(--ui-surface-panel);
+    .month-grid + .agenda {
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
     }
     .agenda-header {
         display: flex;
@@ -204,6 +204,10 @@
         }
         .agenda {
             flex: 1 0 calc(8 * var(--ui-row-height));
+            border-block-start: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .month-grid + .agenda {
+            border-inline-start: 0;
         }
     }
 </style>

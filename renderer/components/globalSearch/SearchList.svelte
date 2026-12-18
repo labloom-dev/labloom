@@ -13,6 +13,7 @@
     {@render beforeResults?.()}
     <div
         class="search-results"
+        class:has-icons={options.some(row => row.icon)}
         id={listId}
         role="listbox"
         aria-label={t("quickOpen.results")}
@@ -31,7 +32,7 @@
         {#each options.slice(start, end) as row, local (row.id)}
             {@const i = start + local}
             <div
-                data-result
+                data-result={row.id}
                 style:height={(offsets[i + 1] - offsets[i]) + "px"}
                 style:padding-inline-start={row.depth ? `calc(${row.depth} * var(--ui-space-5))` : undefined}
             >
@@ -120,6 +121,11 @@
         padding: var(--ui-space-1) var(--ui-space-3);
         gap: var(--ui-space-3);
         align-items: flex-start;
+    }
+    .has-icons :global(.ui-row-main:not(:has(> .icon))::before) {
+        content: "";
+        width: var(--ui-icon-normal);
+        flex: none;
     }
     [data-result] :global(.ui-row-main > .icon) {
         margin-top: var(--ui-space-1);

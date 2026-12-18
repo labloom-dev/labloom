@@ -21,17 +21,19 @@
         {#if views.active}
             <ListRow
                 title={t("savedView.rename")}
+                icon={actionIcons.rename}
                 onclick={() => nameAction("rename", views.active?.name ?? "", views.rename)}
             />
-            <ListRow title={t("savedView.copy")} onclick={() => nameAction("copy", "", views.copy)} />
-            <ListRow title={t("savedView.temporary")} onclick={() => run(views.temporary)} />
+            <ListRow title={t("savedView.copy")} icon={actionIcons.duplicate} onclick={() => nameAction("copy", "", views.copy)} />
+            <ListRow title={t("savedView.temporary")} icon={actionIcons.detach} onclick={() => run(views.temporary)} />
             <ListRow
                 title={t(views.active.pinned ? "savedView.unpin" : "savedView.pin")}
+                icon={views.active.pinned ? actionIcons.unpin : actionIcons.pin}
                 onclick={() => run(() => void perform(views.pin))}
             />
-            <ListRow title={t("savedView.delete")} onclick={remove} />
+            <ListRow title={t("savedView.delete")} icon={actionIcons.remove} onclick={remove} />
         {:else}
-            <ListRow title={t("savedView.save")} onclick={() => nameAction("save", "", views.save)} />
+            <ListRow title={t("savedView.save")} icon={actionIcons.save} onclick={() => nameAction("save", "", views.save)} />
         {/if}
     </div>
 </Popover>
@@ -75,6 +77,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { primaryModifier } from "../../keys";
     import { t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";

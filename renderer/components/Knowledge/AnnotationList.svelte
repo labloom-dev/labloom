@@ -146,6 +146,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { primaryModifier, otherModifier, pressedStep, shortcutText } from "../../keys";
     import { tick, untrack } from "svelte";
     import { annotationColors } from "../../../shared/content/annotations";
@@ -212,12 +213,12 @@
         const id = menuId, item = id ? rows[indices.get(id) ?? -1] : undefined;
         if (!item) return [];
         return [
-            { label: t("reader.changeColor"), icon: "symbol-color", disabled: readOnly, items:
+            { label: t("reader.changeColor"), icon: actionIcons.color, disabled: readOnly, items:
                 (Object.keys(annotationColors) as (keyof typeof annotationColors)[]).map(color => ({
                     label: t(`color.${color}`), checked: item.color === color, onselect: () => oncolor(item.id, color)
                 })) },
-            { label: t("reader.openAnnotation"), shortcut: shortcutText("fileId" in item ? annotationShortcuts.openTab : annotationShortcuts.edit), onselect: () => onopen(item.id) },
-            { label: t("reader.deleteAnnotation"), icon: "trash", shortcut: shortcutText(annotationShortcuts.remove), disabled: readOnly, onselect: () => onremove(item.id) }
+            { label: t("reader.openAnnotation"), icon: actionIcons.open, shortcut: shortcutText("fileId" in item ? annotationShortcuts.openTab : annotationShortcuts.edit), onselect: () => onopen(item.id) },
+            { label: t("reader.deleteAnnotation"), icon: actionIcons.remove, shortcut: shortcutText(annotationShortcuts.remove), disabled: readOnly, onselect: () => onremove(item.id) }
         ];
     });
 

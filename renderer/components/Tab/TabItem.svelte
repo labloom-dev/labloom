@@ -32,7 +32,7 @@
             </Tabs.Trigger>
             <IconButton
                 class="close-tab"
-                icon="close"
+                icon={commandIcons.closeTab}
                 size="var(--ui-icon-small)"
                 label={t("shell.closeNamed", { title })}
                 onclick={event => {
@@ -123,6 +123,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { Tabs } from "bits-ui";
     import { t } from "../../i18n.svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";

@@ -27,7 +27,7 @@
         {/each}
     {/if}
     <IconButton
-        icon={alt ? "split-vertical" : "split-horizontal"}
+        icon={commandIcons[splitId]}
         label={commandLabel(splitId)}
         shortcut={commandShortcut(splitId)}
         onpointerenter={event => alt = event.altKey}
@@ -35,7 +35,7 @@
     />
     {#if canCloseGroup}
         <IconButton
-            icon="close"
+            icon={commandIcons.closeTabGroup}
             label={commandLabel("closeTabGroup")}
             shortcut={commandShortcut("closeTabGroup")}
             onclick={onclosegroup}
@@ -44,9 +44,9 @@
     <Menu
         items={[
             ...focused && header?.menu.length ? [...header.menu, { separator: true } as const] : [],
-            { label: commandLabel("splitDown"), shortcut: commandShortcut("splitDown"), onselect: () => onsplit(true) },
-            ...(canCloseGroup ? [{ label: commandLabel("closeTabGroup"), shortcut: commandShortcut("closeTabGroup"), onselect: onclosegroup }] : []),
-            { label: t("shell.closeAll"), shortcut: commandShortcut("closeAllTabs"), disabled: !hasTabs, onselect: oncloseall }
+            { label: commandLabel("splitDown"), icon: commandIcons.splitDown, shortcut: commandShortcut("splitDown"), onselect: () => onsplit(true) },
+            ...(canCloseGroup ? [{ label: commandLabel("closeTabGroup"), icon: commandIcons.closeTabGroup, shortcut: commandShortcut("closeTabGroup"), onselect: onclosegroup }] : []),
+            { label: t("shell.closeAll"), icon: commandIcons.closeAllTabs, shortcut: commandShortcut("closeAllTabs"), disabled: !hasTabs, onselect: oncloseall }
         ]}
     >
         {#snippet trigger({ props })}
@@ -92,6 +92,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { Tabs } from "bits-ui";
     import { type Snippet } from "svelte";

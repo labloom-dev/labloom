@@ -128,7 +128,7 @@
         position: sticky;
         top: 0;
         z-index: 4;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         color: var(--ui-text-secondary);
         border-block-end: var(--ui-stroke) solid var(--ui-divider);
     }
@@ -175,7 +175,7 @@
         position: sticky;
         inset-inline-start: 0;
         z-index: 3;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .ruler {
         font-size: var(--ui-font-small);

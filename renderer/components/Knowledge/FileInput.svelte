@@ -2,7 +2,10 @@
     {#each files as file (file.id)}
         <div class="file-row">
             {#if openPaperPDF}
-                <Menu context items={[{ label: t("library.openFile"), onselect: () => external(file) }]}>
+                <Menu
+                    context
+                    items={[{ label: t("library.openFile"), icon: actionIcons.openExternal, onselect: () => external(file) }]}
+                >
                     {#snippet trigger({ props })}
                         <TextButton
                             {...props}
@@ -132,6 +135,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Menu from "../base/Menu.svelte";
     import Popover from "../base/Popover.svelte";

@@ -53,16 +53,9 @@
     .activity > :global(button.ui-icon-button:hover:enabled) {
         background: var(--ui-hover);
     }
-    .activity > :global(button.ui-icon-button[aria-pressed="true"]) {
+    .activity > :global(button.ui-icon-button[aria-pressed="true"]:enabled) {
         background: var(--ui-active-surface);
         color: var(--ui-active-text);
-    }
-    .activity > :global([aria-pressed="true"]::before) {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 calc((var(--ui-button-height) - var(--ui-activity-width)) / 2);
-        width: var(--ui-active-border);
-        background: var(--ui-accent);
     }
     .activity :global(:is(.operations-toggle, .bottom)) {
         margin-top: auto;

@@ -221,7 +221,7 @@
     .group-row {
         min-width: var(--library-min-width);
         height: var(--ui-row-height);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .group-row.cursor {
         color: var(--ui-active-text);
@@ -236,7 +236,7 @@
         transform: translateY(var(--group-offset));
     }
     .sticky-group :global(button) {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     :global(button.group-header) {
         width: 100%;
@@ -258,6 +258,8 @@
 
 
 <script lang="ts">
+    import { type PageMenuAction } from "./pageMenu";
+    import { actionIcons } from "../utils/commandIcons";
     import { primaryModifier, otherModifier, pressedStep, shortcutText } from "../../keys";
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
@@ -291,7 +293,7 @@
         onreset: () => void;
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
-        actions: (row: PageSummary) => { id: string; label: string; disabled?: boolean; run: () => void }[];
+        actions: (row: PageSummary) => PageMenuAction[];
         paperActions?: (ids: string[], hasDOI: boolean) => MenuItem[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
@@ -478,9 +480,9 @@
     let contextEntry = $state.raw<TablePage>();
     const menuAnchor = { getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0) };
     const menuItems = $derived<MenuItem[]>(menu && contextRow ? [
-        ...actions(contextRow).map(a => ({ label: a.label, disabled: a.disabled, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
+        ...actions(contextRow).map(a => ({ label: a.label, icon: a.icon, disabled: a.disabled, shortcut: shortcutText(tableShortcuts[a.id as keyof typeof tableShortcuts]), onselect: a.run })),
         ...(paperActions && paperIDs.length ? [{ separator: true } as const, ...paperActions(paperIDs, hasDOI)] : []),
-        ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(contextEntry!, "title") }] : [])
+        ...(onedit && selected.size === 1 && contextEntry ? [{ label: t("table.editTitle"), icon: actionIcons.rename, shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(contextEntry!, "title") }] : [])
     ] : []);
     function context(i: number, x: number, y: number): void {
         const entry = layout.items[i];

@@ -38,7 +38,7 @@
         border-radius: var(--ui-radius-control);
     }
     .condition-strip > span.incomplete {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         color: var(--ui-text-secondary);
     }
     .condition-strip > span.incomplete :global(button) {

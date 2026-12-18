@@ -92,7 +92,7 @@
         border-inline-start: var(--ui-stroke) solid var(--ui-divider);
     }
     .column[data-active="true"] {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-control);
     }
     .options {
         padding-block: calc(3 * var(--ui-row-height));

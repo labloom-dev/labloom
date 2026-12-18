@@ -146,7 +146,7 @@
 .editor-document :is([data-kind="callout"], [data-kind="code"], [data-kind="formula"]) {
     padding: var(--ui-space-3) var(--ui-space-4);
     border-radius: var(--ui-radius-control);
-    background: var(--ui-surface-panel);
+    background: var(--ui-surface-content);
 }
 .editor-document [data-kind="callout"] {
     border-inline-start: var(--ui-active-border) solid var(--ui-accent);
@@ -186,7 +186,7 @@
     vertical-align: top;
 }
 .editor-document th {
-    background: var(--ui-surface-panel);
+    background: var(--ui-surface-content);
 }
 .editor-document [data-kind="hr"] {
     padding-block: var(--ui-space-3);
