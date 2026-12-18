@@ -9,7 +9,7 @@ import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
-import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ResolvedTarget, type Target } from "../../shared/types/content";
+import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type RelatedPage, type ResolvedTarget, type Target } from "../../shared/types/content";
 import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
 import * as workspace from "../workspaceState";
@@ -349,6 +349,11 @@ function listFilter(query: Omit<PageQuery, "sort">, bindings: Record<string, str
         where.push("p.kind = ?");
         params.push(query.kind);
     }
+    if (query.excludeKind) {
+        where.push("p.kind != ?");
+        params.push(query.excludeKind);
+    }
+    if (query.untagged) where.push("NOT EXISTS (SELECT 1 FROM page_attrs a, json_each(a.value) WHERE a.page_id=p.id AND a.attr_id='tags')");
     if (query.pinned !== undefined) {
         where.push("p.id IN (SELECT page_id FROM page_attrs WHERE attr_id='pinned' AND value=?)");
         params.push(Number(query.pinned));
@@ -389,6 +394,8 @@ function listRows(query: PageQuery): { selected: ListRow[]; total: number } {
     if (!record(query) || (query.kind && !pageKinds.includes(query.kind)) || (query.keyword !== undefined && typeof query.keyword !== "string") ||
         (query.pinned !== undefined && typeof query.pinned !== "boolean") || (query.deleted !== undefined && typeof query.deleted !== "boolean") ||
         (query.sort && !["modified", "created", "title"].includes(query.sort)) || (query.tags && (!Array.isArray(query.tags) || !query.tags.every(t => typeof t === "string"))) ||
+        (query.untagged !== undefined && typeof query.untagged !== "boolean") ||
+        (query.excludeKind !== undefined && !pageKinds.includes(query.excludeKind)) ||
         (query.attributes && !record(query.attributes))) throw new LabloomError({ kind: "page-invalid-query" });
     const offset = query.offset ?? 0, limit = query.limit ?? 50;
     if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1) throw new LabloomError({ kind: "page-invalid-range" });
@@ -597,14 +604,15 @@ export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?
     return { order: selected.map(row => row.id), items, total, ...(names ? { names } : {}) };
 }
 
-export function resolve(target: Target): ResolvedTarget | null {
+export function resolve(target: Target, display: ReferenceDisplay = {}): ResolvedTarget | null {
     workspace.requireWorkspace();
     if (!validTarget(target)) throw new LabloomError({ kind: "reference-invalid" });
     if (target.kind === "block") {
         const row = blockRow(target.id), block = row ? decodeBlock(row) : null, owned = owners(target.id);
         if (!block || !owned.length) return { status: "deleted", title: "", text: "" };
         const text = blockText(block);
-        return { status: "ok", title: text, text, block, ownerId: owned.find(id => !flags(id).deleted) ?? owned[0] };
+        return { status: "ok", title: text, text, block, ownerId: chosenOwner(owned),
+            ...(display.expanded ? { content: blockContent(block) } : {}) };
     }
     if (!statement("SELECT 1 FROM pages WHERE id=?").get(target.id)) return null;
     const page = get(target.id);
@@ -620,18 +628,67 @@ export function resolve(target: Target): ResolvedTarget | null {
         if (length >= 240) break;
     }
     return { title: page.title, text: page.excerpt, status: page.attributes.deleted ? "recycled" : "ok",
-        ...(preview.some(hasBodyPreview) ? { preview } : {}) };
+        ...(preview.some(hasBodyPreview) ? { preview } : {}),
+        ...(display.expanded ? { content: { children: page.children, blocks: page.blocks, mediaFiles: page.mediaFiles } } : {}),
+        ...(display.properties ? { properties: { values: page.attributes, names: targetNames(Object.entries(page.attributes).flatMap(([id, value]): [AttributeDefinition, AttributeValue][] => {
+            const field = definition(id);
+            return field ? [[field, value]] : [];
+        })) } } : {}) };
 }
 
-export function pageLinkTargets(id: string): string[] {
+function blockContent(root: ContentBlock): ResolvedTarget["content"] {
+    const blocks = { [root.id]: root }, files = new Set<string>();
+    let pending = root.children;
+    while (pending.length) {
+        const rows = readBatch([...new Set(pending)].filter(id => !blocks[id]));
+        for (const block of rows) blocks[block.id] = block;
+        pending = rows.flatMap(block => block.children).filter(id => !blocks[id]);
+    }
+    for (const block of Object.values(blocks)) if (block.payload.media?.fileId) files.add(block.payload.media.fileId);
+    return { children: [root.id], blocks, mediaFiles: mediaFiles(files) };
+}
+
+function chosenOwner(owned: string[]): string | undefined {
+    return owned.find(id => !flags(id).deleted) ?? owned[0];
+}
+
+function linkedTargets(id: string, includeBlocks: boolean): Target[] {
+    const kinds = includeBlocks ? "IN ('page','block')" : "='page'";
     return statement(`WITH RECURSIVE content(id) AS (
         SELECT block_id FROM sync_refs WHERE container_kind='page' AND container_id=?
         UNION SELECT r.block_id FROM content c JOIN sync_refs r ON r.container_kind='block' AND r.container_id=c.id
     )
-    SELECT target_id FROM link_refs WHERE source_kind='page' AND source_id=? AND target_kind='page'
+    SELECT target_kind AS kind, target_id AS id FROM link_refs WHERE source_kind='page' AND source_id=? AND target_kind ${kinds}
     UNION
-    SELECT l.target_id FROM content c JOIN link_refs l ON l.source_kind='block' AND l.source_id=c.id AND l.target_kind='page'`)
-        .pluck().all(id, id) as string[];
+    SELECT l.target_kind, l.target_id FROM content c JOIN link_refs l ON l.source_kind='block' AND l.source_id=c.id AND l.target_kind ${kinds}`)
+        .all(id, id) as Target[];
+}
+
+export function pageLinkTargets(id: string): string[] {
+    return linkedTargets(id, false).map(target => target.id);
+}
+
+export function relatedPageIds(id: string): string[] {
+    const pages = new Set<string>();
+    for (const target of linkedTargets(id, true)) {
+        const page = target.kind === "page" ? target.id : chosenOwner(owners(target.id));
+        if (page) pages.add(page);
+    }
+    return [...pages];
+}
+
+export function relatedPages(id: string): RelatedPage[] {
+    workspace.requireWorkspace();
+    header(id);
+    const rows = statement(`SELECT p.id, p.kind, knowledge_text(b.type,b.content) AS title,
+        CASE WHEN d.value=0 THEN 'active' WHEN p.manual_deleted=1 THEN 'manual' ELSE 'unreachable' END AS status,
+        coalesce(pin.value,0) AS pinned
+        FROM json_each(?) j JOIN pages p ON p.id=j.value
+        JOIN blocks b ON b.id=p.title_block_id
+        JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted'
+        LEFT JOIN page_attrs pin ON pin.page_id=p.id AND pin.attr_id='pinned'
+        ORDER BY title COLLATE NOCASE, p.id`).all(JSON.stringify(relatedPageIds(id))) as (Omit<RelatedPage, "pinned"> & { pinned: number })[];
+    return rows.map(row => ({ ...row, pinned: !!row.pinned }));
 }
 
 export function backlinks(id: string): Backlink[] {

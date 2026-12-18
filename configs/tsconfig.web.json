@@ -5,6 +5,7 @@
         "../renderer/env.d.ts",
         "../renderer/**/*",
         "../renderer/**/*.svelte",
+        "../renderer/assets/licenses.json",
         "../preload/*.d.ts",
         "../shared/**/*",
         "../locales/*.json"

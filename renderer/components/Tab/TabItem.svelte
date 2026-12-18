@@ -6,10 +6,11 @@
             class="tab"
             class:active
             class:dirty
+            class:drop-before={dropBefore}
+            class:drop-after={dropAfter}
             draggable="true"
             role="presentation"
             {ondragstart}
-            {ondrop}
             onmousedown={event => {
                 if (event.button === 1) event.preventDefault();
             }}
@@ -31,7 +32,7 @@
             </Tabs.Trigger>
             <IconButton
                 class="close-tab"
-                icon="close"
+                icon={commandIcons.closeTab}
                 size="var(--ui-icon-small)"
                 label={t("shell.closeNamed", { title })}
                 onclick={event => {
@@ -57,7 +58,22 @@
     }
     .tab.active {
         background: var(--ui-surface-window);
-        box-shadow: inset 0 var(--ui-active-border) var(--ui-divider);
+        box-shadow: inset 0 var(--ui-active-border) var(--ui-accent);
+    }
+    .tab:is(.drop-before, .drop-after)::after {
+        content: "";
+        position: absolute;
+        inset-block: 3px;
+        width: 2px;
+        background: var(--ui-accent);
+        pointer-events: none;
+        z-index: 1;
+    }
+    .tab.drop-before::after {
+        inset-inline-start: 0;
+    }
+    .tab.drop-after::after {
+        inset-inline-end: 0;
     }
     :global(.group-header.focused) .tab.active {
         box-shadow: inset 0 var(--ui-active-border) var(--ui-accent);
@@ -67,7 +83,7 @@
         justify-content: flex-start;
         height: 100%;
         width: 100%;
-        padding: 0 var(--ui-toolbar-height) 0 var(--ui-space-4);
+        padding: 0 calc(var(--ui-button-height) + var(--ui-space-3)) 0 var(--ui-space-4);
         border: 0;
         border-radius: 0;
         color: inherit;
@@ -107,6 +123,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { Tabs } from "bits-ui";
     import { t } from "../../i18n.svelte";
     import Icon, { type IconName } from "../utils/Icon.svelte";
@@ -119,12 +136,13 @@
         icon: IconName;
         active: boolean;
         dirty?: boolean;
+        dropBefore?: boolean;
+        dropAfter?: boolean;
         syncing?: boolean;
         menu: MenuItem[];
         onactivate: () => void;
         onclose: () => void;
         ondragstart?: (event: DragEvent) => void;
-        ondrop?: (event: DragEvent) => void;
     };
 
     let {
@@ -133,11 +151,12 @@
         icon,
         active,
         dirty = false,
+        dropBefore,
+        dropAfter,
         syncing = false,
         menu,
         onactivate,
         onclose,
-        ondragstart,
-        ondrop
+        ondragstart
     }: Props = $props();
 </script>

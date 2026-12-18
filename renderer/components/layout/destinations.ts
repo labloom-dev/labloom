@@ -1,8 +1,2 @@
-import { type Destination } from "../../../shared/content/commands";
-import { type IconName } from "../utils/Icon.svelte";
-
-export { type Destination };
-export const destinationIcons = {
-    overview: "home", feed: "rss", library: "library", papers: "book", calendar: "calendar", trash: "trash",
-    settings: "settings-gear", keybindings: "keyboard", attributes: "settings-gear", about: "home"
-} as const satisfies Record<Destination, IconName>;
+export { type Destination } from "../../../shared/content/commands";
+export { destinationIcons } from "../utils/commandIcons";

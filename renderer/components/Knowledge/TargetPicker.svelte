@@ -18,6 +18,26 @@
                 if (row) finish({ kind: "block", id: row.blockId }, row.title);
             }}
         />
+    {:else if creating}
+        <div class="new-page">
+            <Input
+                bind:input
+                bind:value={pageQuery}
+                label={t("editor.pageTitle")}
+                placeholder={t("shell.untitled")}
+                disabled={loading}
+                inputProps={{ onkeydown: event => {
+                    if (event.key !== "Enter" || event.isComposing) return;
+                    event.preventDefault();
+                    void create();
+                } }}
+            />
+            <Checkbox bind:checked={independent} label={t("attributeName.independent")} disabled={loading} />
+            <div class="new-page-actions">
+                <Button disabled={loading} onclick={back}>{t("dialog.cancel")}</Button>
+                <Button variant="primary" disabled={loading} onclick={() => void create()}>{t("editor.createReference")}</Button>
+            </div>
+        </div>
     {:else}
         <GSPopover
             bind:input
@@ -29,6 +49,11 @@
             onbrowse={mode === "page" ? undefined : browse}
             onpage={item => mode === "sync" ? browse(item) : finish({ kind: "page", id: item.id }, item.title || t("shell.untitled"))}
         />
+        {#if oncreate}
+            <div class="create-row">
+                <Button variant="text" icon="add" onclick={() => creating = true}>{t("editor.createPage")}</Button>
+            </div>
+        {/if}
     {/if}
     {#if loading}
         <div class="progress" role="progressbar" aria-label={t("editor.loadingReference")}></div>
@@ -49,6 +74,21 @@
     :global(.inline-picker) {
         width: var(--ui-editor-preview-width);
     }
+    .create-row {
+        padding: var(--ui-space-1) var(--ui-space-2);
+        border-top: var(--ui-stroke) solid var(--ui-border);
+    }
+    .new-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ui-space-3);
+        padding: var(--ui-space-3);
+    }
+    .new-page-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--ui-space-2);
+    }
     .progress {
         height: var(--ui-active-border);
         background: var(--ui-accent);
@@ -65,6 +105,9 @@
     import { onDestroy, onMount, tick } from "svelte";
     import { type PageBlockList, type PageSummary, type Target } from "../../../shared/types/content";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
+    import Button from "../base/Button.svelte";
+    import Checkbox from "../base/Checkbox.svelte";
+    import Input from "../base/Input.svelte";
     import Popover from "../base/Popover.svelte";
     import GSPopover from "../globalSearch/GSPopover.svelte";
     import SearchList from "../globalSearch/SearchList.svelte";
@@ -86,10 +129,12 @@
         position?: Location;
         source?: Source;
         onselect: (target: Target, label: string) => void;
+        // Creates the page together with its reference. False keeps the entered title open.
+        oncreate?: (title: string, independent: boolean) => Promise<boolean>;
         onclose: () => void;
     };
 
-    let { mode = "reference", position, source = pageSearch, onselect, onclose }: Props = $props();
+    let { mode = "reference", position, source = pageSearch, onselect, oncreate, onclose }: Props = $props();
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     let page = $state.raw<PageBlockList | null>(null);
     let pageQuery = $state("");
@@ -97,6 +142,8 @@
     let selected = $state(0);
     let input = $state<HTMLInputElement>();
     let loading = $state(false);
+    let creating = $state(false);
+    let independent = $state(true);
     let error = $state<ErrorValue>("");
     let generation = 0;
     let browsing: string | undefined;
@@ -120,7 +167,7 @@
     });
     const needle = $derived(filter.trim().toLocaleLowerCase());
     const rows = $derived(needle ? ordered.filter(row => row.searchText.includes(needle)) : ordered);
-    const opened = $derived(!!page);
+    const opened = $derived(page ? "blocks" : creating ? "create" : "pages");
     $effect(() => {
         void opened;
         const field = input;
@@ -155,10 +202,24 @@
         generation++;
         browsing = undefined;
         page = null;
+        creating = false;
         filter = "";
         selected = 0;
         loading = false;
         error = "";
+    }
+    async function create(): Promise<void> {
+        if (!oncreate || loading) return;
+        const request = ++generation;
+        loading = true;
+        error = "";
+        try {
+            if (await oncreate(pageQuery.trim(), independent)) return;
+        }
+        catch (problem) {
+            if (generation === request) error = failure(problem);
+        }
+        if (generation === request) loading = false;
     }
     function finish(target?: Target, title = ""): void {
         generation++;

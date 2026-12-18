@@ -1,4 +1,6 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { type OperationHandle } from "../../../shared/operations";
+import * as operations from "../layout/operations.svelte";
 import { LabloomError } from "../../../shared/failure";
 import { type HistorySource } from "../../../shared/history/ipc";
 import { type PaperAcquisition, type PaperCandidate, type PaperReport } from "../../../shared/papers/import";
@@ -6,13 +8,13 @@ import * as i18n from "../../i18n.svelte";
 import { openDestination, openPage } from "../layout/navigation";
 import { supplements } from "./paperComparison";
 import * as paperDialogState from "./paperDialogState.svelte";
-import { acquire, acquireMetadata, confirmImport, duplicateChoices, finishImport, paperTask } from "./paperImport";
+import { acquire, acquireMetadata, confirmImport, duplicateChoices, finishImport, paperTask, watchTransfer } from "./paperImport";
 import { write } from "./pageSessions";
 
 export const importedPages = new SvelteMap<string, string[]>();
 type Select = (ids: string[]) => Promise<void>;
 type ImportOptions = { pageId?: string; paths?: string[]; select?: Select };
-type PDFJob = { path: string; name: string; fileId?: string; candidate?: PaperCandidate; warnings: PaperReport[]; result?: PaperReport };
+type PDFJob = { operation: OperationHandle; path: string; name: string; fileId?: string; candidate?: PaperCandidate; warnings: PaperReport[]; result?: PaperReport };
 
 function fileName(path: string): string {
     return path.split(/[\\/]/).at(-1) ?? path;
@@ -30,12 +32,43 @@ async function selectImported(pages: string[], single: boolean, select?: Select)
 
 function record(job: PDFJob, reason: PaperReport["reason"], pageId?: string, fileId?: string): void {
     job.result = { name: job.name, reason, pageId, fileId };
+    if (reason === "dependencyFailed") job.operation.fail({ kind: "paper-unavailable" });
+    else if (reason === "skipped" || reason === "unprocessed") {
+        if (job.fileId) job.operation.cancel();
+        else job.operation.skip();
+    }
+    else job.operation.complete(pageId);
+}
+
+function failJob(job: PDFJob, error: unknown): void {
+    if (job.operation.signal.aborted) return;
+    const failure = i18n.failure(error);
+    job.operation.fail(failure);
+    job.result = { name: job.name, reason: "failed", error: failure };
 }
 
 async function stage(job: PDFJob): Promise<string> {
-    const { files, failures } = await window.api.attachments.stagePaths([job.path], true);
-    if (!files.length) throw new LabloomError(failures[0]?.error ?? { kind: "attachment-missing" });
-    return job.fileId = files[0].id;
+    const { operation } = job;
+    operation.start();
+    const stop = watchTransfer(operation, key => window.api.attachments.cancelTransfer(key));
+    try {
+        const { files, failures } = await window.api.attachments.stagePaths([job.path], true, false, operation.id);
+        if (!files.length) throw new LabloomError(failures[0]?.error ?? { kind: "attachment-missing" });
+        job.fileId = files[0].id;
+        operation.signal.throwIfAborted();
+        return job.fileId;
+    }
+    finally {
+        stop();
+    }
+}
+
+function writePDF<T>(job: PDFJob, action: () => Promise<T>): Promise<T> {
+    return write(() => {
+        job.operation.signal.throwIfAborted();
+        job.operation.writing();
+        return action();
+    });
 }
 
 async function runPDFJobs(jobs: PDFJob[], source: HistorySource, location: paperDialogState.ImportPlacement, pageId?: string): Promise<void> {
@@ -49,15 +82,24 @@ async function runPDFJobs(jobs: PDFJob[], source: HistorySource, location: paper
         try {
             for (const job of jobs) {
                 if (reading.controller.signal.aborted) break;
+                if (job.operation.signal.aborted) {
+                    reading.completed++;
+                    continue;
+                }
                 reading.name = job.name;
+                const cancel = (): void => job.operation.cancel();
+                reading.controller.signal.addEventListener("abort", cancel);
                 try {
                     const fileId = await stage(job);
-                    const result = await acquireMetadata(reading.controller.signal, key => api.papers.recognizePDF(fileId, key));
+                    const result = await acquireMetadata(job.operation.signal, key => api.papers.recognizePDF(fileId, key));
                     job.candidate = result.candidates[0];
                     job.warnings = result.reports;
                 }
                 catch (error) {
-                    if (!reading.controller.signal.aborted) job.result = { name: job.name, reason: "failed", error: i18n.failure(error) };
+                    failJob(job, error);
+                }
+                finally {
+                    reading.controller.signal.removeEventListener("abort", cancel);
                 }
                 reading.completed++;
             }
@@ -69,8 +111,8 @@ async function runPDFJobs(jobs: PDFJob[], source: HistorySource, location: paper
     }
     finally {
         const files = jobs.flatMap(job => job.fileId ? [job.fileId] : []);
-        if (files.length) await api.attachments.releaseHandoffs(files, true);
         for (const job of jobs) if (!job.result) record(job, "unprocessed");
+        if (files.length) await api.attachments.releaseHandoffs(files, true);
     }
 }
 
@@ -79,14 +121,23 @@ async function saveAttachments(jobs: PDFJob[], source: HistorySource, pageId: st
     try {
         for (const job of jobs) {
             if (saving.controller.signal.aborted) break;
+            if (job.operation.signal.aborted) {
+                saving.completed++;
+                continue;
+            }
             saving.name = job.name;
+            const cancel = (): void => job.operation.cancel();
+            saving.controller.signal.addEventListener("abort", cancel);
             try {
                 const fileId = await stage(job);
-                await write(() => window.api.papers.importPrepared([fileId], source, pageId));
+                await writePDF(job, () => window.api.papers.importPrepared([fileId], source, pageId));
                 record(job, "attached", pageId, fileId);
             }
             catch (error) {
-                job.result = { name: job.name, reason: "failed", error: i18n.failure(error) };
+                failJob(job, error);
+            }
+            finally {
+                saving.controller.signal.removeEventListener("abort", cancel);
             }
             saving.completed++;
         }
@@ -97,7 +148,7 @@ async function saveAttachments(jobs: PDFJob[], source: HistorySource, pageId: st
 }
 
 async function savePapers(jobs: PDFJob[], source: HistorySource, location: paperDialogState.ImportPlacement): Promise<void> {
-    const available = jobs.flatMap(job => job.candidate ? [{ job, candidate: job.candidate }] : []);
+    const available = jobs.flatMap(job => job.candidate && !job.operation.signal.aborted ? [{ job, candidate: job.candidate }] : []);
     if (!available.length) return;
     const candidates = available.map(item => item.candidate);
     const plan = await duplicateChoices(candidates);
@@ -119,7 +170,8 @@ async function savePapers(jobs: PDFJob[], source: HistorySource, location: paper
             if (saving.controller.signal.aborted) break;
             saving.name = job.name;
             const choice = choices[index];
-            if (choice.action === "skip") record(job, "skipped");
+            if (job.operation.signal.aborted) record(job, "unprocessed");
+            else if (choice.action === "skip") record(job, "skipped");
             else {
                 const targetId = choice.action === "use" ? (choice.target.kind === "paper" ? choice.target.id : committed.get(choice.target.index)) : undefined;
                 if (choice.action === "use" && !targetId) record(job, "dependencyFailed");
@@ -131,7 +183,7 @@ async function savePapers(jobs: PDFJob[], source: HistorySource, location: paper
                         fileIds: patch.fileIds, authorNames: patch.authorNames
                     }] : [];
                     try {
-                        const { pageIds: [pageId] } = await write(() => window.api.papers.writeBibliographies({
+                        const { pageIds: [pageId] } = await writePDF(job, () => window.api.papers.writeBibliographies({
                             generation, ...location, parentId: targetId && linked.has(targetId) ? undefined : location.parentId, choices: [target ? { action: "use", target } : choice], patches: update
                         }, source));
                         committed.set(index, pageId);
@@ -142,7 +194,7 @@ async function savePapers(jobs: PDFJob[], source: HistorySource, location: paper
                             choice.action === "create" || added ? job.fileId : undefined);
                     }
                     catch (error) {
-                        job.result = { name: job.name, reason: "failed", error: i18n.failure(error) };
+                        failJob(job, error);
                     }
                 }
             }
@@ -165,7 +217,7 @@ export function importPaperFiles(source: HistorySource, { pageId, paths, select 
         const location = pageId ? {} : await placement(source, select);
         if (!location) return;
         while (pending.length) {
-            const jobs = pending.map(path => ({ path, name: fileName(path), warnings: [] } as PDFJob));
+            const jobs = pending.map((path): PDFJob => ({ path, name: fileName(path), warnings: [], operation: operations.queueOperation("pdfImport", fileName(path), pageId) }));
             await runPDFJobs(jobs, source, location, pageId);
             const ids = [...new SvelteSet(jobs.flatMap(({ result }) => result?.pageId ? [result.pageId] : []))];
             const cleanSingle = jobs.length === 1 && ids.length === 1 && !jobs[0].warnings.length;

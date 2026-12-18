@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { open as openFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -17,6 +17,8 @@ import { randomUUID } from "node:crypto";
 import { workspaceHistory } from "./support/history";
 import { hasFailure } from "./failures";
 import { denyFileCreation } from "./support/unwritable";
+import { workspaceSpace } from "../main/workspace/space";
+import { queueOperation, list } from "../main/operations";
 import { toFailureInfo } from "../shared/failure";
 
 const folder = (): string => mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "backup-"));
@@ -158,4 +160,38 @@ test("ten thousand small attachments can be backed up while another page saves",
     } });
     assert.equal(manifest(result).attachments.length, 10000);
     assert.equal(records.get(edit).title, "during a large backup");
+});
+
+test("workspace space reads database sidecars, existing attachments, missing files, and link-only papers", async t => {
+    const origin = folder();
+    session.open(origin, "create");
+    t.after(() => session.close());
+    useAttachment("Existing", "現");
+    useAttachment("Missing", "gone");
+    unlinkSync(attachmentPath(origin, "Missing.txt"));
+    edits.createPage("paper", "Link only", { paper_url: "https://example.invalid/paper" });
+    const database = ["workspace.sqlite", "workspace.sqlite-wal", "workspace.sqlite-shm"].reduce((size, name) => {
+        const path = join(origin, name);
+        return size + (existsSync(path) ? statSync(path).size : 0);
+    }, 0);
+    assert.deepEqual(await workspaceSpace(), { database, attachments: 1, bytes: 3, missing: 1, linkedPapers: 1 });
+});
+
+test("a backup can no longer be cancelled once its manifest is being written", async t => {
+    const origin = folder(), destination = folder();
+    session.open(origin, "create");
+    t.after(() => session.close());
+    const operation = queueOperation("backup", "Backup");
+    operation.start();
+    const result = await createBackup(destination, { appVersion: "test", signal: operation.signal, writing() {
+        operation.writing();
+        operation.cancel();
+        assert.equal(operation.signal.aborted, false);
+        assert.equal(list()[0].status, "writing");
+    } });
+    operation.complete();
+    assert.equal(list()[0].status, "completed");
+    assert.ok(existsSync(join(result, backupManifestName)));
+    session.close();
+    assert.deepEqual(list(), []);
 });

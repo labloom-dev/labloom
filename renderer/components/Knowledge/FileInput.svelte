@@ -2,7 +2,10 @@
     {#each files as file (file.id)}
         <div class="file-row">
             {#if openPaperPDF}
-                <Menu context items={[{ label: t("library.openFile"), onselect: () => external(file) }]}>
+                <Menu
+                    context
+                    items={[{ label: t("library.openFile"), icon: actionIcons.openExternal, onselect: () => external(file) }]}
+                >
                     {#snippet trigger({ props })}
                         <TextButton
                             {...props}
@@ -132,6 +135,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Menu from "../base/Menu.svelte";
     import Popover from "../base/Popover.svelte";
@@ -241,7 +245,7 @@
             const api = window.api, pageId = current?.state.page?.id, attribute = definition.id;
             const paths = await api.attachments.choose("file", definition.type === "files");
             if (!paths.length) return;
-            const staged = await api.attachments.stagePaths(paths, false, true);
+            const staged = await api.attachments.stagePaths(paths, false, true, undefined, pageId);
             const ids = staged.files.map(file => file.id);
             let handedOff = false;
             try {
@@ -252,7 +256,7 @@
                 });
             }
             finally {
-                if (!handedOff) await api.attachments.releaseHandoffs(ids);
+                if (!handedOff) await api.attachments.releaseHandoffs(ids, true);
             }
             error = "";
         }

@@ -28,6 +28,12 @@ export type RichNode = {
     marks?: { type: string; attrs?: Record<string, AttributeValue> }[];
     content?: RichNode[];
 };
+// Omitted fields use the ordinary card: normal size, collapsed, without properties.
+export type ReferenceDisplay = {
+    size?: "compact" | "large";
+    expanded?: true;
+    properties?: true;
+};
 export type BlockPayload = {
     schemaVersion: 1;
     type: ContentBlockKind;
@@ -35,6 +41,8 @@ export type BlockPayload = {
     collapsed?: boolean;
     language?: CodeLanguage;
     target?: Target | null;
+    display?: ReferenceDisplay;
+    referenceLabel?: string;
     table?: RichNode;
     media?: BlockMedia;
     view?: BlockView;
@@ -51,6 +59,13 @@ export type PageSummary = {
     title: string;
     excerpt: string;
     attributes: Record<string, AttributeValue>;
+};
+export type RelatedPage = {
+    id: string;
+    title: string;
+    kind: PageKind;
+    status: "active" | "manual" | "unreachable";
+    pinned: boolean;
 };
 export type PageMatch = ({
     field: "title";
@@ -92,6 +107,8 @@ export type PageQuery = {
     deleted?: boolean;
     pinned?: boolean;
     tags?: string[];
+    untagged?: boolean;
+    excludeKind?: PageKind;
     hasValue?: string;
     attributes?: Record<string, AttributeValue>;
     sort?: "modified" | "created" | "title";
@@ -108,6 +125,7 @@ export type EditCommit = {
     detach?: string[];
     sync?: string[];
     linkedPapers?: { id: string; fileId: string }[];
+    linkedPages?: { id: string; title: string; independent: boolean }[];
 };
 type Position = {
     pageId: string;
@@ -120,7 +138,7 @@ export type Placement = {
     action: "insert" | "remove" | "clone" | "duplicate" | "move-up" | "move-down";
     blockId?: string;
 };
-export type BlockDeletion = { pageId: string } & ({ blockId: string } | { blockIds: string[] });
+export type BlockDeletion = { pageId: string } & ({ blockId: string } | { blockIds: string[] } | { placements: { containerId: string; children: string[]; indices: number[] }[] });
 export type Changed = {
     pages: string[];
     blocks: string[];
@@ -145,6 +163,8 @@ export type ChangePreview = {
     recycled: NamedPage[];
     direct: NamedPage[];
     deletedBlocks: { id: string; excerpt: string; pages: number; positions: number; links: number }[];
+    owners?: NamedPage[];
+    sharedRemoval?: true;
     causes: string[];
 };
 export type CommitResult = {
@@ -153,6 +173,16 @@ export type CommitResult = {
     changed: Changed;
     sharedUses?: Record<string, number>;
 } | { status: "confirmation"; preview: ChangePreview };
+type RestorePage = NamedPage & { kind: PageKind };
+export type RestorePreview = {
+    token: string;
+    direct: (RestorePage & { independent: boolean })[];
+    automatic: RestorePage[];
+    optional: (RestorePage & { checked: boolean; independent: boolean })[];
+    missing: string[];
+};
+export type RestoreOptions = { checked?: string[]; token?: string; previewOnly?: boolean; writeId?: string };
+export type RestoreResult = Extract<CommitResult, { status: "saved" }> | { status: "confirmation"; preview: RestorePreview };
 export type ResolvedTarget = {
     title: string;
     text: string;
@@ -160,6 +190,8 @@ export type ResolvedTarget = {
     block?: ContentBlock;
     preview?: ContentBlock[];
     ownerId?: string;
+    content?: Pick<PageRecord, "children" | "blocks" | "mediaFiles">;
+    properties?: { values: Record<string, AttributeValue>; names: Record<string, string> };
 };
 export type Backlink = {
     sourceId: string;

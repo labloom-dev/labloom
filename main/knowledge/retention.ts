@@ -55,6 +55,25 @@ export function project(seeds: Target[], inspect: string[] = [], trash: string[]
     return { changes: rows.filter(row => row.changed), unreachable: rows.filter(row => row.reason === "unreachable").map(row => row.id) };
 }
 
+/** Follow only recycled pages. A manually deleted page must be selected before expanding it. */
+export function optionalRestores(roots: string[], checked: string[]): string[] {
+    const selected = new Set([...roots, ...checked]), visited = new Set(roots), pending = [...roots], optional: string[] = [];
+    const manual = data.statement(`SELECT p.manual_deleted FROM pages p JOIN page_attrs d ON d.page_id=p.id
+        WHERE p.id=? AND d.attr_id='deleted' AND d.value=1`).pluck();
+    while (pending.length) {
+        const id = pending.pop()!;
+        for (const child of data.relatedPageIds(id)) {
+            if (visited.has(child)) continue;
+            visited.add(child);
+            const status = manual.get(child);
+            if (status === undefined) continue;
+            if (status === 1) optional.push(child);
+            if (status === 0 || selected.has(child)) pending.push(child);
+        }
+    }
+    return optional.sort();
+}
+
 export function previewTrash(selected: string[]): string[] {
     const candidates = data.statement(`SELECT 1 FROM page_attrs i JOIN page_attrs d ON d.page_id=i.page_id AND d.attr_id='deleted' AND d.value=0
         WHERE i.attr_id='independent' AND i.value=0 AND i.page_id NOT IN (SELECT value FROM json_each(?)) LIMIT 1`).get(JSON.stringify(selected));

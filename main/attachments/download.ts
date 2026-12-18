@@ -12,6 +12,7 @@ export type DownloadOptions = {
     timeoutMs?: number;
     signal?: AbortSignal;
     progress?: (bytes: number, total?: number) => void;
+    writing?: (originalName: string) => void;
 };
 type Request = DownloadOptions & { directory: string; fetcher: typeof fetch; signal: AbortSignal };
 
@@ -126,6 +127,7 @@ export async function receive<T>(url: string, request: Request, save: (path: str
             throw new LabloomError({ kind: "download-type-mismatch", expected, actual: info.mediaType });
         return await stage(request.directory, chunks(), path => {
             signal.throwIfAborted();
+            request.writing?.(info.originalName);
             return save(path, info);
         });
     }

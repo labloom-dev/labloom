@@ -1,4 +1,6 @@
 import { copyData } from "../copyData";
+import * as i18n from "../../i18n.svelte";
+import * as confirmation from "../Knowledge/confirmation.svelte";
 import { destinationViews } from "../layout/navigation";
 import { recordFocusedTab } from "./api";
 import { getTabID, getGroupID } from "./ids";
@@ -43,4 +45,17 @@ export async function restoreTabs(): Promise<void> {
 export async function persistTabs(layout = captureLayout()): Promise<void> {
     await window.api.workspace.saveTabs(layout.tabs, layout.navigation);
     savedLayout = JSON.stringify(layout);
+}
+
+export function canClearHistory(): boolean {
+    return navigationState.recentPages.length > 0 || state.tabNavigation.entries.length > 1;
+}
+export async function clearHistory(): Promise<void> {
+    if (!await confirmation.ask(() => i18n.t("shell.clearHistory"), () => i18n.t("shell.clearHistoryImpact"), [], true)) return;
+    const layout = captureLayout();
+    layout.navigation.recentPages = [];
+    await persistTabs(layout);
+    navigationState.recentPages = [];
+    Object.assign(state.tabNavigation, { entries: [], cursor: -1 });
+    recordFocusedTab();
 }

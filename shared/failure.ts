@@ -6,6 +6,16 @@ import { formatSize } from "./utils/formatSize";
 
 export type FailureKind = keyof typeof zhCN.failure;
 type Details = {
+    "page-package-invalid-path": { entry: string };
+    "page-package-duplicate": { entry: string };
+    "page-package-file-missing": { entry: string };
+    "page-package-file-extra": { entry: string };
+    "page-package-file-size": { entry: string };
+    "page-package-file-hash": { entry: string };
+    "page-package-invalid-record": { entry: string };
+    "page-package-containment-cycle": { entry: string };
+    "page-package-reference-missing": { entry: string; target: string };
+    "page-package-version": { version: number };
     "workspace-not-workspace": { path: string };
     "workspace-folder-missing": { path: string };
     "workspace-create-exists": { path: string };
@@ -16,6 +26,8 @@ type Details = {
     "attribute-builtin-missing": { attrId: string };
     "attribute-builtin-storage": { attrId: string };
     "attribute-builtin-metadata-storage": { attrId: string };
+    "chromium-license-unavailable": { diagnostic?: string };
+    "paper-invalid-bibtex": { line?: number };
     "feed-denied": { status: number };
     "feed-address-missing": { status: number };
     "feed-unavailable": { status: number };

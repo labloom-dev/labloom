@@ -5,18 +5,23 @@
         <header class="reader-toolbar">
             {#if single}<IconButton icon="arrow-left" label={t("feed.back")} onclick={onback} />{/if}
             <IconButton
-                icon="link-external"
+                icon={actionIcons.openExternal}
                 label={t("feed.openOriginal")}
                 disabled={!article.url}
                 onclick={() => onoriginal(article.id)}
             />
             <IconButton
-                icon={article.isRead ? "circle-small-filled" : "check"}
+                icon={article.isRead ? actionIcons.unread : actionIcons.read}
                 label={t(article.isRead ? "feed.markUnread" : "feed.markRead")}
                 onclick={() => onread(article.id, !article.isRead)}
             />
             {#if article.paperState === "saved" && article.paperId}
-                <IconButton icon="book" label={t("feed.openPaper")} disabled={!onpaper} onclick={() => onpaper?.(article.paperId!)} />
+                <IconButton
+                    icon={actionIcons.paper}
+                    label={t("feed.openPaper")}
+                    disabled={!onpaper}
+                    onclick={() => onpaper?.(article.paperId!)}
+                />
                 {#if article.pdfURL && article.pdfStatus !== "saved"}
                     <IconButton
                         icon={busy ? "loading" : "refresh"}
@@ -28,7 +33,7 @@
                 {/if}
             {:else if article.paperState === "none"}
                 <IconButton
-                    icon={importing ? "loading" : "add"}
+                    icon={importing ? "loading" : actionIcons.add}
                     label={t(importing ? "feed.importing" : "feed.importPaper")}
                     disabled={importing}
                     onclick={() => onimport(article.id)}
@@ -126,7 +131,7 @@
         color: var(--ui-text-secondary);
     }
     .summary-only {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
         border-radius: var(--ui-radius-control);
         padding: var(--ui-space-1) var(--ui-space-2);
     }
@@ -191,7 +196,7 @@
         padding: var(--ui-space-3) var(--ui-space-4);
         color: inherit;
         border-radius: var(--ui-radius-control);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
     }
     .feed-content :global(code) {
         margin: 0;
@@ -219,7 +224,7 @@
         vertical-align: top;
     }
     .feed-content :global(th) {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
     }
     .feed-content :global(a[href]) {
         color: var(--ui-text-match);
@@ -237,6 +242,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { onMount, untrack } from "svelte";
     import { type FeedItemDetail } from "../../../shared/types/feed";
     import { message, t } from "../../i18n.svelte";

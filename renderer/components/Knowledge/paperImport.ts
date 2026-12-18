@@ -1,5 +1,7 @@
 import * as preferences from "../layout/preferences.svelte";
 import { SvelteMap } from "svelte/reactivity";
+import { type OperationHandle } from "../../../shared/operations";
+import * as operations from "../layout/operations.svelte";
 import { type FailureInfo } from "../../../shared/failure";
 import { type HistorySource } from "../../../shared/history/ipc";
 import { type ImportChoice, type PaperAcquisition, type PaperCandidate, type PaperImport, type PaperImportResult, type PaperReport } from "../../../shared/papers/import";
@@ -38,28 +40,42 @@ export async function acquireMetadata<T>(signal: AbortSignal, load: (request: st
     }
 }
 
-type Input = { name: string };
+type Input = { name: string; id?: string };
 export async function acquire<T extends Input>(title: TranslationKey, items: T[],
-    load: (item: T, signal: AbortSignal) => Promise<PaperAcquisition>): Promise<PaperAcquisition & { cancelled: boolean }> {
+    load: (item: T, signal: AbortSignal, operation: OperationHandle) => Promise<PaperAcquisition>): Promise<PaperAcquisition & { cancelled: boolean }> {
     const status = paperDialogState.progress(title, items.length), signal = status.controller.signal;
     const candidates: PaperCandidate[] = [], reports: PaperReport[] = [];
+    const kind = title === "command.refreshBibliography" ? "bibliography" : title === "bibliography.readingBibTeX" ? "bibtex" : "identifier";
+    const jobs = items.map(item => ({ item, operation: operations.queueOperation(kind, item.name, item.id) }));
     try {
-        for (const item of items) {
-            if (signal.aborted) {
+        for (const { item, operation } of jobs) {
+            if (signal.aborted || operation.signal.aborted) {
+                if (signal.aborted) operation.skip();
                 reports.push({ name: item.name, reason: "unprocessed" });
                 continue;
             }
             status.name = item.name;
+            operation.start();
+            const active = AbortSignal.any([signal, operation.signal]);
             try {
-                const result = await load(item, signal);
-                signal.throwIfAborted();
+                const result = await load(item, active, operation);
+                active.throwIfAborted();
                 for (const candidate of result.candidates) candidates.push(candidate);
                 for (const report of result.reports) reports.push(report);
+                const bad = result.reports.find(report => report.reason === "bibtexSyntax" || report.reason === "failed");
+                if (bad) operation.fail(bad.error ?? { kind: "paper-invalid-bibtex", line: bad.line });
+                else if (kind !== "bibliography") operation.complete();
             }
             catch (error) {
-                reports.push(signal.aborted
-                    ? { name: item.name, reason: "unprocessed" }
-                    : { name: item.name, reason: "failed", error: i18n.failure(error) });
+                if (active.aborted) {
+                    operation.cancel();
+                    reports.push({ name: item.name, reason: "unprocessed" });
+                }
+                else {
+                    const failure = i18n.failure(error);
+                    operation.fail(failure);
+                    reports.push({ name: item.name, reason: "failed", error: failure });
+                }
             }
             status.completed++;
         }
@@ -144,42 +160,84 @@ export async function finishImport(acquired: PaperAcquisition, result: Confirmed
 }
 
 async function downloadFullTexts({ created, generation }: ConfirmedImport, candidates: PaperCandidate[], source: HistorySource): Promise<void> {
-    for (const { index, pageId, hasPDF } of created) {
-        if (!preferences.values.papers.downloadPDF) break;
-        const url = candidates[index].fullTextURL;
-        if (!hasPDF && url && !await fetchFullText(pageId, { url, generation }, source)) return;
+    const jobs = created.flatMap(({ index, pageId, hasPDF }) => {
+        const candidate = candidates[index], url = candidate.fullTextURL;
+        if (hasPDF || !url) return [];
+        return [{ pageId, url, operation: operations.queueOperation("fullText", candidate.fields.title || candidate.name, pageId) }];
+    });
+    let stopped = false;
+    for (const { pageId, url, operation } of jobs) {
+        if (operation.signal.aborted) continue;
+        if (stopped || !preferences.values.papers.downloadPDF) operation.skip();
+        else stopped = !await downloadPaper(pageId, { url, generation }, source, operation);
     }
 }
 
 type Download = { url: string; generation: number };
 type Transfer = Download & ({ state: "downloading" } | { state: "failed"; error: FailureInfo });
 export const paperTransfers = new SvelteMap<string, Transfer>();
+
+export function fetchFullText(pageId: string, download: Download, source: HistorySource, title?: string): Promise<boolean> {
+    return downloadPaper(pageId, download, source, operations.queueOperation("fullText", title || download.url, pageId));
+}
+
+export function watchTransfer(operation: OperationHandle, cancel: (key: string) => Promise<void>): () => void {
+    const stop = window.api.attachments.onTransferProgress(({ id, bytes, total }) => {
+        if (id === operation.id) operation.progress(bytes, total);
+    });
+    const abort = (): void => {
+        void cancel(operation.id).catch(() => {});
+    };
+    operation.signal.addEventListener("abort", abort, { once: true });
+    return () => {
+        operation.signal.removeEventListener("abort", abort);
+        stop();
+    };
+}
+
 // A closed workspace ends the rest of the batch as well.
-export async function fetchFullText(pageId: string, { url, generation }: Download, source: HistorySource): Promise<boolean> {
+async function downloadPaper(pageId: string, { url, generation }: Download, source: HistorySource, operation: OperationHandle): Promise<boolean> {
     const previous = paperTransfers.get(pageId);
-    if (previous && previous.generation > generation) return false;
-    if (previous?.generation === generation && previous.state === "downloading") return true;
+    if (previous && (previous.generation > generation || previous.generation === generation && previous.state === "downloading")) {
+        operation.skip();
+        return previous.generation === generation;
+    }
 
     const api = window.api;
     const pending = { url, generation, state: "downloading" } as const;
     paperTransfers.set(pageId, pending);
-    let fileId: string | null = null;
+    operation.start();
+    const stop = watchTransfer(operation, key => api.papers.cancelAcquisition(key));
+    let fileId: string | null = null, attached = false;
     try {
-        const id = await api.papers.downloadPDF(url, generation);
-        if (!id) return false;
+        const id = await api.papers.downloadPDF(url, generation, operation.id);
+        if (!id) {
+            operation.cancel();
+            return false;
+        }
         fileId = id;
-        await write(() => api.papers.attachFile(pageId, "paper_files", id, source, generation));
+        await write(() => {
+            operation.signal.throwIfAborted();
+            operation.writing();
+            return api.papers.attachFile(pageId, "paper_files", id, source, generation);
+        });
+        attached = true;
+        operation.complete(pageId);
     }
     catch (problem) {
+        if (operation.signal.aborted) return true;
         const error = i18n.failure(problem);
-        if (error.kind === "workspace-not-ready") return false;
-        if (paperTransfers.get(pageId) === pending) {
-            paperTransfers.set(pageId, { url, generation, state: "failed", error });
+        if (error.kind === "workspace-not-ready") {
+            operation.cancel();
+            return false;
         }
+        operation.fail(error);
+        if (paperTransfers.get(pageId) === pending) paperTransfers.set(pageId, { url, generation, state: "failed", error });
     }
     finally {
+        stop();
         if (paperTransfers.get(pageId) === pending) paperTransfers.delete(pageId);
-        if (fileId) await api.attachments.releaseHandoffs([fileId]).catch(() => {});
+        if (fileId) await api.attachments.releaseHandoffs([fileId], !attached).catch(() => {});
     }
     return true;
 }

@@ -45,17 +45,16 @@ export function urlText(schema: Schema, url: string): DocNode {
 
 export async function onlineNodes(schema: Schema, parts: WebPart[], job: MediaJob, transfers: MediaInsertions): Promise<DocNode[]> {
     const inputs = parts.flatMap(part => "url" in part ? [part.url] : []);
-    const signal = job.cancel.signal;
-    const images = await transfers.collect(job, inputs, url => url, async (url, id) => {
+    const images = await transfers.collect(job, inputs, url => url, async (url, id, signal) => {
         const file = url.startsWith("data:")
             ? await uploadImage({ name: "", blob: await fetch(url, { signal }).then(response => response.blob()) },
                 id, signal, (bytes, length) => transfers.progress(job, bytes, length))
-            : await window.api.attachments.downloadImage(id, url);
+            : await window.api.attachments.downloadImage(id, url, true);
         job.files.push(file.id);
         const media = await probeMedia(file, signal);
         if (media.kind !== "image") throw new LabloomError({ kind: "attachment-image-decode" });
         return mediaNode(schema, media.kind, media.data);
-    });
+    }, "attachmentDownload");
     let index = 0;
     return parts.map(part => {
         if ("row" in part) return part.row;

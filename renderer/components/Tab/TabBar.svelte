@@ -1,13 +1,19 @@
 <svelte:window
     onkeydown={event => alt = event.altKey}
+    onkeydowncapture={event => {
+        if (event.key === "Escape") ondragcancel?.();
+    }}
     onkeyup={event => alt = event.altKey}
     onblur={() => alt = false}
+    ondragend={ondragcancel}
 />
 <div
     class="group-header"
     class:focused
+    class:empty-drop={emptyDrop}
     role="presentation"
     {ondragover}
+    {ondragleave}
     {ondrop}
     onwheel={wheel}
     ondblclick={event => {
@@ -21,18 +27,27 @@
         {/each}
     {/if}
     <IconButton
-        icon={alt ? "split-vertical" : "split-horizontal"}
+        icon={commandIcons[splitId]}
         label={commandLabel(splitId)}
         shortcut={commandShortcut(splitId)}
         onpointerenter={event => alt = event.altKey}
         onclick={event => onsplit(event.altKey || alt)}
     />
+    {#if canCloseGroup}
+        <IconButton
+            data-group-close
+            icon={commandIcons.closeTabGroup}
+            label={commandLabel("closeTabGroup")}
+            shortcut={commandShortcut("closeTabGroup")}
+            onclick={onclosegroup}
+        />
+    {/if}
     <Menu
         items={[
             ...focused && header?.menu.length ? [...header.menu, { separator: true } as const] : [],
-            { label: commandLabel("splitDown"), shortcut: commandShortcut("splitDown"), onselect: () => onsplit(true) },
-            { label: commandLabel("mergeGroup"), shortcut: commandShortcut("mergeGroup"), disabled: !canMerge, onselect: onmerge },
-            { label: t("shell.closeAll"), shortcut: commandShortcut("closeAllTabs"), disabled: !hasTabs, onselect: oncloseall }
+            { label: commandLabel("splitDown"), icon: commandIcons.splitDown, shortcut: commandShortcut("splitDown"), onselect: () => onsplit(true) },
+            ...(canCloseGroup ? [{ label: commandLabel("closeTabGroup"), icon: commandIcons.closeTabGroup, shortcut: commandShortcut("closeTabGroup"), onselect: onclosegroup }] : []),
+            { label: t("shell.closeAll"), icon: commandIcons.closeAllTabs, shortcut: commandShortcut("closeAllTabs"), disabled: !hasTabs, onselect: oncloseall }
         ]}
     >
         {#snippet trigger({ props })}
@@ -44,14 +59,24 @@
 
 <style>
     .group-header {
+        position: relative;
         display: flex;
         align-items: center;
         flex: none;
         height: var(--ui-tabbar-height);
-        padding-right: var(--ui-space-2);
-        background: var(--ui-surface-panel);
+        gap: var(--ui-space-3);
+        padding-inline-end: var(--ui-space-4);
+        background: var(--ui-surface-tabs);
         color: var(--ui-text-secondary);
         box-shadow: inset 0 calc(-1 * var(--ui-stroke)) var(--ui-divider);
+    }
+    .group-header.empty-drop::before {
+        content: "";
+        position: absolute;
+        inset: 3px auto 3px 0;
+        width: 2px;
+        background: var(--ui-accent);
+        pointer-events: none;
     }
     .group-header > :global(.tab-list) {
         display: flex;
@@ -68,6 +93,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { Tabs } from "bits-ui";
     import { type Snippet } from "svelte";
@@ -78,33 +104,56 @@
 
     type Props = {
         header?: HeaderActions;
+        activeTab?: string | null;
         focused: boolean;
-        canMerge: boolean;
+        canCloseGroup: boolean;
+        emptyDrop?: boolean;
         hasTabs: boolean;
         onsplit: (down: boolean) => void;
-        onmerge: () => void;
+        onclosegroup: () => void;
         oncloseall: () => void;
         oncreate: () => void;
         children: Snippet;
         ondragover?: (event: DragEvent) => void;
+        ondragleave?: (event: DragEvent) => void;
         ondrop?: (event: DragEvent) => void;
+        ondragcancel?: () => void;
     };
 
     let {
         header,
+        activeTab,
         focused,
-        canMerge,
+        canCloseGroup,
+        emptyDrop,
         hasTabs,
         onsplit,
-        onmerge,
+        onclosegroup,
         oncloseall,
         oncreate,
         ondragover,
+        ondragleave,
         ondrop,
+        ondragcancel,
         children
     }: Props = $props();
     let list = $state<HTMLElement | null>(null);
     let alt = $state(false);
+    $effect(() => {
+        if (!list || !activeTab) return;
+        const scroller = list;
+        function reveal(): void {
+            const tab = scroller.querySelector(".tab.active");
+            if (!tab) return;
+            const tabBounds = tab.getBoundingClientRect(), listBounds = scroller.getBoundingClientRect();
+            if (tabBounds.left < listBounds.left) scroller.scrollLeft += tabBounds.left - listBounds.left;
+            else if (tabBounds.right > listBounds.right) scroller.scrollLeft += tabBounds.right - listBounds.right;
+        }
+        const observer = new ResizeObserver(reveal);
+        observer.observe(scroller);
+        reveal();
+        return () => observer.disconnect();
+    });
     const splitId = $derived(alt ? "splitDown" : "splitRight");
     function wheel(event: WheelEvent): void {
         if (!list || list.scrollWidth <= list.clientWidth) return;

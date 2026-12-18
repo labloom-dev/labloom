@@ -84,7 +84,7 @@
     .field {
         display: flex;
         flex-direction: column;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         font-size: var(--ui-font-body);
     }
     .hint, .address, .error {

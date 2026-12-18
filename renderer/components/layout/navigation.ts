@@ -7,12 +7,13 @@ import { activateTab, addTab, getTabID, setViewParams, splitGroup } from "../Tab
 import * as state from "../Tab/state.svelte";
 import { type View } from "../../../shared/workspace/View";
 import { requestSearchHit, type SearchHit } from "../globalSearch/location";
-import { requestAnchor } from "../Tab/anchors";
+import { requestAnchor, requestHighlight } from "../Tab/anchors";
 import { workspaceHistory } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";
 import { copyData } from "../copyData";
 import * as feedback from "../Knowledge/feedback.svelte";
-import { write } from "../Knowledge/pageSessions";
+import { mountedSession, write } from "../Knowledge/pageSessions";
+import * as annotationSlot from "../Knowledge/annotationSlot.svelte";
 
 import { defaultTable, defaultTrash } from "../../../shared/workspace/table";
 import { defaultOverviewDate, defaultOverviewStatus as status } from "../../../shared/workspace/overview";
@@ -30,7 +31,9 @@ export const destinationViews: Record<Destination, View> = {
     settings: { type: "settings", params: {} },
     keybindings: { type: "keybindings", params: {} },
     attributes: { type: "attributes", params: {} },
-    about: { type: "about", params: {} }
+    about: { type: "about", params: {} },
+    help: { type: "help", params: {} },
+    licenses: { type: "licenses", params: {} }
 };
 
 function canonical(_key: string, value: unknown): unknown {
@@ -82,13 +85,27 @@ async function focusOpenedPage(tabId: string): Promise<void> {
     if (!find() && !await activity.settleTab(tabId)) return;
     if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === tabId) find()?.focus({ preventScroll: true });
 }
-export function openPage(id: string, options: { duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean; searchHit?: SearchHit } = {}): void {
+export function locateAnnotation(paperId: string, fileId: string, id: string, returnTabId?: string): void {
+    const local = state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId);
+    const currentGroup = local?.tabs.some(tab => tab.view.type === "page" && tab.view.params.page.id === paperId);
+    openPage(paperId, { fileId, currentGroup, highlight: { id, returnTabId } });
+}
+export function openPage(id: string, options: { highlight?: { id: string; returnTabId?: string }; duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean; searchHit?: SearchHit } = {}): void {
     let groupId = state.tabState.focusedGroupId;
     if (options.otherGroup) groupId = state.tabState.groups.find(group => group.id !== groupId)?.id ?? splitCurrent(groupId, "horizontal") ?? groupId;
     const groups = options.currentGroup || options.otherGroup ? state.tabState.groups.filter(group => group.id === groupId) : state.tabState.groups;
     const existing = options.duplicate ? undefined : groups.flatMap(group => group.tabs).find(tab => tab.view.type === "page" && tab.view.params.page.id === id);
     const tabId = existing ? existing.id : getTabID();
+    if (existing && options.highlight?.returnTabId) {
+        const session = mountedSession(tabId, id);
+        const slot = session && annotationSlot.slotFor(session);
+        if (slot?.adjustment || slot?.startingAdjustment) {
+            activateTab(tabId);
+            return;
+        }
+    }
     if (options.anchorId) requestAnchor(tabId, options.anchorId);
+    if (options.highlight && options.fileId) requestHighlight(tabId, options.fileId, options.highlight.id, options.highlight.returnTabId);
     const hit = options.searchHit;
     if (hit) requestSearchHit(tabId, hit);
     const openPanel = hit && (hit.match.field === "attribute" || hit.kind === "paper");

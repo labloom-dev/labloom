@@ -1,3 +1,6 @@
+import { range } from "../main/pagePackage/selection";
+import { rangeChoices, updateSelection } from "../renderer/components/Knowledge/pagePackageRange";
+import { patchSavedView, viewParameters } from "../renderer/components/Knowledge/savedViewConfig";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
 import { hasFailure } from "./failures";
@@ -5,6 +8,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { importPath } from "../main/attachments/service";
+import { purge } from "../main/knowledge/purge";
 import { duplicate } from "../main/knowledge/copyPage";
 import { setLocale } from "../main/ui/i18n";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
@@ -22,6 +26,8 @@ import { dayToSeconds } from "../shared/content/time";
 import { validateValue } from "../shared/attrs/values";
 import { pageKinds } from "../shared/types/content";
 import { confirmationText, recycledPageNames } from "../shared/content/confirmation";
+import { relatedTree } from "../renderer/components/Knowledge/relatedTree";
+import { referenceDependencies } from "../shared/content/referenceDependencies";
 import { payload, blockText, convertInline, validateBlock } from "../shared/content/blocks";
 import { type ContentBlock, type EditCommit, type CommitResult, type PageRecord } from "../shared/types/content";
 
@@ -378,6 +384,7 @@ test("deleteBlock removes every use, keeps live links and undo restores nested a
     const pending = remove();
     assert.equal(pending.status, "confirmation");
     assert.equal(confirmationText(pending.preview), "“Common”将从2个页面的3个位置消失，1个链接引用将显示“已删除”。");
+    assert.deepEqual(pending.preview.owners?.map(page => page.title).sort(), ["A", "B"]);
     assert.equal(service.uses(shared.id).length, 3);
     assert.equal(remove(pending.preview.token).status, "saved");
     assert.deepEqual(service.get(a.id).children, []);
@@ -389,6 +396,50 @@ test("deleteBlock removes every use, keeps live links and undo restores nested a
     assert.equal(service.resolve(target)?.status, "ok");
     assert.deepEqual(service.get(a.id).children, [shared.id, shared.id]);
     assert.deepEqual(service.get(b.id).blocks[parent.id].children, [shared.id]);
+});
+
+test("a page and the reference that introduces it are created, undone and rejected together", t => {
+    const { service, history } = fixture(t), host = service.create("editable", "Host"), source = pageHistory(host.id);
+    const insert = (id: string, title: string, independent: boolean, inline = false): EditCommit => {
+        const target = { kind: "page" as const, id }, page = service.get(host.id), first = page.blocks[page.children[0]];
+        if (inline) return { pageId: host.id, batch: 0, linkedPages: [{ id, title, independent }],
+            blocks: [{ ...first, payload: { ...payload("paragraph"), inline: [{ type: "inlineReference", attrs: { target, label: title } }] } }] };
+        const block = { id: randomUUID(), type: "blocked_reference" as const, children: [], payload: { ...payload("blocked_reference"), target } };
+        return { pageId: host.id, batch: 0, linkedPages: [{ id, title, independent }], blocks: [block], pageChildren: [...page.children, block.id] };
+    };
+    const kept = randomUUID(), dependent = randomUUID(), orphan = randomUUID();
+    assert.equal(service.commitEdit(insert(kept, "Kept", true), source).status, "saved");
+    assert.deepEqual([service.get(kept).title, service.flags(kept).independent], ["Kept", true]);
+    assert.equal(service.commitEdit(insert(dependent, "Dependent", false, true), source).status, "saved");
+    assert.equal(service.flags(dependent).independent, false);
+    history.apply(source, "undo");
+    assert.equal(service.flags(dependent).deleted, true);
+    history.apply(source, "undo");
+    assert.equal(service.flags(kept).deleted, true);
+    assert.deepEqual(service.get(host.id).children, host.children);
+    history.apply(source, "redo");
+    assert.deepEqual(service.flags(kept), { independent: true, deleted: false });
+    assert.throws(() => service.commitEdit({ ...insert(orphan, "Orphan", true), blocks: [], pageChildren: undefined }, source), hasFailure("page-invalid-create"));
+    assert.equal(service.sql.prepare("SELECT 1 FROM pages WHERE id=?").get(orphan), undefined);
+});
+
+test("reference display settings are validated, survive saving and select the returned content", t => {
+    const { service } = fixture(t), a = service.create("editable", "A"), b = service.create("editable", "B");
+    const child = { id: randomUUID(), type: "paragraph" as const, children: [], payload: payload("paragraph", "Inner") };
+    edit(service, b, [{ ...b.blocks[b.children[0]], payload: payload("paragraph", "Outer"), children: [child.id] }, child]);
+    const block = { id: randomUUID(), type: "blocked_reference" as const, children: [], payload: {
+        ...payload("blocked_reference"), target: { kind: "page" as const, id: b.id }, display: { size: "large" as const, expanded: true as const } } };
+    edit(service, a, [block], [block.id]);
+    assert.deepEqual(service.get(a.id).blocks[block.id].payload.display, block.payload.display);
+    assert.throws(() => validateBlock({ ...block, payload: { ...block.payload, display: { size: "huge" } } }), hasFailure("block-invalid-version"));
+    assert.throws(() => validateBlock({ ...child, payload: { ...child.payload, display: { expanded: true } } }), hasFailure("block-invalid-version"));
+    const page = { kind: "page" as const, id: b.id };
+    assert.equal(service.resolve(page)?.content, undefined);
+    const shown = service.resolve(page, { expanded: true, properties: true });
+    assert.deepEqual(shown?.content?.children, b.children);
+    assert.equal(shown?.content?.blocks[child.id].payload.inline.length, 1);
+    assert.equal(shown?.properties?.values.independent, true);
+    assert.deepEqual(Object.keys(service.resolve({ kind: "block", id: b.children[0] }, { expanded: true })?.content?.blocks ?? {}).sort(), [b.children[0], child.id].sort());
 });
 
 test("reference deletion names its target, omits zero counts and lists all recycled pages once", t => {
@@ -459,11 +510,12 @@ test("new pages have valid typed values, independent retention and system timest
     }
 });
 
-test("keywords and display use the current application timezone on the same open workspace", t => {
+test("keywords and display use the current application timezone on the same open workspace", async t => {
     settings.initialize(mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "preferences-")));
     fixture(t);
     const service = knowledgeServices();
     settings.update({ appearance: { timeZone: "Asia/Shanghai" } });
+    await settings.flush(settings.get().settingsRevision);
     const e = service.create("editable", "A");
     const anchor = randomUUID(), a = service.create("annotation", "B", { independent: true, annotation_context: anchor });
     assert.ok(!("task_status" in e.attributes) && !("priority" in e.attributes));
@@ -476,6 +528,7 @@ test("keywords and display use the current application timezone on the same open
     for (const keyword of ["tags", "true", "modified", anchor, "1794", "01:12", "02:12", "17:12", "未开始", "asia"]) assert.equal(service.list({ keyword }).total, 0, keyword);
     for (const keyword of ["2026", "03:12"]) assert.deepEqual(service.list({ keyword }).items.map(p => p.id), [e.id], keyword);
     settings.update({ appearance: { timeZone: "UTC" } });
+    await settings.flush(settings.get().settingsRevision);
     assert.equal(timestamp("created_at"), "2026-11-07 17:12");
     assert.equal(timestamp("modified_at"), "2026-11-07 18:12");
     for (const keyword of ["17:12", "18:12", "03:12"]) {
@@ -677,4 +730,135 @@ test("copies a page with 10,000 body blocks", t => {
 
     const [id] = duplicate([source.id], workspaceHistory);
     assert.equal(service.get(id).children.length, blocks.length);
+});
+
+test("an expanded page reference observes a shared block edited from another page", t => {
+    const { service } = fixture(t);
+    const a = service.create("editable", "A"), b = service.create("editable", "B"), c = service.create("editable", "C");
+    const shared = b.blocks[b.children[0]], target = { kind: "page" as const, id: b.id };
+    const reference: ContentBlock = { id: randomUUID(), type: "blocked_reference", children: [],
+        payload: { ...payload("blocked_reference"), target, display: { expanded: true } } };
+    assert.equal(edit(service, a, [reference], [reference.id]).status, "saved");
+    assert.equal(edit(service, b, [text(shared, "Before")]).status, "saved");
+    assert.equal(edit(service, c, [], [...c.children, shared.id]).status, "saved");
+
+    const display = service.get(a.id).blocks[reference.id].payload.display;
+    const before = service.resolve(target, display);
+    assert.equal(blockText(before!.content!.blocks[shared.id]), "Before");
+    const subscriptions = referenceDependencies(target, before);
+    assert.ok(subscriptions.has(b.id));
+    assert.ok(!subscriptions.has(c.id));
+
+    const change = edit(service, service.get(c.id), [text(shared, "After")], [...c.children, shared.id]);
+    assert.equal(change.status, "saved");
+    if (change.status !== "saved") return;
+    assert.ok(change.changed.blocks.some(id => id === shared.id && subscriptions.has(id)));
+    assert.equal(blockText(service.resolve(target, display)!.content!.blocks[shared.id]), "After");
+});
+
+test("untagged sidebar queries list only independent pages and always omit annotations", t => {
+    const { service } = fixture(t);
+    const paper = service.create("paper", "Paper");
+    const root = service.create("editable", "Root");
+    const page = service.create("editable", "Page", { independent: false }, root.id);
+    const annotation = service.create("annotation", "Annotation", {}, paper.id);
+    const query = { untagged: true, excludeKind: "annotation" as const, attributes: { independent: true } };
+    const rows = (): string[] => service.list(query).items.map(item => item.id).sort();
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+
+    function setAttributes(id: string, attributes: EditCommit["attributes"]): void {
+        assert.equal(service.commitEdit({ pageId: id, batch: 1, blocks: [], attributes }, pageHistory(id)).status, "saved");
+    }
+    setAttributes(annotation.id, { independent: true });
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+    setAttributes(page.id, { independent: true });
+    assert.deepEqual(rows(), [paper.id, root.id, page.id].sort());
+
+    const tag = randomUUID(), definition = service.attributes.definition("tags");
+    service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Tag" }] } });
+    setAttributes(page.id, { tags: [tag] });
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+    assert.deepEqual(service.listUpdates(query, [paper.id, page.id, root.id]).order.sort(), [paper.id, root.id].sort());
+    setAttributes(page.id, { tags: [] });
+    assert.deepEqual(rows(), [paper.id, root.id, page.id].sort());
+});
+
+test("saved table configuration shares changes and keeps each tab's collapsed groups", () => {
+    const id = randomUUID();
+    const field = { kind: "attribute" as const, id: "tags" };
+    const saved = { id, name: "Tagged pages", source: "library" as const, pinned: false,
+        columns: [{ id: "title" }], query: { conditions: [], sort: [], group: { field, collapsed: [] } } };
+    const first = viewParameters(saved), second = viewParameters(saved);
+    first.query.group!.collapsed = ["first"];
+    second.query.group!.collapsed = ["second"];
+    first.infoWidth = 320;
+    const changed = { ...saved, ...patchSavedView(saved, { columns: [{ id: "title", width: 250 }] }) };
+    assert.deepEqual(viewParameters(changed, first).query.group?.collapsed, ["first"]);
+    assert.deepEqual(viewParameters(changed, second).query.group?.collapsed, ["second"]);
+    assert.equal(viewParameters(changed, first).infoWidth, 320);
+    assert.equal(viewParameters(changed, first).columns?.[0].width, 250);
+    assert.deepEqual(changed.query.group?.collapsed, []);
+    assert.deepEqual(viewParameters({ ...changed, id: randomUUID() }, first).query.group?.collapsed, []);
+});
+
+test("related pages combine content and attributes and mark cycles before repeated pages", t => {
+    const { service } = fixture(t);
+    const a = service.create("editable", "A"), b = service.create("editable", "B"), c = service.create("editable", "C");
+    const d = service.create("editable", "D", { independent: false }, b.id);
+    const paper = service.create("paper", "Paper"), note = service.create("annotation", "Note", {}, paper.id);
+    const card: ContentBlock = { id: randomUUID(), type: "blocked_reference", children: [],
+        payload: { ...payload("blocked_reference"), target: { kind: "block", id: c.children[0] } } };
+    assert.equal(service.commitEdit({ pageId: a.id, batch: 1, blocks: [card], pageChildren: [card.id],
+        attributes: { links: [b.id, c.id] } }, pageHistory(a.id)).status, "saved");
+    assert.equal(service.commitEdit({ pageId: b.id, batch: 1, blocks: [], attributes: { links: [a.id, c.id] } }, pageHistory(b.id)).status, "saved");
+    assert.deepEqual(service.relatedPages(paper.id).map(page => [page.id, page.kind]), [[note.id, "annotation"]]);
+    const preview = service.trash([b.id], workspaceHistory);
+    assert.equal(preview.status, "confirmation");
+    if (preview.status !== "confirmation") return;
+    assert.equal(service.trash([b.id], workspaceHistory, preview.preview.token).status, "saved");
+    const root = service.relatedPages(a.id), nested = service.relatedPages(b.id);
+    assert.deepEqual(root.map(page => [page.title, page.status]), [["B", "manual"], ["C", "active"]]);
+    assert.equal(nested.find(page => page.status === "unreachable")?.id, d.id);
+    assert.deepEqual(nested.map(page => [page.title, page.status]), [["A", "active"], ["C", "active"], ["D", "unreachable"]]);
+    const initial = relatedTree(a.id, id => id === a.id ? root : undefined);
+    assert.deepEqual([...initial.keys()], [a.id]);
+    const tree = relatedTree(a.id, id => id === a.id ? root : id === b.id ? nested : undefined);
+    assert.deepEqual(tree.get(a.id)?.map(node => [node.page.title, node.mark]), [["B", "first"], ["C", "first"]]);
+    assert.deepEqual(tree.get(b.id)?.map(node => [node.page.title, node.mark]), [["A", "cycle"], ["C", "duplicate"], ["D", "first"]]);
+    assert.equal(tree.has(c.id), false);
+
+    const permanent = purge([b.id]);
+    assert.equal(permanent.status, "confirmation");
+    if (permanent.status !== "confirmation") return;
+    assert.equal(purge([b.id], permanent.token).status, "deleted");
+    assert.deepEqual(service.relatedPages(a.id).map(page => page.id), [c.id]);
+
+    assert.equal(service.commitEdit({ pageId: a.id, batch: 2, blocks: [], attributes: { links: [] } }, pageHistory(a.id)).status, "saved");
+    assert.deepEqual(service.relatedPageIds(a.id), [c.id], "a block-only reference resolves to the same owner as the reference card");
+});
+
+test("the export dialog keeps excluded links selectable without showing unreachable descendants", () => {
+    const root = { id: "a", title: "A", selected: true, required: true };
+    const linked = { id: "b", title: "B", selected: false, required: false };
+    const descendant = { id: "c", title: "C", selected: false, required: false };
+    const range = { pages: [root], attachments: 0, size: 0 };
+    assert.deepEqual(rangeChoices(range, [root, linked, descendant], ["b"]), [root, linked]);
+    assert.deepEqual(rangeChoices({ ...range, pages: [root, linked, descendant] }, [root, linked], []), [root, linked, descendant]);
+    assert.deepEqual(rangeChoices(range, [root, linked], []), [root]);
+});
+
+test("a package exclusion survives depth changes until explicitly included or a new selection is opened", t => {
+    const { service } = fixture(t);
+    const leaf = service.create("editable", "Leaf");
+    const linked = service.create("editable", "Linked", { links: [leaf.id] });
+    const root = service.create("editable", "Root", { links: [linked.id] });
+    const initial = { ids: [root.id], depth: 0 as const, excluded: [] };
+    const full = updateSelection(initial, "all");
+    const excluded = updateSelection(full, { id: linked.id, include: false });
+    const shallow = updateSelection(excluded, 0);
+    const expanded = updateSelection(shallow, 2);
+    const pages = (input: typeof full): string[] => range(input).pages.map(page => page.title);
+    for (const selection of [excluded, shallow, expanded]) assert.deepEqual(pages(selection), ["Root"]);
+    assert.deepEqual(pages(updateSelection(expanded, { id: linked.id, include: true })), ["Root", "Linked", "Leaf"]);
+    assert.deepEqual(pages(updateSelection(initial, "all")), ["Root", "Linked", "Leaf"]);
 });

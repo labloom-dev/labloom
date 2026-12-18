@@ -17,6 +17,9 @@ type Direction = -1 | 1;
 export type CommandContext = {
     newPage(): void;
     importPDF(): void;
+    importPagePackage(): void;
+    exportPagePackage(): void;
+    canExportPagePackage(): boolean;
     addByIdentifier(): void;
     importBibTeX(): void;
     refreshBibliography(): void;
@@ -49,18 +52,21 @@ export type CommandContext = {
     toggleProperties(): void;
     split(direction: "horizontal" | "vertical"): void;
     groupCount(): number;
-    mergeGroup(): void;
+    closeTabGroup(): void;
     showSearch(palette: boolean): void;
     fullscreen(): void;
     zoom(): Zoom;
     setZoom(value: Zoom): void;
     canNavigate(direction: Direction): boolean;
     navigate(direction: Direction): void;
+    canClearHistory(): boolean;
+    clearHistory(): void;
     canCycleTab(): boolean;
     cycleTab(direction: Direction): void;
     focusGroup(index: number): void;
     devtools(): void;
     notices(): void;
+    operations(): void;
 };
 const menuOrder = ["file", "edit", "format", "view", "go", "help"] as const;
 type Menu = typeof menuOrder[number];
@@ -123,6 +129,8 @@ export const commands = {
     openBackup: workspaceCommand("openBackup"),
     backupWorkspace: workspaceCommand("backupWorkspace"),
     importPDF: define("file", [], context => context.importPDF()),
+    importPagePackage: define("file", [], context => context.importPagePackage()),
+    exportPagePackage: define("file", [], context => context.exportPagePackage(), { enabled: context => context.canExportPagePackage() }),
     addByIdentifier: define("file", [], context => context.addByIdentifier()),
     importBibTeX: define("file", [], context => context.importBibTeX()),
     refreshBibliography: define(null, [], context => context.refreshBibliography(), { enabled: context => context.canRefreshBibliography() }),
@@ -152,7 +160,7 @@ export const commands = {
     toggleProperties: define("view", ["Alt+Mod+P"], context => context.toggleProperties(), { enabled: context => context.canToggleProperties() }),
     splitRight: define("view", ["Mod+\\"], context => context.split("horizontal")),
     splitDown: define("view", [], context => context.split("vertical")),
-    mergeGroup: define("view", [], context => context.mergeGroup(), { enabled: context => context.groupCount() > 1 }),
+    closeTabGroup: define("view", [], context => context.closeTabGroup(), { enabled: context => context.groupCount() > 1 }),
     commandPalette: define("view", ["Shift+Mod+P"], context => context.showSearch(true)),
     zoomIn: zoomCommand("zoomIn", ["Mod+=", "Mod++", "Shift+Mod+=", "Mod+NumpadAdd"]),
     zoomOut: zoomCommand("zoomOut", ["Mod+-", "Mod+NumpadSubtract"]),
@@ -167,17 +175,21 @@ export const commands = {
     search: define("go", ["Mod+P"], context => context.showSearch(false)),
     back: define("go", ["Alt+ArrowLeft"], context => context.navigate(-1), { mac: ["Mod+["], enabled: context => context.canNavigate(-1) }),
     forward: define("go", ["Alt+ArrowRight"], context => context.navigate(1), { mac: ["Mod+]"], enabled: context => context.canNavigate(1) }),
+    clearHistory: define("go", [], context => context.clearHistory(), { enabled: context => context.canClearHistory() }),
     nextTab: define("go", ["Mod+Tab"], context => context.cycleTab(1), { mac: ["Ctrl+Tab"], enabled: context => context.canCycleTab() }),
     previousTab: define("go", ["Shift+Mod+Tab"], context => context.cycleTab(-1), { mac: ["Ctrl+Shift+Tab"], enabled: context => context.canCycleTab() }),
     group1: define("go", ["Mod+1"], context => context.focusGroup(0), { enabled: context => context.groupCount() >= 1 }),
     group2: define("go", ["Mod+2"], context => context.focusGroup(1), { enabled: context => context.groupCount() >= 2 }),
     group3: define("go", ["Mod+3"], context => context.focusGroup(2), { enabled: context => context.groupCount() >= 3 }),
+    help: destination("help", "help", []),
+    licenses: destination("licenses", "help", []),
     about: destination("about", "help", [], { appMenu: true }),
     devtools: define("help", ["F12"], context => context.devtools(), { mac: ["Alt+Mod+I"] }),
     closeOtherTabs: define(null, [], context => context.close("others"), { enabled: context => context.canClose("others") }),
     closeTabsRight: define(null, [], context => context.close("right"), { enabled: context => context.canClose("right") }),
     closeAllTabs: define(null, [], context => context.close("all"), { enabled: context => context.canClose("all") }),
     showNotices: define(null, [], context => context.notices()),
+    showOperations: define(null, [], context => context.operations()),
     trash: destination("trash", null),
     reapplyForeground: define(null, [], context => context.reapplyColor("fgColor"), { enabled: context => context.canReapplyColor("fgColor") }),
     reapplyBackground: define(null, [], context => context.reapplyColor("bgColor"), { enabled: context => context.canReapplyColor("bgColor") })

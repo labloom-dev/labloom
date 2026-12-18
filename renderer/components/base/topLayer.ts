@@ -2,6 +2,8 @@ import { isComposingKey } from "../../../shared/content/commands";
 
 type Escape = (event: KeyboardEvent) => void;
 const layers = new Map<HTMLElement, Escape | undefined>();
+export const layerContext = Symbol("top layer");
+let popup: { element: HTMLElement; close: () => void } | undefined;
 
 export function hasOpenLayer(): boolean {
     return layers.size > 0;
@@ -25,10 +27,16 @@ function track(element: HTMLElement, onEscape?: Escape): () => void {
     };
 }
 
-export function showLayer(element: HTMLElement, onEscape?: Escape): () => void {
+export function showLayer(element: HTMLElement, onEscape?: Escape, onReplace?: () => void): () => void {
+    if (onReplace) {
+        const previous = popup;
+        popup = { element, close: onReplace };
+        if (previous?.element !== element) previous?.close();
+    }
     element.showPopover();
     const untrack = track(element, onEscape);
     return () => {
+        if (popup?.element === element) popup = undefined;
         untrack();
         if (element.matches(":popover-open")) element.hidePopover();
     };

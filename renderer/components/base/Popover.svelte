@@ -1,4 +1,4 @@
-<Popover.Root bind:open>
+<Popover.Root bind:open={getOpen, setOpen}>
     {#if trigger}<Popover.Trigger child={trigger} />{/if}
     <Popover.Content
         {side}
@@ -7,11 +7,12 @@
         sideOffset={4}
         collisionPadding={8}
         {...contentProps}
+        onCloseAutoFocus={restoreFocus}
         class={["ui-popup ui-popover", contentProps.class]}
         aria-label={label}
     >
         {#snippet child({ props, wrapperProps })}
-            <TopLayer props={wrapperProps}><div {...props}>{@render children()}</div></TopLayer>
+            <TopLayer props={wrapperProps} onReplace={replace}><div {...props}>{@render children()}</div></TopLayer>
         {/snippet}
     </Popover.Content>
 </Popover.Root>
@@ -42,4 +43,23 @@
         align = "start",
         side = "bottom"
     }: Props = $props();
+    let replaced = false;
+    function getOpen(): boolean {
+        return open;
+    }
+    function setOpen(next: boolean): void {
+        if (next) replaced = false;
+        open = next;
+    }
+    function replace(): void {
+        replaced = true;
+        open = false;
+    }
+    function restoreFocus(event: Event): void {
+        if (replaced) {
+            replaced = false;
+            event.preventDefault();
+        }
+        else contentProps.onCloseAutoFocus?.(event);
+    }
 </script>

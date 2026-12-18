@@ -118,7 +118,7 @@
         text-align: center;
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .day {
         display: flex;
@@ -130,11 +130,8 @@
         overflow: hidden;
     }
     .day[aria-selected="true"] {
-        background: var(--ui-selected-inactive);
-    }
-    .month-grid:focus .day[aria-selected="true"] {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .month-grid .day.drop-target {
         box-shadow: inset 0 0 0 var(--ui-focus-width) var(--ui-focus);
@@ -151,7 +148,7 @@
         color: var(--ui-text-disabled);
     }
     time[aria-current="date"] {
-        color: var(--ui-accent);
+        color: var(--ui-active-text);
         font-weight: 700;
     }
     .entries {
@@ -171,6 +168,10 @@
         flex: 0 0 var(--agenda-width);
         min-width: 0;
         min-height: 0;
+        background: var(--ui-surface-window);
+    }
+    .month-grid + .agenda {
+        border-inline-start: var(--ui-stroke) solid var(--ui-divider);
     }
     .agenda-header {
         display: flex;
@@ -179,7 +180,7 @@
         gap: var(--ui-space-3);
         flex: none;
         color: var(--ui-text-secondary);
-        padding: var(--ui-space-2) var(--ui-space-3);
+        padding: var(--ui-space-2) var(--ui-space-4);
         min-height: var(--ui-toolbar-height);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
     }
@@ -203,6 +204,10 @@
         }
         .agenda {
             flex: 1 0 calc(8 * var(--ui-row-height));
+            border-block-start: var(--ui-stroke) solid var(--ui-divider);
+        }
+        .month-grid + .agenda {
+            border-inline-start: 0;
         }
     }
 </style>

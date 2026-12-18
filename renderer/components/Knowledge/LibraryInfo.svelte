@@ -5,7 +5,7 @@
         {#if page.kind === "paper"}
             <div class="paper-menu">
                 <Menu
-                    items={[{ label: t("command.refreshBibliography"), icon: "refresh",
+                    items={[{ label: t("command.refreshBibliography"), icon: commandIcons.refreshBibliography,
                         disabled: locked || !page.attributes.paper_doi, onselect: refresh }]}
                     align="end"
                 >
@@ -22,50 +22,54 @@
             disabled={locked}
             exclude={page.kind === "paper" ? ["paper_files"] : []}
             paperTitle={page.kind === "paper" ? paperTitle : undefined}
+            paperFiles={page.kind === "paper" && paperTitle && attachments ? paperFiles : undefined}
             sourcePaper={current.state.backlinks.find(link => link.sourceFields?.includes("paper_annotations"))}
             onattr={current.attr}
             ondetach={current.detach}
         />
-        {#if page.kind === "paper"}
-            {#if attachments}
-                <section class="library-attachments" data-search-property="paper_files"><h3>{t("attributeName.paper_files")}</h3>
-                    <FileInput
-                        definition={attachments}
-                        value={page.attributes.paper_files}
-                        session={current}
-                        disabled={locked}
-                        openPaperPDF={fileId => openPage(pageId, { duplicate: true, fileId })}
-                        onchange={value => current.attr("paper_files", value)}
-                    />
-                    {#if transfer?.state === "downloading"}
-                        <div class="paper-download">{t("feed.fetchingPDF")}</div>
-                    {:else if download && transfer?.state === "failed" && transfer.url === download.url}
-                        <div class="paper-download">{message(transfer.error)}
-                            <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
-                        </div>
-                    {:else if download}
-                        <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source)}>{t("bibliography.downloadPDF")}</Button>
-                    {/if}
-                </section>
-            {/if}
-        {/if}
+        {#if page.kind === "paper" && !paperTitle}{@render paperFiles()}{/if}
     {:else}
         <div data-paragraph>{t("library.loading")}</div>
     {/if}
 </div>
+
+{#snippet paperFiles()}
+    {#if page && attachments}
+        <section class="library-attachments" data-search-property="paper_files">
+            <h3>{t("attributeName.paper_files")}</h3>
+            <FileInput
+                definition={attachments}
+                value={page.attributes.paper_files}
+                session={current}
+                disabled={locked}
+                openPaperPDF={fileId => openPage(pageId, { duplicate: true, fileId })}
+                onchange={value => current.attr("paper_files", value)}
+            />
+            {#if transfer?.state === "downloading"}
+                <div class="paper-download">{t("feed.fetchingPDF")}</div>
+            {:else if download && transfer?.state === "failed" && transfer.url === download.url}
+                <div class="paper-download">{message(transfer.error)}
+                    <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
+                </div>
+            {:else if download}
+                <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source, page?.title)}>{t("bibliography.downloadPDF")}</Button>
+            {/if}
+        </section>
+    {/if}
+{/snippet}
 
 
 <style>
     .paper-menu {
         display: flex;
         justify-content: flex-end;
-        padding-inline: var(--ui-space-3);
+        padding-inline: var(--ui-space-4);
     }
     .library-info {
         font-size: var(--ui-font-small);
     }
-    section, :where([data-paragraph]) {
-        padding: var(--ui-space-3);
+    .library-info > :is(section, [data-paragraph]) {
+        padding: var(--ui-space-4);
     }
     h3 {
         margin: 0 0 var(--ui-space-2);
@@ -79,6 +83,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { type HistorySource } from "../../../shared/history/ipc";
     import { t, message } from "../../i18n.svelte";
@@ -130,6 +135,6 @@
         void perform(() => refreshBibliography([pageId], current.source));
     }
     function retry(): void {
-        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source);
+        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source, page?.title);
     }
 </script>

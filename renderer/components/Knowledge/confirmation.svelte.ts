@@ -8,14 +8,16 @@ type Request = {
     heading: () => string;
     text: () => string;
     names: string[];
+    // Pages that currently contain the deleted blocks, listed apart from the pages about to be recycled.
+    owners: string[];
     danger: boolean;
     resolve: (value: boolean) => void;
 };
 export const confirmation = $state<{ current: Request | null }>({ current: null });
-export function ask(heading: () => string, text: () => string, names: string[] = [], danger = false): Promise<boolean> {
+export function ask(heading: () => string, text: () => string, names: string[] = [], danger = false, owners: string[] = []): Promise<boolean> {
     if (confirmation.current) return Promise.resolve(false);
     return new Promise(resolve => {
-        confirmation.current = { heading, text, names, danger, resolve };
+        confirmation.current = { heading, text, names, owners, danger, resolve };
     });
 }
 export function answer(value: boolean): void {
@@ -23,15 +25,15 @@ export function answer(value: boolean): void {
     confirmation.current = null;
     request?.resolve(value);
 }
-export function confirmChange(preview: ChangePreview, heading = (): string => i18n.t("dialog.change")): Promise<boolean> {
+export function confirmChange(preview: ChangePreview, heading = (): string => i18n.t(preview.sharedRemoval ? "editor.removeHere" : preview.deletedBlocks.length ? "dialog.deleteBlock" : "dialog.change")): Promise<boolean> {
     const names = recycledPageNames(preview);
-    return ask(heading, () => confirmationText(preview, i18n.t, names.length), names);
+    return ask(heading, () => [preview.sharedRemoval ? i18n.t("editor.removeSynced") : "", confirmationText(preview, i18n.t, names.length)].filter(Boolean).join("\n"), names, false, preview.owners?.map(page => page.title));
 }
 export async function confirmed(commit: (token?: string) => Promise<CommitResult>): Promise<boolean> {
     let result = await commit();
     while (result.status === "confirmation") {
         const { preview } = result;
-        if (!await confirmChange(preview, () => i18n.t(preview.deletedBlocks.length ? "dialog.deleteBlock" : "dialog.change"))) return false;
+        if (!await confirmChange(preview)) return false;
         result = await commit(preview.token);
     }
     return true;

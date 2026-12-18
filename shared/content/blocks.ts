@@ -82,6 +82,9 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
     if (isMediaKind(type) ? !validMedia(type, body.media) : body.media !== undefined) throw new LabloomError({ kind: "block-invalid-media" });
     if (type === "view" ? body.inline.length > 0 || !validBlockView(body.view) : body.view !== undefined) throw new LabloomError({ kind: "block-invalid-view" });
     if (value.type === "blocked_reference" && body.target !== null && !validTarget(body.target)) throw new LabloomError({ kind: "block-reference-required" });
+    if (value.type === "blocked_reference" ? body.display !== undefined && !validDisplay(body.display) : body.display !== undefined) throw new LabloomError({ kind: "block-invalid-version" });
+    if (body.referenceLabel !== undefined && (type !== "blocked_reference" || typeof body.referenceLabel !== "string"))
+        throw new LabloomError({ kind: "block-invalid-inline-target" });
     if (value.type !== "blocked_reference" && body.target !== undefined) throw new LabloomError({ kind: "block-reference-only" });
     if (value.type === "table") {
         const visit = (node: unknown, parent: string): boolean => {
@@ -96,6 +99,11 @@ export function validateBlock(value: unknown): asserts value is ContentBlock {
         if (!visit(body.table, "root")) throw new LabloomError({ kind: "block-invalid-table" });
     }
     else if (body.table !== undefined) throw new LabloomError({ kind: "block-table-only" });
+}
+
+function validDisplay(value: unknown): boolean {
+    if (!record(value) || !Object.keys(value).length) return false;
+    return Object.entries(value).every(([key, item]) => key === "size" ? item === "compact" || item === "large" : (key === "expanded" || key === "properties") && item === true);
 }
 
 export function allowsInlineFormula(type: ContentBlock["type"]): boolean {

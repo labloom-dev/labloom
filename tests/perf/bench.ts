@@ -1,5 +1,6 @@
 import * as history from "../../main/knowledge/history";
 import * as settings from "../../main/settings/store";
+import { protectedChange } from "../../main/settings/impact";
 import { pageHistory } from "../support/history";
 import { session, type Knowledge } from "../support/session";
 import { fixture, seedLargePage, type SeedPage } from "./fixture";
@@ -109,7 +110,7 @@ function largePage(): void {
     }
 }
 
-function historyScale(): void {
+async function historyScale(): Promise<void> {
     const { sql, service, makePage } = fixture();
     try {
         settings.initialize(session.getPath());
@@ -125,10 +126,16 @@ function historyScale(): void {
             () => assert.equal(edits[0](10000 + round).status, "saved"));
         measure("History | undo one block on the same page", 30, () =>
             () => assert.equal(history.apply(source, "undo").status, "saved"));
+        const patch = { history: { limit: 100 } };
+        const preview = protectedChange(patch);
+        assert.ok("token" in preview && preview.impact.records > 0);
         const start = performance.now();
-        const result = settings.update({ history: { limit: 100 } });
+        const change = protectedChange(patch, preview.token);
+        assert.ok("result" in change && change.result.success);
+        // History observes the durable limit, so include persistence in the measurement.
+        const saved = await settings.flush(change.result.snapshot.settingsRevision);
         const elapsed = performance.now() - start;
-        assert.ok(result.success);
+        assert.ok(saved.success);
         console.log("History | trim to 100 records", elapsed.toFixed(2), "ms | limit 50", elapsed <= 50 ? "PASS" : "FAIL");
         if (elapsed > 50) exceeded = true;
         // Count retained records by redoing to the end and undoing to the start of each page.
@@ -194,9 +201,12 @@ function probes(): void {
 
 console.log(platform(), release(), cpus()[0].model, "Electron", process.versions.electron);
 console.log("Warm database | 1 warm-up +", samples, "samples per measurement | nearest-rank percentiles | timings exclude fixture creation and the confirmation dialog/preview.");
-workspaceScale();
-largePage();
-historyScale();
-retentionGraph();
-probes();
-if (exceeded) process.exitCode = 1;
+async function run(): Promise<void> {
+    workspaceScale();
+    largePage();
+    await historyScale();
+    retentionGraph();
+    probes();
+    if (exceeded) process.exitCode = 1;
+}
+void run();

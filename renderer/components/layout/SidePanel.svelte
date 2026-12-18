@@ -34,7 +34,7 @@
     }
     .filter {
         display: grid;
-        padding: 0 var(--ui-space-3) var(--ui-space-2);
+        padding: 0 var(--ui-space-4) var(--ui-space-3);
     }
     .groups {
         overflow: auto;

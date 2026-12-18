@@ -1,4 +1,19 @@
+{#snippet pageNames(label: string, items: string[], heading: boolean)}
+    <div class="names">
+        {#if heading}<div class="names-label">{label}</div>{/if}
+        <VirtualRows {items} role="list" aria-label={label} tabindex={0}>
+            {#snippet row(name, index)}
+                <div class="page-name" role="listitem" aria-posinset={index + 1} aria-setsize={items.length}>
+                    {name || t("dialog.untitled")}
+                </div>
+            {/snippet}
+        </VirtualRows>
+    </div>
+{/snippet}
+
 <PaperDialogs />
+<RestoreDialog />
+<PagePackageDialog />
 
 {#if knowledgeState.error || knowledgeState.notice}
     {@const error = knowledgeState.error}
@@ -33,16 +48,11 @@
             onconfirm={() => answer(true)}
             oncancel={() => answer(false)}
         >
+            {#if request.owners.length}
+                {@render pageNames(t("dialog.ownerPages"), request.owners, true)}
+            {/if}
             {#if names.length}
-                <div class="names">
-                    <VirtualRows items={names} role="list" aria-label={t("dialog.affectedPages")} tabindex={0}>
-                        {#snippet row(name, index)}
-                            <div class="page-name" role="listitem" aria-posinset={index + 1} aria-setsize={names.length}>
-                                {name || t("dialog.untitled")}
-                            </div>
-                        {/snippet}
-                    </VirtualRows>
-                </div>
+                {@render pageNames(t(request.owners.length ? "dialog.recycledPages" : "dialog.affectedPages"), names, request.owners.length > 0)}
             {/if}
         </ConfirmDialog>
     {/key}
@@ -79,10 +89,10 @@
     }
     summary {
         cursor: pointer;
-        margin-top: var(--ui-space-2);
+        margin-top: var(--ui-space-4);
     }
     .diagnostic {
-        margin-top: var(--ui-space-2);
+        margin-top: var(--ui-space-4);
         max-height: 40vh;
         overflow: auto;
         white-space: pre-wrap;
@@ -90,6 +100,10 @@
     }
     .names {
         margin-bottom: var(--ui-space-5);
+    }
+    .names-label {
+        margin-bottom: var(--ui-space-1);
+        color: var(--ui-text-secondary);
     }
     .names :global(.virtual-rows) {
         max-height: calc(10 * var(--ui-row-height));
@@ -110,6 +124,8 @@
     import { knowledgeState, notify } from "./feedback.svelte";
     import { message, t } from "../../i18n.svelte";
     import PaperDialogs from "./PaperDialogs.svelte";
+    import RestoreDialog from "./RestoreDialog.svelte";
+    import PagePackageDialog from "./PagePackageDialog.svelte";
     import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import IconButton from "../base/IconButton.svelte";
     import TopLayer from "../base/TopLayer.svelte";

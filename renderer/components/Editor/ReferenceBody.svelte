@@ -17,19 +17,24 @@
 <script lang="ts">
     import { Editor } from "@tiptap/core";
     import { blockText, hasBodyPreview, payload } from "../../../shared/content/blocks";
-    import { type ContentBlock } from "../../../shared/types/content";
-    import { blockJSON } from "./document";
-    import { documentViews } from "./documentView.svelte";
+    import { type ContentBlock, type ResolvedTarget } from "../../../shared/types/content";
+    import { blockJSON, subtree } from "./document";
+    import { documentViews, type MountCard } from "./documentView.svelte";
+    import { mediaViews } from "./mediaView.svelte";
     import Icon from "../utils/Icon.svelte";
 
-    let { blocks }: { blocks: readonly ContentBlock[] } = $props();
+    // A preview flattens ordinary blocks to text. Expanded content keeps its structure, media and nested cards.
+    type Props = { blocks?: readonly ContentBlock[]; content?: ResolvedTarget["content"]; nested?: MountCard };
+    let { blocks = [], content, nested = () => () => {} }: Props = $props();
     let host: HTMLElement;
     let glyph: HTMLElement;
     $effect(() => {
-        const content = [{ type: "pageTitle" }, ...blocks.map(block => blockJSON(hasBodyPreview(block) ? block :
-            { ...block, type: "paragraph", payload: payload("paragraph", blockText(block)) }))];
-        const view = new Editor({ element: host, editable: false, content: { type: "doc", content },
-            extensions: documentViews(glyph.firstElementChild!, () => () => {}),
+        const full = content;
+        const body = full ? full.children.map(id => subtree(id, full.blocks)) : blocks.map(block => blockJSON(hasBodyPreview(block) ? block :
+            { ...block, type: "paragraph", payload: payload("paragraph", blockText(block)) }));
+        const media = full && mediaViews({ file: id => full.mediaFiles?.[id], writable: () => false, checkpoint: () => {}, open: () => {} });
+        const view = new Editor({ element: host, editable: false, content: { type: "doc", content: [{ type: "pageTitle" }, ...body] },
+            extensions: documentViews(glyph.firstElementChild!, nested, media),
             editorProps: { attributes: { class: "editor-document" } } });
         return () => view.destroy();
     });

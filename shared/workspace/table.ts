@@ -8,9 +8,17 @@ import { conditionReady, fieldType, repairViewQuery, type GroupValue, type ViewF
 export type TableColumn = { id: string & tags.MinLength<1>; width?: number & tags.Minimum<44> };
 type TableLayout = { columns?: TableColumn[]; showProperties?: boolean; infoWidth?: number & tags.Minimum<1> };
 export type TableViewType = "library" | "papers";
-export type TableParams = TableLayout & { query: ViewQuery };
+export type SavedView = {
+    id: UUIDString;
+    name: string;
+    source: TableViewType;
+    pinned: boolean;
+    query: ViewQuery;
+    columns: TableColumn[];
+};
+export type TableParams = TableLayout & { query: ViewQuery; viewId?: UUIDString };
 export type TrashParams = TableLayout & { sort: ViewSort[] };
-export type ViewLookup = ({ type: TableViewType } | { type: "user"; pageId: UUIDString; board?: boolean }) & {
+export type ViewLookup = ({ type: TableViewType; viewId?: UUIDString } | { type: "user"; pageId: UUIDString; board?: boolean }) & {
     query: ViewQuery;
     keyword?: string;
     language: Language;
@@ -23,6 +31,7 @@ export type ViewResult = {
     ids: string[];
     titles: string[];
     nonEditable?: string[];
+    feedIds?: string[];
     groups?: QueryGroup[];
     names?: Record<string, string>;
     initial?: PageSummary[];
@@ -43,7 +52,7 @@ export function isTableView(type: string | undefined): type is TableViewType {
 }
 
 export function defaultColumns(preset: TableViewType | "trash"): TableColumn[] {
-    const ids = preset === "papers" ? ["title", "paper_authors", "paper_year", "paper_venue", "created_at"]
+    const ids = preset === "papers" ? ["title", "paper_authors", "paper_year", "paper_doi", "tags"]
         : preset === "trash" ? ["title", "kind", "recycled_at"] : ["title", "kind", "tags", "modified_at"];
     return ids.map(id => ({ id }));
 }
@@ -51,7 +60,10 @@ export function defaultColumns(preset: TableViewType | "trash"): TableColumn[] {
 export function defaultTable(type: TableViewType = "library"): TableParams {
     return {
         columns: defaultColumns(type),
-        query: { conditions: [], sort: [{ field: columnField(type === "papers" ? "created_at" : "modified_at"), direction: "desc" }] }
+        query: {
+            conditions: [{ field: columnField("independent"), operator: "equals", values: [true] }],
+            sort: [{ field: columnField(type === "papers" ? "created_at" : "modified_at"), direction: "desc" }]
+        }
     };
 }
 
@@ -82,9 +94,19 @@ function repairColumns(columns: TableColumn[] | undefined, definitions: Readonly
     return repaired?.length === columns?.length ? columns : repaired;
 }
 
+// A missing filter in a saved view must never broaden its results.
+export function invalidViewFilters(query: ViewQuery, definitions: ReadonlyMap<string, AttributeDefinition>): boolean {
+    return repairViewQuery(query, definitions).conditions.length !== query.conditions.length;
+}
+
 export function repairTableFields(params: TableParams, definitions: ReadonlyMap<string, AttributeDefinition>, type: TableViewType): TableParams {
     if (type === "papers") params = repairPaperFields(params);
-    const columns = repairColumns(params.columns, definitions), query = repairViewQuery(params.query, definitions);
+    const columns = repairColumns(params.columns, definitions);
+    let query = repairViewQuery(params.query, definitions);
+    if (params.viewId && query.conditions.length !== params.query.conditions.length) {
+        const sameSort = query.sort.length === params.query.sort.length;
+        query = sameSort && query.group === params.query.group ? params.query : { ...query, conditions: params.query.conditions };
+    }
     return columns === params.columns && query === params.query ? params : { ...params, columns, query };
 }
 

@@ -1,5 +1,5 @@
 import { type TranslationKey } from "../../../shared/i18n";
-import { definitions, sections, type Section } from "../../../shared/settings/definitions";
+import { definitions, sections, type PreferencePatch, type Section } from "../../../shared/settings/definitions";
 import * as i18n from "../../i18n.svelte";
 import { platform } from "../../keys";
 import { intervalLabel } from "../Feed/labels";
@@ -28,6 +28,7 @@ export const rows = sections.flatMap(section => Object.entries(definitions[secti
     category: "category" in item ? item.category : section,
     initial: item.initial,
     value: () => (preferences.values[section] as Record<string, Value>)[key],
+    patch: (value: Value): PreferencePatch => ({ [section]: { [key]: value } }),
     change(value: Value) {
         if (item.valid(value)) void preferences.savePreferences({ [section]: { [key]: value } });
     },
@@ -36,7 +37,11 @@ export const rows = sections.flatMap(section => Object.entries(definitions[secti
         const hint = key === "spellcheck" && platform !== "win" ? i18n.t(platform === "mac" ? "settings.spellcheckMac" : "settings.spellcheckDownload")
             : key === "language" ? i18n.t("language.hint") : i18n.t(`settings.${key === "limit" ? "historyLimit" : key}Hint` as TranslationKey);
         const options = "options" in item ? item.options.map(option => ({ value: String(option), label: optionText(key, option) })) : [];
-        return { name, hint, options };
+        const { initial } = item;
+        const initialText = typeof initial === "boolean" ? i18n.t(initial ? "settings.on" : "settings.off")
+            : initial === null ? i18n.t("settings.unlimited") : options.find(option => option.value === String(initial))?.label
+                ?? (key === "timeZone" ? i18n.t("settings.system") : String(initial));
+        return { name, hint, options, initialText };
     }
 })));
 

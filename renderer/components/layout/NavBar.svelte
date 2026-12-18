@@ -1,7 +1,7 @@
 <TitleBar class="workspace-titlebar">
     <div class="tools">
         <IconButton
-            icon="layout-sidebar-left"
+            icon={commandIcons.sidebar}
             label={commandLabel("sidebar")}
             shortcut={commandShortcut("sidebar")}
             pressed={!collapsed}
@@ -9,7 +9,7 @@
         />
         {#each ["back", "forward"] as const as id (id)}
             <IconButton
-                icon={id === "back" ? "arrow-left" : "arrow-right"}
+                icon={commandIcons[id]}
                 label={commandLabel(id)}
                 shortcut={commandShortcut(id)}
                 disabled={disabled(id)}
@@ -31,18 +31,19 @@
     }
     @media (width < 720px) {
         :global(.workspace-titlebar) {
-            column-gap: var(--ui-space-1);
+            column-gap: var(--ui-space-3);
         }
         .tools :global(.menu-trigger) {
-            padding-inline: var(--ui-space-1);
+            padding-inline: var(--ui-space-2);
         }
         .search-launcher :global(.search-trigger) {
-            padding-inline: var(--ui-space-1);
+            padding-inline: var(--ui-space-2);
             overflow: hidden;
         }
     }
     .tools {
         display: flex;
+        gap: var(--ui-space-3);
         align-items: center;
         width: fit-content;
         -webkit-app-region: no-drag;
@@ -72,6 +73,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../utils/commandIcons";
     import { type Snippet } from "svelte";
     import { platform, shortcutText } from "../../keys";
     import { commandShortcut } from "../../keybindings.svelte";

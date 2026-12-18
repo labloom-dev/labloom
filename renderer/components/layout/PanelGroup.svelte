@@ -37,10 +37,6 @@
     .panel-rows :global(.ui-row-main) {
         padding-inline-start: var(--ui-space-6);
     }
-    :global(.groups:focus-within) .panel-rows :global(.ui-row[data-selected]) {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
-    }
 </style>
 
 

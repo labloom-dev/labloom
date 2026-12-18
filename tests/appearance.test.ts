@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import * as settings from "../main/settings/store";
 import * as effects from "../main/settings/effects";
+import { protectedChange, settingsImpact } from "../main/settings/impact";
+import { workspaceHistory } from "../shared/history/ipc";
+import { excess } from "../main/knowledge/historyState";
 import * as workspaceSettings from "../main/workspaceSettings";
 import * as startup from "../main/startup/startup";
 import * as session from "../main/session";
@@ -21,6 +24,10 @@ import { definitions, sections } from "../shared/settings/definitions";
 import { dayToSeconds, wallToSeconds } from "../shared/content/time";
 import { randomUUID } from "node:crypto";
 import { hasFailure } from "./failures";
+import { isCommand } from "../shared/content/commands";
+import { createI18n } from "../shared/i18n";
+import { chapters as englishHelp } from "../renderer/components/tabs/help/en";
+import { chapters as chineseHelp } from "../renderer/components/tabs/help/zh-CN";
 
 function folder(): string {
     return mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "settings-"));
@@ -221,12 +228,49 @@ test("invalid settings are backed up intact and startup reports the backup path"
     startup.close();
 });
 
+test("a settings change reports the undo records and reminders it would discard", async t => {
+    fixture(t);
+    effects.initialize();
+    t.after(() => effects.release());
+    settings.update({ appearance: { timeZone: "UTC" } });
+    await settings.flush(settings.get().settingsRevision);
+    let clock = Date.parse("2026-12-15T00:00:00Z");
+    session.open(folder(), "create", { clock: () => clock });
+    t.after(() => session.close());
+    const page = edits.create(workspaceHistory, "A", { schedule_date: dayToSeconds("2026-12-15") });
+    edits.create(workspaceHistory, "B");
+    timers.set(page.id, "schedule_date", 0, true);
+    const pending = (): number => session.getNative().prepare("SELECT count(*) FROM timers WHERE pending=1 AND state='enabled'").pluck().get() as number;
+    assert.deepEqual(settingsImpact({ history: { limit: 1 } }), { records: 1, reminders: 0 });
+    assert.deepEqual(settingsImpact({ history: { limit: 2 } }), { records: 0, reminders: 0 });
+    assert.deepEqual(settingsImpact({ appearance: { dateReminderTime: "10:00" } }), { records: 0, reminders: 0 });
+    clock = Date.parse("2026-12-15T08:00:00Z");
+    assert.deepEqual(settingsImpact({ appearance: { dateReminderTime: "07:30" } }), { records: 0, reminders: 1 });
+    assert.deepEqual(settingsImpact({ appearance: { timeZone: "Asia/Shanghai" } }), { records: 0, reminders: 1 });
+    assert.equal(pending(), 1);
+    const patch = { history: { limit: 1 }, appearance: { dateReminderTime: "07:30" } };
+    const preview = protectedChange(patch);
+    assert.ok("token" in preview);
+    edits.create(workspaceHistory, "C");
+    const revised = protectedChange(patch, preview.token);
+    assert.ok("token" in revised);
+    assert.equal(revised.impact.records, 2);
+    assert.equal(settings.get().settings.history.limit, null);
+    assert.ok("result" in protectedChange(patch, revised.token));
+    assert.equal(excess(1), 2);
+    assert.equal(pending(), 1);
+    await settings.flush(settings.get().settingsRevision);
+    assert.equal(excess(1), 0);
+    assert.equal(pending(), 0);
+});
+
 test("time preferences recalculate and persist date reminders without shifting exact deadlines", async t => {
     const root = fixture(t), path = folder();
     effects.initialize();
     t.after(() => effects.release());
     assert.equal(settings.get().settings.appearance.dateReminderTime, "09:00");
     settings.update({ appearance: { timeZone: "UTC" } });
+    await settings.flush(settings.get().settingsRevision);
     let clock = Date.parse("2026-12-15T00:00:00Z");
     session.open(path, "create", { clock: () => clock });
     t.after(() => session.close());
@@ -239,13 +283,17 @@ test("time preferences recalculate and persist date reminders without shifting e
     assert.equal(before, wallToSeconds("2027-01-01T09:00", "UTC"));
     const observed: events.Event[] = [];
     t.after(events.subscribe(event => observed.push(event)));
+    const save = (): Promise<unknown> => settings.flush(settings.get().settingsRevision);
     settings.update({ appearance: { timeZone: "Asia/Shanghai", language: "en" } });
+    assert.equal(due("schedule_date"), before);
+    await save();
     assert.equal(due("schedule_date"), before - 8 * 3600);
     assert.equal(due("schedule_end"), exact);
     assert.ok(observed.some(event => event.type === "reminder-timers-due"));
     assert.equal(records.get(page.id).attributes.modified_at, modified);
     for (const bad of ["24:00", "8:30", "08:30:00", ""]) assert.equal(settings.update({ appearance: { dateReminderTime: bad } }).success, false);
     assert.equal(settings.update({ appearance: { dateReminderTime: "08:30" } }).success, true);
+    await save();
     const changed = wallToSeconds("2027-01-01T08:30", "Asia/Shanghai");
     assert.equal(due("schedule_date"), changed);
     assert.equal(due("schedule_end"), exact);
@@ -289,6 +337,56 @@ test("workspace settings merge, survive reopen and stay out of page timestamps a
     session.close();
     session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.get().feedKeywords, feedKeywords);
+});
+
+test("saved views validate names, preserve insertion order, and persist only shared configuration", t => {
+    const opened = session.open(folder(), "create");
+    t.after(() => session.close());
+    const changes: ReturnType<typeof workspaceSettings.listSavedViews>[] = [];
+    t.after(workspaceSettings.subscribeSavedViews(views => changes.push(views)));
+    const config = {
+        query: { conditions: [], sort: [], group: { field: { kind: "attribute" as const, id: "created_at" }, granularity: "day" as const, collapsed: ["group"] }, search: "temporary" },
+        columns: [{ id: "title", width: 180, selected: true }]
+    };
+    const input = { ...config, name: "  Reading  ", source: "library" as const, selected: ["item"], scroll: 120 };
+    const historyBefore = history.state(workspaceHistory);
+    assert.throws(() => workspaceSettings.createSavedView({ ...input, name: " " }), hasFailure("saved-view-name-required"));
+    const first = workspaceSettings.createSavedView(input);
+    assert.equal(first.name, "Reading");
+    assert.deepEqual(first.query.group?.collapsed, []);
+    assert.deepEqual(first.columns, [{ id: "title", width: 180 }]);
+    assert.equal(Object.hasOwn(first, "selected"), false);
+    assert.equal(Object.hasOwn(first, "scroll"), false);
+    assert.equal(Object.hasOwn(first.query, "search"), false);
+    assert.throws(() => workspaceSettings.createSavedView({ ...input, name: "READING" }), hasFailure("saved-view-name-duplicate"));
+    const second = workspaceSettings.createSavedView({ ...input, source: "papers" });
+    assert.equal(second.name, first.name);
+    const updated = workspaceSettings.updateSavedView(first.id, { columns: [{ id: "title", width: 240 }] });
+    assert.deepEqual(updated.query, first.query);
+    const renamed = workspaceSettings.renameSavedView(first.id, "In progress");
+    assert.deepEqual(renamed.columns, updated.columns);
+    const pinned = workspaceSettings.pinSavedView(first.id, true);
+    const copy = workspaceSettings.copySavedView(first.id, "Next");
+    assert.deepEqual(copy.query, pinned.query);
+    assert.equal(copy.pinned, false);
+    assert.equal(pinned.pinned, true);
+    assert.throws(() => workspaceSettings.update({ savedViews: [] } as never), hasFailure("invalid-argument"));
+    assert.deepEqual(workspaceSettings.listSavedViews().map(view => view.id), [first.id, second.id, copy.id]);
+    workspaceSettings.deleteSavedView(second.id);
+    assert.throws(() => workspaceSettings.deleteSavedView(second.id), hasFailure("saved-view-unavailable"));
+    assert.deepEqual(changes.map(views => views.length), [1, 2, 2, 2, 2, 3, 2]);
+    assert.deepEqual(history.state(workspaceHistory), historyBefore);
+    const row = opened.database.prepare("SELECT settings FROM workspace_meta").pluck().get() as string;
+    const stored = JSON.parse(row);
+    assert.deepEqual(stored.savedViews, [pinned, copy]);
+    opened.database.prepare("UPDATE workspace_meta SET settings=?").run(JSON.stringify({
+        ...stored, savedViews: [pinned, { ...copy, id: randomUUID(), columns: [{ id: "title", width: 0 }] }, copy]
+    }));
+    session.close();
+    const warnings = t.mock.method(console, "warn", () => { });
+    session.open(opened.info.path, "open");
+    assert.deepEqual(workspaceSettings.listSavedViews(), [pinned, copy]);
+    assert.ok(warnings.mock.calls.some(call => call.arguments[0] === "Invalid saved view; skipping entry"));
 });
 
 test("invalid workspace tab layout falls back independently of valid keywords and logs the problem", t => {
@@ -373,4 +471,28 @@ test("workspace navigation restores expanded groups and the last fifty distinct 
     session.close();
     session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.loadNavigation().expandedGroups, []);
+});
+
+test("offline help has the same eight chapters and valid UI references in both languages", () => {
+    const ids = ["pages", "links", "papers", "feeds", "planning", "views", "packages", "backups"];
+    assert.deepEqual(chineseHelp.map(chapter => chapter.id), ids);
+    assert.deepEqual(englishHelp.map(chapter => chapter.id), ids);
+    for (const [language, chapters] of [["zh-CN", chineseHelp], ["en", englishHelp]] as const) {
+        const i18n = createI18n(language);
+        for (const chapter of chapters) {
+            assert.ok(chapter.heading.length && chapter.intro.length && chapter.steps.length);
+            for (const part of [...chapter.intro, ...chapter.steps.flat()]) {
+                if (typeof part === "string") continue;
+                if ("command" in part) {
+                    assert.ok(isCommand(part.command), part.command);
+                    assert.ok(i18n.getResource(language, "translation", "command." + part.command), part.command);
+                }
+                else assert.ok(i18n.getResource(language, "translation", part.label), part.label);
+            }
+        }
+    }
+    const references = (chapters: typeof chineseHelp): string[][] => chapters.map(chapter =>
+        [...chapter.intro, ...chapter.steps.flat()].flatMap(part => typeof part === "string" ? [] :
+            "command" in part ? [part.command + ":" + String(part.shortcut)] : [part.label]).sort());
+    assert.deepEqual(references(chineseHelp), references(englishHelp));
 });

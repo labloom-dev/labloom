@@ -18,12 +18,14 @@ import { mountedSession, write } from "../Knowledge/pageSessions";
 import { activateTab, canNavigateTabs, closeGroup, closeTabs, focusGroup, navigateTabs, reopenTab, tabsToClose } from "../Tab/api";
 import { type LayoutNode, type TabID } from "../Tab/defs";
 import * as state from "../Tab/state.svelte";
+import * as persistence from "../Tab/persistence.svelte";
 import { createPage, openDestination, splitCurrent } from "./navigation";
 import { exportPapers, viewPaperScope } from "../Knowledge/paperExport";
 import { type PaperExportScope } from "../../../shared/papers/import";
 import { refreshBibliography } from "../Knowledge/paperRefresh";
 import { importIdentifiers } from "../Knowledge/identifierImport";
 import * as libraryImport from "../Knowledge/libraryImport.svelte";
+import * as pagePackage from "../Knowledge/pagePackage.svelte";
 import { focusTabGroup } from "../Tab/interactions";
 import * as shell from "./shell.svelte";
 
@@ -182,6 +184,14 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             else if ((isTableView(view?.type) || view?.type === "trash") && active?.closest(".library-grid") && area?.contains(active)) area.querySelector<HTMLButtonElement>("[data-table-create]")?.click();
             else createPage();
         },
+        importPagePackage: () => void feedback.perform(pagePackage.openPagePackage),
+        exportPagePackage: () => {
+            if (view?.type === "page") void feedback.perform(() => pagePackage.choosePagePackage([view.params.page.id]));
+        },
+        canExportPagePackage: () => {
+            const page = target && view?.type === "page" ? mountedSession(target, view.params.page.id)?.state.page : undefined;
+            return !!page && pagePackage.supportsPagePackage(page);
+        },
         importPDF: () => void feedback.perform(async () => {
             const button = isTableView(view?.type) && pane()?.querySelector<HTMLButtonElement>("[data-table-import]");
             if (button) button.click();
@@ -256,8 +266,12 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             if (newGroup) void tick().then(() => focusTabGroup(newGroup));
         },
         groupCount: () => groups.length,
-        mergeGroup() {
-            if (closeGroup(group.id)) void tick().then(() => focusTabGroup(state.tabState.focusedGroupId));
+        closeTabGroup() {
+            void closeGroup(group.id).then(async closed => {
+                if (!closed) return;
+                await tick();
+                focusTabGroup(state.tabState.focusedGroupId);
+            }).catch(console.error);
         },
         showSearch(palette) {
             const active = origin() ?? document.activeElement;
@@ -276,6 +290,8 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
                 if (state.tabState.focusedGroupId === groupId && state.tabState.groups.find(group => group.id === groupId)?.activeTabId === id) focusTabGroup(groupId);
             });
         },
+        canClearHistory: persistence.canClearHistory,
+        clearHistory: () => void feedback.perform(persistence.clearHistory),
         canCycleTab: () => (group?.tabs.length ?? 0) > 1,
         cycleTab(direction) {
             const index = group.tabs.findIndex(tab => tab.id === group.activeTabId), count = group.tabs.length;
@@ -294,7 +310,8 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
             else focusTabGroup(target.id);
         },
         devtools: () => window.api.app.openDevTools(),
-        notices: shell.showNotices
+        notices: shell.showNotices,
+        operations: shell.showOperations
     };
 }
 export function commandDisabled(id: Command, tabId?: TabID): boolean {
@@ -314,6 +331,7 @@ export function nativeMenuCommand(id: Command): void {
 
 let pending: Parameters<typeof dispatchShortcut>[1];
 let pendingTree: ReturnType<typeof keybindings.currentShortcutTree> | undefined;
+const nativeHistory = new Set((["undo", "redo"] as const).flatMap(id => defaultShortcuts(id, platform)));
 export const shortcutStatus = new SvelteMap<"sequence", string>();
 export function cancelShortcut(): void {
     pending = undefined;
@@ -363,8 +381,19 @@ function dispatch(event: KeyboardEvent, continuing: boolean, step: string | unde
     return continuing;
 }
 export function captureShortcut(event: KeyboardEvent): void {
-    if (!pending || isComposingKey(event) || typingAltGraph(event) || isModifierKey(event.key)) return;
-    if (pendingTree !== keybindings.currentShortcutTree()) {
+    if (event.defaultPrevented || isComposingKey(event) || typingAltGraph(event) || isModifierKey(event.key)) return;
+    const tree = keybindings.currentShortcutTree(), step = pressedStep(event);
+    if (!pending) {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (!step || field(target) || !target?.closest(".tiptap,.library,.calendar")?.matches(".tiptap")) return;
+        const binding = dispatchShortcut(tree, undefined, step);
+        // ProseMirror consumes native undo keys before the window's bubble listener.
+        if (nativeHistory.has(step) || binding.kind === "command" && (binding.command === "undo" || binding.command === "redo")) {
+            if (!dispatch(event, false, step) && nativeHistory.has(step)) event.preventDefault();
+        }
+        return;
+    }
+    if (pendingTree !== tree) {
         cancelShortcut();
         return;
     }
@@ -372,9 +401,8 @@ export function captureShortcut(event: KeyboardEvent): void {
         consume(event);
         return;
     }
-    dispatch(event, true, pressedStep(event));
+    dispatch(event, true, step);
 }
-const nativeHistory = new Set((["undo", "redo"] as const).flatMap(id => defaultShortcuts(id, platform)));
 const nativeFormatting = new Set((["bold", "italic", "underline", "strike", "code"] as const).flatMap(id => defaultShortcuts(id, platform)));
 export function globalShortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented || isComposingKey(event) || isModifierKey(event.key)) return;

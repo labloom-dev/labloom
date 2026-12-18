@@ -20,7 +20,7 @@ import { type TimePrecision } from "../shared/content/time";
 import { type GroupValue, type QueryDate, type QueryOperator, type QueryValue, type ViewCondition, type ViewField, type ViewQuery } from "../shared/workspace/query";
 import { dateBounds } from "../shared/workspace/queryTime";
 import { viewCreation } from "../shared/workspace/queryCreate";
-import { columnField, repairTableFields, type TableParams, type TrashLookup, type ViewLookup } from "../shared/workspace/table";
+import { columnField, defaultTable, invalidViewFilters, repairTableFields, type TableParams, type TrashLookup, type ViewLookup } from "../shared/workspace/table";
 import { defaultBlockView, readBlockView, switchBlockView, type BlockView } from "../shared/workspace/viewBlock";
 import { calendarDefinitions, defaultCalendar, type CalendarLookup, type CalendarSettings } from "../shared/workspace/calendar";
 import { calendarCreation, calendarCreationPoint, calendarEdit } from "../shared/workspace/calendarTime";
@@ -613,6 +613,51 @@ test("deleted and retyped attributes repair only the settings that depend on the
     assert.deepEqual(repaired, { ...params, columns: [params.columns![0], params.columns![2]],
         query: { conditions: [keep], sort: [params.query.sort[0]] } });
     assert.equal(repairTableFields(repaired, definitions(), "library"), repaired);
+});
+
+test("only newly opened library and paper tables start with a removable independent filter", t => {
+    const { service } = fixture(t);
+    const parent = service.create("editable", "Parent");
+    const nested = service.create("paper", "Nested", { independent: false }, parent.id);
+    const paper = service.create("paper", "Standalone");
+    for (const type of ["library", "papers"] as const) {
+        const params = defaultTable(type);
+        const request = { type, language: "en", query: params.query } as const;
+        assert.deepEqual(params.query.conditions, [condition(columnField("independent"), "equals", true)]);
+        const ids = viewIndex(request).ids;
+        assert.ok(ids.includes(paper.id) && !ids.includes(nested.id));
+        params.query.conditions = [condition(columnField("independent"), "equals", false)];
+        assert.deepEqual(viewIndex(request).ids, [nested.id]);
+        params.query.conditions = [];
+        assert.ok(viewIndex(request).ids.includes(nested.id));
+    }
+    assert.deepEqual(defaultBlockView().query.conditions, []);
+    assert.deepEqual(defaultBlockView("board").query.conditions, []);
+});
+
+test("invalid saved view filters remain removable and cannot expose unfiltered rows", t => {
+    const { service, definitions, define, options } = fixture(t);
+    const category = define("select", { options }), field = columnField(category);
+    const page = service.create("editable", "First", { [category]: "a" });
+    service.create("editable", "Other");
+    const params: TableParams = { viewId: randomUUID(), columns: [{ id: "title" }, { id: category }], query: {
+        conditions: [condition(field, "in", "a")], sort: [{ field, direction: "asc" }], group: { field, collapsed: [] }
+    } };
+    const request: ViewLookup = { type: "library", viewId: params.viewId, query: params.query, language: "en", session: randomUUID() };
+    assert.deepEqual(viewIndex(request).ids, [page.id]);
+    assert.equal(invalidViewFilters(params.query, definitions()), false);
+    const missing = { ...params.query, conditions: [condition(field, "in", "a", "gone")] };
+    assert.ok(invalidViewFilters(missing, definitions()));
+    assert.deepEqual(viewIndex({ ...request, query: missing }).ids, []);
+    const preview = service.attributes.applyDefinition(category, null);
+    if (preview) assert.equal(service.attributes.applyDefinition(category, null, preview.token), null);
+    const repaired = repairTableFields(params, definitions(), "library");
+    assert.deepEqual(repaired.columns, [{ id: "title" }]);
+    assert.deepEqual(repaired.query, { conditions: params.query.conditions, sort: [] });
+    assert.ok(invalidViewFilters(repaired.query, definitions()));
+    assert.deepEqual(viewIndex(request).ids, []);
+    assert.deepEqual(repairTableFields({ ...params, viewId: undefined }, definitions(), "library").query.conditions, []);
+    assert.ok(viewIndex({ ...request, query: { conditions: [], sort: [] } }).ids.includes(page.id));
 });
 
 test("papers apply their fixed scope with filters, search terms, sorting and grouping", t => {

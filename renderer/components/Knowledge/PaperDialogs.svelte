@@ -39,9 +39,11 @@
                     <div class="paper-progress">{t("bibliography.progress", { count: task.completed, total: task.total })}</div>
                 {/if}
                 {#if task.name}<div class="paper-progress">{task.name}</div>{/if}
-                {#if task.cancellable}
-                    <footer><Button disabled={cancelled === task.controller} onclick={() => cancelProgress(task.controller)}>{t("dialog.cancel")}</Button></footer>
-                {/if}
+                {#if progressOperations}<OperationList onopen={openPage} />{/if}
+                <footer>
+                    <Button variant="text" onclick={() => progressOperations = !progressOperations}>{t("command.showOperations")}</Button>
+                    {#if task.cancellable}<Button disabled={cancelled === task.controller} onclick={() => cancelProgress(task.controller)}>{t("dialog.cancel")}</Button>{/if}
+                </footer>
             </Dialog>
         {:else if request.kind === "duplicates"}
             <PaperDuplicates
@@ -113,7 +115,7 @@
     footer {
         display: flex;
         justify-content: flex-end;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         margin-top: var(--ui-space-4);
     }
     .paper-progress, .paper-list {
@@ -141,6 +143,7 @@
     import { openPage } from "../layout/navigation";
     import Checkbox from "../base/Checkbox.svelte";
     import Dialog from "../base/Dialog.svelte";
+    import OperationList from "../layout/OperationList.svelte";
     import VirtualRows from "../base/VirtualRows.svelte";
     import { perform } from "./feedback.svelte";
     import PaperReferencePreview from "./PaperReferencePreview.svelte";
@@ -159,6 +162,10 @@
         }
     });
     let cancelled = $state.raw<AbortController>();
+    let progressOperations = $state(false);
+    $effect(() => {
+        if (request?.kind !== "progress") progressOperations = false;
+    });
     function cancelProgress(controller: AbortController): void {
         cancelled = controller;
         controller.abort();

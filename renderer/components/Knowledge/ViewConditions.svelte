@@ -1,8 +1,11 @@
 {#if conditions.length || total}
     <div class="condition-strip">
         {#each conditions as condition, i (i)}
-            <span class:incomplete={!conditionReady(condition)} data-table-filter-chip>
-                <Button variant="text" disabled={readonly} onkeydown={guard} onclick={() => onfocus(i)}>{conditionLabel(condition, definitions, label, zone, names)}</Button>
+            {@const caption = conditionLabel(condition, definitions, label, zone, names)}
+            <span class:incomplete={!conditionReady(condition)} class:invalid={invalidConditions?.has(i)} data-table-filter-chip>
+                <Button variant="text" disabled={readonly} onkeydown={guard} onclick={() => onfocus(i)}>
+                    {invalidConditions?.has(i) ? t("savedView.invalidCondition", { condition: caption }) : caption}
+                </Button>
                 {#if !readonly}
                     <IconButton
                         icon="close"
@@ -35,11 +38,14 @@
         border-radius: var(--ui-radius-control);
     }
     .condition-strip > span.incomplete {
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         color: var(--ui-text-secondary);
     }
     .condition-strip > span.incomplete :global(button) {
         color: inherit;
+    }
+    .condition-strip > span.invalid :global(button) {
+        color: var(--ui-danger);
     }
     .condition-strip > .total {
         margin-inline-start: auto;
@@ -72,6 +78,7 @@
         zone: string;
         names: Record<string, string>;
         readonly?: boolean;
+        invalidConditions?: ReadonlySet<number>;
         total?: number;
         onfocus: (index: number) => void;
         onchange: (conditions: ViewCondition[]) => void;
@@ -84,6 +91,7 @@
         zone,
         names,
         readonly,
+        invalidConditions,
         total = 0,
         onfocus,
         onchange

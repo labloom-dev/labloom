@@ -1,3 +1,4 @@
+import { commandIcons } from "../utils/commandIcons";
 import { LabloomError } from "../../../shared/failure";
 import { type PaperExportScope } from "../../../shared/papers/import";
 import * as i18n from "../../i18n.svelte";
@@ -19,7 +20,7 @@ export function viewPaperScope(tabId: string): PaperExportScope | undefined {
 }
 export function bibliographyActions(scope: () => PaperExportScope, disabled = false): MenuItem[] {
     return (["exportBibTeX", "generateBibliography"] as const).map(command => ({
-        label: i18n.commandLabel(command), disabled, onselect: () => exportPapers(command, scope())
+        label: i18n.commandLabel(command), icon: commandIcons[command], disabled, onselect: () => exportPapers(command, scope())
     }));
 }
 

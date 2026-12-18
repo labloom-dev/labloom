@@ -15,7 +15,33 @@
             </div>
         </div>
     {/if}
-    {#each visible as definition (definition.id)}
+    {#if paperTitle}
+        <section class="paper-section">
+            <h3>{t("reader.commonInformation")}</h3>
+            {@render propertyRows(visible.filter(item => paperBasics.includes(item.id)))}
+        </section>
+        {#if paperFiles}{@render paperFiles()}{/if}
+        <section class="paper-section">
+            <h3>{t("reader.publicationInformation")}</h3>
+            {@render propertyRows(visible.filter(item => publicationFields.includes(item.id)))}
+        </section>
+        <section class="paper-section">
+            <h3>{t("reader.otherProperties")}</h3>
+            {@render propertyRows(visible.filter(item => !paperBasics.includes(item.id) && !publicationFields.includes(item.id)))}
+            {@render propertyPicker()}
+        </section>
+    {:else}
+        {@render propertyRows(visible)}
+        {@render propertyPicker()}
+    {/if}
+    {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
+    {#if page.attributes.deleted}
+        {#key page.id}<RelatedPages rootId={page.id} />{/key}
+    {/if}
+</section>
+
+{#snippet propertyRows(rows: AttributeDefinition[])}
+    {#each rows as definition (definition.id)}
         {@const label = propertyName(definition)}
         {@const repeatable = page.kind === "editable" && !isBuiltin(definition.id) && isRepeatPrecision(definition.type)}
         {@const active = rule?.field === definition.id}
@@ -75,6 +101,9 @@
         </div>
         {#if definition.id === "paper_type" && paperTitle}{@render paperTitle()}{/if}
     {/each}
+{/snippet}
+
+{#snippet propertyPicker()}
     <Popover
         label={t("property.add")}
         bind:open={() => adding, toggle}
@@ -100,15 +129,22 @@
             } : undefined}
         />
     </Popover>
-    {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
-</section>
+{/snippet}
 
 
 <style>
     .properties {
-        padding: var(--ui-space-3);
+        padding: var(--ui-space-4);
         color: var(--ui-text);
         background: var(--ui-surface-window);
+        font-size: var(--ui-font-small);
+    }
+    .properties > :global(section + section) {
+        margin-block-start: var(--ui-space-5);
+    }
+    .paper-section h3 {
+        margin: 0 0 var(--ui-space-2);
+        color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
     }
     .property {
@@ -117,7 +153,7 @@
         align-items: center;
         min-height: var(--ui-row-height);
         padding-block: var(--ui-space-1);
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-3);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
     }
     .property-label {
@@ -193,6 +229,7 @@
     import SourceDialog from "../Feed/SourceDialog.svelte";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
+    import RelatedPages from "./RelatedPages.svelte";
     import TextButton from "../base/TextButton.svelte";
     import Tooltip from "../base/Tooltip.svelte";
     import IconButton from "../base/IconButton.svelte";
@@ -206,10 +243,12 @@
         page: PageRecord;
         definitions: AttributeDefinition[];
         sourcePaper?: Backlink;
+        annotationSource?: { current?: AnnotationPaper };
         session?: PageSession;
         disabled?: boolean;
         exclude?: readonly string[];
         paperTitle?: Snippet;
+        paperFiles?: Snippet;
         onattr: (id: string, value: AttributeValue) => void;
         ondetach: (id: string) => void;
     };
@@ -218,10 +257,12 @@
         page,
         definitions,
         sourcePaper,
+        annotationSource,
         session,
         disabled = false,
         exclude = [],
         paperTitle,
+        paperFiles,
         onattr,
         ondetach
     }: Props = $props();
@@ -229,19 +270,19 @@
     let sourceDialog = $state<SourceDialog>();
     const locked = $derived(disabled || !!page.attributes.deleted || !!recoveryState.current);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");
-    let original = $state.raw<AnnotationPaper | null>();
-    const paper = $derived(original === undefined && sourcePaper
+    let original = $state.raw<AnnotationPaper["paper"]>();
+    const paper = $derived(annotationSource ? annotationSource.current?.paper : original === undefined && sourcePaper
         ? { id: sourcePaper.sourceId, title: sourcePaper.title, recycled: sourcePaper.deleted } : original);
     $effect(() => {
         const id = annotationId;
         original = undefined;
-        if (!id) return;
+        if (!id || annotationSource) return;
         let active = true;
         let version = 0;
         function read(): void {
             const request = ++version;
             void window.api.papers.annotationPaper(id).then(result => {
-                if (active && request === version) original = result;
+                if (active && request === version) original = result?.paper ?? null;
             }).catch(problem => {
                 if (active && request === version) error = failure(problem);
             });
@@ -294,6 +335,8 @@
             stop();
         };
     });
+    const paperBasics = ["paper_type", "paper_authors", "paper_doi", "paper_url"];
+    const publicationFields = ["paper_venue", "paper_year", "paper_volume", "paper_issue", "paper_pages", "paper_publisher"];
     const visible = $derived(definitions.filter(item => Object.hasOwn(page.attributes, item.id) &&
         !item.hidden && item.id !== "deleted" && !exclude.includes(item.id) &&
         (item.id !== "repeat_rule" || !!ownRule) && (item.id !== "repeat_series" || !!related))

@@ -9,6 +9,7 @@
     {/if}
     <div class="actions">
         <Button disabled={!info} onclick={copy}>{t("command.copy")}</Button>
+        <Button onclick={() => openDestination("licenses")}>{t("command.licenses")}</Button>
         <span role="status">{copied ? t("about.copied") : ""}</span>
     </div>
     {#if error}<div class="error" role="alert">{message(error)}</div>{/if}
@@ -73,6 +74,7 @@
     import { type AppInfo } from "../../../shared/app/ipc";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
+    import { openDestination } from "../layout/navigation";
     import icon from "../../assets/icon.png";
 
     let info = $state<AppInfo>();

@@ -17,11 +17,17 @@ export async function saveSubscription(api: Pick<FeedAPI, "resolveSource" | "sav
 
 // Several views can request the same item while its file is waiting for the page buffers.
 const downloading = new Map<string, Promise<void>>();
-export async function downloadAttachment(api: Pick<FeedAPI, "fetchPDF">, itemId: string, attach: (pageId: string, fileId: string) => Promise<void>, write: Write): Promise<void> {
+export async function downloadAttachment(api: Pick<FeedAPI, "fetchPDF">, itemId: string, attach: (pageId: string, fileId: string) => Promise<void>, write: Write, discard?: (fileId: string) => Promise<void>): Promise<void> {
     const pending = downloading.get(itemId);
     if (pending) return pending;
     const request = api.fetchPDF(itemId).then(async file => {
-        if (file) await write(() => attach(file.pageId, file.fileId));
+        if (!file) return;
+        try {
+            await write(() => attach(file.pageId, file.fileId));
+        }
+        finally {
+            await discard?.(file.fileId).catch(() => {});
+        }
     }).finally(() => downloading.delete(itemId));
     downloading.set(itemId, request);
     return request;

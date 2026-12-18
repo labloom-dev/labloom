@@ -38,6 +38,40 @@
                         {/snippet}
                     </FeedView>
                 {:else}
+                    {#if page.kind === "annotation" && annotationSource.current}
+                        {@const { paper, attachment, annotation } = annotationSource.current}
+                        {@const unavailable = annotationUnavailable(annotationSource.current)}
+                        {@const canAdjust = !unavailable && !paper?.recycled && annotation.status === "active"}
+                        <div class="annotation-source">
+                            {#if paper}
+                                <TextButton
+                                    text={paper.title || t("shell.untitled")}
+                                    suffix={paper.recycled ? t("editor.recycledSuffix") : ""}
+                                    onclick={() => openPage(paper.id)}
+                                />
+                            {/if}
+                            <div class="annotation-details">
+                                {#if attachment.name}<span>{attachment.name}</span>{/if}
+                                <span>{t("reader.annotationPage", { page: annotation.pageNumber })}</span>
+                            </div>
+                            <div class="annotation-excerpt">{annotation.excerpt || t("reader.areaHighlight")}</div>
+                            <div class="annotation-actions">
+                                <Button
+                                    disabled={!!unavailable}
+                                    onclick={() => {
+                                        if (!unavailable && paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id);
+                                    }}
+                                >{t("reader.locateOriginal")}</Button>
+                                <Button
+                                    disabled={!canAdjust}
+                                    onclick={() => {
+                                        if (canAdjust && paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id, tabId);
+                                    }}
+                                >{t("reader.adjustRange")}</Button>
+                                {#if unavailable}<span>{t(unavailable)}</span>{/if}
+                            </div>
+                        </div>
+                    {/if}
                     <Editor session={current} {tabId} pageAnchor />
                 {/if}
 
@@ -47,6 +81,7 @@
                     <Properties
                         {page}
                         session={current}
+                        {annotationSource}
                         definitions={current.state.definitions}
                         disabled={current.state.loading}
                         onattr={current.attr}
@@ -94,6 +129,28 @@
         min-width: 0;
         flex: 1;
     }
+    .annotation-source {
+        width: 100%;
+        max-width: var(--ui-editor-content-width);
+        margin-inline: auto;
+        padding: var(--ui-space-3) var(--ui-editor-gutter);
+        display: grid;
+        justify-items: start;
+        gap: var(--ui-space-2);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    .annotation-details, .annotation-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--ui-space-2);
+        color: var(--ui-text-secondary);
+    }
+    .annotation-excerpt {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
     aside {
         width: var(--ui-properties-width);
         flex-shrink: 0;
@@ -123,9 +180,12 @@
 
 
 <script lang="ts">
-    import { message, t } from "../../i18n.svelte";
+    import { type AnnotationPaper } from "../../../shared/types/papers";
+    import { failure, message, t } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
+    import TextButton from "../base/TextButton.svelte";
     import Backlinks from "./Backlinks.svelte";
+    import { annotationUnavailable } from "./annotationAvailability";
     import PageStatus from "./PageStatus.svelte";
     import { toggleTrash } from "./pageHeader";
     import { dirtyPages } from "../Tab/dirty.svelte";
@@ -137,7 +197,7 @@
     import { readingTabs } from "../Tab/activity.svelte";
     import FeedView from "../Feed/FeedView.svelte";
     import { locateHit, searchHits } from "../globalSearch/location";
-    import { openPage } from "../layout/navigation";
+    import { locateAnnotation, openPage } from "../layout/navigation";
     import Editor from "../Editor/Editor.svelte";
     import Properties from "./Properties.svelte";
     import PaperPanel from "./PaperPanel.svelte";
@@ -157,7 +217,7 @@
     const pageId = $derived(params.page.id);
     $effect(() => {
         const dirty = current.state.dirty || current.state.saving;
-        if (dirty) dirtyPages.set(tabId + ":" + pageId, tabId);
+        if (dirty) dirtyPages.set(tabId + ":" + pageId, { tabId, show: current.state.showUnsaved() });
         else dirtyPages.delete(tabId + ":" + pageId);
         return () => {
             dirtyPages.delete(tabId + ":" + pageId);
@@ -165,6 +225,32 @@
     });
     const current = untrack(() => session(tabId, pageId, source));
     const page = $derived(current.state.page);
+    const annotationId = $derived(page?.kind === "annotation" ? page.id : "");
+    const annotationSource = $state<{ current?: AnnotationPaper }>({});
+    $effect(() => {
+        const id = annotationId;
+        annotationSource.current = undefined;
+        if (!id) return;
+        let sequence = 0, active = true;
+        function read(): void {
+            const request = ++sequence;
+            void window.api.papers.annotationPaper(id).then(result => {
+                if (active && request === sequence) annotationSource.current = result ?? undefined;
+            }).catch(error => {
+                if (active && request === sequence) knowledgeState.error = failure(error);
+            });
+        }
+        read();
+        const stop = window.api.pages.onChanged(change => {
+            const paperId = annotationSource.current?.paper?.id;
+            if (change.pages.includes(id) || paperId && (change.pages.includes(paperId) || change.purged?.includes(paperId) ||
+                change.titlePages?.includes(paperId) || change.highlightPages?.includes(paperId))) read();
+        });
+        return () => {
+            active = false;
+            stop();
+        };
+    });
     const titleBlockId = $derived(page?.titleBlockId);
     $effect(() => {
         const hit = searchHits.get(tabId);

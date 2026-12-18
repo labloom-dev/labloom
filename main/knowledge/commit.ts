@@ -31,7 +31,7 @@ export type Context = {
     skip(): void;
 };
 type Projection = ReturnType<typeof retention.project>;
-type Review = { action: unknown; deletedBlocks?: ChangePreview["deletedBlocks"]; positions?: unknown };
+type Review = { action: unknown; deletedBlocks?: ChangePreview["deletedBlocks"]; positions?: unknown; owners?: string[]; sharedRemoval?: true };
 class ConfirmationRollback extends Error {
     constructor(readonly preview: ChangePreview) {
         super("confirmation required");
@@ -181,13 +181,14 @@ export function forecast(plan: EditChanges, inspect: string[] = []): ReturnType<
     return projection!;
 }
 
-function changePreview(plan: EditChanges, { action, deletedBlocks = [], positions }: Review, projection?: Projection): ChangePreview | null {
+function changePreview(plan: EditChanges, { action, deletedBlocks = [], positions, owners, sharedRemoval }: Review, projection?: Projection): ChangePreview | null {
     const ids = projection?.changes.filter(row => !row.deleted && row.reason !== null).map(row => row.id) ?? [];
-    if (!ids.length && !deletedBlocks.length) return null;
+    if (!ids.length && !deletedBlocks.length && !sharedRemoval) return null;
     const name = (id: string): { id: string; title: string } => ({ id, title: data.title(id, "") });
     return {
-        token: fingerprint({ action, ids, ...(positions ? { positions, deletedBlocks } : {}) }), recycled: ids.map(name),
-        direct: ids.filter(id => plan.direct.has(id)).map(name), causes: [...plan.causes], deletedBlocks
+        token: fingerprint({ action, ids, owners, sharedRemoval, ...(positions ? { positions, deletedBlocks } : {}) }), recycled: ids.map(name),
+        direct: ids.filter(id => plan.direct.has(id)).map(name), causes: [...plan.causes], deletedBlocks,
+        ...(owners ? { owners: owners.map(name) } : {}), ...(sharedRemoval ? { sharedRemoval } : {})
     };
 }
 export function finish(plan: EditChanges, pageId: string, batch: number, review?: Review, historyRows?: RowChanges): Extract<CommitResult, { status: "saved" }> {

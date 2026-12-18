@@ -141,7 +141,7 @@
         min-width: var(--library-min-width);
         width: 100%;
         height: var(--ui-row-height);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
     }
     [role="columnheader"] {
@@ -200,6 +200,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { isComposingKey } from "../../../shared/content/commands";
     import { type ViewSort } from "../../../shared/workspace/query";
     import { fieldColumn, type TableColumn } from "../../../shared/workspace/table";
@@ -249,7 +250,7 @@
     const items = $derived<MenuItem[]>([...choices.map(id => ({
         label: label(id), checked: columns.some(c => c.id === id), disabled: id === "title",
         onselect: () => toggle(id)
-    })), ...(onreset ? [{ separator: true } as const, { label: t("library.defaultColumns"), onselect: onreset }] : [])]);
+    })), ...(onreset ? [{ separator: true } as const, { label: t("library.defaultColumns"), icon: actionIcons.reset, onselect: onreset }] : [])]);
     function width(id: string, px: number): void {
         onchange(columns.map(c => c.id === id ? { id, width: Math.max(44, Math.ceil(px)) } : c));
     }

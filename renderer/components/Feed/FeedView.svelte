@@ -7,13 +7,12 @@
             </div>
         {/if}
     {/snippet}
-    {#snippet toolbar(showScope, compact)}
+    {#snippet toolbar(showScope)}
         <FeedToolbar
             {scope}
             {choices}
             cancelled={cancelledChoices}
             {showScope}
-            {compact}
             {pending}
             {refreshing}
             {canRefresh}
@@ -147,6 +146,7 @@
 
 
 <script lang="ts">
+    import { actionIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import { type FeedAPI } from "../../../shared/feed/ipc";
@@ -503,7 +503,7 @@
         if (downloads.has(id)) return;
         downloads.add(id);
         try {
-            await downloadAttachment(api, id, attachPDF, write);
+            await downloadAttachment(api, id, attachPDF, write, fileId => window.api.attachments.releaseHandoffs([fileId], true));
         }
         catch (cause) {
             if (detail?.id !== id) fail(cause);
@@ -535,14 +535,14 @@
     function itemActions(row?: FeedItem): MenuItem[] {
         if (!row) return [];
         return [
-            { label: t(row.isRead ? "feed.markUnread" : "feed.markRead"), icon: "check", onselect: () => void setRead(row.id, !row.isRead) },
-            { label: t("feed.openOriginal"), icon: "link-external", disabled: !row.url, onselect: () => openOriginal(row.id) },
-            { label: t("feed.copyLink"), icon: "copy", disabled: !row.url, onselect: () => {
+            { label: t(row.isRead ? "feed.markUnread" : "feed.markRead"), icon: row.isRead ? actionIcons.unread : actionIcons.read, onselect: () => void setRead(row.id, !row.isRead) },
+            { label: t("feed.openOriginal"), icon: actionIcons.openExternal, disabled: !row.url, onselect: () => openOriginal(row.id) },
+            { label: t("feed.copyLink"), icon: actionIcons.copy, disabled: !row.url, onselect: () => {
                 if (row.url) void operate(() => navigator.clipboard.writeText(row.url!));
             } },
             row.paperState === "saved" && row.paperId
-                ? { label: t("feed.openPaper"), icon: "book", disabled: !openPaper, onselect: () => openPaper?.(row.paperId!) }
-                : { label: t("feed.importPaper"), icon: "add", disabled: importing, onselect: () => {
+                ? { label: t("feed.openPaper"), icon: actionIcons.paper, disabled: !openPaper, onselect: () => openPaper?.(row.paperId!) }
+                : { label: t("feed.importPaper"), icon: actionIcons.add, disabled: importing, onselect: () => {
                     if (row.paperState === "none") void importItem(row.id);
                     else {
                         confirmation = { title: t("dialog.reimport"), body: t(row.paperState === "recycled" ? "dialog.reimportRecycled" : "dialog.reimportMissing"),

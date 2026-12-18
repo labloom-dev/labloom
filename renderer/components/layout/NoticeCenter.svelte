@@ -20,7 +20,7 @@
         <IconButton
             {...props}
             class="notification-toggle"
-            icon="bell"
+            icon={commandIcons.showNotices}
             size="var(--ui-icon-large)"
             badge={unread}
             label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")}
@@ -75,7 +75,7 @@
                         </div>
                     </div>
                     <IconButton
-                        icon="close"
+                        icon={actionIcons.remove}
                         class="clear"
                         label={t("notice.clear")}
                         tabindex={-1}
@@ -172,6 +172,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack } from "svelte";
     import { isBuiltin } from "../../../shared/attrs/builtins";
     import { secondsToSecond } from "../../../shared/content/time";
@@ -208,8 +209,8 @@
         const notice = target && byId.get(target);
         if (!notice) return [];
         return [
-            { label: t(notice.seen ? "notice.markUnread" : "notice.markRead"), onselect: () => act(() => setRead(notice, !notice.seen)) },
-            { label: t("notice.clear"), onselect: () => act(() => window.api.timers.clearNotice({ id: notice.id })) }
+            { label: t(notice.seen ? "notice.markUnread" : "notice.markRead"), icon: notice.seen ? actionIcons.unread : actionIcons.read, onselect: () => act(() => setRead(notice, !notice.seen)) },
+            { label: t("notice.clear"), icon: actionIcons.remove, onselect: () => act(() => window.api.timers.clearNotice({ id: notice.id })) }
         ];
     });
     function setRead(notice: Notice, seen: boolean): Promise<void> {

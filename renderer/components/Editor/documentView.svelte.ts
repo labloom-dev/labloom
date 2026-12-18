@@ -2,7 +2,7 @@ import { Extension, type Extensions, type NodeViewRenderer } from "@tiptap/core"
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer } from "@tiptap/pm/model";
-import { type Target } from "../../../shared/types/content";
+import { type ReferenceDisplay, type Target } from "../../../shared/types/content";
 import * as i18n from "../../i18n.svelte";
 import * as codeView from "./codeView.svelte";
 import { syntaxPlugin } from "./codeHighlight";
@@ -37,7 +37,8 @@ export function documentLabels(element: HTMLElement): void {
     });
 }
 
-export function documentViews(glyph: Element, mountCard: (element: HTMLElement, target: Target) => () => void, mediaView?: NodeViewRenderer,
+export type MountCard = (element: HTMLElement, target: Target, display: ReferenceDisplay, fallbackLabel?: string) => () => void;
+export function documentViews(glyph: Element, mountCard: MountCard, mediaView?: NodeViewRenderer,
     embeddedView?: NodeViewRenderer, checkpoint: () => void = () => {}, composition: (active: boolean) => void = () => {}): Extensions {
     const label = (): string => i18n.t("block.blocked_reference");
     const link = inlineReference.configure({ label,
@@ -56,12 +57,16 @@ export function documentViews(glyph: Element, mountCard: (element: HTMLElement, 
             dom.dataset.editorUi = "";
             dom.dataset.blockId = node.attrs.blockId;
             dom.contentEditable = "false";
-            const destroy = node.attrs.target ? mountCard(dom, node.attrs.target) : undefined;
+            const destroy = node.attrs.target ? mountCard(dom, node.attrs.target, node.attrs.display ?? {}, node.attrs.referenceLabel ?? undefined) : undefined;
             if (!destroy) {
                 dom.className = "reference-card missing";
                 dom.dataset.missingTarget = "";
             }
-            return { dom, destroy, stopEvent: event => event.target instanceof Element && !!event.target.closest("button") };
+            return {
+                dom, destroy,
+                stopEvent: event => event.target instanceof Element && !!event.target.closest("button, .reference-body"),
+                ignoreMutation: mutation => mutation.type !== "selection" || dom.contains(mutation.target)
+            };
         }
     });
     const code = codeBlock.configure({ nodeView: codeView.render });

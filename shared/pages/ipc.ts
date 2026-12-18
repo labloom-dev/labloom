@@ -1,7 +1,7 @@
 import { type RepeatDate, type RepeatRule, type RepeatSettings } from "../content/repeat";
 import { type HistorySource } from "../history/ipc";
 import { type AttributeValue } from "../types/attributes";
-import { type Backlink, type CommitResult, type BlockDeletion, type ContentBlock, type EditCommit, type KnowledgeChange, type Placement, type ResolvedTarget, type PageList, type PageQuery, type PageBlockList, type PageKind, type PageRecord, type PageObjects, type PageSearchResult, type Target } from "../types/content";
+import { type Backlink, type CommitResult, type RestoreOptions, type RestoreResult, type BlockDeletion, type ContentBlock, type EditCommit, type KnowledgeChange, type Placement, type ReferenceDisplay, type RelatedPage, type ResolvedTarget, type PageList, type PageQuery, type PageBlockList, type PageKind, type PageRecord, type PageObjects, type PageSearchResult, type Target } from "../types/content";
 import { type PurgeResult } from "../types/knowledge";
 import { type Channels } from "../ipc/contract";
 import { type tags } from "typia";
@@ -53,11 +53,13 @@ export type PagesAPI = {
     deleteBlock(input: BlockDeletion, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
     place(input: Placement, source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
     trash(ids: string[], source: HistorySource, confirmation?: string, writeId?: string): Promise<CommitResult>;
+    restoreRelated(ids: string[], source: HistorySource, options?: RestoreOptions): Promise<RestoreResult>;
     restore(ids: string[], source: HistorySource, writeId?: string): Promise<CommitResult>;
     purge(ids: string[], confirmation?: string): Promise<PurgeResult>;
     emptyTrash(confirmation?: string): Promise<PurgeResult>;
     backlinks(id: string): Promise<Backlink[]>;
-    resolve(target: Target): Promise<ResolvedTarget | null>;
+    relatedPages(id: UUIDString): Promise<RelatedPage[]>;
+    resolve(target: Target, display?: ReferenceDisplay): Promise<ResolvedTarget | null>;
     processRepeats(workspaceId: UUIDString): Promise<void>;
     onRepeatsDue(listener: () => void): () => void;
     onChanged(listener: (change: KnowledgeChange) => void): () => void;
@@ -90,10 +92,12 @@ export const pagesChannels = {
     deleteBlock: "pages:delete-block",
     place: "pages:place",
     trash: "pages:trash",
+    restoreRelated: "pages:restore-related",
     restore: "pages:restore",
     purge: "pages:purge",
     emptyTrash: "pages:empty-trash",
     backlinks: "pages:backlinks",
+    relatedPages: "pages:related-pages",
     resolve: "pages:resolve"
 } as const satisfies Channels<PagesAPI>;
 export const pagesChanged = "pages:changed";

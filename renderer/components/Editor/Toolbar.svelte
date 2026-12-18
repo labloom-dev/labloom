@@ -16,7 +16,7 @@
                             {...button}
                             label={t(`editor.${format.name}`)}
                             shortcut={commandShortcut(format.name)}
-                            icon={format.icon}
+                            icon={commandIcons[format.name]}
                             pressed={format.active}
                             onclick={() => editor.chain().focus().toggleMark(format.name).run()}
                         />
@@ -26,14 +26,20 @@
             {#if onlink}
                 <Toolbar.Button disabled={!toolbarState.canLink}>
                     {#snippet child({ props: button })}
-                        <IconButton {...button} icon="link" label={commandLabel("link")} shortcut={commandShortcut("link")} onclick={onlink} />
+                        <IconButton
+                            {...button}
+                            icon={commandIcons.link}
+                            label={commandLabel("link")}
+                            shortcut={commandShortcut("link")}
+                            onclick={onlink}
+                        />
                     {/snippet}
                 </Toolbar.Button>
             {/if}
             {#if onformula}
                 <Toolbar.Button disabled={!toolbarState.canFormula}>
                     {#snippet child({ props: button })}
-                        <IconButton {...button} icon="symbol-operator" label={t("editor.inlineFormula")} onclick={onformula} />
+                        <IconButton {...button} icon={actionIcons.inlineFormula} label={t("editor.inlineFormula")} onclick={onformula} />
                     {/snippet}
                 </Toolbar.Button>
             {/if}
@@ -52,7 +58,7 @@
                     {#snippet child({ props: button })}
                         <IconButton
                             {...button}
-                            icon={id}
+                            icon={commandIcons[id]}
                             label={commandLabel(id)}
                             shortcut={commandShortcut(id)}
                             onclick={() => editor.chain().focus()[id]().run()}
@@ -97,6 +103,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { localShortcut, shortcutAria } from "../../keys";
     import { commandLabel, t } from "../../i18n.svelte";
@@ -120,13 +127,7 @@
     let colorElement = $state<HTMLDivElement | null>(null);
     let colorOpen = $state(false);
 
-    const formats = [
-        { name: "bold", icon: "bold" },
-        { name: "italic", icon: "italic" },
-        { name: "underline", icon: "underline" },
-        { name: "strike", icon: "strikethrough" },
-        { name: "code", icon: "code" }
-    ] as const;
+    const formats = ["bold", "italic", "underline", "strike", "code"] as const;
     let toolbarState = $state(readState(null));
 
     function clearFormat(): void {
@@ -140,7 +141,7 @@
     }
 
     function readState(instance: Editor | null): {
-        formats: (typeof formats[number] & { active: boolean; disabled: boolean })[];
+        formats: { name: typeof formats[number]; active: boolean; disabled: boolean }[];
         canClear: boolean;
         canLink: boolean;
         canFormula: boolean;
@@ -148,10 +149,10 @@
     } {
         const ready = instance !== null && !instance.isDestroyed && instance.isEditable;
         return {
-            formats: formats.map(format => ({
-                ...format,
-                active: ready && instance.isActive(format.name),
-                disabled: !ready || !instance.can().toggleMark(format.name)
+            formats: formats.map(name => ({
+                name,
+                active: ready && instance.isActive(name),
+                disabled: !ready || !instance.can().toggleMark(name)
             })),
             canClear: ready && instance.can().unsetAllMarks(),
             canLink: ready && instance.state.selection instanceof TextSelection && !instance.state.selection.empty &&

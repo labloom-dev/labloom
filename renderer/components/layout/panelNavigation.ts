@@ -38,7 +38,7 @@ export function panelNavigation(list: HTMLElement): () => void {
                 else if (header.ariaExpanded === "true") header.click();
                 break;
             case "Enter":
-                if (primaryModifier(event) && target.dataset.panelNode === "page") target.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: platform !== "mac", metaKey: platform === "mac" }));
+                if (primaryModifier(event) && ["page", "view"].includes(target.dataset.panelNode ?? "")) target.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: platform !== "mac", metaKey: platform === "mac" }));
                 else return;
                 break;
             default: return;

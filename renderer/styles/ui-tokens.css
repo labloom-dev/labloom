@@ -1,6 +1,11 @@
 /* VS Code Light Modern / Dark Modern. Only the palette contains literal colors. */
 :root {
     --ui-p-canvas: #ffffff;
+    --ui-p-frame: #e6e9ee;
+    --ui-p-panel: #f1f3f6;
+    --ui-p-tabs: #eceef2;
+    --ui-p-popup: #ffffff;
+    --ui-p-active-text: #0055a4;
     --ui-p-syntax-keyword: #0000ff;
     --ui-p-syntax-control: #af00db;
     --ui-p-syntax-string: #a31515;
@@ -62,7 +67,12 @@
 }
 
 :root[data-theme="dark"] {
-    --ui-p-canvas: #1f1f1f;
+    --ui-p-canvas: #1f2124;
+    --ui-p-frame: #141518;
+    --ui-p-panel: #1a1c1f;
+    --ui-p-tabs: #17191c;
+    --ui-p-popup: #26292d;
+    --ui-p-active-text: #83c8ff;
     --ui-p-syntax-keyword: #569cd6;
     --ui-p-syntax-control: #c586c0;
     --ui-p-syntax-string: #ce9178;
@@ -123,8 +133,12 @@
 
 :root {
     --ui-surface-window: var(--ui-p-canvas);
-    --ui-surface-panel: var(--ui-p-neutral-1);
-    --ui-surface-popup: var(--ui-p-canvas);
+    --ui-surface-frame: var(--ui-p-frame);
+    --ui-surface-panel: var(--ui-p-panel);
+    --ui-surface-control: var(--ui-p-panel);
+    --ui-surface-content: var(--ui-p-panel);
+    --ui-surface-tabs: var(--ui-p-tabs);
+    --ui-surface-popup: var(--ui-p-popup);
     --ui-surface-input: var(--ui-p-field);
     --ui-surface-clear: var(--ui-p-clear);
     --ui-surface-scrim: var(--ui-p-scrim);
@@ -155,11 +169,14 @@
     --ui-selected: var(--ui-p-list-selection);
     --ui-selected-inactive: var(--ui-p-list-selection-inactive);
     --ui-text-match: var(--ui-p-match-blue);
-    --ui-titlebar-background: var(--ui-surface-panel);
+    --ui-titlebar-background: var(--ui-surface-frame);
     --ui-titlebar-foreground: var(--ui-text);
     --ui-focus: var(--ui-p-blue);
     --ui-accent: var(--ui-p-blue);
     --ui-accent-hover: var(--ui-p-blue-hover);
+    --ui-active-surface: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+    --ui-active-text: var(--ui-p-active-text);
+    --ui-disabled-opacity: .4;
     --ui-warning: var(--ui-p-ink-orange);
     --ui-danger: var(--ui-p-red);
     --ui-danger-hover: var(--ui-p-red-hover);
@@ -176,7 +193,7 @@
     --ui-titlebar-mac-controls: 76px;
     --ui-activity-width: 48px;
     --ui-activity-item-height: 48px;
-    --ui-tabbar-height: 35px;
+    --ui-tabbar-height: 36px;
     --ui-search-width: 600px;
     --ui-search-list-height: 360px;
     --ui-tab-min-width: 80px;
@@ -185,11 +202,12 @@
     --ui-sash-size: 4px;
     --ui-sash-delay: 300ms;
     --ui-active-border: 2px;
-    --ui-toolbar-height: 32px;
-    --ui-row-height: 24px;
+    --ui-toolbar-height: 40px;
+    --ui-row-height: 28px;
+    --ui-menu-item-height: var(--ui-row-height);
     --ui-calendar-hour-height: 80px;
-    --ui-button-height: 26px;
-    --ui-input-height: 26px;
+    --ui-button-height: 28px;
+    --ui-input-height: 28px;
     --ui-icon-small: 12px;
     --ui-icon-normal: 16px;
     --ui-icon-large: 20px;
@@ -199,6 +217,8 @@
     --ui-space-4: 12px;
     --ui-space-5: 16px;
     --ui-space-6: 24px;
+    --ui-space-menu: 6px;
+    --ui-space-dialog: 20px;
     --ui-radius-small: 2px;
     --ui-radius-control: 4px;
     --ui-radius-panel: 6px;
@@ -214,6 +234,8 @@
     --ui-editor-font-h3: 17px;
     --ui-editor-font-code: 13px;
     --ui-editor-line-height: 1.6;
+    --ui-editor-row-height: 24px;
+    --ui-editor-control-height: 26px;
     --ui-editor-heading-line-height: 1.3;
     --ui-editor-content-width: 800px;
     --ui-editor-gutter: 32px;

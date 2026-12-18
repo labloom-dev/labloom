@@ -153,7 +153,7 @@
         flex-direction: column;
         min-height: 0;
         min-width: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .create {
         display: flex;

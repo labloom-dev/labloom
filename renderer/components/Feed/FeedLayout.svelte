@@ -1,6 +1,6 @@
 <section class="feed-view" bind:clientWidth={width}>
     {@render heading?.()}
-    {@render toolbar(!fixed && !showSources, width > 0 && width < 520)}
+    {@render toolbar(!fixed && !showSources)}
     <div class="feed-body">
         {#if showSources}
             <div class="sources" style:width={sourceWidth + "px"}>{@render sources()}</div>
@@ -50,10 +50,13 @@
         flex: none;
         min-height: 0;
         display: flex;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
     }
     .list-pane, .reader-pane {
         flex-direction: column;
+    }
+    .list-pane, .list-pane :global(.virtual-list) {
+        background: var(--ui-surface-window);
     }
     [hidden] {
         display: none;
@@ -73,7 +76,7 @@
         reading: boolean;
         onwidth: (patch: Pick<FeedParams, "sourcesWidth" | "listWidth">) => void;
         heading?: Snippet;
-        toolbar: Snippet<[showScope: boolean, compact: boolean]>;
+        toolbar: Snippet<[showScope: boolean]>;
         sources: Snippet;
         list: Snippet;
         reader: Snippet<[single: boolean]>;

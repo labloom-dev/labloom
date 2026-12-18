@@ -1,14 +1,14 @@
-<div class="toolbar" role="toolbar" aria-label={t("reader.pdf")}>
+<div class="toolbar" bind:clientHeight={height} role="toolbar" aria-label={t("reader.pdf")}>
     {@render extra?.()}
     <div class="group">
         <IconButton
-            icon="chevron-up"
+            icon="arrow-up"
             label={t("reader.previousPage")}
             disabled={disabled || pageNumber <= 1}
             onclick={previousPage}
         />
         <IconButton
-            icon="chevron-down"
+            icon="arrow-down"
             label={t("reader.nextPage")}
             disabled={disabled || pageNumber >= pagesCount}
             onclick={nextPage}
@@ -51,6 +51,17 @@
         />
         <IconButton icon="rotate-clockwise" label={t("reader.rotate")} {disabled} onclick={rotate} />
     </div>
+    {#if toggleRegion}
+        <div class="group">
+            <IconButton
+                icon="text-highlight"
+                label={t("reader.areaHighlight")}
+                disabled={disabled || regionDisabled}
+                pressed={regionActive}
+                onclick={toggleRegion}
+            />
+        </div>
+    {/if}
     <div class="group search">
         <Input
             search
@@ -86,17 +97,17 @@
         flex: none;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--ui-space-2) var(--ui-space-4);
+        gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
-        padding: var(--ui-space-1) var(--ui-space-3);
-        background: var(--ui-surface-panel);
+        padding: var(--ui-space-menu) var(--ui-space-4);
+        background: var(--ui-surface-window);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         font-size: var(--ui-font-small);
     }
     .group {
         display: flex;
         align-items: center;
-        gap: var(--ui-space-1);
+        gap: var(--ui-space-2);
         flex: none;
     }
     .search {
@@ -137,7 +148,11 @@
     import { isScalePreset } from "./pdfjs";
 
     type Props = {
+        height?: number;
         disabled: boolean;
+        toggleRegion?: () => void;
+        regionDisabled: boolean;
+        regionActive: boolean;
         pageNumber: number;
         pagesCount: number;
         scale: number;
@@ -157,7 +172,11 @@
     };
 
     let {
+        height = $bindable(0),
         disabled,
+        toggleRegion,
+        regionDisabled,
+        regionActive,
         pageNumber,
         pagesCount,
         scale,

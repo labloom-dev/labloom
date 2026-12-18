@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { attachmentProgress } from "../shared/attachments/ipc";
 import { releaseHandoffs, stagePaths } from "../main/attachments/service";
 import { importItem, preparePaperImport } from "../main/feed/service";
 import { bibliographies, findDuplicates, writeBibliographies } from "../main/knowledge/bibliography";
@@ -222,6 +223,37 @@ test("the paper panel resolves only a saved arXiv DOI or a valid source PDF", as
         const paper = knowledge.create("paper", doi, { paper_doi: doi, source_snapshot: { kind: "doi", raw } });
         assert.deepEqual(await call(papersChannels.pdfDownload, paper.id), expected ? { url: expected, generation } : null);
     }
+});
+
+test("cancelling one full text download discards its partial attachment without stopping other downloads", async t => {
+    const data = readFileSync(join(fixtureRoot, "unidentified.pdf"));
+    const { info, database } = fixture(t, {
+        fetchAttachment: async url => String(url).endsWith("/cancel.pdf")
+            ? new Response(new ReadableStream({ start(controller) {
+                controller.enqueue(data.subarray(0, 16));
+            } }))
+            : new Response(data)
+    });
+    const { invoke, contents, call } = ipcFixture(t);
+    const key = randomUUID(), { generation } = findDuplicates([]);
+    const partial = new Promise<void>(resolve => {
+        contents.on(attachmentProgress, progress => {
+            if (progress.id === key) resolve();
+        });
+    });
+    const pending = invoke(papersChannels.downloadPDF, "https://example.org/cancel.pdf", generation, key);
+    await Promise.race([partial, pending.then(reply => assert.fail("The download ended before cancellation " + JSON.stringify(reply)))]);
+    const other = call<string>(papersChannels.downloadPDF, "https://example.org/keep.pdf", generation, randomUUID());
+    await call(papersChannels.cancelAcquisition, key);
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.failure.kind, "paper-import-cancelled");
+    const saved = await other;
+    assert.deepEqual(database.prepare("SELECT id FROM attachments").pluck().all(), [saved]);
+    const directory = join(info.path, "attachments");
+    assert.equal(readdirSync(directory).length, 1);
+    releaseHandoffs([saved], true);
+    assert.deepEqual(readdirSync(directory), []);
 });
 
 test("a download and its attachment write stay in the original workspace generation", async t => {

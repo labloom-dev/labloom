@@ -12,7 +12,7 @@
             }, pick, direction => status = t(direction < 0 ? "editor.up" : "editor.down"))}
         >
             {#snippet trigger({ props })}
-                <Button {...props} icon="gripper">{t("command.blockMenu")}</Button>
+                <Button {...props} icon={commandIcons.blockMenu}>{t("command.blockMenu")}</Button>
             {/snippet}
         </Menu>
         <Menu
@@ -37,11 +37,11 @@
     <Tabs.Root value="page">
         <TabBar
             focused
-            canMerge={false}
+            canCloseGroup={false}
             hasTabs
             {header}
             onsplit={() => status = t("command.splitRight")}
-            onmerge={() => status = t("command.mergeGroup")}
+            onclosegroup={() => status = t("command.closeTabGroup")}
             oncloseall={() => status = t("shell.closeAll")}
             oncreate={() => status = t("command.newPage")}
         >
@@ -120,6 +120,7 @@
 
 
 <script lang="ts">
+    import { commandIcons } from "../../components/utils/commandIcons";
     import { openFormula } from "../../components/Editor/formulaView.svelte";
     import { blockListRows } from "../../../shared/content/blockList";
     import { type Editor } from "@tiptap/core";
@@ -162,7 +163,7 @@
     let recycled = $state(false);
     let exampleInTrash = $state(true);
     let status = $state("");
-    let picker = $state<"reference" | "sync" | "inline" | null>(null);
+    let picker = $state<"reference" | "sync" | "inline" | "retarget" | null>(null);
     let kind = $state<ContentBlockKind>("table");
     let folded = $state(false);
     let shared = $state(true);

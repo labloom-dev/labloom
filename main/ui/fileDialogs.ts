@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { basename, dirname } from "node:path";
 import { LabloomError, toFailureInfo } from "../../shared/failure";
 import { childWorkspacePath } from "../storage/workspace";
 import { app, dialog, type BrowserWindow } from "electron";
@@ -150,7 +150,8 @@ export async function backupWorkspace(window: BrowserWindow): Promise<void> {
             title: t("backup.chooseLocation"), properties: ["openDirectory", "createDirectory"]
         });
         if (result.canceled || !result.filePaths[0] || window.isDestroyed()) return;
-        return { done: startTransfer(window, "backup", (signal, report) => createBackup(result.filePaths[0], { appVersion: app.getVersion(), signal, report })) };
+        return { done: startTransfer(window, "backup", basename(result.filePaths[0]), (signal, report, writing) =>
+            createBackup(result.filePaths[0], { appVersion: app.getVersion(), signal, report, writing })) };
     });
     await queued?.done;
 }
@@ -158,7 +159,7 @@ export async function backupWorkspace(window: BrowserWindow): Promise<void> {
 async function restoreBackup(window: BrowserWindow, path: string, parser: BackupParser): Promise<StartupState> {
     const backup = waitForBackup(window, "switch");
     if (backup && !await backup) return startup.state;
-    await startTransfer(window, "restore", async (signal, report) => {
+    await startTransfer(window, "restore", basename(path), async (signal, report, writing) => {
         report({ stage: "verify" });
         const source = await inspectBackup(path, parser, signal);
         const current = startup.state.status === "ready" ? startup.state.workspace : undefined;
@@ -166,7 +167,7 @@ async function restoreBackup(window: BrowserWindow, path: string, parser: Backup
             const target = await dialog.showOpenDialog(window, { title: t("backup.chooseRestoreLocation"), properties: ["openDirectory", "createDirectory"] });
             if (target.canceled || !target.filePaths[0] || !await continueRestore(signal, "preparing")) return;
             try {
-                const ready = await prepareBackup(source, target.filePaths[0], { signal, report, currentPath: current?.path });
+                const ready = await prepareBackup(source, target.filePaths[0], { signal, report, writing, currentPath: current?.path });
                 if (!await continueRestore(signal, "preparing")) return ready.path;
                 const { manifest } = source;
                 const date = formatWorkspaceTime(Date.parse(manifest.createdAt));

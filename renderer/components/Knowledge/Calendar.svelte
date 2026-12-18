@@ -15,6 +15,7 @@
         bind:keyword
         {pending}
         {readonly}
+        wrap
         bind:filterOpen={() => filterOpen, value => {
             filterOpen = value;
             if (!value) {
@@ -25,52 +26,76 @@
         addConditionFocus={addFocus ? filterId : undefined}
     >
         {#snippet head()}
-            {#if user}
-                {#if naming}
-                    <Input
-                        label={t("viewBlock.name")}
-                        placeholder={t("viewBlock.calendar")}
-                        value={user.block.name ?? ""}
-                        inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
-                            if (isComposingKey(event)) return;
-                            if (event.key === "Enter") event.currentTarget.blur();
-                            if (event.key === keys.cancel) {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                naming = false;
-                                focusView();
-                            }
-                        } }}
-                        onchange={name => updateSettings({}, { name: name.trim() || undefined })}
-                    />
-                {:else}
-                    <Button
-                        variant="text"
-                        class="calendar-name"
-                        disabled={readonly}
-                        onclick={() => {
-                            naming = true;
-                            void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
-                        }}
-                    >
-                        {user.block.name || t("viewBlock.calendar")}
-                    </Button>
+            <div class="calendar-navigation">
+                {#if user}
+                    {#if naming}
+                        <Input
+                            label={t("viewBlock.name")}
+                            placeholder={t("viewBlock.calendar")}
+                            value={user.block.name ?? ""}
+                            inputProps={{ "data-view-name": "", onblur: () => naming = false, onkeydown: event => {
+                                if (isComposingKey(event)) return;
+                                if (event.key === "Enter") event.currentTarget.blur();
+                                if (event.key === keys.cancel) {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    naming = false;
+                                    focusView();
+                                }
+                            } }}
+                            onchange={name => updateSettings({}, { name: name.trim() || undefined })}
+                        />
+                    {:else}
+                        <span class="calendar-name">{user.block.name || t("viewBlock.calendar")}</span>
+                        <IconButton
+                            icon="edit"
+                            label={t("viewBlock.name")}
+                            disabled={readonly}
+                            onclick={() => {
+                                naming = true;
+                                void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
+                            }}
+                        />
+                    {/if}
                 {/if}
-            {/if}
-            <IconButton
-                icon="chevron-left"
-                label={t(layout === "month" ? "calendar.previousMonth" : "calendar.previousWeek")}
-                shortcut={shortcutText(keys.previousPage)}
-                onclick={() => shift(-1)}
-            />
-            <IconButton
-                icon="chevron-right"
-                label={t(layout === "month" ? "calendar.nextMonth" : "calendar.nextWeek")}
-                shortcut={shortcutText(keys.nextPage)}
-                onclick={() => shift(1)}
-            />
-            <Button aria-keyshortcuts={keys.today} onclick={goToday}>{t(layout === "month" ? "calendar.today" : "datePicker.now")}</Button>
-            <h2 id={uid + "-heading"}>{heading}</h2>
+                <IconButton
+                    icon="chevron-left"
+                    label={t(layout === "month" ? "calendar.previousMonth" : "calendar.previousWeek")}
+                    shortcut={shortcutText(keys.previousPage)}
+                    onclick={() => shift(-1)}
+                />
+                <IconButton
+                    icon="chevron-right"
+                    label={t(layout === "month" ? "calendar.nextMonth" : "calendar.nextWeek")}
+                    shortcut={shortcutText(keys.nextPage)}
+                    onclick={() => shift(1)}
+                />
+                <IconButton
+                    icon="calendar-today"
+                    label={t(layout === "month" ? "calendar.today" : "datePicker.now")}
+                    shortcut={shortcutText(keys.today)}
+                    onclick={goToday}
+                />
+                <h2 id={uid + "-heading"}>{heading}</h2>
+                {#if layout !== "timeline"}
+                    <div class="calendar-layout">
+                        <IconButton
+                            icon="calendar-month"
+                            label={t("calendar.month")}
+                            pressed={layout === "month"}
+                            disabled={readonly}
+                            onclick={() => changeLayout("month")}
+                        />
+                        <IconButton
+                            icon="calendar-week"
+                            label={t("calendar.week")}
+                            pressed={layout === "week"}
+                            disabled={readonly}
+                            onclick={() => changeLayout("week")}
+                        />
+                    </div>
+                {/if}
+            </div>
         {/snippet}
         {#snippet filters()}
             <TableFilters
@@ -87,21 +112,15 @@
             />
         {/snippet}
         {#snippet actions()}
-            {#if layout !== "timeline"}
-                <Button aria-pressed={layout === "month"} disabled={readonly} onclick={() => changeLayout("month")}>{t("calendar.month")}</Button>
-                <Button aria-pressed={layout === "week"} disabled={readonly} onclick={() => changeLayout("week")}>{t("calendar.week")}</Button>
-            {/if}
-            <Button
+            <IconButton
                 class="calendar-create"
                 data-calendar-create
-                aria-keyshortcuts={commandAria("newPage")}
-                variant="primary"
-                icon="add"
+                icon={commandIcons.newPage}
+                label={commandLabel("newPage")}
+                shortcut={commandShortcut("newPage")}
                 disabled={readonly || !fields.date || !!fields.date.readonly || pending || busy || !!draft}
                 onclick={newPage}
-            >
-                {commandLabel("newPage")}
-            </Button>
+            />
         {/snippet}
         {#snippet tail()}
             {#if user}
@@ -114,7 +133,7 @@
                             if (user && !readonly) user.onsettings(switchBlockView({ ...user.block, query: { ...user.block.query, conditions: query.conditions } }, type, defs.values()));
                         }),
                         ...header(),
-                        ...readonly ? [] : [{ label: t("editor.delete"), icon: "trash" as const, onselect: user.onremove }]
+                        ...readonly ? [] : [{ label: t("editor.delete"), icon: actionIcons.remove, onselect: user.onremove }]
                     ]}
                 >
                     {#snippet trigger({ props })}
@@ -253,6 +272,15 @@
 
 
 <style>
+    .calendar-navigation, .calendar-layout {
+        display: flex;
+        align-items: center;
+        gap: var(--ui-space-2);
+        min-width: 0;
+    }
+    .calendar-layout {
+        margin-inline-start: var(--ui-space-2);
+    }
     .calendar {
         display: flex;
         flex-direction: column;
@@ -263,14 +291,11 @@
         color: var(--ui-text);
         user-select: none;
     }
-    .calendar :global(.library-toolbar > .ui-control) {
-        flex: none;
-    }
-    .calendar :global(.library-toolbar > .search) {
-        min-width: calc(4 * var(--ui-row-height));
-    }
-    .calendar :global(.calendar-name) {
+    .calendar-name {
         max-width: var(--ui-tab-max-width);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .calendar :global(.calendar-create) {
         margin-inline-start: auto;
@@ -307,8 +332,8 @@
         background: var(--ui-hover);
     }
     .calendar-entry.chosen.week {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .calendar-entry :global(.ui-check) {
         flex: none;
@@ -347,7 +372,7 @@
 
 
 <script module lang="ts">
-    import { commandAria } from "../../keybindings.svelte";
+    import { commandShortcut } from "../../keybindings.svelte";
     import { primaryModifier, otherModifier, localShortcut, shortcutText } from "../../keys";
     import { type HistorySource } from "../../../shared/history/ipc";
     import { type AttributeDefinition } from "../../../shared/types/attributes";
@@ -375,6 +400,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack } from "svelte";
     import { calendarShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, startOfWeek, validTimeSeconds } from "../../../shared/content/time";
@@ -923,8 +949,8 @@
         const allEditable = !readonly && ids.every(id => pageIndex.get(id)?.kind === "editable");
         const items: MenuItem[] = pageMenu({ id: page.id, kind: page.kind, attributes: { pinned: page.pinned } }, props.source, ids, true, allEditable)
             .filter(item => !readonly || item.id === "open" || item.id === "openSide")
-            .map(item => ({ label: item.label, shortcut: item.shortcut, onselect: item.run }));
-        if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), onselect: () => toggle(page) });
+            .map(item => ({ label: item.label, icon: item.icon, disabled: item.disabled, shortcut: item.shortcut, onselect: item.run }));
+        if (page.hasStatus && canToggle(page)) items.unshift({ label: toggleLabel(page), icon: done(page) ? actionIcons.unread : actionIcons.read, onselect: () => toggle(page) });
         return items;
     });
     function context(id: string, x: number, y: number, agenda: boolean): void {

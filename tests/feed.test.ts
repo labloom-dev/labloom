@@ -3,7 +3,7 @@ import { knowledgeServices, feedServices, paperServices, historyServices, purgeS
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,6 +12,7 @@ import { payload } from "../shared/content/blocks";
 import { createWorkspace, openTest } from "./support/session";
 import * as settings from "../main/settings/store";
 import * as feed from "../main/feed/service";
+import { cancel as cancelOperation, list as operationRows } from "../main/operations";
 import { downloadAttachment, saveSubscription } from "../renderer/components/Feed/operations";
 import { PageWrites } from "../renderer/components/Knowledge/pageWrites";
 import { pendingWrites, trackWrite } from "../renderer/components/Knowledge/writeTracker";
@@ -45,6 +46,7 @@ test("feed pages own settings and timers while refresh preserves item state and 
     const modified = knowledge.get(source.id).attributes.modified_at;
     await service.checkDue();
     assert.deepEqual(requested.sort(), [source.attributes.feed_url, never.attributes.feed_url].sort());
+    assert.equal(operationRows().filter(row => row.kind === "feed").length, 0, "successful automatic refreshes are dismissed");
     const state = service.getState({});
     assert.deepEqual([state.total, state.unreadCount], [3, 2]);
     assert.deepEqual(state.sources.map(row => [row.name, row.lastAdded, row.error]), [["Never fetched", 0, null], ["Saved feed", 1, null]]);
@@ -213,6 +215,7 @@ test("feed settings, recycling and restoration maintain a single timer and enfor
     const replacement = await feed.saveSource({ name: "B", url: "https://example.org/feed" });
     assert.notEqual(replacement, id);
     assert.throws(() => knowledge.restore([id], workspaceHistory), hasFailure("feed-duplicate"));
+    assert.throws(() => knowledge.restoreRelated([id], workspaceHistory), hasFailure("feed-duplicate"));
     assert.equal(knowledge.get(id).attributes.deleted, true);
     const pending = knowledge.trash([replacement], workspaceHistory);
     assert.equal(pending.status, "confirmation");
@@ -635,4 +638,123 @@ test("queued refresh obeys a changed schedule and changing settings cannot bypas
     await service.checkDue();
     assert.equal(current().nextRefresh, now + 900000);
     assert.equal(current().error, null);
+});
+
+test("cancelling a refresh leaves feed failures, next refresh and imported items unchanged", async t => {
+    let begin!: () => void, respond!: () => void;
+    const started = new Promise<void>(resolve => begin = resolve);
+    const wait = new Promise<void>(resolve => respond = resolve);
+    const ws = openTest(t, {
+        clock: () => 1800000000000,
+        loadFeed: async request => {
+            begin();
+            await wait;
+            return { entries: [entry({ title: "Late item" })], title: "", url: request.url, etag: null, lastModified: null };
+        }
+    });
+    const knowledge = knowledgeServices();
+    const source = knowledge.create("feed", "Cancelable", { feed_url: "https://example.org/feed" });
+    const due = (): unknown => ws.database.prepare("SELECT due_at FROM timers WHERE page_id=? AND attr_id='feed_refresh'").pluck().get(source.id);
+    const before = [knowledge.get(source.id).attributes.feed_failures, due()];
+    const refreshing = feed.refresh(source.id);
+    await started;
+    const row = operationRows().find(candidate => candidate.pageId === source.id)!;
+    assert.equal(row.status, "running");
+    cancelOperation(row.id);
+    respond();
+    await refreshing;
+    assert.deepEqual([knowledge.get(source.id).attributes.feed_failures, due()], before);
+    assert.equal(feed.getState({}).total, 0);
+    assert.equal(operationRows().find(candidate => candidate.id === row.id)?.status, "cancelled");
+});
+
+test("cancelling an automatic refresh skips one cycle for both abort errors and late results", async t => {
+    let now = 1800000000000, requests = 0;
+    openTest(t, {
+        clock: () => now,
+        loadFeed: async request => {
+            requests++;
+            if (requests <= 2) {
+                const row = operationRows().find(candidate => candidate.kind === "feed" && candidate.status === "running")!;
+                cancelOperation(row.id);
+                if (requests === 1) throw new Error("Aborted");
+            }
+            return { entries: [entry({ title: "New" })], title: "", url: request.url, etag: null, lastModified: null };
+        }
+    });
+    const service = feedServices();
+    const source = service.knowledge.create("feed", "Automatic", {
+        feed_url: "https://example.org/feed", feed_refresh: { every: 15, unit: "minute" }, feed_failures: 2
+    });
+    const original = service.knowledge.get(source.id).attributes;
+    for (let cycle = 1; cycle <= 2; cycle++) {
+        await service.checkDue("background");
+        assert.equal(requests, cycle);
+        const due = now + 900000;
+        assert.equal(service.getState({}).sources[0].nextRefresh, due);
+        assert.deepEqual(service.knowledge.get(source.id).attributes, original);
+        assert.equal(service.getState({}).total, 0);
+        assert.equal(operationRows().some(row => row.pageId === source.id), false);
+        for (const time of [now + 15000, due - 1000]) {
+            now = time;
+            await service.checkDue("background");
+            assert.equal(requests, cycle);
+        }
+        now = due;
+    }
+    await service.checkDue("background");
+    assert.equal(requests, 3);
+    assert.equal(service.getState({}).total, 1);
+});
+
+test("a paused subscription cannot be rescheduled by a cancelled automatic request", async t => {
+    let respond!: () => void, started!: () => void;
+    const ready = new Promise<void>(resolve => started = resolve);
+    const wait = new Promise<void>(resolve => respond = resolve);
+    openTest(t, {
+        clock: () => 1800000000000,
+        loadFeed: async request => {
+            started();
+            await wait;
+            return { entries: [], title: "", url: request.url, etag: null, lastModified: null };
+        }
+    });
+    const service = feedServices();
+    const { id } = service.knowledge.create("feed", "Automatic", { feed_url: "https://example.org/feed" });
+    const pending = service.checkDue("background");
+    await ready;
+    cancelOperation(operationRows().find(row => row.pageId === id)!.id);
+    service.setSourceStatus(id, "pause");
+    respond();
+    await pending;
+    assert.equal(service.getState({}).sources[0].nextRefresh, null);
+});
+
+test("cancelling a subscription PDF download removes staged bytes and keeps the item retryable", async t => {
+    let advance!: () => void;
+    const partial = new Promise<void>(resolve => advance = resolve);
+    let pulled = false;
+    const ws = openTest(t, { fetchAttachment: async () => new Response(new ReadableStream<Uint8Array>({
+        pull(controller) {
+            if (!pulled) {
+                pulled = true;
+                controller.enqueue(new TextEncoder().encode("%PDF-partial"));
+                return;
+            }
+            advance();
+            return new Promise<void>(() => {});
+        }
+    }, { highWaterMark: 0 })) });
+    const knowledge = knowledgeServices(), paper = knowledge.create("paper", "Paper");
+    const source = knowledge.create("feed", "Source", { feed_url: "https://example.org/feed" });
+    ws.database.prepare("INSERT INTO feed_items(id,source_id,title,pdf_url,paper_id,authors,summary) VALUES (?,?,?,?,?,'','')")
+        .run("item", source.id, "Pending PDF", "https://example.org/file.pdf", paper.id);
+    const pending = feed.fetchPDF("item");
+    await partial;
+    const row = operationRows().find(candidate => candidate.kind === "fullText" && candidate.pageId === paper.id)!;
+    cancelOperation(row.id);
+    assert.equal(await pending, null);
+    assert.equal(feed.getItem("item").pdfStatus, "idle");
+    assert.equal(ws.database.prepare("SELECT count(*) FROM attachments").pluck().get(), 0);
+    assert.deepEqual(readdirSync(join(ws.info.path, "attachments")), []);
 });

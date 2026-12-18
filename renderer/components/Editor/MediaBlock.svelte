@@ -52,7 +52,7 @@
     }
     .visual {
         border-radius: var(--ui-radius-control);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
     }
     .media-image, img, video {
         display: block;
@@ -76,7 +76,7 @@
         object-fit: contain;
     }
     .audio {
-        height: calc(2 * var(--ui-row-height));
+        height: calc(2 * var(--ui-editor-row-height));
     }
     audio {
         display: block;
@@ -90,7 +90,7 @@
     .missing, :global(.ui-control.media-file) {
         display: flex;
         gap: var(--ui-space-2);
-        min-height: var(--ui-row-height);
+        min-height: var(--ui-editor-row-height);
         align-items: center;
     }
     .missing {
@@ -99,6 +99,7 @@
         white-space: nowrap;
     }
     :global(.ui-control.media-file) {
+        height: var(--ui-editor-control-height);
         width: 100%;
         padding-inline: 0;
         justify-content: flex-start;

@@ -65,7 +65,7 @@
     }
     .item {
         display: flex;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
     }
     .problem {
         color: var(--ui-text-danger);

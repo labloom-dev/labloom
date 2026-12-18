@@ -74,9 +74,9 @@ export async function inspectBackup(path: string, parser: BackupParser, signal: 
     return { root, manifest, size };
 }
 
-type RestoreOptions = { signal: AbortSignal; report?: (progress: TransferProgress) => void; currentPath?: string };
+type RestoreOptions = { signal: AbortSignal; report?: (progress: TransferProgress) => void; writing?: () => void; currentPath?: string };
 
-export async function prepareBackup(backup: CheckedBackup, location: string, { signal, report = () => {}, currentPath }: RestoreOptions): Promise<PreparedBackup> {
+export async function prepareBackup(backup: CheckedBackup, location: string, { signal, report = () => {}, writing, currentPath }: RestoreOptions): Promise<PreparedBackup> {
     const output: BackupOutput = { files: [], directories: [] };
     const path = workspaceDirectory(location);
     const { root, manifest, size } = backup;
@@ -114,6 +114,7 @@ export async function prepareBackup(backup: CheckedBackup, location: string, { s
         }
         await verifiedDigest(temporary, manifest.database, signal);
         signal.throwIfAborted();
+        writing?.();
         const finalPath = join(path, "workspace.sqlite");
         await (await createOutputFile(output, finalPath)).close();
         await rename(temporary, finalPath);

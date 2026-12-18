@@ -92,8 +92,8 @@ input, textarea, [contenteditable="true"] {
 }
 
 button:disabled {
-    cursor: not-allowed;
-    opacity: .45;
+    cursor: default;
+    opacity: var(--ui-disabled-opacity);
 }
 
 @media (prefers-reduced-motion: reduce) {

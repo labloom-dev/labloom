@@ -8,6 +8,7 @@ import { type AttachmentBatch } from "../../shared/attachments/ipc";
 import { type MediaFile } from "../../shared/content/media";
 import { LabloomError, toFailureInfo } from "../../shared/failure";
 import * as events from "../knowledge/events";
+import { queueOperation } from "../operations";
 import { statement } from "../knowledge/records";
 import { type WorkspaceDatabase } from "../storage/database";
 import { attachmentPath } from "../storage/files";
@@ -41,11 +42,29 @@ export async function saveAs(id: string, select: (name: string) => Promise<strin
     const directory = await realpath(dirname(destination)), within = relative(mediaDirectory, directory);
     if (!within || !isAbsolute(within) && within !== ".." && !within.startsWith(".." + sep)) throw new LabloomError({ kind: "attachment-save-directory" });
     const temporary = join(directory, ".labloom-save-" + randomUUID() + ".part");
-    const signal = session.controller.signal;
+    const operation = queueOperation("attachmentDownload", file.originalName);
+    const signal = AbortSignal.any([session.controller.signal, operation.signal]);
+    operation.start();
     try {
-        await pipeline(createReadStream(attachmentPath(session.info.path, file.storedName)), createWriteStream(temporary, { flags: "wx" }), { signal });
+        let bytes = 0;
+        await pipeline(createReadStream(attachmentPath(session.info.path, file.storedName)), async function* (chunks) {
+            for await (const chunk of chunks) {
+                yield chunk;
+                bytes += chunk.length;
+                operation.progress(bytes, file.size);
+            }
+        }, createWriteStream(temporary, { flags: "wx" }), { signal });
         signal.throwIfAborted();
+        operation.writing();
         await rename(temporary, destination);
+        operation.complete();
+    }
+    catch (error) {
+        if (signal.aborted) operation.cancel();
+        else {
+            operation.fail(toFailureInfo(error));
+            throw error;
+        }
     }
     finally {
         await rm(temporary, { force: true });
@@ -53,7 +72,7 @@ export async function saveAs(id: string, select: (name: string) => Promise<strin
 }
 type Store = (info: metadata.Metadata, path: string) => MediaFile;
 
-function storing<T>(action: (store: Store) => T): T {
+export function storing<T>(action: (store: Store) => T): T {
     const created: string[] = [], session = workspace.requireWritableWorkspace(), db = session.db;
     try {
         return action((info, path) => {
@@ -137,12 +156,16 @@ type PathOptions = {
     progress?: Progress;
     source?: SourceFile;
     pdfOnly?: boolean;
+    writing?: () => void;
+    pageId?: string;
 };
 export async function importPath(path: string, options: PathOptions = {}): Promise<MediaFile> {
     const session = workspace.requireWritableWorkspace();
     const signal = options.signal ? AbortSignal.any([session.controller.signal, options.signal]) : session.controller.signal;
     const file = await preparePath(path, session.info.path, signal, options);
     try {
+        signal.throwIfAborted();
+        options.writing?.();
         return publish(file.path, file.info, session, signal);
     }
     finally {
@@ -189,35 +212,72 @@ async function preparePath(path: string, root: string, signal: AbortSignal, { so
     return { ...file, info };
 }
 
-export async function stagePaths(paths: string[], pdfOnly: boolean, atomic = false): Promise<AttachmentBatch> {
-    const session = workspace.requireWritableWorkspace(), signal = session.controller.signal;
-    const pending: StagedPath[] = [], failures: AttachmentBatch["failures"] = [];
+export async function stagePaths(paths: string[], pdfOnly: boolean, atomic = false, options: PathOptions = {}): Promise<AttachmentBatch> {
+    const session = workspace.requireWritableWorkspace();
+    const signal = options.signal ? AbortSignal.any([session.controller.signal, options.signal]) : session.controller.signal;
+    const operations = paths.map(path => pdfOnly ? undefined : queueOperation("attachmentImport", basename(path), options.pageId));
+    const pending: { file: StagedPath; operation?: ReturnType<typeof queueOperation> }[] = [];
+    const failures: AttachmentBatch["failures"] = [];
     try {
-        for (const path of paths) {
+        for (const [index, path] of paths.entries()) {
             signal.throwIfAborted();
+            const operation = operations[index];
+            if (operation?.signal.aborted) continue;
+            operation?.start();
+            const current = operation ? AbortSignal.any([signal, operation.signal]) : signal;
             try {
-                pending.push(await preparePath(path, session.info.path, signal, { pdfOnly }));
+                const file = await preparePath(path, session.info.path, current, {
+                    pdfOnly,
+                    progress: (bytes, total) => {
+                        operation?.progress(bytes, total);
+                        options.progress?.(bytes, total);
+                    }
+                });
+                pending.push({ file, operation });
             }
             catch (error) {
-                if (atomic || signal.aborted) throw error;
-                failures.push({ name: basename(path), error: toFailureInfo(error) });
+                if (signal.aborted) {
+                    operation?.cancel();
+                    throw error;
+                }
+                if (operation?.signal.aborted) continue;
+                const failure = toFailureInfo(error);
+                operation?.fail(failure);
+                if (atomic) throw error;
+                failures.push({ name: basename(path), error: failure });
             }
         }
         signal.throwIfAborted();
-        const files = storing(store => session.database.transaction(() => pending.map(file => store(file.info, file.path)))());
+        const ready = pending.filter(item => !item.operation?.signal.aborted);
+        if (ready.length) options.writing?.();
+        for (const item of ready) item.operation?.writing();
+        const files = storing(store => session.database.transaction(() => ready.map(({ file }) => store(file.info, file.path)))());
         for (const file of files) protect(file.id, session.db);
+        for (const item of ready) item.operation?.complete();
         return { files: files.map(file => omit(file, "path")), failures };
     }
+    catch (error) {
+        for (const item of pending) {
+            if (signal.aborted) item.operation?.cancel();
+            else item.operation?.fail(toFailureInfo(error));
+        }
+        for (const operation of operations) operation?.skip();
+        throw error;
+    }
     finally {
-        await Promise.all(pending.map(file => file.discard()));
+        await Promise.all(pending.map(({ file }) => file.discard()));
     }
 }
 
-export function importImage(name: string, mediaType: string, chunks: AsyncIterable<Uint8Array>, cancel: AbortSignal): Promise<MediaFile> {
+export function importImage(name: string, mediaType: string, chunks: AsyncIterable<Uint8Array>, cancel: AbortSignal, writing?: () => void): Promise<MediaFile> {
     const session = workspace.requireWritableWorkspace(), signal = AbortSignal.any([session.controller.signal, cancel]);
     if (!/^image\/[a-z0-9.+-]+$/i.test(mediaType)) throw new LabloomError({ kind: "attachment-image-required" });
     const originalName = metadata.safeName(name) || "image" + metadata.suffixFor(mediaType);
-    return transfer.stage(join(session.info.path, "attachments"), chunks, target => publish(target, { originalName, mediaType }, session, signal));
+    return transfer.stage(join(session.info.path, "attachments"), chunks, target => {
+        signal.throwIfAborted();
+        writing?.();
+        return publish(target, { originalName, mediaType }, session, signal);
+    });
 }
 
 export function releaseHandoffs(ids: string[], discard = false): void {
@@ -254,11 +314,16 @@ export function unreferencedFiles(db: WorkspaceDatabase): StoredAttachment[] {
         AND NOT EXISTS (SELECT 1 FROM link_refs l WHERE l.target_kind='file' AND l.target_id=a.id AND l.source_kind='block')`).all() as StoredAttachment[];
 }
 
-const backupReaders = new Set<WorkspaceDatabase>();
+const backupReaders = new Map<WorkspaceDatabase, number>();
 export function holdFileCleanup(db: WorkspaceDatabase): () => void {
-    backupReaders.add(db);
+    backupReaders.set(db, (backupReaders.get(db) ?? 0) + 1);
+    let active = true;
     return () => {
-        backupReaders.delete(db);
+        if (!active) return;
+        active = false;
+        const count = backupReaders.get(db)!;
+        if (count === 1) backupReaders.delete(db);
+        else backupReaders.set(db, count - 1);
     };
 }
 

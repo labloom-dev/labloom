@@ -116,7 +116,7 @@
         min-height: 0;
         display: flex;
         gap: var(--ui-space-3);
-        padding: var(--ui-space-2);
+        padding: var(--ui-space-4);
         overflow-x: auto;
         overflow-y: hidden;
         outline: none;
@@ -130,18 +130,19 @@
         flex-direction: column;
         flex: 0 0 var(--ui-board-column-width);
         min-height: 0;
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-content);
         border-radius: var(--ui-radius-control);
     }
     .board-column.folded {
         flex-basis: var(--ui-toolbar-height);
     }
     .board-column.drop {
-        background: var(--ui-selected-inactive);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .board-column :global(.board-heading) {
         flex: none;
-        padding-inline: var(--ui-space-3);
+        padding-inline: var(--ui-space-4);
         justify-content: space-between;
     }
     .board-group-name {
@@ -152,7 +153,7 @@
     .board-column.folded :global(.board-heading) {
         writing-mode: vertical-rl;
         height: auto;
-        padding: var(--ui-space-3) var(--ui-space-1);
+        padding: var(--ui-space-4);
     }
     .count, .card-value, .empty {
         color: var(--ui-text-secondary);
@@ -163,7 +164,7 @@
     }
     .board-card {
         padding: var(--ui-space-2);
-        margin: var(--ui-space-1) var(--ui-space-2);
+        margin: var(--ui-space-2) var(--ui-space-4);
         border: var(--ui-stroke) solid var(--ui-divider);
         border-radius: var(--ui-radius-control);
         background: var(--ui-surface-window);
@@ -179,11 +180,8 @@
         cursor: grab;
     }
     .board-card.chosen {
-        background: var(--ui-selected-inactive);
-    }
-    .board:focus-within .board-card.chosen {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .board-card.dragged {
         opacity: .4;
@@ -216,6 +214,8 @@
 
 
 <script lang="ts">
+    import { type PageMenuAction } from "./pageMenu";
+    import { actionIcons } from "../utils/commandIcons";
     import { primaryModifier, otherModifier, shortcutText } from "../../keys";
     import { onDestroy, type Snippet } from "svelte";
     import { SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -245,7 +245,7 @@
         cell: (row: PageSummary, id: string) => string;
         onrange: (first: number, last: number) => void;
         ongroup: (value: GroupValue, collapsed: boolean) => void;
-        actions: (row: PageSummary) => { id: string; label: string; run: () => void }[];
+        actions: (row: PageSummary) => PageMenuAction[];
         onopen: (ids: string[], side: boolean) => void;
         ondelete: () => void;
         onedit?: (row: TablePage, column: string) => void;
@@ -443,8 +443,8 @@
     const menuItems = $derived.by((): MenuItem[] => {
         const entry = contextEntry, page = entry && rows.get(entry.id);
         if (!menu || !entry || !page) return [];
-        return [...actions(page).map(action => ({ label: action.label, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
-            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
+        return [...actions(page).map(action => ({ label: action.label, icon: action.icon, disabled: action.disabled, shortcut: shortcutText(tableShortcuts[action.id as keyof typeof tableShortcuts]), onselect: action.run })),
+            ...(onedit && selected.size === 1 ? [{ label: t("table.editTitle"), icon: actionIcons.rename, shortcut: shortcutText(tableShortcuts.editTitle), onselect: () => onedit?.(entry, "title") }] : [])];
     });
     function context(i: number, x: number, y: number): void {
         const entry = layout.items[i];

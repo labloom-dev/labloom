@@ -80,6 +80,8 @@
     import { refreshKeyboardLayout } from "../../keys";
     import { shell, showNotices, workspaceCommands } from "./shell.svelte";
     import { openPage } from "./navigation";
+    import { resetPagePackage } from "../Knowledge/pagePackage.svelte";
+    import { listenOperations, readOperations, resetOperations } from "./operations.svelte";
     import GSLauncher from "../globalSearch/GSLauncher.svelte";
     import { onMount, tick, untrack } from "svelte";
     import { type UUIDString } from "../../../shared/types/UUIDString";
@@ -104,6 +106,7 @@
     import { syncInspected, closeSession, reschedulePages, saveAll, unsavedPages, write } from "../Knowledge/pageSessions";
     import { knowledgeState, notify } from "../Knowledge/feedback.svelte";
     import { tabState } from "../Tab/state.svelte";
+    import { listenSavedViews, readSavedViews, resetSavedViews } from "../Knowledge/savedViews.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";
     import { pendingLayout, persistTabs, recordOpen, restoreTabs, navigationState } from "../Tab/persistence.svelte";
     import { focusTab, notifyViews } from "../Tab/activity.svelte";
@@ -257,8 +260,20 @@
         pending = true;
         try {
             const next = await action();
-            const opening = next.status === "ready" && startup?.status !== "ready";
-            if (opening) await restoreTabs();
+            const previous = startup?.status === "ready" ? startup.workspace.id : undefined;
+            const current = next.status === "ready" ? next.workspace.id : undefined;
+            const opening = !!current && previous !== current;
+            if (previous && previous !== current) {
+                resetOperations();
+                resetPagePackage();
+                shell.operationsOpen = false;
+            }
+            if (opening) {
+                void readOperations().catch(error => knowledgeState.error = failure(error));
+                await restoreTabs();
+                await readSavedViews().catch(error => knowledgeState.error = failure(error));
+            }
+            if (next.status !== "ready") resetSavedViews();
             startup = next;
             if (next.status === "ready") {
                 await tick();
@@ -316,6 +331,8 @@
     onMount(() => {
         workspaceCommands.run = workspaceCommand;
         const stopAppearance = initializeAppearance();
+        const stopOperations = listenOperations();
+        const stopSavedViews = listenSavedViews();
         const keyboard = (event: KeyboardEvent): void => {
             if (startup?.status === "ready" && !holdingSave) globalShortcut(event);
         };
@@ -386,6 +403,9 @@
             window.removeEventListener("focusin", focusIn);
             stopCommands();
             stopAppearance();
+            stopOperations();
+            resetOperations();
+            stopSavedViews();
             stopChanges();
             stopReminders();
             stopRepeats();

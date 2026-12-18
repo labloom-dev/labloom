@@ -2,7 +2,7 @@ import { type PaperAcquisition, type PaperBibliography, type PaperCandidate, typ
 import { type HistorySource } from "../history/ipc";
 import { type CommitResult } from "../types/content";
 import { type AttributeValue } from "../types/attributes";
-import { type AnnotationInput, type AnnotationPaper, type Attachment, type PaperResources, type ReadingPosition } from "../types/papers";
+import { type AnnotationInput, type AnnotationMode, type AnnotationPosition, type AnnotationPaper, type Attachment, type PaperResources, type ReadingPosition } from "../types/papers";
 import { type Channels } from "../ipc/contract";
 import { type tags } from "typia";
 
@@ -21,21 +21,22 @@ export type PapersAPI = {
     metadata(doi: string, request: string): Promise<PaperCandidate>;
     cancelAcquisition(request: string): Promise<void>;
     pdfDownload(pageId: string): Promise<{ url: string; generation: number } | null>;
-    downloadPDF(url: string, generation: number): Promise<string | null>;
+    downloadPDF(url: string, generation: number, request?: string): Promise<string | null>;
     importPrepared(ids: string[], source: HistorySource, pageId?: string, initial?: Record<string, AttributeValue>): Promise<string[]>;
     attachImported(ids: string[], pageId: string, attributeId: string, source: HistorySource): Promise<Attachment[]>;
     attachFile(pageId: string, attributeId: string, fileId: string, source: HistorySource, generation?: number): Promise<void>;
     files(ids?: string[]): Promise<Attachment[]>;
     openFile(fileId: string): Promise<void>;
     resources(pageId: string, fileId?: string): Promise<PaperResources>;
-    annotationPaper(id: string): Promise<AnnotationPaper | null>;
+    annotationPaper(id: string): Promise<AnnotationPaper>;
     readFile(fileId: string): Promise<Uint8Array>;
     unlockPDF(fileId: string, password: string): Promise<void>;
     changeAnnotation(id: string, color: string, source: HistorySource): Promise<CommitResult>;
+    moveAnnotation(id: string, original: AnnotationPosition, anchor: SelectedAnnotation, source: HistorySource, mode: AnnotationMode): Promise<CommitResult>;
     position(pageId: string, fileId: string, value: ReadingPosition): Promise<void>;
     deleteAnnotation(id: string, source: HistorySource, confirmation?: string): Promise<CommitResult>;
     prepareAnnotation(pageId: string, anchor: SelectedAnnotation | string): Promise<boolean>;
-    annotate(pageId: string, anchor: SelectedAnnotation, source: HistorySource, color?: string): Promise<string>;
+    annotate(pageId: string, anchor: SelectedAnnotation, source: HistorySource, color?: string, mode?: AnnotationMode): Promise<string>;
 };
 
 export const papersChannels = {
@@ -62,6 +63,7 @@ export const papersChannels = {
     readFile: "papers:read-file",
     unlockPDF: "papers:unlock-pdf",
     changeAnnotation: "papers:change-annotation",
+    moveAnnotation: "papers:move-annotation",
     position: "papers:position",
     deleteAnnotation: "papers:delete-annotation",
     prepareAnnotation: "papers:prepare-annotation",

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validate, version } from "uuid";
+import { annotationUnavailable } from "../renderer/components/Knowledge/annotationAvailability";
+import { type AnnotationPaper } from "../shared/types/papers";
+import { consumeHighlight, highlightRequests, requestHighlight } from "../renderer/components/Tab/anchors";
 import { getGroupID, getTabID } from "../renderer/components/Tab/ids";
 import { defaultTable, defaultTrash } from "../shared/workspace/table";
 import { restoreTabState } from "../renderer/components/Tab/restore";
@@ -186,6 +189,8 @@ const date = { kind: "attribute", type: "day", id: "removed-date" };
 const status = { kind: "attribute", type: "status", id: "removed-status" };
 const pageRef = { kind: "page", id: "11111111-1111-4111-8111-111111111111" };
 const savedViews = [
+    { type: "library", params: { ...defaultTable(), viewId: pageRef.id } },
+    { type: "papers", params: { ...defaultTable("papers"), viewId: pageRef.id, query: { conditions: [], sort: [] } } },
     { type: "page", params: { page: pageRef } },
     ...[true, false].map(showProperties => ({ type: "page", params: { page: pageRef, showProperties } })),
     { type: "page", params: { page: pageRef, fileId: pageRef.id, showProperties: false, infoWidth: 336, paperSidebar: "annotations" } },
@@ -302,4 +307,41 @@ test("broken layout relationships and the previous tab format use the default la
         { ...saved, groups: [{ ...saved.groups[0], activeTabId: "absent" }] },
         { ...saved, groups: [{ ...saved.groups[0], tabs: [{ id: "0", type: "overview", title: "A" }] }] }
     ]) assert.equal(restoreTabState(broken), undefined);
+});
+
+test("PDF location requests are transient and an old reader cannot acknowledge a newer request", () => {
+    requestHighlight("first", "file-a", "note", "source");
+    const first = highlightRequests.get("first")!;
+    assert.equal(first.returnTabId, "source");
+    requestHighlight("first", "file-a", "note");
+    assert.equal(consumeHighlight("first", first), false);
+    const second = highlightRequests.get("first")!;
+    assert.equal(second.returnTabId, undefined);
+    requestHighlight("other", "file-b", "other-note");
+    assert.equal(consumeHighlight("first", second), false);
+    const current = highlightRequests.get("other")!;
+    assert.deepEqual(current, { fileId: "file-b", id: "other-note" });
+    assert.equal(consumeHighlight("other", current), true);
+    assert.equal(consumeHighlight("other", current), false);
+    assert.equal(highlightRequests.size, 0);
+});
+
+test("only annotations recycled with their paper remain available for read-only location", () => {
+    const source = {
+        paper: { id: "paper", title: "Paper", recycled: false },
+        attachment: { id: "file", name: "paper.pdf", readable: true },
+        annotation: { pageNumber: 1, excerpt: "Excerpt", color: "yellow", status: "active" }
+    } satisfies AnnotationPaper;
+    const recycled = { ...source, paper: { ...source.paper, recycled: true } };
+    const manuallyRecycled = { ...source.annotation, status: "manual" } as const;
+    const automaticallyRecycled = { ...source.annotation, status: "unreachable" } as const;
+
+    assert.equal(annotationUnavailable(source), undefined);
+    assert.equal(annotationUnavailable({ ...source, annotation: manuallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...recycled, annotation: manuallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...recycled, annotation: automaticallyRecycled }), undefined);
+    assert.equal(annotationUnavailable({ ...source, annotation: automaticallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...source, attachment: { ...source.attachment, readable: false } }), "reader.originalAttachmentUnavailable");
+    assert.equal(annotationUnavailable({ ...source, attachment: { id: null, name: null, readable: false } }), "reader.originalAttachmentUnavailable");
+    assert.equal(annotationUnavailable({ ...source, paper: null }), "property.sourcePaperDeleted");
 });

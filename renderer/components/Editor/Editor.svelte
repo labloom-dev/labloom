@@ -97,7 +97,7 @@
             style:left={handle.left + "px"}
         >
             <IconButton
-                icon="gripper"
+                icon={commandIcons.blockMenu}
                 label={commandLabel("blockMenu")}
                 shortcut={commandShortcut("blockMenu")}
                 onpointerdown={handleDown}
@@ -112,7 +112,7 @@
             />
             {#if handle.children}
                 <IconButton
-                    icon={handle.folded ? "chevron-right" : "chevron-down"}
+                    icon={handle.folded ? actionIcons.expand : actionIcons.collapse}
                     aria-expanded={!handle.folded}
                     label={t(handle.folded ? "editor.unfold" : "editor.fold")}
                     shortcut={shortcutText(blockShortcuts.fold)}
@@ -124,7 +124,7 @@
                 align="start"
                 bind:open={() => menu, setBlockMenu}
                 anchor={handleAnchor}
-                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)}
+                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold, showReference)}
                 onrestore={restoreEditor}
             />
         </div>
@@ -146,6 +146,7 @@
         mode={picker === "sync" ? "sync" : "reference"}
         position={picker === "inline" ? pickerPosition : undefined}
         onselect={choose}
+        oncreate={picker === "sync" ? undefined : createTarget}
         onclose={cancelPicker}
     />
 {/if}
@@ -168,7 +169,7 @@
         bind:open={() => !!webChoice, value => !value && resolveWebPaste(false)}
         first
         anchor={{ getBoundingClientRect: () => new DOMRect(webChoice?.x, webChoice?.y, 0, 0) }}
-        items={[{ label: t("editor.pasteLink"), onselect: () => resolveWebPaste(false) },
+        items={[{ label: t("editor.pasteLink"), icon: actionIcons.inlineReference, onselect: () => resolveWebPaste(false) },
             { label: t("editor.embedImage"), icon: "file-media", onselect: () => resolveWebPaste(true) }]}
         onrestore={restoreEditor}
     />
@@ -202,7 +203,8 @@
         gap: var(--ui-space-3);
         padding-inline: var(--ui-editor-gutter);
         min-height: var(--ui-toolbar-height);
-        background: var(--ui-surface-panel);
+        background: var(--ui-surface-window);
+        border-block-end: var(--ui-stroke) solid var(--ui-divider);
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
     }
@@ -276,6 +278,7 @@
 
 
 <script lang="ts">
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { commandShortcut } from "../../keybindings.svelte";
     import { pressedStep, primaryModifier, otherModifier, localShortcut, shortcutText } from "../../keys";
     import Icon from "../utils/Icon.svelte";
@@ -284,7 +287,7 @@
     import { Editor, Extension } from "@tiptap/core";
     import History from "@tiptap/extension-history";
     import { type Node as DocNode } from "@tiptap/pm/model";
-    import { TextSelection, type EditorState, type SelectionBookmark } from "@tiptap/pm/state";
+    import { NodeSelection, TextSelection, type EditorState, type SelectionBookmark, type Transaction } from "@tiptap/pm/state";
     import { type EditorView } from "@tiptap/pm/view";
     import { Mapping, type Step } from "@tiptap/pm/transform";
     import { commandLabel, t } from "../../i18n.svelte";
@@ -298,7 +301,7 @@
     import Button from "../base/Button.svelte";
     import Backlinks from "../Knowledge/Backlinks.svelte";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "./menus";
-    import { type BlockMedia, type MediaKind, type Target, type ContentBlockKind } from "../../../shared/types/content";
+    import { type BlockMedia, type MediaKind, type ReferenceDisplay, type Target, type ContentBlockKind } from "../../../shared/types/content";
     import { blockText, convertInline, hasBodyPreview, isMediaKind, payload } from "../../../shared/content/blocks";
     import { isImageURL, pastedURL } from "../../../shared/content/media";
     import { type PageSession } from "../Knowledge/pageSession.svelte";
@@ -324,8 +327,8 @@
     import { moveBlocks, dropAt, relativeDrop, type Drop } from "./blockMove";
     import { dragPreview } from "./dragPreview";
     import { trackPointer } from "./pointerGesture";
-    import { blockPosition, clickPage, followTextSelection, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
-    import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
+    import { blockPosition, clickPage, followTextSelection, containingBlock, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
+    import { blankBlock, blockData, blockJSON, canNest, childIds, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
     import { backlinkRow, documentLabels, documentViews } from "./documentView.svelte";
     import { copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
     import { mediaViews } from "./mediaView.svelte";
@@ -410,12 +413,14 @@
         folded: boolean;
         children: boolean;
         caption?: boolean;
+        reference?: { target: Target | null; display: ReferenceDisplay };
     };
     let handle = $state.raw<Handle | null>(null);
     let menu = $state(false);
-    let picker = $state<"inline" | "reference" | "sync" | null>(null);
-    let groupFold = $state.raw<(Pick<Handle, "folded" | "children"> & { media: boolean }) | null>(null);
+    let picker = $state<"inline" | "reference" | "sync" | "retarget" | null>(null);
+    let groupFold = $state.raw<(Pick<Handle, "folded" | "children" | "shared"> & { media: boolean }) | null>(null);
     let pickerVersion = 0;
+    let pickerDoc: DocNode | null = null;
     let menuOrigin: SelectionBookmark | null = null;
     let bodyOpen = $state(false);
     let caret: SelectionBookmark | null = null;
@@ -715,6 +720,7 @@
             if (places.length > 1) {
                 const parents = places.filter(p => p.node.type.name === "pageBlock" && p.node.childCount > 1);
                 groupFold = { children: !!parents.length, folded: !!parents.length && parents.every(p => p.node.attrs.collapsed),
+                    shared: places.some(place => (editor!.view.nodeDOM(place.pos) as HTMLElement | null)?.classList.contains("sync-block")),
                     media: places.some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view") };
             }
         }
@@ -769,7 +775,7 @@
                 const copied = await mediaInsertions.collect(job, ids, id => clipboard.files?.[id]?.originalName ?? id, async (id, transfer) => {
                     const source = clipboard.files?.[id];
                     if (!source) throw new LabloomError({ kind: "attachment-missing" });
-                    const file = await window.api.attachments.importPath(transfer, source.path, source);
+                    const file = await window.api.attachments.importPath(transfer, source.path, source, true);
                     job.files.push(file.id);
                     return file;
                 });
@@ -829,7 +835,8 @@
         preview = null;
     }
     function hoverReference(event: PointerEvent): void {
-        const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".inline-reference") : null;
+        const candidate = event.target instanceof Element ? event.target.closest<HTMLElement>(".inline-reference") : null;
+        const link = candidate?.closest(".reference-body") ? null : candidate;
         if (link === hoveredReference) return;
         clearPreview();
         if (!link || !editor) return;
@@ -861,7 +868,7 @@
         const instance = editor;
         if (!instance || event.button !== 0 || gesture || instance.view.composing || (event.target as Element).closest(".view-block")) return;
         const selected = wholeSelection(instance.state.selection);
-        const block = event.target instanceof Element && event.target.closest<HTMLElement>("[data-block-id]");
+        const block = event.target instanceof Element && containingBlock(instance.view, event.target);
         if (event.shiftKey && selected && block && block.dataset.kind !== "title") {
             event.preventDefault();
             instance.view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, selected.first, blockPosition(instance.view, block))));
@@ -932,6 +939,7 @@
         groupFold = null;
         menuOrigin = null;
         picker = null;
+        pickerDoc = null;
         handle = null;
         caret = null;
         brackets = null;
@@ -942,14 +950,14 @@
     function importFiles(instance: Editor, anchor: MediaAnchor, select: () => ReturnType<typeof localFiles> | Promise<ReturnType<typeof localFiles>>, kind?: MediaKind): void {
         void mediaInsertions.run(instance, anchor, async job => {
             const inputs = await select();
-            const nodes = (await mediaInsertions.collect(job, inputs, input => input.name, async (input, id) => {
-                const file = await copyLocal(input, id, job, mediaInsertions);
+            const nodes = (await mediaInsertions.collect(job, inputs, input => input.name, async (input, id, signal) => {
+                const file = await copyLocal(input, id, job, mediaInsertions, signal);
                 if (!kind && file.mediaType === "application/pdf") {
                     const page = { id: crypto.randomUUID(), fileId: file.id };
                     (job.linkedPapers ??= []).push(page);
                     return instance.schema.nodes.blocked_reference.create({ blockId: crypto.randomUUID(), target: { kind: "page", id: page.id } });
                 }
-                const media = kind === "file" ? { kind, data: { fileId: file.id } } : await probeMedia(file, job.cancel.signal);
+                const media = kind === "file" ? { kind, data: { fileId: file.id } } : await probeMedia(file, signal);
                 return mediaNode(instance.schema, media.kind, media.data);
             })).filter(node => node !== undefined);
             return nodes.length ? (state, at) => insertMedia(state, at, nodes) : undefined;
@@ -1152,7 +1160,8 @@
         handle = {
             id: loc.node.attrs.blockId, pos: loc.pos, top: first.top - container.top + Math.min(first.height, height) / 2, left,
             kind, shared: el.classList.contains("sync-block"), folded: !!loc.node.attrs.collapsed,
-            children: loc.node.type.name === "pageBlock" && loc.node.childCount > 1, caption: media && !loc.node.firstChild!.content.size
+            children: loc.node.type.name === "pageBlock" && loc.node.childCount > 1, caption: media && !loc.node.firstChild!.content.size,
+            ...(kind === "blocked_reference" ? { reference: { target: loc.node.attrs.target, display: loc.node.attrs.display ?? {} } } : {})
         };
     }
     function target(): { node: DocNode; pos: number } | null {
@@ -1171,33 +1180,83 @@
             handle = { id: loc.node.attrs.blockId, pos: loc.pos, top: 0, left: 0, kind: kindOf(loc.node), shared: false, folded: false, children: false };
         }
         pickerVersion++;
+        pickerDoc = editor.state.doc;
         caret = menuOrigin ?? editor.state.selection.getBookmark();
         menuOrigin = null;
         menu = false;
         picker = mode;
     }
+    type ReferencePlace = { mode: typeof picker; loc: Location; saved: SelectionBookmark | null };
+    function referenceEdit(state: EditorState, { mode, loc, saved }: ReferencePlace, destination: Target, label: string): Transaction | null {
+        const tr = state.tr, { nodes } = state.schema;
+        if (mode === "inline") {
+            if (!saved) return null;
+            const selection = saved.resolve(tr.doc);
+            if (!(selection instanceof TextSelection) || !selection.$anchor.sameParent(selection.$head) ||
+                isSourceLine(selection.$head.parent) || selection.from <= loc.pos || selection.to >= loc.pos + loc.node.nodeSize) return null;
+            return tr.setSelection(selection).replaceSelectionWith(nodes.inlineReference.create({ target: destination, label }));
+        }
+        if (mode === "retarget") return loc.node.type === nodes.blocked_reference
+            ? tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination, referenceLabel: null }) : null;
+        if (mode !== "reference") return null;
+        return tr.insert(loc.pos + loc.node.nodeSize, nodes.blocked_reference.create({ target: destination }));
+    }
+    // The page and its first reference share one commit, so a failure leaves neither of them.
+    async function createTarget(title: string, independent: boolean): Promise<boolean> {
+        const instance = editor, mode = picker, request = pickerVersion, loc = target(), pageId = session.state.page?.id;
+        if (!instance || !loc || !pageId || locked) return false;
+        const state = instance.state, page = { id: crypto.randomUUID(), title, independent };
+        if (state.doc !== pickerDoc) throw new LabloomError({ kind: "block-position-changed" });
+        const tr = referenceEdit(state, { mode, loc, saved: brackets ?? caret }, { kind: "page", id: page.id }, title || t("shell.untitled"));
+        if (!tr) throw new LabloomError({ kind: "block-position-changed" });
+        const edit = documentEdit(state.doc, state.applyTransaction(tr).state.doc);
+        let saved = false;
+        await session.action(async (token, writeId) => {
+            if (request !== pickerVersion || instance.isDestroyed || editor !== instance || locked ||
+                session.state.page?.id !== pageId || session.state.page.attributes.deleted || instance.state.doc !== state.doc)
+                throw new LabloomError({ kind: "block-position-changed" });
+            const result = await window.api.pages.commitEdit({ ...edit, pageId, batch: 0, linkedPages: [page] }, session.source, token, writeId);
+            saved = result.status === "saved";
+            return result;
+        });
+        if (!saved) return false;
+        if (request === pickerVersion) {
+            close();
+            await tick();
+            if (!instance.isDestroyed) instance.view.focus();
+        }
+        return true;
+    }
     function choose(destination: Target, label: string): void {
         const instance = editor, mode = picker, request = ++pickerVersion;
-        if (!instance || !target()) return close();
+        if (!instance || !target() || locked) return close();
         void perform(async () => {
-            const existing = mode === "sync" ? indexDoc(instance.state.doc).get(destination.id)?.[0].node : null;
+            const doc = pickerDoc;
+            if (instance.state.doc !== doc) {
+                close();
+                throw new LabloomError({ kind: "block-position-changed" });
+            }
+            const existing = mode === "sync" ? indexDoc(doc).get(destination.id)?.[0].node : null;
             if (mode === "sync" && !existing) await session.objects([destination.id]);
-            if (request !== pickerVersion || instance.isDestroyed) return;
+            if (request !== pickerVersion || instance.isDestroyed || editor !== instance || locked) return;
+            if (instance.state.doc !== doc) {
+                close();
+                throw new LabloomError({ kind: "block-position-changed" });
+            }
             const loc = target(), saved = brackets ?? caret;
             close();
             if (!loc || instance.isDestroyed) return;
-            const tr = instance.state.tr, pos = loc.pos + loc.node.nodeSize;
-            if (mode === "inline" && saved) {
-                const selection = saved.resolve(tr.doc);
-                if (selection.$head.parent.type.name === "formulaLine") return;
-                tr.setSelection(selection).replaceSelectionWith(instance.schema.nodes.inlineReference.create({ target: destination, label }));
-            }
-            else if (mode === "sync") {
+            let tr = instance.state.tr;
+            if (mode === "sync") {
                 const node = existing ?? instance.schema.nodeFromJSON(subtree(destination.id, session.state.page!.blocks)), parent = tr.doc.resolve(loc.pos);
                 for (let d = parent.depth; d > 0; d--) if (indexDoc(node).has(parent.node(d).attrs.blockId) || destination.id === parent.node(d).attrs.blockId) throw new LabloomError({ kind: "block-cycle" });
-                tr.insert(pos, node).setMeta(syncInsert, true);
+                tr.insert(loc.pos + loc.node.nodeSize, node).setMeta(syncInsert, true);
             }
-            else tr.insert(pos, instance.schema.nodes.blocked_reference.create({ target: destination }));
+            else {
+                const edit = referenceEdit(instance.state, { mode, loc, saved }, destination, label);
+                if (!edit) return;
+                tr = edit;
+            }
             instance.view.dispatch(tr);
             await tick();
             if (!instance.isDestroyed) instance.view.focus();
@@ -1238,7 +1297,34 @@
         if (tr.docChanged) instance.view.dispatch(tr);
         instance.view.focus();
     }
-    function act(action: "delete" | "fold" | "unsync" | "row" | "column" | "caption"): void {
+    async function removeHere(instance: Editor, places: Location[]): Promise<void> {
+        const doc = instance.state.doc, pageId = session.state.page?.id;
+        if (!pageId || locked) return;
+        const placements: Record<string, { containerId: string; children: string[]; indices: number[] }> = {};
+        for (const { pos } of places) {
+            const at = doc.resolve(pos), parent = at.parent, containerId = at.depth ? parent.attrs.blockId as string : pageId;
+            const placement = placements[containerId] ??= { containerId, children: childIds(parent), indices: [] };
+            const index = at.index() - 1;
+            if (placement.children[index] !== doc.nodeAt(pos)?.attrs.blockId) throw new LabloomError({ kind: "block-position-changed" });
+            placement.indices.push(index);
+        }
+        const input = { pageId, placements: Object.values(placements) };
+        await session.action((token, writeId) => {
+            if (instance.isDestroyed || editor !== instance || locked || instance.state.doc !== doc ||
+                session.state.page?.id !== pageId || session.state.page.attributes.deleted)
+                throw new LabloomError({ kind: "block-position-changed" });
+            return window.api.pages.deleteBlock(input, session.source, token, writeId);
+        });
+        if (!instance.isDestroyed) instance.view.focus();
+    }
+    function showReference(display: ReferenceDisplay): void {
+        const loc = target(), instance = editor;
+        close();
+        if (!loc || !instance || locked) return;
+        instance.view.dispatch(instance.state.tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, display: Object.keys(display).length ? display : null }));
+        instance.view.focus();
+    }
+    function act(action: "delete" | "removeHere" | "fold" | "unsync" | "row" | "column" | "caption"): void {
         if (action === "fold") {
             toggleFold(groupFold ? !groupFold.folded : undefined);
             close();
@@ -1252,6 +1338,10 @@
         if (action === "delete") {
             const deletion = { pageId: session.state.page!.id, blockIds: places.map(place => place.node.attrs.blockId as string) };
             void perform(() => session.action((token, writeId) => window.api.pages.deleteBlock(deletion, session.source, token, writeId)));
+            return;
+        }
+        if (action === "removeHere") {
+            void perform(() => removeHere(instance, places));
             return;
         }
         if (places.length > 1) {
@@ -1273,8 +1363,8 @@
             const state = await window.api.startup.getState();
             if (state.status === "ready") workspaceId = state.workspace.id;
         });
-        const views = documentViews(linkGlyph.firstElementChild!, (element, target) => {
-            const component = mount(ReferenceView, { target: element, props: { target, session } });
+        const views = documentViews(linkGlyph.firstElementChild!, (element, target, display, fallbackLabel) => {
+            const component = mount(ReferenceView, { target: element, props: { target, display, fallbackLabel, session, path: [page.id] } });
             return () => {
                 void unmount(component);
             };
@@ -1475,10 +1565,23 @@
                         return false;
                     }
                 },
-                handleClickOn(_view, _pos, node, _nodePos, event, direct) {
-                    if (!direct || node.type.name !== "inlineReference") return false;
-                    clearPreview();
-                    void perform(() => openTarget(node.attrs.target, primaryModifier(event)));
+                handleClickOn(view, _pos, node, nodePos, event, direct) {
+                    if (!direct) return false;
+                    if (node.type.name === "inlineReference") {
+                        clearPreview();
+                        void perform(() => openTarget(node.attrs.target, primaryModifier(event)));
+                        return true;
+                    }
+                    if (!primaryModifier(event) || !node.isAtom || !NodeSelection.isSelectable(node)) return false;
+                    view.focus();
+                    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)).setMeta("pointer", true));
+                    return true;
+                },
+                handleClick(view, pos, event) {
+                    if (!primaryModifier(event)) return false;
+                    // Handle the click before ProseMirror falls back to selecting an enclosing node.
+                    view.focus();
+                    view.dispatch(selectionIn(view.state.tr, pos).setMeta("pointer", true));
                     return true;
                 }
             },
@@ -1499,7 +1602,7 @@
                     mediaInsertions.map(tr);
                     if (handle && tr.docChanged) {
                         const pos = tr.mapping.map(handle.pos, 1), node = tr.doc.nodeAt(pos);
-                        if (!node || node.attrs.blockId !== handle.id) close();
+                        if (!node || tr.mapping.mapResult(handle.pos, 1).deleted || node.attrs.blockId !== handle.id) close();
                         else handle = { ...handle, pos, folded: !!node.attrs.collapsed, children: node.type.name === "pageBlock" && node.childCount > 1,
                             caption: node.type.name === "mediaBlock" && !node.firstChild!.content.size };
                     }
