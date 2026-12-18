@@ -28,7 +28,7 @@ export type PapersAPI = {
     files(ids?: string[]): Promise<Attachment[]>;
     openFile(fileId: string): Promise<void>;
     resources(pageId: string, fileId?: string): Promise<PaperResources>;
-    annotationPaper(id: string): Promise<AnnotationPaper | null>;
+    annotationPaper(id: string): Promise<AnnotationPaper>;
     readFile(fileId: string): Promise<Uint8Array>;
     unlockPDF(fileId: string, password: string): Promise<void>;
     changeAnnotation(id: string, color: string, source: HistorySource): Promise<CommitResult>;

@@ -206,6 +206,7 @@
         page: PageRecord;
         definitions: AttributeDefinition[];
         sourcePaper?: Backlink;
+        annotationSource?: { current?: AnnotationPaper };
         session?: PageSession;
         disabled?: boolean;
         exclude?: readonly string[];
@@ -218,6 +219,7 @@
         page,
         definitions,
         sourcePaper,
+        annotationSource,
         session,
         disabled = false,
         exclude = [],
@@ -229,19 +231,19 @@
     let sourceDialog = $state<SourceDialog>();
     const locked = $derived(disabled || !!page.attributes.deleted || !!recoveryState.current);
     const annotationId = $derived(page.kind === "annotation" ? page.id : "");
-    let original = $state.raw<AnnotationPaper | null>();
-    const paper = $derived(original === undefined && sourcePaper
+    let original = $state.raw<AnnotationPaper["paper"]>();
+    const paper = $derived(annotationSource ? annotationSource.current?.paper : original === undefined && sourcePaper
         ? { id: sourcePaper.sourceId, title: sourcePaper.title, recycled: sourcePaper.deleted } : original);
     $effect(() => {
         const id = annotationId;
         original = undefined;
-        if (!id) return;
+        if (!id || annotationSource) return;
         let active = true;
         let version = 0;
         function read(): void {
             const request = ++version;
             void window.api.papers.annotationPaper(id).then(result => {
-                if (active && request === version) original = result;
+                if (active && request === version) original = result?.paper ?? null;
             }).catch(problem => {
                 if (active && request === version) error = failure(problem);
             });

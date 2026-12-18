@@ -16,11 +16,16 @@ export type AnnotationInput = {
 };
 export type PaperAnnotation = AnnotationInput & {
     id: string;
+    title: string;
     color: AnnotationColor;
     excerpt: string;
     hasText: boolean;
 };
-export type AnnotationPaper = { id: string; title: string; recycled: boolean };
+export type AnnotationPaper = {
+    paper: { id: string; title: string; recycled: boolean } | null;
+    attachment: { id: string; name: string | null; readable: boolean };
+    annotation: { pageNumber: number; excerpt: string; color: AnnotationColor };
+};
 export type Attachment = {
     id: string;
     originalName: string;

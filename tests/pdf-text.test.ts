@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { performance } from "node:perf_hooks";
 import { join } from "node:path";
 import { charactersFromTextContent, extractText, hitTest, lineRange, PDF_EXTRACTOR_VERSION, selectionRectangles, wordRange, type PdfCharacter } from "../shared/content/pdfText";
+import { highlightHits } from "../renderer/components/Reader/highlightHits";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 
 const character = (text: string, x: number, y: number, width = 8, height = 12, baseline = y + 2): PdfCharacter => ({ text, rectangle: { x, y, width, height }, baseline });
@@ -138,4 +139,14 @@ test("readable Helvetica highlight edges match actual canvas ink within two CSS 
     finally {
         await task.destroy();
     }
+});
+
+test("overlapping highlight rectangles yield one choice per annotation", () => {
+    const rect = { x: 10, y: 20, width: 12, height: 10 };
+    const a = { id: "a", rectangles: [rect, { ...rect, x: 12 }] };
+    const b = { id: "b", rectangles: [{ ...rect, y: 19 }] };
+    const c = { id: "c", rectangles: [{ ...rect, x: 23 }] };
+    assert.deepEqual(highlightHits([a, b, c], 15, 23), [a, b]);
+    assert.deepEqual(highlightHits([a, b, c], 25, 23), [c]);
+    assert.deepEqual(highlightHits([a, b, c], 40, 45), []);
 });

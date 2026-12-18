@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validate, version } from "uuid";
+import { consumeHighlight, highlightRequests, requestHighlight } from "../renderer/components/Tab/anchors";
 import { getGroupID, getTabID } from "../renderer/components/Tab/ids";
 import { defaultTable, defaultTrash } from "../shared/workspace/table";
 import { restoreTabState } from "../renderer/components/Tab/restore";
@@ -302,4 +303,19 @@ test("broken layout relationships and the previous tab format use the default la
         { ...saved, groups: [{ ...saved.groups[0], activeTabId: "absent" }] },
         { ...saved, groups: [{ ...saved.groups[0], tabs: [{ id: "0", type: "overview", title: "A" }] }] }
     ]) assert.equal(restoreTabState(broken), undefined);
+});
+
+test("PDF location requests are transient and an old reader cannot acknowledge a newer request", () => {
+    requestHighlight("first", "file-a", "note");
+    const first = highlightRequests.get("first")!;
+    requestHighlight("first", "file-a", "note");
+    assert.equal(consumeHighlight("first", first), false);
+    const second = highlightRequests.get("first")!;
+    requestHighlight("other", "file-b", "other-note");
+    assert.equal(consumeHighlight("first", second), false);
+    const current = highlightRequests.get("other")!;
+    assert.deepEqual(current, { fileId: "file-b", id: "other-note" });
+    assert.equal(consumeHighlight("other", current), true);
+    assert.equal(consumeHighlight("other", current), false);
+    assert.equal(highlightRequests.size, 0);
 });

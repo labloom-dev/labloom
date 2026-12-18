@@ -821,6 +821,10 @@
         "clearHistoryImpact": "The back and forward history and the list of recently opened pages in this workspace will be cleared. Open tabs and undo history are kept."
     },
     "reader": {
+        "locateOriginal": "Locate original",
+        "originalAttachmentUnavailable": "The original attachment is missing or unreadable.",
+        "areaHighlight": "Area highlight",
+        "overlappingHighlights": "Overlapping highlights",
         "pdf": "PDF reader",
         "pdfFile": "PDF file",
         "loading": "Loading…",

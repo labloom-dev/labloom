@@ -18,6 +18,8 @@
                 {viewState}
                 {annotations}
                 highlightId={selectedId}
+                {locateHighlight}
+                onHighlightLocated={request => consumeHighlight(tabId, request)}
                 {anchor}
                 onAnchorChange={value => measuredAnchor = value}
                 {focusSelectionTools}
@@ -36,7 +38,9 @@
                                 value={fileId}
                                 options={pdfs.map(file => ({ value: file.id, label: file.originalName }))}
                                 onchange={id => {
-                                    if (id && id !== fileId) onparams({ ...params, fileId: id });
+                                    if (!id || id === fileId) return;
+                                    if (locateHighlight) consumeHighlight(tabId, locateHighlight);
+                                    onparams({ ...params, fileId: id });
                                 }}
                             />
                         </div>
@@ -369,6 +373,7 @@
     import { importPapers } from "./libraryImport.svelte";
     import { write } from "./pageSessions";
     import PageInformation from "./PageInformation.svelte";
+    import { consumeHighlight, highlightRequests } from "../Tab/anchors";
 
     type Params = ViewParams["page"];
 
@@ -402,6 +407,7 @@
     let busy = $state(false);
     let dropping = $state(false);
     let loadingFiles = $state(true);
+    let loadedFilesKey = $state<string>();
     let fileError = $state<ErrorValue>("");
     let annotationError = $state<ErrorValue>("");
     let width = $state(0);
@@ -420,6 +426,7 @@
     const opened = $derived(annotationSlot.note);
     const editorId = $derived(opened?.id ?? null);
     const filesKey = $derived(JSON.stringify(page.attributes.paper_files ?? []));
+    const locateHighlight = $derived(highlightRequests.get(tabId) ?? null);
     const anchor = $derived(visible ? opened?.anchor ?? (toolsOpen ? selection : null) : null);
     const geometry = $derived(measuredAnchor?.anchor === anchor ? measuredAnchor : null);
     const palette = $derived(!editorId && toolsOpen && geometry && paletteWidth && paletteHeight
@@ -428,20 +435,25 @@
 
     $effect(() => {
         const ids = JSON.parse(filesKey) as string[];
-        void untrack(() => loadFiles(ids));
+        void untrack(() => loadFiles(ids, filesKey));
         return () => {
             fileRequest++;
         };
     });
     $effect(() => {
-        const requested = params.fileId;
-        if (requested) untrack(() => {
+        const request = locateHighlight, requested = request?.fileId ?? params.fileId;
+        if (!requested || loadedFilesKey !== filesKey) return;
+        if (request && !pdfs.some(file => file.id === requested)) {
+            consumeHighlight(tabId, request);
+            return;
+        }
+        untrack(() => {
             if (fileId !== requested) void openFile(requested);
         });
     });
     $effect(() => {
-        const id = fileId;
-        void untrack(() => loadAnnotations(id));
+        const id = fileId, request = locateHighlight;
+        void untrack(() => loadAnnotations(id, request));
         return () => {
             annotationRequest++;
         };
@@ -462,13 +474,14 @@
         openRequest++;
     });
 
-    async function loadFiles(ids: string[]): Promise<void> {
+    async function loadFiles(ids: string[], key = filesKey): Promise<void> {
         const sequence = ++fileRequest;
+        loadingFiles = true;
         try {
             const files = ids.length ? await window.api.papers.files(ids) : [];
             if (sequence !== fileRequest) return;
             pdfs = files.filter(file => file.mediaType === "application/pdf");
-            const requested = pdfs.find(file => file.id === params.fileId);
+            const requested = pdfs.find(file => file.id === (locateHighlight?.fileId ?? params.fileId));
             if (requested && requested.id !== fileId) await openFile(requested.id);
             else if (!pdfs.some(file => file.id === fileId)) {
                 const next = pdfs[0];
@@ -480,6 +493,7 @@
                     resetSelection();
                 }
             }
+            if (sequence === fileRequest) loadedFilesKey = key;
         }
         catch (error) {
             if (sequence === fileRequest) fileError = failure(error);
@@ -493,7 +507,7 @@
         if (!pdfs.some(file => file.id === id)) return;
         const sequence = ++openRequest;
         if ((fileId || opened?.fileId !== id) && !await closeAnnotation()) return;
-        if (sequence !== openRequest) return;
+        if (sequence !== openRequest || locateHighlight && locateHighlight.fileId !== id) return;
         window.dispatchEvent(new Event("workspace-flush"));
         if (id !== fileId) annotations = [];
         resetSelection();
@@ -517,7 +531,7 @@
         }
     }
 
-    async function loadAnnotations(id: string): Promise<void> {
+    async function loadAnnotations(id: string, request = locateHighlight): Promise<void> {
         const sequence = ++annotationRequest;
         if (!id) {
             annotations = [];
@@ -529,6 +543,7 @@
             if (sequence !== annotationRequest) return;
             annotations = result.annotations;
             annotationError = "";
+            if (request?.fileId === id && !annotations.some(annotation => annotation.id === request.id)) consumeHighlight(tabId, request);
             if (selectedId && !annotations.some(annotation => annotation.id === selectedId)) resetSelection();
             if (editorId && !annotations.some(annotation => annotation.id === editorId)) void closeAnnotation();
         }

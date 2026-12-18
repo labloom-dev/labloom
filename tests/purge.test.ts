@@ -3,7 +3,7 @@ import { knowledgeServices, historyServices, paperServices, purgeServices, sessi
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
@@ -196,18 +196,42 @@ test("a surviving annotation retains its contents and can identify its permanent
     service.commitEdit({ pageId: annotation, batch: 0, blocks: [{ ...body, payload: payload("paragraph", "Keep this note") }] }, pageHistory(annotation));
     const before = service.get(annotation);
     const owner = { id, title: service.get(id).title, recycled: false };
-    assert.deepEqual(papers.annotationPaper(annotation), owner);
+    const source = papers.annotationPaper(annotation);
+    assert.deepEqual(source.paper, owner);
+    assert.equal(source.attachment.name, "paper.pdf");
+    assert.equal(source.attachment.readable, true);
+    assert.equal(source.annotation.pageNumber, 1);
+    assert.equal(source.annotation.excerpt, before.attributes.annotation_quote);
+    assert.equal(source.annotation.color, before.attributes.annotation_color);
     assert.equal(Object.hasOwn(before.attributes, "annotation_paper"), false);
     confirm(token => service.trash([id], workspaceHistory, token));
-    assert.deepEqual(papers.annotationPaper(annotation), { ...owner, recycled: true });
+    assert.deepEqual(papers.annotationPaper(annotation), { ...source, paper: { ...owner, recycled: true } });
     assert.deepEqual(service.backlinks(annotation).map(row => row.sourceId), [retained.id]);
     assert.deepEqual(erase(purge, [id]), [id]);
     const after = await papers.get(annotation);
     assert.deepEqual(after.blocks, before.blocks);
     assert.deepEqual(after.attributes, before.attributes);
-    assert.equal(papers.annotationPaper(annotation), null);
+    assert.deepEqual(papers.annotationPaper(annotation), { ...source, paper: null });
     assert.equal(service.resolve({ kind: "page", id }), null);
     assert.deepEqual(service.backlinks(annotation).map(row => row.sourceId), [retained.id]);
+});
+test("annotation origin identifies the second attachment and reports a missing PDF without losing its metadata", async t => {
+    const { papers, database, id, file, info } = await annotated(t);
+    const path = join(info.path, "second.pdf");
+    writeFileSync(path, knownCoordinatePdf());
+    await papers.importFile(path, id);
+    const files = (await papers.resources(id)).files;
+    assert.equal(files.length, 2);
+    const second = files[1];
+    const annotation = await papers.annotate(id, { fileId: second.id, pageNumber: 1,
+        rectangles: [{ x: 50, y: 690, width: 70, height: 30 }],
+        quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, pageHistory(id));
+    const source = papers.annotationPaper(annotation);
+    assert.deepEqual(source.attachment, { id: second.id, name: "second.pdf", readable: true });
+    const stored = database.prepare("SELECT stored_name FROM attachments WHERE id=?").pluck().get(second.id) as string;
+    unlinkSync(join(info.path, "attachments", stored));
+    assert.equal(existsSync(file), true);
+    assert.deepEqual(papers.annotationPaper(annotation), { ...source, attachment: { ...source.attachment, readable: false } });
 });
 test("purging one paper deletes only its independent copy of an identically imported PDF", async t => {
     const { service, purge, papers, info } = fixture(t), path = join(info.path, "shared.pdf");

@@ -1,4 +1,4 @@
-import { anchors } from "./anchors";
+import { anchors, highlightRequests } from "./anchors";
 import { getGroupID, getTabID } from "./ids";
 import { copyData } from "../copyData";
 import { type TabClose } from "../../../shared/content/commands";
@@ -62,6 +62,7 @@ function closeOne(id: TabID): Promise<void> {
         const tab = detachTab(group, index);
         state.closedTabs.push({ view: copyData(tab.view), groupId: group.id, index });
         anchors.delete(id);
+        highlightRequests.delete(id);
         state.visitedTabs.delete(id);
         recordFocusedTab();
     }

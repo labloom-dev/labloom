@@ -68,6 +68,39 @@
     </div>
 </div>
 
+<Popover
+    label={t("reader.overlappingHighlights")}
+    bind:open={choicesOpen}
+    contentProps={{ customAnchor: choiceAnchor, onCloseAutoFocus: event => {
+        event.preventDefault();
+        focusViewer();
+    } }}
+>
+    <div class="highlight-choices">
+        {#each choices as item (item.id)}
+            <Button
+                variant="text"
+                class="highlight-choice"
+                onpointerenter={() => previewHighlight = item.id}
+                onfocus={() => previewHighlight = item.id}
+                onkeydown={navigateChoices}
+                onclick={() => {
+                    choicesOpen = false;
+                    onHighlight?.(item.id);
+                }}
+            >
+                <span class="highlight-swatch" style:background-color={annotationColors[item.color].value}></span>
+                <span class="highlight-label">
+                    <span>{item.title || t("shell.untitled")}</span>
+                    {#if choices.some(other => other.id !== item.id && other.title === item.title) && item.excerpt}
+                        <span class="highlight-excerpt">{item.excerpt}</span>
+                    {/if}
+                </span>
+            </Button>
+        {/each}
+    </div>
+</Popover>
+
 
 <style>
     .reader {
@@ -126,6 +159,32 @@
         outline: var(--ui-active-border) solid var(--ui-accent);
         opacity: 1;
     }
+    .highlight-choices {
+        display: grid;
+        max-width: var(--ui-editor-preview-width);
+        max-height: min(50vh, var(--ui-editor-preview-width));
+        overflow: auto;
+    }
+    .highlight-choices :global(.highlight-choice) {
+        height: auto;
+        justify-content: start;
+        text-align: start;
+    }
+    .highlight-label {
+        display: grid;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .highlight-excerpt {
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-font-small);
+    }
+    .highlight-swatch {
+        flex: none;
+        width: var(--ui-icon-small);
+        height: var(--ui-icon-small);
+        border-radius: 50%;
+    }
     .overlay {
         position: absolute;
         inset: 0;
@@ -169,6 +228,8 @@
     import { isComposingKey, readerShortcuts } from "../../../shared/content/commands";
     import Button from "../base/Button.svelte";
     import Input from "../base/Input.svelte";
+    import Popover from "../base/Popover.svelte";
+    import { highlightHits } from "./highlightHits";
     import Toolbar from "./Toolbar.svelte";
     import { type ReaderAnchor, type ReaderAnchorGeometry, type ReaderFindStatus, type ReaderScale, type ReaderSource, type ReaderViewState } from "./defs";
     import { type PaperAnnotation, type AnnotationInput } from "../../../shared/types/papers";
@@ -179,6 +240,7 @@
         setDocument, toReaderError, type PageViewport, type PDFDocumentProxy, type Viewer, type ViewerLocation
     } from "./pdfjs";
 
+    type HighlightRequest = { id: string; fileId: string };
     type Props = {
         source: ReaderSource | null;
         /** Restored whenever a document finishes loading; later changes are ignored. */
@@ -190,6 +252,8 @@
         fileId?: string;
         annotations?: PaperAnnotation[];
         highlightId?: string | null;
+        locateHighlight?: HighlightRequest | null;
+        onHighlightLocated?: (request: HighlightRequest) => void;
         toolbarExtra?: Snippet;
         error?: FailureInfo;
         onretry?: () => void;
@@ -216,6 +280,8 @@
         fileId,
         annotations = [],
         highlightId,
+        locateHighlight,
+        onHighlightLocated,
         anchor,
         onAnchorChange,
         focusSelectionTools,
@@ -264,7 +330,7 @@
     let openSource: ReaderSource | null = null;
     let pdfDocument: PDFDocumentProxy | null = null;
     let passwordCallback: ((password: string) => void) | null = null;
-    let restoring = false;
+    let restoring = $state(false);
     let pendingLocation: ViewerLocation | null = null;
     let reportTimer: ReturnType<typeof setTimeout> | null = null;
     let findQuery = "";
@@ -272,6 +338,14 @@
     let acceptedPassword = "";
     let pendingHighlight: PaperAnnotation | null = null;
     let anchorFrame = 0;
+    let choices = $state.raw<PaperAnnotation[]>([]);
+    let choiceAnchor = $state.raw<{ getBoundingClientRect: () => DOMRect }>();
+    let choicesOpen = $state(false);
+    let previewHighlight = $state<string | null>(null);
+    let locatedHighlight = $state<string | null>(null);
+    let locationTimer: ReturnType<typeof setTimeout> | undefined;
+    let placedRequest: HighlightRequest | null = null;
+    const shownHighlight = $derived((choicesOpen ? previewHighlight : locatedHighlight) ?? highlightId);
 
     function refreshAnchor(): void {
         if (!anchor || anchorFrame) return;
@@ -372,6 +446,7 @@
         const observeSize = new ResizeObserver(() => {
             refreshAnchor();
             clearTimeout(resizeTimer);
+            clearTimeout(locationTimer);
             resizeTimer = setTimeout(() => {
                 const preset = viewer.currentScaleValue;
                 if (pdfDocument && !restoring && (preset === "auto" || preset === "page-width" || preset === "page-fit")) viewer.currentScaleValue = preset;
@@ -394,9 +469,25 @@
         if (pdf) untrack(repaintRenderedHighlights);
     });
     $effect(() => {
-        const id = highlightId;
+        const id = shownHighlight;
         container?.querySelectorAll<HTMLElement>(".knowledge-highlight[data-selected]").forEach(mark => delete mark.dataset.selected);
         if (id) container?.querySelectorAll<HTMLElement>(`.knowledge-highlight[data-highlight-id="${CSS.escape(id)}"]`).forEach(mark => mark.dataset.selected = "");
+    });
+    $effect(() => {
+        const request = locateHighlight;
+        if (!request || request.fileId !== fileId || status.kind !== "ready" || restoring || error || request === placedRequest) return;
+        const item = annotations.find(note => note.id === request.id && note.fileId === request.fileId);
+        const current = source;
+        if (!item || !current) return;
+        untrack(() => {
+            if (openSource !== current || !scrollToHighlight(item, true)) return;
+            placedRequest = request;
+            choicesOpen = false;
+            clearTimeout(locationTimer);
+            locatedHighlight = item.id;
+            locationTimer = setTimeout(() => locatedHighlight = null, 2000);
+            onHighlightLocated?.(request);
+        });
     });
     $effect(() => {
         if (status.kind === "password") passwordInput?.focus();
@@ -638,16 +729,42 @@
                 const mark = drawRectangle(layer, rect, viewport, annotationColors[anchor.color].value);
                 mark.className = "knowledge-highlight";
                 mark.dataset.highlightId = anchor.id;
-                if (anchor.id === highlightId) mark.dataset.selected = "";
+                if (anchor.id === shownHighlight) mark.dataset.selected = "";
                 mark.onclick = event => {
                     event.stopPropagation();
                     clicks.time = -Infinity;
                     focusViewer();
-                    onHighlight?.(anchor.id);
+                    const bounds = layer.getBoundingClientRect();
+                    const activeViewport = view.viewport;
+                    const [x, y] = activeViewport.convertToPdfPoint(
+                        (event.clientX - bounds.left) * activeViewport.width / bounds.width,
+                        (event.clientY - bounds.top) * activeViewport.height / bounds.height
+                    );
+                    const hits = highlightHits(items, x, y);
+                    if (hits.length <= 1) {
+                        onHighlight?.(hits[0]?.id ?? anchor.id);
+                        return;
+                    }
+                    choices = hits;
+                    previewHighlight = hits[0].id;
+                    const point = new DOMRect(event.clientX, event.clientY, 0, 0);
+                    choiceAnchor = { getBoundingClientRect: () => point };
+                    choicesOpen = true;
                 };
             }
         }
         canvas.appendChild(layer);
+    }
+
+    function navigateChoices(event: KeyboardEvent & { currentTarget: HTMLButtonElement }): void {
+        if (event.defaultPrevented || isComposingKey(event) || primaryModifier(event) || otherModifier(event) || event.altKey) return;
+        const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+        if (!direction) return;
+        const buttons = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+        const index = buttons.indexOf(event.currentTarget);
+        if (index < 0) return;
+        event.preventDefault();
+        buttons[(index + direction + buttons.length) % buttons.length].focus({ preventScroll: true });
     }
 
     $effect(() => {
@@ -659,6 +776,9 @@
     });
 
     function open(viewer: Viewer, current: ReaderSource | null): (() => void) | undefined {
+        choicesOpen = false;
+        clearTimeout(locationTimer);
+        locatedHighlight = null;
         acceptedPassword = "";
         feedback.length = 0;
         characters.clear();
@@ -826,16 +946,19 @@
 
     export function goToHighlight(item: PaperAnnotation): void {
         if (item.fileId !== fileId || !item.rectangles.length) return;
-        const view = pdf?.viewer.getPageView(item.pageNumber - 1);
-        if (!pdf || !view || restoring) {
-            pendingHighlight = item;
-            return;
-        }
-        const rect = item.rectangles[0], x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        if (!scrollToHighlight(item)) pendingHighlight = item;
+    }
+
+    function scrollToHighlight(item: PaperAnnotation, center = false): boolean {
+        const view = pdf?.viewer.getPageView(item.pageNumber - 1), rect = item.rectangles[0];
+        if (!pdf || !view || !rect || restoring) return false;
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
         const [left, top] = view.viewport.convertToViewportPoint(x, y);
         const page = view.div.getBoundingClientRect(), viewport = container.getBoundingClientRect();
-        if (page.left + left >= viewport.left && page.left + left <= viewport.right && page.top + top >= viewport.top && page.top + top <= viewport.bottom) return;
-        pdf.viewer.scrollPageIntoView({ pageNumber: item.pageNumber, destArray: [null, { name: "XYZ" }, x, y, null], center: "both" });
+        const visible = page.left + left >= viewport.left && page.left + left <= viewport.right
+            && page.top + top >= viewport.top && page.top + top <= viewport.bottom;
+        if (center || !visible) pdf.viewer.scrollPageIntoView({ pageNumber: item.pageNumber, destArray: [null, { name: "XYZ" }, x, y, null], center: "both" });
+        return true;
     }
 
     export function setScale(value: ReaderScale): void {
