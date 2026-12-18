@@ -19,7 +19,7 @@
             shortcut={commandShortcut("importPDF")}
             onclick={() => void perform(() => importPapers(source))}
         />
-        <IconButton icon="rss" label={t("feed.addSource")} onclick={() => openFeed({ kind: "add" })} />
+        <IconButton icon={actionIcons.addFeedSource} label={t("feed.addSource")} onclick={() => openFeed({ kind: "add" })} />
     </header>
     {#if error}
         <div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>
@@ -220,7 +220,7 @@
 
 
 <script lang="ts">
-    import { commandIcons } from "../utils/commandIcons";
+    import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack, type Snippet } from "svelte";
     import { commandShortcut } from "../../keybindings.svelte";
     import { secondsToDay, secondsToHour, secondsToMinute } from "../../../shared/content/time";

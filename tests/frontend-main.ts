@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { registerIPCs } from "../main/register";
 import { attach } from "../main/ui/windowFrame";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
-import { configureNetwork } from "../main/session";
+import { configureNetwork, getInfo } from "../main/session";
 import { native } from "../main/workspaceState";
-import { commitEdit, create } from "../main/knowledge/edits";
+import { commitEdit, create, trash } from "../main/knowledge/edits";
 import { pagesChannels } from "../shared/pages/ipc";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { payload } from "../shared/content/blocks";
@@ -17,6 +17,7 @@ import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { knowledgeServices, paperServices, startupServices } from "./support/session";
 import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
+import { checkCommandIcons } from "./support/frontendIcons";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
@@ -48,20 +49,35 @@ async function seed(): Promise<{ page: string; other: string; paper: string; vie
     writeFileSync(pdf, knownCoordinatePdf());
     const papers = paperServices();
     const { pageId: paper } = await papers.importFile(pdf);
-    if (process.env.LABLOOM_VISUAL_ONLY) {
-        const { files } = await papers.resources(paper);
-        await papers.annotate(paper, { fileId: files[0].id, pageNumber: 1, rectangles: [{ x: 50, y: 690, width: 70, height: 30 }],
-            quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, pageHistory(paper), "yellow");
-        const url = "https://example.invalid/feed";
-        const source = knowledgeServices().create("feed", "阅读订阅", { feed_url: url, feed_last_refreshed: Math.floor(Date.now() / 1000) });
-        native().prepare(`INSERT INTO feed_items(id, source_id, external_id, title, url, authors, summary) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-            .run("visual-feed-item", source.id, "sample", "订阅条目示例", url + "/item", "Labloom", "阅读预览中的示例摘要。");
-    }
+    if (process.env.LABLOOM_VISUAL_ONLY) await seedIconViews(paper);
     return { page, other, paper, body: blocks[1].id, views };
 }
 
+async function seedIconViews(paper: string): Promise<void> {
+    configureNetwork(async () => new Response(null, { status: 304 }));
+    const papers = paperServices();
+    const { files } = await papers.resources(paper);
+    await papers.annotate(paper, { fileId: files[0].id, pageNumber: 1, rectangles: [{ x: 50, y: 690, width: 70, height: 30 }],
+        quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, pageHistory(paper), "yellow");
+    const url = "https://example.invalid/feed";
+    const source = knowledgeServices().create("feed", "阅读订阅", { feed_url: url, feed_last_refreshed: Math.floor(Date.now() / 1000) });
+    native().prepare(`INSERT INTO feed_items(id, source_id, external_id, title, url, authors, summary) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+        .run("visual-feed-item", source.id, "sample", "订阅条目示例", url + "/item", "Labloom", "阅读预览中的示例摘要。");
+}
+
+function seedIconAudit(page: string): void {
+    const deleted = create(workspaceHistory, "回收示例", { independent: true }).id;
+    const id = randomUUID();
+    const paragraph = { ...payload("paragraph"),
+        inline: [{ type: "inlineReference" as const, attrs: { target: { kind: "page" as const, id: page }, label: "项目笔记" } }] };
+    commitEdit({ pageId: deleted, batch: 0, blocks: [{ id, type: "paragraph", payload: paragraph, children: [] }], pageChildren: [id] }, workspaceHistory);
+    const preview = trash([deleted], workspaceHistory);
+    if (preview.status === "confirmation") assert.equal(trash([deleted], workspaceHistory, preview.preview.token).status, "saved");
+    native().prepare(`INSERT INTO notifications(timer_id, page_id, attr_id, attr_name, attr_type, fired_at) VALUES (?, ?, ?, ?, ?, ?)`)
+        .run("icon-audit", page, "schedule_date", "日期", "day", Math.floor(Date.now() / 1000));
+}
+
 async function run(): Promise<void> {
-    if (process.env.LABLOOM_VISUAL_ONLY) configureNetwork(async () => new Response(null, { status: 304 }));
     const startup = startupServices(join(root, "profile"));
     startup.restore();
     const directory = join(root, "workspace");
@@ -174,6 +190,11 @@ async function run(): Promise<void> {
             nav.openPage(f.page);
             await eventually(() => edit()?.isContentEditable && body(), "page editor");
         })()`);
+        if (process.env.LABLOOM_VISUAL_ONLY === "icons") {
+            seedIconAudit(fixture.page);
+            await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
+            return;
+        }
         await checkButtonStates(narrow ? undefined : output);
         if (output && process.env.LABLOOM_VISUAL_ONLY) {
             mkdirSync(join(output, "visual", narrow ? "narrow" : ""), { recursive: true });
@@ -206,7 +227,7 @@ async function run(): Promise<void> {
         await wait("tab()?.view.params.page?.id === f.other");
         await shot("05-reference");
         assert.equal(await js("tabState.groups.length"), 2);
-        await js("click('.group-header.focused button:has([data-icon=close]):not(.close-tab)')");
+        await js("click('.group-header.focused [data-group-close]')");
         await wait("tabState.groups.length === 1");
         console.log("Modified click: caret, external URL, and internal page reference");
 
@@ -293,13 +314,13 @@ async function run(): Promise<void> {
         await wait(`tabState.groups.find(g => g.id === ${JSON.stringify(otherGroup)})?.tabs.some(t => t.id === ${JSON.stringify(moved)})`);
         console.log("Tab drag: same content is unchanged, tab bar reorders, Escape clears, other content moves");
 
-        const closeButton = first + " .group-header button:has([data-icon=close]):not(.close-tab)";
+        const closeButton = first + " .group-header [data-group-close]";
         await js(`click(${JSON.stringify(closeButton)})`);
         await wait(`tabState.groups.find(g => g.id === ${JSON.stringify(firstGroup)})?.tabs.map(t => t.id).join() === ${JSON.stringify(failedTab)}`);
         await shot("01-tab-group-refused");
         saveMode = "normal";
         await js(`click(${JSON.stringify(closeButton)})`);
-        await wait("tabState.groups.length === 1 && !find('.group-header button:has([data-icon=close]):not(.close-tab)')");
+        await wait("tabState.groups.length === 1 && !find('.group-header [data-group-close]')");
         assert.equal(await js("group().id"), otherGroup);
         console.log("Group close removes clean tabs, retains the failed tab, then removes the group when the save succeeds");
 
@@ -363,6 +384,9 @@ async function run(): Promise<void> {
         console.log("Help and noninteractive menu headings");
         await key("Escape");
         await checkVisualCorrections({ js, wait, shot, mouse, key });
+        await seedIconViews(fixture.paper);
+        seedIconAudit(fixture.page);
+        await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
     }
     finally {
         win.destroy();

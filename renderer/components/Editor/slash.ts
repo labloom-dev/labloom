@@ -9,7 +9,8 @@ import { actionIcons } from "../utils/commandIcons";
 import { blockIcons, viewBlockIcons } from "../Knowledge/labels";
 import { type IconName } from "../utils/Icon.svelte";
 
-type Reference = "inline" | "reference" | "sync";
+const referenceIcons = { inline: actionIcons.inlineReference, reference: actionIcons.blockReference, sync: actionIcons.sync } as const;
+type Reference = keyof typeof referenceIcons;
 export type InsertItem = {
     kind: Exclude<ContentBlockKind, "view"> | Reference | "inline-formula" | "table-view" | "board-view" | "calendar-view";
     label: string;
@@ -30,7 +31,7 @@ export function insertItems(query: string): InsertItem[] {
         { kind: "calendar-view", label: i18n.t("viewBlock.calendar"), icon: viewBlockIcons.calendar, terms: en.viewBlock.calendar, group: 0 });
     for (const kind of mediaKinds) rows.push({ kind, label: i18n.t(`block.${kind}`), icon: blockIcons[kind], terms: en.block[kind], group: 1 });
     for (const kind of ["inline", "reference", "sync"] as const) rows.push({ kind, label: i18n.t(`insertReference.${kind}`),
-        icon: kind === "sync" ? actionIcons.sync : actionIcons.inlineReference, terms: en.insertReference[kind], group: 2 });
+        icon: referenceIcons[kind], terms: en.insertReference[kind], group: 2 });
     rows.push({ kind: "inline-formula", label: i18n.t("editor.inlineFormula"), icon: actionIcons.inlineFormula, terms: en.editor.inlineFormula, group: 2 });
     const needle = query.trim().toLowerCase();
     return rows.filter(item => (item.label + " " + item.terms).toLowerCase().includes(needle));

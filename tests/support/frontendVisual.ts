@@ -3,7 +3,7 @@ import { BrowserWindow } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-type Probe = {
+export type Probe = {
     js: <T>(code: string) => Promise<T>;
     wait: (test: string) => Promise<void>;
     shot: (name: string) => Promise<void>;

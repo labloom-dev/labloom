@@ -92,6 +92,16 @@
     import paste16 from "@fluentui/svg-icons/icons/clipboard_paste_16_regular.svg?inline";
     import paste20 from "@fluentui/svg-icons/icons/clipboard_paste_20_regular.svg?inline";
 
+    import codeBlock16 from "@fluentui/svg-icons/icons/code_block_16_regular.svg?inline";
+    import codeBlock20 from "@fluentui/svg-icons/icons/code_block_20_regular.svg?inline";
+    import documentExport16 from "@fluentui/svg-icons/icons/document_arrow_up_16_regular.svg?inline";
+    import documentExport20 from "@fluentui/svg-icons/icons/document_arrow_up_20_regular.svg?inline";
+    import documentSearch16 from "@fluentui/svg-icons/icons/document_search_16_regular.svg?inline";
+    import documentSearch20 from "@fluentui/svg-icons/icons/document_search_20_regular.svg?inline";
+
+    import mathFormula16 from "@fluentui/svg-icons/icons/math_formula_16_regular.svg?inline";
+    import mathFormula20 from "@fluentui/svg-icons/icons/math_formula_20_regular.svg?inline";
+
     const codicons = [
         "add", "agent", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "bell", "bell-dot", "bold", "book", "calendar",
         "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "circle-small-filled",
@@ -102,10 +112,15 @@
         "settings-gear", "sort-precedence", "split-horizontal", "split-vertical", "strikethrough", "symbol-color", "symbol-operator",
         "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out",
         "clear-all", "debug-restart", "export", "go-to-file", "history", "list-selection", "pin", "pinned",
-        "replace", "save", "screen-full", "sign-out", "terminal", "tools"
+        "replace", "save", "screen-full", "sign-out", "terminal", "tools", "archive", "checklist", "close-all", "discard",
+        "expand-all", "file-code", "folder", "law", "layout-panel-off", "note", "question", "references", "symbol-property", "tasklist"
     ] as const;
 
     const fluent = {
+        "math-formula": { artwork16: mathFormula16, artwork20: mathFormula20 },
+        "code-block": { artwork16: codeBlock16, artwork20: codeBlock20 },
+        "document-export": { artwork16: documentExport16, artwork20: documentExport20 },
+        "document-search": { artwork16: documentSearch16, artwork20: documentSearch20 },
         cut: { artwork16: cut16, artwork20: cut20 },
         "clipboard-paste": { artwork16: paste16, artwork20: paste20 },
         "calendar-today": { artwork20: calendarToday },

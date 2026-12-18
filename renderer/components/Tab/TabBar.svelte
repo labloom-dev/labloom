@@ -35,6 +35,7 @@
     />
     {#if canCloseGroup}
         <IconButton
+            data-group-close
             icon={commandIcons.closeTabGroup}
             label={commandLabel("closeTabGroup")}
             shortcut={commandShortcut("closeTabGroup")}

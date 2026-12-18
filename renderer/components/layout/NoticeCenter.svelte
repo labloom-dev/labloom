@@ -75,7 +75,7 @@
                         </div>
                     </div>
                     <IconButton
-                        icon="close"
+                        icon={actionIcons.remove}
                         class="clear"
                         label={t("notice.clear")}
                         tabindex={-1}

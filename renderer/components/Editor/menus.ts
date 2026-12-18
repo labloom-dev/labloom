@@ -27,7 +27,7 @@ export function block(handle: Handle, convert: (kind: ContentBlockKind) => void,
     if (!multiple && handle.caption) items.push({ label: i18n.t("editor.addCaption"), onselect: () => act("caption") });
     if (!multiple && handle.kind === "table") items.push({ label: i18n.t("editor.row"), onselect: () => act("row") }, { label: i18n.t("editor.column"), onselect: () => act("column") });
     if (!multiple && handle.reference) items.push({ label: i18n.t("editor.retarget"), onselect: () => pick("retarget") }, ...referenceDisplay(handle.reference, show));
-    if (!multiple) items.push({ label: i18n.t("editor.reference"), icon: actionIcons.inlineReference, onselect: () => pick("reference") }, { label: i18n.t("editor.sync"), icon: actionIcons.sync, onselect: () => pick("sync") });
+    if (!multiple) items.push({ label: i18n.t("editor.reference"), icon: actionIcons.blockReference, onselect: () => pick("reference") }, { label: i18n.t("editor.sync"), icon: actionIcons.sync, onselect: () => pick("sync") });
     if (!multiple && handle.shared) items.push({ label: i18n.t("editor.unsync"), onselect: () => act("unsync") });
     if (handle.children) items.push({ label: i18n.t(handle.folded ? "editor.unfold" : "editor.fold"), icon: handle.folded ? actionIcons.expand : actionIcons.collapse, shortcut: shortcutText(shortcuts.blockShortcuts.fold), onselect: () => act("fold") });
     return [...(items.length ? [{ group: i18n.t("menuGroup.block") }, ...items] : []),
@@ -50,7 +50,7 @@ function referenceDisplay({ target, display }: NonNullable<Handle["reference"]>,
     return [{ label: i18n.t("editor.referenceSize"), items: ([["compact", "sizeCompact"], [undefined, "sizeNormal"], ["large", "sizeLarge"]] as const).map(([value, name]) => ({
         label: i18n.t(`editor.${name}`), checked: size === value, onselect: () => show({ ...flags, ...(value ? { size: value } : {}) })
     })) },
-    { label: i18n.t("editor.referenceExpand"), icon: actionIcons.expand, checked: !!display.expanded, onselect: () => toggle("expanded") },
+    { label: i18n.t("editor.referenceExpand"), icon: actionIcons.expandReference, checked: !!display.expanded, onselect: () => toggle("expanded") },
     ...(target?.kind === "page" ? [{ label: i18n.t("editor.referenceProperties"), icon: commandIcons.toggleProperties, checked: !!display.properties, onselect: () => toggle("properties") }] : [])];
 }
 

@@ -2,13 +2,13 @@
     {@render extra?.()}
     <div class="group">
         <IconButton
-            icon="chevron-up"
+            icon="arrow-up"
             label={t("reader.previousPage")}
             disabled={disabled || pageNumber <= 1}
             onclick={previousPage}
         />
         <IconButton
-            icon="chevron-down"
+            icon="arrow-down"
             label={t("reader.nextPage")}
             disabled={disabled || pageNumber >= pagesCount}
             onclick={nextPage}

@@ -35,7 +35,7 @@
         disabled={refreshing || !canRefresh}
         onclick={onrefresh}
     />
-    <IconButton icon={actionIcons.add} label={t("feed.addSource")} data-feed-add onclick={onadd} />
+    <IconButton icon={actionIcons.addFeedSource} label={t("feed.addSource")} data-feed-add onclick={onadd} />
 </header>
 
 

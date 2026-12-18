@@ -87,7 +87,7 @@
                 <Menu
                     items={[
                         ...readonly ? [] : viewBlockTypeItems(board ? "board" : "table", switchType),
-                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), icon: commandIcons.toggleProperties, onselect: () => propertiesOpen = true }],
+                        ...readonly || !board ? [] : [{ label: t("viewBlock.cardProperties"), icon: actionIcons.cardProperties, onselect: () => propertiesOpen = true }],
                         { label: t("editor.properties"), icon: commandIcons.toggleProperties, checked: props.params.showProperties !== false,
                             onselect: () => user?.onparams({ ...user.params, showProperties: user.params.showProperties === false }) },
                         ...readonly ? [] : [{ label: t("editor.delete"), icon: actionIcons.remove, onselect: user.onremove }]
