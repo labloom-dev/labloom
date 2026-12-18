@@ -9,6 +9,7 @@ import * as confirmation from "./confirmation.svelte";
 import * as feedback from "./feedback.svelte";
 import { write } from "./pageSessions";
 import { purgePages } from "./purge";
+import * as restorePages from "./restorePages.svelte";
 
 export function duplicatePages(ids: string[], source: HistorySource): void {
     void feedback.perform(async () => {
@@ -25,7 +26,9 @@ export function pageMenu(page: Pick<PageSummary, "id" | "attributes" | "kind">, 
         });
     };
     if (page.attributes.deleted) return [
-        { id: "restore", label: i18n.t("pageAction.restore"), run: () => run(() => window.api.pages.restore(ids, source)) },
+        { id: "restore", label: i18n.t("pageAction.restore"), run: () => void feedback.perform(async () => {
+            await restorePages.restorePages(ids, source);
+        }) },
         { id: "purge", label: i18n.t("pageAction.purge"), run: () => run(() => purgePages(ids)) }
     ];
     return [

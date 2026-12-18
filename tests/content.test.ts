@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { importPath } from "../main/attachments/service";
+import { purge } from "../main/knowledge/purge";
 import { duplicate } from "../main/knowledge/copyPage";
 import { setLocale } from "../main/ui/i18n";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
@@ -23,6 +24,7 @@ import { dayToSeconds } from "../shared/content/time";
 import { validateValue } from "../shared/attrs/values";
 import { pageKinds } from "../shared/types/content";
 import { confirmationText, recycledPageNames } from "../shared/content/confirmation";
+import { relatedTree } from "../renderer/components/Knowledge/relatedTree";
 import { referenceDependencies } from "../shared/content/referenceDependencies";
 import { payload, blockText, convertInline, validateBlock } from "../shared/content/blocks";
 import { type ContentBlock, type EditCommit, type CommitResult, type PageRecord } from "../shared/types/content";
@@ -795,4 +797,40 @@ test("saved table configuration shares changes and keeps each tab's collapsed gr
     assert.equal(viewParameters(changed, first).columns?.[0].width, 250);
     assert.deepEqual(changed.query.group?.collapsed, []);
     assert.deepEqual(viewParameters({ ...changed, id: randomUUID() }, first).query.group?.collapsed, []);
+});
+
+test("related pages combine content and attributes and mark cycles before repeated pages", t => {
+    const { service } = fixture(t);
+    const a = service.create("editable", "A"), b = service.create("editable", "B"), c = service.create("editable", "C");
+    const d = service.create("editable", "D", { independent: false }, b.id);
+    const paper = service.create("paper", "Paper"), note = service.create("annotation", "Note", {}, paper.id);
+    const card: ContentBlock = { id: randomUUID(), type: "blocked_reference", children: [],
+        payload: { ...payload("blocked_reference"), target: { kind: "block", id: c.children[0] } } };
+    assert.equal(service.commitEdit({ pageId: a.id, batch: 1, blocks: [card], pageChildren: [card.id],
+        attributes: { links: [b.id, c.id] } }, pageHistory(a.id)).status, "saved");
+    assert.equal(service.commitEdit({ pageId: b.id, batch: 1, blocks: [], attributes: { links: [a.id, c.id] } }, pageHistory(b.id)).status, "saved");
+    assert.deepEqual(service.relatedPages(paper.id).map(page => [page.id, page.kind]), [[note.id, "annotation"]]);
+    const preview = service.trash([b.id], workspaceHistory);
+    assert.equal(preview.status, "confirmation");
+    if (preview.status !== "confirmation") return;
+    assert.equal(service.trash([b.id], workspaceHistory, preview.preview.token).status, "saved");
+    const root = service.relatedPages(a.id), nested = service.relatedPages(b.id);
+    assert.deepEqual(root.map(page => [page.title, page.status]), [["B", "manual"], ["C", "active"]]);
+    assert.equal(nested.find(page => page.status === "unreachable")?.id, d.id);
+    assert.deepEqual(nested.map(page => [page.title, page.status]), [["A", "active"], ["C", "active"], ["D", "unreachable"]]);
+    const initial = relatedTree(a.id, id => id === a.id ? root : undefined);
+    assert.deepEqual([...initial.keys()], [a.id]);
+    const tree = relatedTree(a.id, id => id === a.id ? root : id === b.id ? nested : undefined);
+    assert.deepEqual(tree.get(a.id)?.map(node => [node.page.title, node.mark]), [["B", "first"], ["C", "first"]]);
+    assert.deepEqual(tree.get(b.id)?.map(node => [node.page.title, node.mark]), [["A", "cycle"], ["C", "duplicate"], ["D", "first"]]);
+    assert.equal(tree.has(c.id), false);
+
+    const permanent = purge([b.id]);
+    assert.equal(permanent.status, "confirmation");
+    if (permanent.status !== "confirmation") return;
+    assert.equal(purge([b.id], permanent.token).status, "deleted");
+    assert.deepEqual(service.relatedPages(a.id).map(page => page.id), [c.id]);
+
+    assert.equal(service.commitEdit({ pageId: a.id, batch: 2, blocks: [], attributes: { links: [] } }, pageHistory(a.id)).status, "saved");
+    assert.deepEqual(service.relatedPageIds(a.id), [c.id], "a block-only reference resolves to the same owner as the reference card");
 });

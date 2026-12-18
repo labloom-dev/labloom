@@ -1,5 +1,5 @@
 import { pageHistory, workspaceHistory } from "./support/history";
-import { knowledgeServices, session, type Knowledge } from "./support/session";
+import { historyServices, knowledgeServices, purgeServices, session, type Knowledge } from "./support/session";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
@@ -366,4 +366,87 @@ test("seeded edit sequences preserve the same pages as full root traversal", t =
             checkEdit(service, graph, item, change, "seed " + seed + ", edit " + step);
         }
     }
+});
+
+function markRecycled(service: Knowledge, ids: string[]): void {
+    const request = service.trash(ids, workspaceHistory);
+    assert.equal(request.status, "confirmation");
+    assert.equal(service.trash(ids, workspaceHistory, request.preview.token).status, "saved");
+}
+
+test("a related restore saves directly when no other page would return and previews unavoidable dependents", t => {
+    const { service } = fixture(t, { pages: [], blocks: new Map() });
+    const root = service.create("editable", "Root"), dependent = service.create("editable", "Dependent", {}, root.id);
+    const standalone = service.create("editable", "Standalone");
+    markRecycled(service, [root.id, standalone.id]);
+    assert.equal(service.restoreRelated([standalone.id], workspaceHistory).status, "saved");
+    const request = service.restoreRelated([root.id], workspaceHistory);
+    assert.equal(request.status, "confirmation");
+    assert.deepEqual(request.preview.automatic, [{ id: dependent.id, title: dependent.title, kind: "editable" }]);
+    assert.deepEqual(request.preview.optional, []);
+    assert.equal(service.flags(root.id).deleted, true);
+    assert.equal(service.flags(dependent.id).deleted, true);
+    assert.equal(service.restoreRelated([root.id], workspaceHistory, { token: request.preview.token }).status, "saved");
+    assert.equal(service.flags(dependent.id).deleted, false);
+});
+
+test("optional restore updates the forecast and one undo restores all recycle reasons and ownership", t => {
+    const { service, sql } = fixture(t, { pages: [], blocks: new Map() });
+    const outside = service.create("editable", "Outside");
+    const a = service.create("editable", "A", {}, outside.id), b = service.create("editable", "B", {}, a.id);
+    const c = service.create("editable", "C", {}, b.id);
+    markRecycled(service, [outside.id, b.id]);
+    const snapshot = (): { independent: boolean; deleted: boolean; reason: unknown; manual: unknown }[] => [a, b, c].map(({ id }) => ({
+        ...service.flags(id),
+        reason: service.get(id).attributes.recycle_reason,
+        manual: sql.prepare("SELECT manual_deleted FROM pages WHERE id=?").pluck().get(id)
+    }));
+    const before = snapshot();
+    const first = service.restoreRelated([a.id], workspaceHistory);
+    assert.equal(first.status, "confirmation");
+    assert.deepEqual(first.preview.direct, [{ id: a.id, title: a.title, kind: "editable", independent: true }]);
+    assert.deepEqual(first.preview.optional, [{ id: b.id, title: b.title, kind: "editable", checked: false, independent: false }]);
+    assert.deepEqual(first.preview.automatic, []);
+    const second = service.restoreRelated([a.id], workspaceHistory, { checked: [b.id], previewOnly: true });
+    assert.equal(second.status, "confirmation");
+    assert.equal(second.preview.optional[0].checked, true);
+    assert.deepEqual(second.preview.automatic.map(row => row.id), [c.id]);
+    assert.deepEqual(snapshot(), before);
+    assert.equal(service.restoreRelated([a.id], workspaceHistory, { checked: [b.id], token: second.preview.token }).status, "saved");
+    assert.equal(service.flags(a.id).independent, true);
+    assert.equal(service.flags(b.id).independent, false);
+    const restored = snapshot();
+    assert.ok(restored.every(row => !row.deleted));
+    assert.equal(historyServices().apply(workspaceHistory, "undo").status, "saved");
+    assert.deepEqual(snapshot(), before);
+    assert.equal(historyServices().apply(workspaceHistory, "redo").status, "saved");
+    assert.deepEqual(snapshot(), restored);
+    assert.equal(historyServices().apply(workspaceHistory, "undo").status, "saved");
+    const reversed = service.restoreRelated([b.id, a.id], workspaceHistory);
+    assert.equal(reversed.status, "confirmation");
+    assert.deepEqual(reversed.preview.direct.map(row => [row.id, row.independent]), [[b.id, false], [a.id, true]]);
+    assert.equal(service.restoreRelated([b.id, a.id], workspaceHistory, { token: reversed.preview.token }).status, "saved");
+    assert.deepEqual(snapshot(), restored);
+});
+
+test("stale related restore drops a purged selection and rechecks roots restored elsewhere", t => {
+    const { service } = fixture(t, { pages: [], blocks: new Map() });
+    const a = service.create("editable", "A"), b = service.create("editable", "B", {}, a.id);
+    markRecycled(service, [a.id, b.id]);
+    const first = service.restoreRelated([a.id], workspaceHistory, { checked: [b.id], previewOnly: true });
+    assert.equal(first.status, "confirmation");
+    const purge = purgeServices();
+    const deletion = purge.purge([b.id]);
+    assert.equal(deletion.status, "confirmation");
+    assert.equal(purge.purge([b.id], deletion.token).status, "deleted");
+    const retry = service.restoreRelated([a.id], workspaceHistory, { checked: [b.id], token: first.preview.token });
+    assert.equal(retry.status, "confirmation");
+    assert.deepEqual(retry.preview.missing, [b.id]);
+    assert.deepEqual(retry.preview.optional, []);
+    assert.equal(service.flags(a.id).deleted, true);
+    service.restore([a.id], workspaceHistory);
+    const stale = service.restoreRelated([a.id], workspaceHistory, { token: retry.preview.token });
+    assert.equal(stale.status, "confirmation");
+    assert.deepEqual(stale.preview.direct, []);
+    assert.equal(service.restoreRelated([a.id], workspaceHistory, { token: stale.preview.token }).status, "saved");
 });

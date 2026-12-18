@@ -213,6 +213,7 @@ test("feed settings, recycling and restoration maintain a single timer and enfor
     const replacement = await feed.saveSource({ name: "B", url: "https://example.org/feed" });
     assert.notEqual(replacement, id);
     assert.throws(() => knowledge.restore([id], workspaceHistory), hasFailure("feed-duplicate"));
+    assert.throws(() => knowledge.restoreRelated([id], workspaceHistory), hasFailure("feed-duplicate"));
     assert.equal(knowledge.get(id).attributes.deleted, true);
     const pending = knowledge.trash([replacement], workspaceHistory);
     assert.equal(pending.status, "confirmation");

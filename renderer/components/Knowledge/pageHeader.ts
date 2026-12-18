@@ -9,6 +9,7 @@ import { viewMenu } from "../Tab/viewMenu";
 import * as feedback from "./feedback.svelte";
 import * as sessions from "./pageSessions";
 import { duplicatePages } from "./pageMenu";
+import * as restorePages from "./restorePages.svelte";
 import * as pageSession from "./pageSession.svelte";
 import { bibliographyActions } from "./paperExport";
 import { openDestination } from "../layout/navigation";
@@ -20,9 +21,11 @@ export function toggleProperties(id: TabID, params: ViewParams["page"]): void {
 
 export function toggleTrash(session: pageSession.PageSession): void {
     const page = session.state.page;
-    if (page) void feedback.perform(() => session.action((token, writeId) => page.attributes.deleted
-        ? window.api.pages.restore([page.id], session.source, writeId)
-        : window.api.pages.trash([page.id], session.source, token, writeId)));
+    if (!page) return;
+    if (page.attributes.deleted) void feedback.perform(async () => {
+        await restorePages.restorePages([page.id], session.source);
+    });
+    else void feedback.perform(() => session.action((token, writeId) => window.api.pages.trash([page.id], session.source, token, writeId)));
 }
 
 export function pageActions(shown: boolean, deleted: boolean | undefined, busy: boolean, toggle: () => void, trash: () => void): HeaderActions {

@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
+import { restoreRelated } from "../main/knowledge/edits";
 import { payload } from "../shared/content/blocks";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { type CommitResult } from "../shared/types/content";
@@ -152,6 +153,31 @@ async function annotated(t: TestContext): Promise<ReturnType<typeof fixture> & {
     const stored = f.database.prepare("SELECT stored_name FROM attachments WHERE id=?").pluck().get(file.id) as string;
     return { ...f, id, annotation, file: join(f.info.path, "attachments", stored), path };
 }
+test("a manually trashed annotation is optional when restoring its paper and follows the same undo step", async t => {
+    const { service, history, database, id, annotation } = await annotated(t);
+    confirm(token => service.trash([annotation], workspaceHistory, token));
+    confirm(token => service.trash([id], workspaceHistory, token));
+    const state = (): { independent: boolean; deleted: boolean; manual: unknown }[] => [id, annotation].map(page => ({
+        ...service.flags(page),
+        manual: database.prepare("SELECT manual_deleted FROM pages WHERE id=?").pluck().get(page)
+    }));
+    const before = state();
+    const first = restoreRelated([id], workspaceHistory);
+    assert.equal(first.status, "confirmation");
+    assert.deepEqual(first.preview.optional.map(item => [item.id, item.checked]), [[annotation, false]]);
+    const checked = [annotation];
+    const next = restoreRelated([id], workspaceHistory, { checked, previewOnly: true });
+    assert.equal(next.status, "confirmation");
+    assert.deepEqual(state(), before);
+    assert.equal(restoreRelated([id], workspaceHistory, { checked, token: next.preview.token }).status, "saved");
+    assert.deepEqual(service.flags(annotation), { deleted: false, independent: false });
+    assert.equal(service.flags(id).deleted, false);
+    history.apply(workspaceHistory, "undo");
+    assert.deepEqual(state(), before);
+    history.apply(workspaceHistory, "redo");
+    assert.equal(service.flags(annotation).deleted, false);
+    assert.equal(service.flags(id).deleted, false);
+});
 test("purging a paper removes its solely retained annotation pages, PDF bytes and timers", async t => {
     const { service, purge, id, annotation, file } = await annotated(t);
     service.timers.set(id, "created_at", { kind: "absolute", at: Math.floor(Date.now() / 1000) + 300 }, true);

@@ -59,6 +59,13 @@ export type PageSummary = {
     excerpt: string;
     attributes: Record<string, AttributeValue>;
 };
+export type RelatedPage = {
+    id: string;
+    title: string;
+    kind: PageKind;
+    status: "active" | "manual" | "unreachable";
+    pinned: boolean;
+};
 export type PageMatch = ({
     field: "title";
 }) | ({
@@ -165,6 +172,16 @@ export type CommitResult = {
     changed: Changed;
     sharedUses?: Record<string, number>;
 } | { status: "confirmation"; preview: ChangePreview };
+type RestorePage = NamedPage & { kind: PageKind };
+export type RestorePreview = {
+    token: string;
+    direct: (RestorePage & { independent: boolean })[];
+    automatic: RestorePage[];
+    optional: (RestorePage & { checked: boolean; independent: boolean })[];
+    missing: string[];
+};
+export type RestoreOptions = { checked?: string[]; token?: string; previewOnly?: boolean; writeId?: string };
+export type RestoreResult = Extract<CommitResult, { status: "saved" }> | { status: "confirmation"; preview: RestorePreview };
 export type ResolvedTarget = {
     title: string;
     text: string;

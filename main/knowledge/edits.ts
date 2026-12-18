@@ -6,7 +6,7 @@ import { blockText, payload, references } from "../../shared/content/blocks";
 import { isTimeType, nowSeconds } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeDefinitionMode, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
-import { bodylessPageKinds, pageKinds, type BlockDeletion, type ChangePreview, type CommitResult, type ContentBlock, type EditCommit, type PageKind, type PageRecord, type Placement, type Target } from "../../shared/types/content";
+import { bodylessPageKinds, pageKinds, type BlockDeletion, type ChangePreview, type CommitResult, type ContentBlock, type EditCommit, type PageKind, type PageRecord, type Placement, type RestoreOptions, type RestorePreview, type RestoreResult, type Target } from "../../shared/types/content";
 import * as workspace from "../workspaceState";
 import { storedAttachment } from "../attachments/service";
 import * as attributes from "./attributes";
@@ -322,7 +322,7 @@ export function trash(ids: string[], source: HistorySource, confirmation?: strin
     });
 }
 
-export function restorePages(plan: EditChanges, selected: string[]): void {
+function stageRestore(plan: EditChanges, selected: string[]): string[] {
     const dependents: string[] = [];
     for (const id of selected) {
         const { independent, deleted } = data.flags(id);
@@ -332,10 +332,29 @@ export function restorePages(plan: EditChanges, selected: string[]): void {
         if (!independent) dependents.push(id);
         plan.touches.add(id);
     }
-    if (dependents.length) {
-        const unreachable = new Set(commit.forecast(plan, dependents).unreachable);
-        for (const id of dependents) if (unreachable.has(id)) plan.attributes(id, { independent: true }, [], true);
+    return dependents;
+}
+
+export function restorePages(plan: EditChanges, selected: string[], minimizeNewRoots = false): Set<string> {
+    const dependents = stageRestore(plan, selected);
+    if (!dependents.length) return new Set();
+    const unreachable = new Set(commit.forecast(plan, dependents).unreachable);
+    const independent = new Set(dependents.filter(id => unreachable.has(id)));
+    if (minimizeNewRoots && independent.size > 1) {
+        // Test removing provisional roots in reverse order. Cycles retain their first requested root.
+        const probe = new EditChanges();
+        stageRestore(probe, selected);
+        for (const id of independent) probe.attributes(id, { independent: true }, [], true);
+        const incoming = data.statement("SELECT 1 FROM link_refs WHERE target_kind='page' AND target_id=? LIMIT 1");
+        for (const id of [...independent].reverse()) {
+            if (!incoming.get(id)) continue;
+            probe.attributes(id, { independent: false }, [], true);
+            if (commit.forecast(probe, [id]).unreachable.includes(id)) probe.attributes(id, { independent: true }, [], true);
+            else independent.delete(id);
+        }
     }
+    for (const id of independent) plan.attributes(id, { independent: true }, [], true);
+    return independent;
 }
 
 export function restore(ids: string[], source: HistorySource, writeId?: string): CommitResult {
@@ -347,6 +366,45 @@ export function restore(ids: string[], source: HistorySource, writeId?: string):
         restorePages(plan, recycled);
         const result = commit.finish(plan, selected[0], 0);
         resumeRepeats(context, recycled);
+        return result;
+    });
+}
+
+export function restoreRelated(ids: string[], source: HistorySource, options: RestoreOptions = {}): RestoreResult {
+    const session = workspace.requireWorkspace(), requestedChecks = options.checked ?? [];
+    if (!Array.isArray(ids) || !ids.length || !ids.every(validUUID) || !Array.isArray(requestedChecks) || !requestedChecks.every(validUUID))
+        throw new LabloomError({ kind: "page-invalid-selection" });
+    const requested = [...new Set(ids)], requestedIds = new Set(requested);
+    return commit.run({ history: source, writeId: options.writeId, restoring: true }, context => {
+        const statuses = data.statement(`SELECT p.id,d.value AS deleted FROM json_each(?) j
+            CROSS JOIN pages p ON p.id=j.value JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted'`)
+            .all(JSON.stringify([...new Set([...requested, ...requestedChecks])])) as { id: string; deleted: number }[];
+        const existing = new Map(statuses.map(row => [row.id, row.deleted]));
+        const direct = requested.filter(id => existing.get(id));
+        const missing = [...new Set([...requested, ...requestedChecks])].filter(id => !existing.has(id));
+        const checked = new Set(requestedChecks.filter(id => existing.get(id)));
+        const optional = retention.optionalRestores(direct, [...checked]).filter(id => !requestedIds.has(id));
+        const selected = [...direct, ...optional.filter(id => checked.has(id))];
+        const selectedIds = new Set(selected), plan = new EditChanges();
+        const independent = restorePages(plan, selected, true);
+        const automatic = commit.forecast(plan).changes.filter(row => row.deleted && row.reason === null && !selectedIds.has(row.id));
+        const name = (id: string): RestorePreview["automatic"][number] => ({ id, title: data.title(id, ""), kind: data.header(id).kind });
+        const preview = {
+            direct: direct.map(id => ({ ...name(id), independent: independent.has(id) })),
+            automatic: automatic.map(row => name(row.id)),
+            optional: optional.map(id => ({ ...name(id), checked: checked.has(id), independent: independent.has(id) }))
+        };
+        const token = fingerprint({ workspace: session.generation, requested, preview });
+        if (options.previewOnly || (options.token !== undefined ? options.token !== token : preview.automatic.length || preview.optional.length || missing.length)) {
+            context.skip();
+            return { status: "confirmation", preview: { ...preview, token, missing } };
+        }
+        if (!selected.length) {
+            context.skip();
+            return { status: "saved", batch: 0, changed: { pages: [], blocks: [] } };
+        }
+        const result = commit.finish(plan, selected[0], 0);
+        resumeRepeats(context, selected);
         return result;
     });
 }

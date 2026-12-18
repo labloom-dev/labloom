@@ -42,10 +42,12 @@ export const routes = {
     deleteBlock: route(typia.createAssert<Args<"deleteBlock">>(invalid), edits.deleteBlock),
     place: route(typia.createAssert<Args<"place">>(invalid), edits.place),
     trash: route(typia.createAssert<Args<"trash">>(invalid), edits.trash),
+    restoreRelated: route(typia.createAssert<Args<"restoreRelated">>(invalid), edits.restoreRelated),
     restore: route(typia.createAssert<Args<"restore">>(invalid), edits.restore),
     purge: route(typia.createAssert<Args<"purge">>(invalid), purge.purge),
     emptyTrash: route(typia.createAssert<Args<"emptyTrash">>(invalid), (...args) => purge.purge(null, ...args)),
     backlinks: route(typia.createAssert<Args<"backlinks">>(invalid), records.backlinks),
+    relatedPages: route(typia.createAssert<Args<"relatedPages">>(invalid), records.relatedPages),
     resolve: route(typia.createAssert<Args<"resolve">>(invalid), records.resolve)
 } satisfies Routes<PagesAPI>;
 export function registerPagesIPCs(window: BrowserWindow): void {

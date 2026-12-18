@@ -101,6 +101,9 @@
         />
     </Popover>
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
+    {#if page.attributes.deleted}
+        {#key page.id}<RelatedPages rootId={page.id} />{/key}
+    {/if}
 </section>
 
 
@@ -193,6 +196,7 @@
     import SourceDialog from "../Feed/SourceDialog.svelte";
     import Popover from "../base/Popover.svelte";
     import Button from "../base/Button.svelte";
+    import RelatedPages from "./RelatedPages.svelte";
     import TextButton from "../base/TextButton.svelte";
     import Tooltip from "../base/Tooltip.svelte";
     import IconButton from "../base/IconButton.svelte";

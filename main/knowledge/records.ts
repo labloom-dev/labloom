@@ -9,7 +9,7 @@ import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
-import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type ResolvedTarget, type Target } from "../../shared/types/content";
+import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type RelatedPage, type ResolvedTarget, type Target } from "../../shared/types/content";
 import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
 import * as workspace from "../workspaceState";
@@ -611,7 +611,7 @@ export function resolve(target: Target, display: ReferenceDisplay = {}): Resolve
         const row = blockRow(target.id), block = row ? decodeBlock(row) : null, owned = owners(target.id);
         if (!block || !owned.length) return { status: "deleted", title: "", text: "" };
         const text = blockText(block);
-        return { status: "ok", title: text, text, block, ownerId: owned.find(id => !flags(id).deleted) ?? owned[0],
+        return { status: "ok", title: text, text, block, ownerId: chosenOwner(owned),
             ...(display.expanded ? { content: blockContent(block) } : {}) };
     }
     if (!statement("SELECT 1 FROM pages WHERE id=?").get(target.id)) return null;
@@ -648,15 +648,47 @@ function blockContent(root: ContentBlock): ResolvedTarget["content"] {
     return { children: [root.id], blocks, mediaFiles: mediaFiles(files) };
 }
 
-export function pageLinkTargets(id: string): string[] {
+function chosenOwner(owned: string[]): string | undefined {
+    return owned.find(id => !flags(id).deleted) ?? owned[0];
+}
+
+function linkedTargets(id: string, includeBlocks: boolean): Target[] {
+    const kinds = includeBlocks ? "IN ('page','block')" : "='page'";
     return statement(`WITH RECURSIVE content(id) AS (
         SELECT block_id FROM sync_refs WHERE container_kind='page' AND container_id=?
         UNION SELECT r.block_id FROM content c JOIN sync_refs r ON r.container_kind='block' AND r.container_id=c.id
     )
-    SELECT target_id FROM link_refs WHERE source_kind='page' AND source_id=? AND target_kind='page'
+    SELECT target_kind AS kind, target_id AS id FROM link_refs WHERE source_kind='page' AND source_id=? AND target_kind ${kinds}
     UNION
-    SELECT l.target_id FROM content c JOIN link_refs l ON l.source_kind='block' AND l.source_id=c.id AND l.target_kind='page'`)
-        .pluck().all(id, id) as string[];
+    SELECT l.target_kind, l.target_id FROM content c JOIN link_refs l ON l.source_kind='block' AND l.source_id=c.id AND l.target_kind ${kinds}`)
+        .all(id, id) as Target[];
+}
+
+export function pageLinkTargets(id: string): string[] {
+    return linkedTargets(id, false).map(target => target.id);
+}
+
+export function relatedPageIds(id: string): string[] {
+    const pages = new Set<string>();
+    for (const target of linkedTargets(id, true)) {
+        const page = target.kind === "page" ? target.id : chosenOwner(owners(target.id));
+        if (page) pages.add(page);
+    }
+    return [...pages];
+}
+
+export function relatedPages(id: string): RelatedPage[] {
+    workspace.requireWorkspace();
+    header(id);
+    const rows = statement(`SELECT p.id, p.kind, knowledge_text(b.type,b.content) AS title,
+        CASE WHEN d.value=0 THEN 'active' WHEN p.manual_deleted=1 THEN 'manual' ELSE 'unreachable' END AS status,
+        coalesce(pin.value,0) AS pinned
+        FROM json_each(?) j JOIN pages p ON p.id=j.value
+        JOIN blocks b ON b.id=p.title_block_id
+        JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted'
+        LEFT JOIN page_attrs pin ON pin.page_id=p.id AND pin.attr_id='pinned'
+        ORDER BY title COLLATE NOCASE, p.id`).all(JSON.stringify(relatedPageIds(id))) as (Omit<RelatedPage, "pinned"> & { pinned: number })[];
+    return rows.map(row => ({ ...row, pinned: !!row.pinned }));
 }
 
 export function backlinks(id: string): Backlink[] {
