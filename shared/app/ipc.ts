@@ -12,10 +12,18 @@ export type AppInfo = {
 };
 export type AppQueries = {
     getInfo(): Promise<AppInfo>;
+    hasChromiumLicense(): Promise<boolean>;
+    openChromiumLicense(): Promise<void>;
     savePrompt(id: string): Promise<boolean>;
     saveCopy(content: UnsavedContent): Promise<{ text: string; json: string } | null>;
 };
-export const appQueryChannels = { getInfo: "app:get-info", savePrompt: "app:save-prompt", saveCopy: "app:save-copy" } as const satisfies Channels<AppQueries>;
+export const appQueryChannels = {
+    getInfo: "app:get-info",
+    hasChromiumLicense: "app:has-chromium-license",
+    openChromiumLicense: "app:open-chromium-license",
+    savePrompt: "app:save-prompt",
+    saveCopy: "app:save-copy"
+} as const satisfies Channels<AppQueries>;
 
 export type AppCommands = {
     onSpelling(listener: (word: string, suggestions: string[]) => void): () => void;

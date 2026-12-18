@@ -24,6 +24,10 @@ import { definitions, sections } from "../shared/settings/definitions";
 import { dayToSeconds, wallToSeconds } from "../shared/content/time";
 import { randomUUID } from "node:crypto";
 import { hasFailure } from "./failures";
+import { isCommand } from "../shared/content/commands";
+import { createI18n } from "../shared/i18n";
+import { chapters as englishHelp } from "../renderer/components/tabs/help/en";
+import { chapters as chineseHelp } from "../renderer/components/tabs/help/zh-CN";
 
 function folder(): string {
     return mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "settings-"));
@@ -467,4 +471,28 @@ test("workspace navigation restores expanded groups and the last fifty distinct 
     session.close();
     session.open(opened.info.path, "open");
     assert.deepEqual(workspaceSettings.loadNavigation().expandedGroups, []);
+});
+
+test("offline help has the same eight chapters and valid UI references in both languages", () => {
+    const ids = ["pages", "links", "papers", "feeds", "planning", "views", "packages", "backups"];
+    assert.deepEqual(chineseHelp.map(chapter => chapter.id), ids);
+    assert.deepEqual(englishHelp.map(chapter => chapter.id), ids);
+    for (const [language, chapters] of [["zh-CN", chineseHelp], ["en", englishHelp]] as const) {
+        const i18n = createI18n(language);
+        for (const chapter of chapters) {
+            assert.ok(chapter.heading.length && chapter.intro.length && chapter.steps.length);
+            for (const part of [...chapter.intro, ...chapter.steps.flat()]) {
+                if (typeof part === "string") continue;
+                if ("command" in part) {
+                    assert.ok(isCommand(part.command), part.command);
+                    assert.ok(i18n.getResource(language, "translation", "command." + part.command), part.command);
+                }
+                else assert.ok(i18n.getResource(language, "translation", part.label), part.label);
+            }
+        }
+    }
+    const references = (chapters: typeof chineseHelp): string[][] => chapters.map(chapter =>
+        [...chapter.intro, ...chapter.steps.flat()].flatMap(part => typeof part === "string" ? [] :
+            "command" in part ? [part.command + ":" + String(part.shortcut)] : [part.label]).sort());
+    assert.deepEqual(references(chineseHelp), references(englishHelp));
 });

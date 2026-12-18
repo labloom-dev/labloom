@@ -37,6 +37,7 @@
         "workspace-recents-not-saved": "最近的工作区列表未能保存。",
         "workspace-open-folder-failed": "无法打开工作区文件夹。",
         "paper-export-empty": "此范围没有可导出的文献。",
+        "chromium-license-unavailable": "无法打开 Chromium 许可文件。",
         "paper-invalid-bibtex": "BibTeX 文件中有格式错误的条目。",
         "paper-preview-changed": "文献在预览打开后已变更。",
         "paper-unprocessed": "未处理。",
@@ -273,6 +274,13 @@
     },
     "app": {
         "name": "知织 Labloom"
+    },
+    "licenses": {
+        "filter": "按包名筛选",
+        "chromium": "打开 Chromium 许可文件",
+        "empty": "没有匹配的包",
+        "modified": "经过修改",
+        "noText": "软件包已声明许可证，但未附带全文。"
     },
     "about": {
         "version": "版本",
@@ -659,6 +667,8 @@
         "group3": "聚焦第3标签组",
         "about": "关于知织",
         "devtools": "开发者工具",
+        "help": "使用帮助",
+        "licenses": "第三方许可",
         "showNotices": "显示通知",
         "showOperations": "后台操作",
         "blockMenu": "块菜单",

@@ -36,6 +36,9 @@ test("operations enforce transitions, ignore late cancellation during writes and
 
 test("operations coalesce progress and discard old updates after the workspace resets", async () => {
     const observed: Operation[][] = [], registry = createOperations(rows => observed.push(rows));
+    registry.reset();
+    await Promise.resolve();
+    assert.equal(observed.length, 0);
     const feed = registry.queueOperation("feed", "Feed");
     feed.start();
     await Promise.resolve();

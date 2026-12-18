@@ -11,6 +11,8 @@ import Calendar from "../Knowledge/Calendar.svelte";
 import AttributeManagement from "../Knowledge/AttributeManagement.svelte";
 import Overview from "../tabs/Overview.svelte";
 import About from "../tabs/About.svelte";
+import Help from "../tabs/Help.svelte";
+import Licenses from "../tabs/Licenses.svelte";
 import Settings from "../tabs/Settings.svelte";
 import Keybindings from "../tabs/Keybindings.svelte";
 import FeedView from "../Feed/FeedView.svelte";
@@ -57,7 +59,9 @@ const views: { [K in keyof ViewParams]: Definition<K> } = {
     feed: { component: FeedView, title: named("shell.feedView"), history: workspace, keepMounted: true, header: id => ({ buttons: [], menu: viewMenu(id) }) },
     settings: { component: standalone(Settings), title: named("command.settings"), history: workspace, keepMounted: true },
     keybindings: { component: standalone(Keybindings), title: named("command.keybindings"), history: workspace, keepMounted: false },
-    about: { component: standalone(About), title: named("command.about"), history: workspace, keepMounted: false }
+    about: { component: standalone(About), title: named("command.about"), history: workspace, keepMounted: false },
+    help: { component: standalone(Help), title: named("command.help"), history: workspace, keepMounted: false },
+    licenses: { component: standalone(Licenses), title: named("command.licenses"), history: workspace, keepMounted: false }
 };
 export function definitionFor<K extends keyof ViewParams>(type: K): Definition<K> {
     return views[type];

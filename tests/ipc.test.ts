@@ -25,7 +25,7 @@ import { retireRendererDocument, route } from "../main/ipc";
 import { type WebContents } from "electron";
 import { routes as pages } from "../main/pages/ipc";
 import { type CommitResult, type ContentBlock, type PageBlockList, type PageList, type PageRecord, type RichNode } from "../shared/types/content";
-import { appChannels, attachmentsChannels, attributesChannels, feedChanged, feedChannels, historyChannels, pagesChanged, pagesChannels, papersChannels, settingsChanged, settingsChannels, startupChannels, timersChannels, workspaceChannels } from "../shared/ipc";
+import { appChannels, appQueryChannels, attachmentsChannels, attributesChannels, feedChanged, feedChannels, historyChannels, pagesChanged, pagesChannels, papersChannels, settingsChanged, settingsChannels, startupChannels, timersChannels, workspaceChannels } from "../shared/ipc";
 
 test("every group rejects malformed IPC arguments before side effects and accepts its declared shape", async t => {
     const root = (): string => mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "ipc-"));
@@ -38,6 +38,7 @@ test("every group rejects malformed IPC arguments before side effects and accept
         await settings.flush(settings.get().settingsRevision);
     });
     const malformed: [string, unknown[][]][] = [
+        [appQueryChannels.hasChromiumLicense, [["extra"]]], [appQueryChannels.openChromiumLicense, [["other.html"]]],
         [attachmentsChannels.choose, [["audio"], ["image", "multiple"]]],
         [attachmentsChannels.importPath, [[42, ""], ["A", "C", { id: "B" }]]],
         [attachmentsChannels.uploadChunk, [["A", "bytes"]]],
@@ -73,6 +74,7 @@ test("every group rejects malformed IPC arguments before side effects and accept
         assert.equal(result.failure.kind, "invalid-argument", channel);
         assert.match(result.failure.diagnostic ?? "", /^\$input.*: expected /, channel);
     }
+    assert.equal(typeof await ipc.call(appQueryChannels.hasChromiumLicense), "boolean");
     const service = t.mock.fn();
     assert.throws(() => route(pages.commitEdit.check, service)({ blocks: [] }));
     assert.equal(service.mock.callCount(), 0);
@@ -112,6 +114,24 @@ test("old renderer tab writes remain rejected after a workspace switch and navig
     assert.deepEqual(await ipc.invokeFrom("new-document", workspaceChannels.saveTabs, next), { ok: true, value: undefined });
     assert.deepEqual(await ipc.invoke(workspaceChannels.saveTabs, old), stale);
     assert.deepEqual(await ipc.invokeFrom("new-document", workspaceChannels.loadTabs), { ok: true, value: next });
+});
+
+test("help and license tabs survive workspace persistence and restoration", async t => {
+    const path = mkdtempSync(join(process.env.LABLOOM_TEST_ROOT!, "ipc-help-tabs-"));
+    session.open(path, "create");
+    const { call } = fixture(t);
+    const tabs: SavedTabs = {
+        groups: [{ id: "documentation", activeTabId: "licenses", tabs: [
+            { id: "help", view: { type: "help", params: {} } },
+            { id: "licenses", view: { type: "licenses", params: {} } }
+        ] }],
+        focusedGroupId: "documentation",
+        layout: { type: "group", groupId: "documentation" }
+    };
+    await call(workspaceChannels.saveTabs, tabs);
+    session.close();
+    session.open(path, "open");
+    assert.deepEqual(restoreTabState(await call(workspaceChannels.loadTabs)), tabs);
 });
 
 test("starter definitions belong to the workspace and dated ordinary pages follow their stable IDs", async t => {

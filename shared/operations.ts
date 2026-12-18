@@ -132,6 +132,7 @@ export function createOperations(changed: (rows: Operation[]) => void): {
             if (removed) notify();
         },
         reset() {
+            if (!entries.size) return;
             const current = [...entries.values()];
             entries.clear();
             for (const { row, controller } of current) if (ongoing(row.status)) controller.abort();

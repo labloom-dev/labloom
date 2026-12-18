@@ -181,6 +181,8 @@ export const commands = {
     group1: define("go", ["Mod+1"], context => context.focusGroup(0), { enabled: context => context.groupCount() >= 1 }),
     group2: define("go", ["Mod+2"], context => context.focusGroup(1), { enabled: context => context.groupCount() >= 2 }),
     group3: define("go", ["Mod+3"], context => context.focusGroup(2), { enabled: context => context.groupCount() >= 3 }),
+    help: destination("help", "help", []),
+    licenses: destination("licenses", "help", []),
     about: destination("about", "help", [], { appMenu: true }),
     devtools: define("help", ["F12"], context => context.devtools(), { mac: ["Alt+Mod+I"] }),
     closeOtherTabs: define(null, [], context => context.close("others"), { enabled: context => context.canClose("others") }),

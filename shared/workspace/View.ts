@@ -39,5 +39,7 @@ export type ViewParams = {
     settings: NoParams;
     keybindings: NoParams;
     about: NoParams;
+    help: NoParams;
+    licenses: NoParams;
 };
 export type View = { [K in keyof ViewParams]: { type: K; params: ViewParams[K] } }[keyof ViewParams];

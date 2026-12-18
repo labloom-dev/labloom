@@ -37,6 +37,7 @@
         "workspace-recents-not-saved": "Recent workspaces could not be saved.",
         "workspace-open-folder-failed": "Could not open the workspace folder.",
         "paper-export-empty": "There are no papers in this export scope.",
+        "chromium-license-unavailable": "The Chromium license file could not be opened.",
         "paper-invalid-bibtex": "The BibTeX file contains invalid entries.",
         "paper-preview-changed": "The paper changed after the preview opened.",
         "paper-unprocessed": "Not processed.",
@@ -273,6 +274,13 @@
     },
     "app": {
         "name": "知织 Labloom"
+    },
+    "licenses": {
+        "filter": "Filter by package name",
+        "chromium": "Open Chromium license file",
+        "empty": "No matching packages",
+        "modified": "Modified",
+        "noText": "The package declares a license but includes no license text."
     },
     "about": {
         "version": "Version",
@@ -659,6 +667,8 @@
         "group3": "Focus Third Editor Group",
         "about": "About Labloom",
         "devtools": "Developer Tools",
+        "help": "User help",
+        "licenses": "Third-party licenses",
         "showNotices": "Show notifications",
         "showOperations": "Background operations",
         "blockMenu": "Block menu",

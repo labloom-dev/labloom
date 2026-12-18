@@ -26,6 +26,7 @@ type Details = {
     "attribute-builtin-missing": { attrId: string };
     "attribute-builtin-storage": { attrId: string };
     "attribute-builtin-metadata-storage": { attrId: string };
+    "chromium-license-unavailable": { diagnostic?: string };
     "paper-invalid-bibtex": { line?: number };
     "feed-denied": { status: number };
     "feed-address-missing": { status: number };

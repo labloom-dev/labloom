@@ -30,7 +30,9 @@ export const destinationViews: Record<Destination, View> = {
     settings: { type: "settings", params: {} },
     keybindings: { type: "keybindings", params: {} },
     attributes: { type: "attributes", params: {} },
-    about: { type: "about", params: {} }
+    about: { type: "about", params: {} },
+    help: { type: "help", params: {} },
+    licenses: { type: "licenses", params: {} }
 };
 
 function canonical(_key: string, value: unknown): unknown {
