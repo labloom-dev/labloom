@@ -6,7 +6,7 @@ import typiaPackage from "typia/package.json" with { type: "json" };
 import { transform } from "typia/lib/transform";
 import { normalizePath, type Plugin } from "vite";
 
-const ipcFile = /[/\\]main[/\\][^/\\]+[/\\]ipc\.ts$/;
+const ipcFile = /[/\\]main[/\\](?:[^/\\]+[/\\]ipc|workspace[/\\]savedViewValidation)\.ts$/;
 const cacheVersion = ["ipc-validators-v1", ts.version, typiaPackage.version].join(":");
 const queries = ["readFile", "fileExists", "directoryExists", "getDirectories", "readDirectory", "realpath"] as const;
 type Query = typeof queries[number];
@@ -177,7 +177,8 @@ export function ipcValidators(): Plugin {
         transform: {
             filter: { id: { include: ipcFile, exclude: /[/\\]node_modules[/\\]/ }, code: /\btypia\b/ },
             handler(code, id) {
-                const path = join(directory, basename(dirname(id)) + ".json");
+                const name = basename(id) === "ipc.ts" ? basename(dirname(id)) : basename(id, ".ts");
+                const path = join(directory, name + ".json");
                 const source = hash(code), known = previous?.modules[id];
                 if (known?.source === source && Array.isArray(known.watch)) {
                     const output = cached(path, known.key);

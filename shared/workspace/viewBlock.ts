@@ -94,7 +94,8 @@ function defaultBoardGroup(definitions: Iterable<AttributeDefinition>): ViewGrou
 }
 
 export function defaultBlockView(type: BlockView["type"] = "table", definitions?: Iterable<AttributeDefinition>): BlockView {
-    const { query, columns } = defaultTable();
+    const { query: defaults, columns } = defaultTable();
+    const query: ViewQuery = { ...defaults, conditions: [] };
     if (type === "table") return { type, query, columns: columns! };
     if (type === "calendar") {
         const { conditions, ...calendar } = defaultCalendar;

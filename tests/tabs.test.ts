@@ -187,6 +187,8 @@ const date = { kind: "attribute", type: "day", id: "removed-date" };
 const status = { kind: "attribute", type: "status", id: "removed-status" };
 const pageRef = { kind: "page", id: "11111111-1111-4111-8111-111111111111" };
 const savedViews = [
+    { type: "library", params: { ...defaultTable(), viewId: pageRef.id } },
+    { type: "papers", params: { ...defaultTable("papers"), viewId: pageRef.id, query: { conditions: [], sort: [] } } },
     { type: "page", params: { page: pageRef } },
     ...[true, false].map(showProperties => ({ type: "page", params: { page: pageRef, showProperties } })),
     { type: "page", params: { page: pageRef, fileId: pageRef.id, showProperties: false, infoWidth: 336, paperSidebar: "annotations" } },

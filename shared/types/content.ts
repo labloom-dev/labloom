@@ -99,6 +99,8 @@ export type PageQuery = {
     deleted?: boolean;
     pinned?: boolean;
     tags?: string[];
+    untagged?: boolean;
+    excludeKind?: PageKind;
     hasValue?: string;
     attributes?: Record<string, AttributeValue>;
     sort?: "modified" | "created" | "title";

@@ -104,6 +104,7 @@
     import { syncInspected, closeSession, reschedulePages, saveAll, unsavedPages, write } from "../Knowledge/pageSessions";
     import { knowledgeState, notify } from "../Knowledge/feedback.svelte";
     import { tabState } from "../Tab/state.svelte";
+    import { listenSavedViews, readSavedViews, resetSavedViews } from "../Knowledge/savedViews.svelte";
     import { tabLifecycle } from "../Tab/lifecycle";
     import { pendingLayout, persistTabs, recordOpen, restoreTabs, navigationState } from "../Tab/persistence.svelte";
     import { focusTab, notifyViews } from "../Tab/activity.svelte";
@@ -258,7 +259,11 @@
         try {
             const next = await action();
             const opening = next.status === "ready" && startup?.status !== "ready";
-            if (opening) await restoreTabs();
+            if (opening) {
+                await restoreTabs();
+                await readSavedViews().catch(error => knowledgeState.error = failure(error));
+            }
+            if (next.status !== "ready") resetSavedViews();
             startup = next;
             if (next.status === "ready") {
                 await tick();
@@ -316,6 +321,7 @@
     onMount(() => {
         workspaceCommands.run = workspaceCommand;
         const stopAppearance = initializeAppearance();
+        const stopSavedViews = listenSavedViews();
         const keyboard = (event: KeyboardEvent): void => {
             if (startup?.status === "ready" && !holdingSave) globalShortcut(event);
         };
@@ -386,6 +392,7 @@
             window.removeEventListener("focusin", focusIn);
             stopCommands();
             stopAppearance();
+            stopSavedViews();
             stopChanges();
             stopReminders();
             stopRepeats();

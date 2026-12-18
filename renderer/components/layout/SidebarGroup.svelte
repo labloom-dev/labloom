@@ -31,6 +31,7 @@
         </Button>
     {/if}
     {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
+    {@render after?.()}
 </PanelGroup>
 
 
@@ -53,7 +54,7 @@
 <script lang="ts">
     import { primaryModifier } from "../../keys";
     import { failure, message, t, type ErrorValue } from "../../i18n.svelte";
-    import { untrack } from "svelte";
+    import { untrack, type Snippet } from "svelte";
     import { type PageSummary, type PageQuery } from "../../../shared/types/content";
     import { knowledgeState } from "../Knowledge/feedback.svelte";
     import { pageMenu } from "../Knowledge/pageMenu";
@@ -73,9 +74,10 @@
         query: PageQuery;
         keyword: string;
         currentPage?: string;
+        after?: Snippet;
     };
 
-    let { groupKey, title, query, keyword, currentPage }: Props = $props();
+    let { groupKey, title, query, keyword, currentPage, after }: Props = $props();
     const expanded = $derived(navigationState.expandedGroups.includes(groupKey));
     let rows = $state<PageSummary[]>([]);
     let pending = $state(false);

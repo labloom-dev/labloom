@@ -11,7 +11,7 @@ const benchmark = process.argv.includes("--perf");
 const suites = ["ipc", "services", "workspace", "builtin-attrs", "drizzle", "attributes", "query", "content", "history", "papers", "bibliography", "files", "schedule", "reminder-delivery", "retention", "timestamps", "time-precision", "editor", "clipboard", "tabs", "session-views", "pdf-text", "feed", "purge", "failure", "appearance", "lifecycle", "workspace-lock", "workspace-switch", "workspace-backup", "workspace-restore", "workspace-recovery", "workspace-corrections"];
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 export function buildTestMain(options) {
-    return build({ ...options, plugins: [typia({ include: [/[/\\]main[/\\][^/\\]+[/\\]ipc\.ts$/, /[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(projectRoot, "configs/tsconfig.node.json") })] });
+    return build({ ...options, plugins: [typia({ include: [/[/\\]main[/\\](?:[^/\\]+[/\\]ipc|workspace[/\\]savedViewValidation)\.ts$/, /[/\\]Tab[/\\]restore\.ts$/], tsconfig: join(projectRoot, "configs/tsconfig.node.json") })] });
 }
 
 async function runWorkspace() {

@@ -17,6 +17,7 @@
 
 <section class="library" data-table-view={preset} data-history-page={user?.pageId} bind:this={root}>
     <TableToolbar
+        {views}
         query={trash ? undefined : query}
         {sort}
         bind:keyword
@@ -137,6 +138,7 @@
         {zone}
         {names}
         {readonly}
+        {invalidConditions}
         total={layout.ids.size}
         onchange={changeConditions}
         onfocus={index => {
@@ -144,6 +146,10 @@
             filterOpen = true;
         }}
     />
+    {#each viewWarnings as warning (warning.key)}
+        <div class="view-warning">{t(warning.message, { view: warning.view, field: warning.field })}</div>
+    {/each}
+    {#if configError}<div class="error">{message(configError)}</div>{/if}
     {#if error}
         <div class="error" role="alert">{message(error)} <Button onclick={() => subscriptions?.refresh()}>{t("dialog.retry")}</Button></div>
     {/if}
@@ -154,7 +160,7 @@
                 {layout}
                 {rows}
                 {columns}
-                bind:selected
+                bind:selected={() => displayedSelection, next => selected = next}
                 pending={resultsPending}
                 {title}
                 {groupLabel}
@@ -179,7 +185,7 @@
                 {columns}
                 {choices}
                 {sort}
-                bind:selected
+                bind:selected={() => displayedSelection, next => selected = next}
                 pending={resultsPending}
                 {label}
                 {cell}
@@ -212,8 +218,8 @@
                 changeCB={width => changeLayout({ infoWidth: Math.max(1, Math.round(bodyWidth - width)) })}
             />
             <aside style:width={paneWidth + "px"} aria-label={t("editor.properties")}>
-                {#if selected.size > 1}
-                    <div data-paragraph>{t("library.selected", { count: selected.size })}</div>
+                {#if displayedSelection.size > 1}
+                    <div data-paragraph>{t("library.selected", { count: displayedSelection.size })}</div>
                 {:else if detail && detail === single}
                     {#key detail}<PageInformation {tabId} pageId={detail} source={user?.source} readonly={trash || readonly} />{/key}
                 {/if}
@@ -255,6 +261,10 @@
         padding: var(--ui-space-3);
         color: var(--ui-text-secondary);
         font-size: var(--ui-font-small);
+    }
+    .view-warning {
+        padding: var(--ui-space-2);
+        color: var(--ui-text-secondary);
     }
     .library-body {
         flex: 1;
@@ -300,8 +310,8 @@
     import { type AttributeDefinition, type AttributeValue } from "../../../shared/types/attributes";
     import { pageKinds, type PageSummary, type KnowledgeChange } from "../../../shared/types/content";
     import { groupGranularity, repairFilterPages, repairViewQuery, resolveCurrentPage, type GroupValue, type ViewCondition, type ViewQuery, type ViewSort } from "../../../shared/workspace/query";
-    import { allowedPageKinds, columnField, defaultColumns, fieldColumn, repairTableFields, repairTrashFields,
-        tableBatchSize, type TableParams, type ViewResult } from "../../../shared/workspace/table";
+    import { allowedPageKinds, columnField, defaultColumns, defaultTable, fieldColumn, invalidViewFilters, repairTableFields, repairTrashFields,
+        tableBatchSize, type SavedView, type TableParams, type ViewResult } from "../../../shared/workspace/table";
     import { viewCreation } from "../../../shared/workspace/queryCreate";
     import { switchBlockView, type BlockView, type BoardMove } from "../../../shared/workspace/viewBlock";
     import { type BoardPosition, type ViewBlockLocation } from "../../../shared/workspace/View";
@@ -338,6 +348,10 @@
     import { importIdentifiers } from "./identifierImport";
     import { importBibTeX, importedPages, importPaperFiles } from "./libraryImport.svelte";
     import TableToolbar from "./TableToolbar.svelte";
+    import { type TableViewActions } from "./SavedViewMenu.svelte";
+    import { copySavedView, createSavedView, openSavedView, pinSavedView, removeSavedView, renameSavedView, savedView,
+        savedViews, updateSavedView } from "./savedViews.svelte";
+    import { patchSavedView, viewParameters, type SavedViewPatch } from "./savedViewConfig";
     import TableFilters from "./TableFilters.svelte";
     import TableSorts from "./TableSorts.svelte";
     import TableGrouping from "./TableGrouping.svelte";
@@ -394,6 +408,38 @@
     let pending = $state(true);
     let busy = $state(false);
     let error = $state<ErrorValue>("");
+    let configError = $state<ErrorValue>("");
+    const defs = $derived(new Map(definitions.map(def => [def.id, trash && def.id === "recycled_at" ? { ...def, hidden: false } : def])));
+    const table = $derived(props.viewType === "library" || props.viewType === "papers" ? props : undefined);
+    const binding = $derived(table?.params.viewId);
+    const activeView = $derived(savedView(binding));
+    let draft = $state.raw<{ id: SavedView["id"]; patch: SavedViewPatch }>();
+    const rawConfig = $derived(activeView ? patchSavedView(activeView, draft?.id === binding ? draft?.patch : undefined) : undefined);
+    const displayedConfig = $derived(rawConfig && table && activeView && viewParameters({ ...activeView, ...rawConfig }, table.params));
+    const repairedConfig = $derived(displayedConfig && table && definitions.length ? repairTableFields(displayedConfig, defs, table.viewType) : displayedConfig);
+    $effect(() => {
+        const current = table;
+        if (!draft || draft.id !== binding || !current || !displayedConfig) return;
+        if (JSON.stringify(current.params) !== JSON.stringify(displayedConfig)) current.onparams(copyData(displayedConfig));
+    });
+    const views = $derived<TableViewActions | undefined>(table && {
+        source: table.viewType,
+        items: savedViews.items.filter(item => item.source === table.viewType),
+        active: activeView,
+        select: selectView,
+        save: saveView,
+        rename: async name => {
+            if (activeView) await renameSavedView(activeView.id, name);
+        },
+        copy: duplicateView,
+        temporary: openTemporaryView,
+        pin: async () => {
+            if (activeView) await pinSavedView(activeView.id, !activeView.pinned);
+        },
+        remove: async () => {
+            if (activeView) await removeSavedView(activeView.id);
+        }
+    });
     let keyword = $state(location.keyword);
     let applied = $state(location.keyword);
     let locationTimer: ReturnType<typeof setTimeout> | undefined;
@@ -416,19 +462,46 @@
     });
     let subscriptions: ReturnType<typeof registerPageView> | undefined;
     let generation = 0, schemaDirty = untrack(() => !definitions.length), labelRevision = 0, lastLabels = 0, alive = true, loading = new SvelteSet<string>();
-    const defs = $derived(new Map(definitions.map(def => [def.id, trash && def.id === "recycled_at" ? { ...def, hidden: false } : def])));
     const choices = $derived(["title", ...(paper ? [] : ["kind"]), ...[...defs.values()].filter(def => !def.hidden).map(def => def.id)]);
     const noQuery: ViewQuery = { conditions: [], sort: [] };
     let missingPages = $state.raw<ReadonlySet<string>>(new Set());
     const lookupQuery = $derived(props.viewType === "user" ? definitions.length ? repairViewQuery(props.block.query, defs) : props.block.query
-        : props.viewType === "trash" ? noQuery : props.params.query);
+        : props.viewType === "trash" ? noQuery : repairedConfig?.query ?? props.params.query);
+    const invalidFilters = $derived(!!binding && !!definitions.length && invalidViewFilters(lookupQuery, defs));
+    const invalidConditions = $derived(new Set(invalidFilters ? lookupQuery.conditions.flatMap((condition, index) =>
+        invalidViewFilters({ conditions: [condition], sort: [] }, defs) ? [index] : []) : []));
+    type ViewWarning = { key: string; message: "savedView.invalidSort" | "savedView.invalidGroup"; view: string; field: string };
+    const seenWarnings = new SvelteSet<string>();
+    const formerLabels = new SvelteMap<string, string>();
+    let viewWarnings = $state.raw<ViewWarning[]>([]);
+    $effect(() => {
+        void binding;
+        viewWarnings = [];
+    });
+    $effect(() => {
+        const view = activeView, fields = defs;
+        if (!view || !fields.size) return;
+        const current = view.query, valid = repairViewQuery(current, fields);
+        const warnings: ViewWarning[] = [];
+        const add = (message: ViewWarning["message"], field: string): void => {
+            const key = view.id + ":" + message + ":" + field;
+            if (seenWarnings.has(key)) return;
+            seenWarnings.add(key);
+            warnings.push({ key, message, view: view.name, field: formerLabels.get(field) ?? label(field) });
+        };
+        untrack(() => {
+            for (const item of current.sort) if (!valid.sort.includes(item)) add("savedView.invalidSort", fieldColumn(item.field));
+            if (current.group && !valid.group) add("savedView.invalidGroup", fieldColumn(current.group.field));
+            if (warnings.length) viewWarnings = [...viewWarnings, ...warnings];
+        });
+    });
     const query = $derived(user ? repairFilterPages(lookupQuery, defs, missingPages) : lookupQuery);
     const sort = $derived(props.viewType === "trash" ? props.params.sort : query.sort);
     const zone = $derived(currentTimeZone());
     const language = $derived(currentLanguage());
     const title = $derived(user ? user.block.name || t(board ? "viewBlock.board" : "viewBlock.table")
         : t(trash ? "shell.trashView" : paper ? "command.papers" : "command.library"));
-    const storedColumns = $derived(((props.viewType === "user" ? props.block.columns : props.params.columns) ?? defaultColumns(tablePreset))
+    const storedColumns = $derived(((props.viewType === "user" ? props.block.columns : repairedConfig?.columns ?? props.params.columns) ?? defaultColumns(tablePreset))
         .filter(c => !definitions.length || choices.includes(c.id)));
     const columns = $derived(board ? storedColumns.filter(c => c.id !== "title") : storedColumns);
     const group = $derived(query.group);
@@ -439,7 +512,7 @@
     let naming = $state(false);
     let propertiesOpen = $state(false);
     const criteriaKey = $derived(JSON.stringify([applied, query.conditions, sort, group?.field, group?.granularity]));
-    const lookupKey = $derived(JSON.stringify([user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, currentWeekStart(), language]));
+    const lookupKey = $derived(JSON.stringify([binding, user ? [user.pageId, board, lookupQuery.conditions, applied, sort, group?.field, group?.granularity] : criteriaKey, zone, currentWeekStart(), language]));
     const columnKey = $derived(columns.map(c => c.id).join("\n"));
     let retained = $state.raw<{ criteria: string; rows: RetainedRow[] }>({ criteria: "", rows: [] });
     const keptRows = $derived(retained.criteria === criteriaKey ? retained.rows : []);
@@ -459,7 +532,10 @@
         layouts.set(index, { grouped, board, collapsed, retained, result });
         return result;
     }
-    const layout = $derived(layoutFor(index, !!group || board, group?.collapsed ?? unfolded, keptRows));
+    const emptyIndex: ViewResult = { ids: [], titles: [] };
+    const layout = $derived(invalidFilters ? layoutFor(emptyIndex, false, unfolded, []) :
+        layoutFor(index, !!group || board, group?.collapsed ?? unfolded, keptRows));
+    const displayedSelection = $derived(binding ? new Set([...selected].filter(id => layout.ids.has(id))) : selected);
     const checkRecycled = new SvelteSet<string>();
     $effect(() => {
         const key = criteriaKey;
@@ -487,7 +563,7 @@
     let bodyWidth = $state(0);
     let detail = $state("");
     const paneWidth = $derived(Math.min(bodyWidth * .8, props.params.infoWidth ?? bodyWidth / 3));
-    const inspected = $derived(props.params.showProperties !== false && selected.size === 1 ? selected.values().next().value ?? "" : "");
+    const inspected = $derived(props.params.showProperties !== false && displayedSelection.size === 1 ? displayedSelection.values().next().value ?? "" : "");
     const single = $derived(inspected === pendingCreation?.id ? "" : inspected);
     $effect(() => {
         const id = single;
@@ -498,18 +574,69 @@
     });
     let lastLookup = $state("");
     let lastCriteria = "";
+    let lastApplied = "";
+    let lastBinding: SavedView["id"] | undefined;
     let lastColumns = "";
     $effect(() => {
         const target = keyword;
         const timer = setTimeout(() => applied = target, 200);
         return () => clearTimeout(timer);
     });
+    function bindView(view: SavedView): void {
+        if (!table) return;
+        draft = undefined;
+        configError = "";
+        table.onparams(copyData(viewParameters(view, table.params)));
+    }
+    function selectView(id: SavedView["id"] | null, newTab: boolean): void {
+        if (!table) return;
+        if (newTab) {
+            openSavedView(table.viewType, id ?? undefined, true);
+            return;
+        }
+        if (id === binding) return;
+        const view = savedView(id ?? undefined);
+        if (view) bindView(view);
+        else {
+            const { showProperties, infoWidth } = table.params;
+            draft = undefined;
+            configError = "";
+            table.onparams({ ...defaultTable(table.viewType), showProperties, infoWidth });
+        }
+    }
+    async function saveView(name: string): Promise<void> {
+        if (!table) return;
+        bindView(await createSavedView(table.viewType, name, { query, columns }));
+    }
+    async function duplicateView(name: string): Promise<void> {
+        if (activeView) bindView(await copySavedView(activeView.id, name));
+    }
+    function openTemporaryView(): void {
+        if (!table) return;
+        const group = query.group && { ...query.group, collapsed: [] };
+        openSavedView(table.viewType, undefined, true, copyData({ query: { ...query, group }, columns }));
+    }
+    function persistConfig(view: SavedView, patch: SavedViewPatch): void {
+        const previous = draft?.id === view.id ? draft.patch : undefined;
+        const next = { id: view.id, patch: { ...previous, ...patch, query: { ...previous?.query, ...patch.query } } };
+        draft = next;
+        configError = "";
+        void updateSavedView(view, next.patch).then(() => {
+            if (draft === next) draft = undefined;
+        }).catch(problem => {
+            if (draft === next) configError = failure(problem);
+        });
+    }
     function changeLayout(patch: Pick<Partial<TableParams>, "columns" | "infoWidth">): void {
         if (props.viewType === "user") {
             if (patch.columns) updateBlock({ columns: patch.columns });
             if (patch.infoWidth !== undefined) props.onparams({ ...props.params, infoWidth: patch.infoWidth });
         }
         else if (props.viewType === "trash") props.onparams({ ...props.params, ...patch });
+        else if (activeView) {
+            if (patch.columns) persistConfig(activeView, { columns: patch.columns });
+            if (patch.infoWidth !== undefined) props.onparams({ ...props.params, infoWidth: patch.infoWidth });
+        }
         else props.onparams({ ...props.params, ...patch });
     }
     function updateBlock(patch: Partial<BlockView>): void {
@@ -528,7 +655,22 @@
     }
     function changeQuery(next: ViewQuery): void {
         if (props.viewType === "user") updateBlock({ query: next });
-        else if (props.viewType !== "trash") props.onparams({ ...props.params, query: next });
+        else if (props.viewType !== "trash") {
+            if (!activeView) {
+                props.onparams({ ...props.params, query: next });
+                return;
+            }
+            const patch: Partial<ViewQuery> = {};
+            if (next.conditions !== query.conditions) patch.conditions = next.conditions;
+            if (next.sort !== query.sort) patch.sort = next.sort;
+            if (next.group !== query.group) {
+                const stored = next.group && { ...next.group, collapsed: [] };
+                const previous = query.group && { ...query.group, collapsed: [] };
+                if (JSON.stringify(stored) !== JSON.stringify(previous)) patch.group = stored;
+                props.onparams({ ...props.params, query: { ...props.params.query, group: next.group } });
+            }
+            if (Object.keys(patch).length) persistConfig(activeView, { query: patch });
+        }
     }
     function changeConditions(conditions: ViewCondition[]): void {
         changeQuery({ ...query, conditions });
@@ -631,7 +773,7 @@
         });
     }
     function repair(): boolean {
-        if (props.viewType === "user") return false;
+        if (props.viewType === "user" || binding) return false;
         if (props.viewType === "trash") {
             const current = props.params, repaired = repairTrashFields(current, defs);
             if (repaired === current) return false;
@@ -646,7 +788,8 @@
     }
     async function load(ids: string[]): Promise<void> {
         let key = lookupKey;
-        let criteria = criteriaKey, reset = criteria !== lastCriteria;
+        const currentBinding = binding;
+        let criteria = criteriaKey, reset = criteria !== lastCriteria && (!currentBinding || currentBinding !== lastBinding || applied !== lastApplied);
         const version = ++generation, schema = schemaDirty, labels = labelRevision;
         let at = !lastLookup ? location.top : reset ? undefined : grid?.position();
         const boardAt = !lastLookup ? location.boardPosition : reset ? undefined : boardGrid?.position();
@@ -658,8 +801,11 @@
                 try {
                     const next = await window.api.attributes.definitions();
                     if (!alive) return;
+                    for (const field of definitions) formerLabels.set(field.id, label(field.id));
                     definitions = next;
-                    if (user) key = lookupKey;
+                    key = lookupKey;
+                    criteria = criteriaKey;
+                    reset = criteria !== lastCriteria && (!currentBinding || currentBinding !== lastBinding || applied !== lastApplied);
                 }
                 catch (problem) {
                     schemaDirty = true;
@@ -680,7 +826,7 @@
             const common = { keyword: applied, language, session, known };
             const { initial, missingPages: missing, ...next } = type === "trash" ? await window.api.pages.trashIndex(copyData({ sort, ...common }), requested)
                 : await window.api.pages.viewIndex(copyData(type === "user" ? { type, pageId: user!.pageId, board, query: lookupQuery, ...common }
-                    : { type, query, ...common }), requested, board ? boardGrid?.visibleColumns() : undefined);
+                    : { type, query, ...(binding ? { viewId: binding } : {}), ...common }), requested, board ? boardGrid?.visibleColumns() : undefined);
             if (!alive || key !== lookupKey) return;
             if (user && (missing?.length || missingPages.size)) missingPages = new Set(missing);
             if (user) {
@@ -713,8 +859,11 @@
             if (!board) await fetchRows([...viewport], version, refreshAll ? viewport : changed);
             if (!alive || key !== lookupKey) return;
             index = next;
-            if ([...selected].some(id => !nextLayout.ids.has(id))) selected = new SvelteSet([...selected].filter(id => nextLayout.ids.has(id)));
+            if ((!binding || binding !== lastBinding) && [...selected].some(id => !nextLayout.ids.has(id)))
+                selected = new SvelteSet([...selected].filter(id => nextLayout.ids.has(id)));
             lastCriteria = criteria;
+            lastBinding = currentBinding;
+            lastApplied = applied;
             lastLookup = key;
             lastColumns = fields.join("\n");
             lastLabels = labels;
@@ -850,7 +999,7 @@
     function remove(all = false): void {
         if (readonly) return;
         if (all && (resultsPending || !layout.ids.size && !applied.trim())) return;
-        const ids = [...selected];
+        const ids = [...displayedSelection];
         void operate(() => write(() => trash ? purgePages(all ? null : ids)
             : confirmed(token => window.api.pages.trash(ids, props.source, token))));
     }
@@ -875,7 +1024,7 @@
         ];
     }
     function actions(row: PageSummary): ReturnType<typeof pageMenu> {
-        const ids = selected.has(row.id) ? [...selected] : [row.id];
+        const ids = displayedSelection.has(row.id) ? [...displayedSelection] : [row.id];
         const allEditable = !readonly && !paper && !trash && ids.every(id => {
             const page = rows.get(id);
             return page ? page.kind === "editable" && !page.attributes.deleted : !nonEditable.has(id);

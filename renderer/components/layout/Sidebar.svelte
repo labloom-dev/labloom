@@ -3,10 +3,19 @@
 </ActivityBar>
 {#if !shell.collapsed}
     <SidePanel width={shell.width} bind:filter>
-        <SidebarGroup groupKey="pinned" title={t("shell.pinned")} query={{ pinned: true }} keyword={applied} {currentPage} />
+        <SidebarGroup groupKey="pinned" title={t("shell.pinned")} query={{ pinned: true }} keyword={applied} {currentPage}>
+            {#snippet after()}<PinnedViews keyword={applied} />{/snippet}
+        </SidebarGroup>
         {#each tags as tag (tag.id)}
             <SidebarGroup groupKey={"tag:" + tag.id} title={tag.name} query={{ tags: [tag.id] }} keyword={applied} {currentPage} />
         {/each}
+        <SidebarGroup
+            groupKey="untagged"
+            title={t("savedView.untagged")}
+            query={{ untagged: true, excludeKind: "annotation", attributes: { independent: true } }}
+            keyword={applied}
+            {currentPage}
+        />
         <SidebarGroup
             groupKey="independent"
             title={t("shell.independent")}
@@ -38,6 +47,7 @@
     import { tabState } from "../Tab/state.svelte";
     import Resizer from "../utils/Resizer.svelte";
     import SidebarGroup from "./SidebarGroup.svelte";
+    import PinnedViews from "./PinnedViews.svelte";
     import { destinationViews, sameView, openDestination } from "./navigation";
     import { type Destination } from "./destinations";
     import { isTableView } from "../../../shared/workspace/table";

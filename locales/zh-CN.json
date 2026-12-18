@@ -1,5 +1,8 @@
 {
     "failure": {
+        "saved-view-name-required": "请输入视图名称。",
+        "saved-view-name-duplicate": "此表格中已有同名视图。",
+        "saved-view-unavailable": "此已保存视图不可用。",
         "annotation-position-stale": "批注位置已在别处修改。请取消后重新开始。",
         "workspace-corrupt-live": "当前打开的工作区数据库已损坏。",
         "workspace-saving-stopped": "工作区已停止保存。",
@@ -879,6 +882,31 @@
         "ungrouped": "未分组",
         "currentPage": "当前页面"
     },
+        "savedView": {
+            "all": "全部",
+            "choose": "选择视图",
+            "name": "视图名称",
+            "save": "保存视图…",
+            "saveTitle": "保存视图",
+            "saveName": "保存",
+            "rename": "重命名…",
+            "renameTitle": "重命名视图",
+            "copy": "复制视图…",
+            "copyTitle": "复制视图",
+            "temporary": "在临时视图中打开",
+            "pin": "固定",
+            "unpin": "取消固定",
+            "delete": "删除…",
+            "deleteTitle": "删除视图",
+            "deleteBody": "删除“{{name}}”？其中的页面会保留在工作区。",
+            "deleteAction": "删除",
+            "open": "打开",
+            "openNew": "在新标签页打开",
+            "untagged": "无标签",
+            "invalidSort": "视图“{{view}}”中按“{{field}}”的排序已停用。",
+            "invalidGroup": "视图“{{view}}”中按“{{field}}”的分组已停用。",
+            "invalidCondition": "{{condition}}（已失效）"
+        },
     "table": {
         "sort": "排序",
         "group": "分组",

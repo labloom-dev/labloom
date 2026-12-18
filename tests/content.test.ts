@@ -1,3 +1,4 @@
+import { patchSavedView, viewParameters } from "../renderer/components/Knowledge/savedViewConfig";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
 import { hasFailure } from "./failures";
@@ -749,4 +750,49 @@ test("an expanded page reference observes a shared block edited from another pag
     if (change.status !== "saved") return;
     assert.ok(change.changed.blocks.some(id => id === shared.id && subscriptions.has(id)));
     assert.equal(blockText(service.resolve(target, display)!.content!.blocks[shared.id]), "After");
+});
+
+test("untagged sidebar queries list only independent pages and always omit annotations", t => {
+    const { service } = fixture(t);
+    const paper = service.create("paper", "Paper");
+    const root = service.create("editable", "Root");
+    const page = service.create("editable", "Page", { independent: false }, root.id);
+    const annotation = service.create("annotation", "Annotation", {}, paper.id);
+    const query = { untagged: true, excludeKind: "annotation" as const, attributes: { independent: true } };
+    const rows = (): string[] => service.list(query).items.map(item => item.id).sort();
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+
+    function setAttributes(id: string, attributes: EditCommit["attributes"]): void {
+        assert.equal(service.commitEdit({ pageId: id, batch: 1, blocks: [], attributes }, pageHistory(id)).status, "saved");
+    }
+    setAttributes(annotation.id, { independent: true });
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+    setAttributes(page.id, { independent: true });
+    assert.deepEqual(rows(), [paper.id, root.id, page.id].sort());
+
+    const tag = randomUUID(), definition = service.attributes.definition("tags");
+    service.setDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: [{ id: tag, name: "Tag" }] } });
+    setAttributes(page.id, { tags: [tag] });
+    assert.deepEqual(rows(), [paper.id, root.id].sort());
+    assert.deepEqual(service.listUpdates(query, [paper.id, page.id, root.id]).order.sort(), [paper.id, root.id].sort());
+    setAttributes(page.id, { tags: [] });
+    assert.deepEqual(rows(), [paper.id, root.id, page.id].sort());
+});
+
+test("saved table configuration shares changes and keeps each tab's collapsed groups", () => {
+    const id = randomUUID();
+    const field = { kind: "attribute" as const, id: "tags" };
+    const saved = { id, name: "Tagged pages", source: "library" as const, pinned: false,
+        columns: [{ id: "title" }], query: { conditions: [], sort: [], group: { field, collapsed: [] } } };
+    const first = viewParameters(saved), second = viewParameters(saved);
+    first.query.group!.collapsed = ["first"];
+    second.query.group!.collapsed = ["second"];
+    first.infoWidth = 320;
+    const changed = { ...saved, ...patchSavedView(saved, { columns: [{ id: "title", width: 250 }] }) };
+    assert.deepEqual(viewParameters(changed, first).query.group?.collapsed, ["first"]);
+    assert.deepEqual(viewParameters(changed, second).query.group?.collapsed, ["second"]);
+    assert.equal(viewParameters(changed, first).infoWidth, 320);
+    assert.equal(viewParameters(changed, first).columns?.[0].width, 250);
+    assert.deepEqual(changed.query.group?.collapsed, []);
+    assert.deepEqual(viewParameters({ ...changed, id: randomUUID() }, first).query.group?.collapsed, []);
 });

@@ -1,4 +1,5 @@
 <header class="library-toolbar">
+    {#if views}<SavedViewMenu {views} />{/if}
     {@render head?.()}
     <div class="search" class:pending><Input
         search
@@ -158,9 +159,11 @@
     import IconButton from "../base/IconButton.svelte";
     import Menu from "../base/Menu.svelte";
     import Popover from "../base/Popover.svelte";
+    import SavedViewMenu, { type TableViewActions } from "./SavedViewMenu.svelte";
 
     type Props = {
         keyword?: string;
+        views?: TableViewActions;
         filterOpen?: boolean;
         query?: ViewQuery;
         busy?: boolean;
@@ -184,6 +187,7 @@
 
     let {
         query,
+        views,
         sort = [],
         keyword = $bindable(""),
         filterOpen = $bindable(false),

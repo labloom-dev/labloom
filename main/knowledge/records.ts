@@ -349,6 +349,11 @@ function listFilter(query: Omit<PageQuery, "sort">, bindings: Record<string, str
         where.push("p.kind = ?");
         params.push(query.kind);
     }
+    if (query.excludeKind) {
+        where.push("p.kind != ?");
+        params.push(query.excludeKind);
+    }
+    if (query.untagged) where.push("NOT EXISTS (SELECT 1 FROM page_attrs a, json_each(a.value) WHERE a.page_id=p.id AND a.attr_id='tags')");
     if (query.pinned !== undefined) {
         where.push("p.id IN (SELECT page_id FROM page_attrs WHERE attr_id='pinned' AND value=?)");
         params.push(Number(query.pinned));
@@ -389,6 +394,8 @@ function listRows(query: PageQuery): { selected: ListRow[]; total: number } {
     if (!record(query) || (query.kind && !pageKinds.includes(query.kind)) || (query.keyword !== undefined && typeof query.keyword !== "string") ||
         (query.pinned !== undefined && typeof query.pinned !== "boolean") || (query.deleted !== undefined && typeof query.deleted !== "boolean") ||
         (query.sort && !["modified", "created", "title"].includes(query.sort)) || (query.tags && (!Array.isArray(query.tags) || !query.tags.every(t => typeof t === "string"))) ||
+        (query.untagged !== undefined && typeof query.untagged !== "boolean") ||
+        (query.excludeKind !== undefined && !pageKinds.includes(query.excludeKind)) ||
         (query.attributes && !record(query.attributes))) throw new LabloomError({ kind: "page-invalid-query" });
     const offset = query.offset ?? 0, limit = query.limit ?? 50;
     if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1) throw new LabloomError({ kind: "page-invalid-range" });

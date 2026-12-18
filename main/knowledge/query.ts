@@ -301,6 +301,10 @@ function lookup(input: Lookup, columns?: string[], visibleGroups?: number): View
     const context = queryContext(input.language), { zone, language } = context;
     const defs = new Map(definitions().map(def => [def.id, type === "trash" && def.id === "recycled_at" ? { ...def, hidden: false } : def]));
     let query = repairViewQuery(type === "papers" ? repairPaperQuery(input.query) : input.query, defs);
+    if ((type === "library" || type === "papers") && input.viewId && query.conditions.length !== input.query.conditions.length) {
+        if (input.session) projections.delete(input.session);
+        return { ids: [], titles: [] };
+    }
     const board = type === "user" && !!input.board;
     const missingPages = type === "user" ? missingFilterPages(query.conditions, defs) : [];
     if (missingPages.length) query = repairFilterPages(query, defs, new Set(missingPages));

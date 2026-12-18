@@ -1,5 +1,8 @@
 {
     "failure": {
+        "saved-view-name-required": "Enter a name for the view.",
+        "saved-view-name-duplicate": "A view with this name already exists in this table.",
+        "saved-view-unavailable": "The saved view is unavailable.",
         "annotation-position-stale": "The annotation position changed elsewhere. Cancel and start again.",
         "workspace-corrupt-live": "The open workspace database is corrupted.",
         "workspace-saving-stopped": "The workspace has stopped saving.",
@@ -879,6 +882,31 @@
         "ungrouped": "Ungrouped",
         "currentPage": "Current page"
     },
+        "savedView": {
+            "all": "All",
+            "choose": "Choose view",
+            "name": "View name",
+            "save": "Save View…",
+            "saveTitle": "Save view",
+            "saveName": "Save",
+            "rename": "Rename…",
+            "renameTitle": "Rename view",
+            "copy": "Duplicate View…",
+            "copyTitle": "Duplicate view",
+            "temporary": "Open in Temporary View",
+            "pin": "Pin",
+            "unpin": "Unpin",
+            "delete": "Delete…",
+            "deleteTitle": "Delete view",
+            "deleteBody": "Delete “{{name}}”? Its pages will remain in the workspace.",
+            "deleteAction": "Delete",
+            "open": "Open",
+            "openNew": "Open in New Tab",
+            "untagged": "Untagged",
+            "invalidSort": "Removed sorting by “{{field}}” from “{{view}}”.",
+            "invalidGroup": "Removed grouping by “{{field}}” from “{{view}}”.",
+            "invalidCondition": "{{condition}} (unavailable)"
+        },
     "table": {
         "sort": "Sort",
         "group": "Group",

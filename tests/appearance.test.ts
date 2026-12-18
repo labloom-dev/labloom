@@ -335,6 +335,56 @@ test("workspace settings merge, survive reopen and stay out of page timestamps a
     assert.deepEqual(workspaceSettings.get().feedKeywords, feedKeywords);
 });
 
+test("saved views validate names, preserve insertion order, and persist only shared configuration", t => {
+    const opened = session.open(folder(), "create");
+    t.after(() => session.close());
+    const changes: ReturnType<typeof workspaceSettings.listSavedViews>[] = [];
+    t.after(workspaceSettings.subscribeSavedViews(views => changes.push(views)));
+    const config = {
+        query: { conditions: [], sort: [], group: { field: { kind: "attribute" as const, id: "created_at" }, granularity: "day" as const, collapsed: ["group"] }, search: "temporary" },
+        columns: [{ id: "title", width: 180, selected: true }]
+    };
+    const input = { ...config, name: "  Reading  ", source: "library" as const, selected: ["item"], scroll: 120 };
+    const historyBefore = history.state(workspaceHistory);
+    assert.throws(() => workspaceSettings.createSavedView({ ...input, name: " " }), hasFailure("saved-view-name-required"));
+    const first = workspaceSettings.createSavedView(input);
+    assert.equal(first.name, "Reading");
+    assert.deepEqual(first.query.group?.collapsed, []);
+    assert.deepEqual(first.columns, [{ id: "title", width: 180 }]);
+    assert.equal(Object.hasOwn(first, "selected"), false);
+    assert.equal(Object.hasOwn(first, "scroll"), false);
+    assert.equal(Object.hasOwn(first.query, "search"), false);
+    assert.throws(() => workspaceSettings.createSavedView({ ...input, name: "READING" }), hasFailure("saved-view-name-duplicate"));
+    const second = workspaceSettings.createSavedView({ ...input, source: "papers" });
+    assert.equal(second.name, first.name);
+    const updated = workspaceSettings.updateSavedView(first.id, { columns: [{ id: "title", width: 240 }] });
+    assert.deepEqual(updated.query, first.query);
+    const renamed = workspaceSettings.renameSavedView(first.id, "In progress");
+    assert.deepEqual(renamed.columns, updated.columns);
+    const pinned = workspaceSettings.pinSavedView(first.id, true);
+    const copy = workspaceSettings.copySavedView(first.id, "Next");
+    assert.deepEqual(copy.query, pinned.query);
+    assert.equal(copy.pinned, false);
+    assert.equal(pinned.pinned, true);
+    assert.throws(() => workspaceSettings.update({ savedViews: [] } as never), hasFailure("invalid-argument"));
+    assert.deepEqual(workspaceSettings.listSavedViews().map(view => view.id), [first.id, second.id, copy.id]);
+    workspaceSettings.deleteSavedView(second.id);
+    assert.throws(() => workspaceSettings.deleteSavedView(second.id), hasFailure("saved-view-unavailable"));
+    assert.deepEqual(changes.map(views => views.length), [1, 2, 2, 2, 2, 3, 2]);
+    assert.deepEqual(history.state(workspaceHistory), historyBefore);
+    const row = opened.database.prepare("SELECT settings FROM workspace_meta").pluck().get() as string;
+    const stored = JSON.parse(row);
+    assert.deepEqual(stored.savedViews, [pinned, copy]);
+    opened.database.prepare("UPDATE workspace_meta SET settings=?").run(JSON.stringify({
+        ...stored, savedViews: [pinned, { ...copy, id: randomUUID(), columns: [{ id: "title", width: 0 }] }, copy]
+    }));
+    session.close();
+    const warnings = t.mock.method(console, "warn", () => { });
+    session.open(opened.info.path, "open");
+    assert.deepEqual(workspaceSettings.listSavedViews(), [pinned, copy]);
+    assert.ok(warnings.mock.calls.some(call => call.arguments[0] === "Invalid saved view; skipping entry"));
+});
+
 test("invalid workspace tab layout falls back independently of valid keywords and logs the problem", t => {
     const opened = session.open(folder(), "create");
     t.after(() => session.close());

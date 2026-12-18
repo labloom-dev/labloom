@@ -21,6 +21,7 @@ import { type IconName } from "../utils/Icon.svelte";
 import { type TabID } from "./defs";
 import { tableHeader, pageHeader } from "../Knowledge/pageHeader";
 import { pageTitle } from "./pageTitles";
+import * as savedViews from "../Knowledge/savedViews.svelte";
 
 export type ViewProps<K extends keyof ViewParams> = {
     tabId: string;
@@ -47,8 +48,8 @@ const standalone = (screen: Component): Component<{ tabId: string }> => (anchor,
 const views: { [K in keyof ViewParams]: Definition<K> } = {
     page: { component: PageView, header: pageHeader, title: p => pageTitle(p.page.id), history: p => ({ kind: "page", id: p.page.id }), keepMounted: true },
     "view-block": { component: ViewBlockTab, title: p => viewBlockTitle(p.pageId, p.blockId), history: p => ({ kind: "page", id: p.pageId }), keepMounted: true },
-    library: { component: Table, header: tableHeader, title: named("command.library"), history: workspace, keepMounted: true },
-    papers: { component: Table, header: tableHeader, title: named("command.papers"), history: workspace, keepMounted: true },
+    library: { component: Table, header: tableHeader, title: p => toStore(() => savedViews.savedView(p.viewId)?.name ?? i18n.t("command.library")), history: workspace, keepMounted: true },
+    papers: { component: Table, header: tableHeader, title: p => toStore(() => savedViews.savedView(p.viewId)?.name ?? i18n.t("command.papers")), history: workspace, keepMounted: true },
     trash: { component: Table, header: (id, params) => tableHeader(id, params, true), title: named("shell.trashView"), history: workspace, keepMounted: true },
     calendar: { component: Calendar, title: named("command.calendar"), history: workspace, keepMounted: true, header: id => ({ buttons: [], menu: viewMenu(id) }) },
     overview: { component: Overview, title: named("command.overview"), history: workspace, keepMounted: false, header: id => ({ buttons: [], menu: viewMenu(id) }) },
