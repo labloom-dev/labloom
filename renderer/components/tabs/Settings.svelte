@@ -35,11 +35,10 @@
                                 {#if modified}
                                     <IconButton
                                         icon="undo"
-                                        label={t("settings.reset")}
+                                        label={t("settings.reset", { value: field.initialText })}
                                         onclick={() => {
                                             if (field.key === "limit") clearLimit();
-                                            if (field.key === "timeZone") previewZone(String(field.initial));
-                                            else field.change(field.initial);
+                                            void change(field, field.initial);
                                         }}
                                     />
                                 {/if}
@@ -55,18 +54,17 @@
                                             options={zones}
                                             bind:value={() => String(value), () => {}}
                                             disabled={!preferences.loaded}
-                                            onchange={previewZone}
+                                            onchange={zone => void change(field, zone)}
                                         />
                                     {:else if field.key === "dateReminderTime"}
                                         <Input
                                             label={field.name}
                                             type="time"
-                                            value={String(value)}
+                                            value={timeText ?? String(value)}
                                             disabled={!preferences.loaded}
-                                            inputProps={{ step: 60, onblur: event => {
-                                                if (!event.currentTarget.value) event.currentTarget.value = String(value);
-                                            } }}
-                                            onchange={field.change}
+                                            oninput={text => timeText = text}
+                                            inputProps={{ step: 60, onblur: () => timeText = null }}
+                                            onchange={text => void change(field, text).finally(() => timeText = null)}
                                         />
                                     {:else if field.key === "intervalMinutes"}
                                         <RefreshInterval minutes={Number(value)} disabled={!preferences.loaded} onchange={field.change} />
@@ -81,7 +79,7 @@
                                                 limitText = text;
                                                 invalidLimit = false;
                                             }}
-                                            inputProps={{ inputmode: "numeric", onblur: applyLimit, onkeydown: limitKeys }}
+                                            inputProps={{ inputmode: "numeric", onblur: () => applyLimit(field), onkeydown: event => limitKeys(event, field) }}
                                         />
                                         {#if invalidLimit}<div class="error">{t("settings.invalidHistoryLimit")}</div>{/if}
                                     {:else}
@@ -122,15 +120,6 @@
         </div>
     </div>
 </div>
-<ConfirmDialog
-    bind:open={zonePreviewOpen}
-    title={t("settings.timeZonePreview")}
-    body={t("settings.timeZonePreviewBody", zonePreview)}
-    confirmLabel={t("dialog.confirm")}
-    cancelLabel={t("dialog.cancel")}
-    dismissOutside={false}
-    onconfirm={() => void savePreferences({ appearance: { timeZone: proposedZone } })}
-/>
 
 
 <style>
@@ -255,20 +244,21 @@
 
 
 <script lang="ts">
-    import { onMount, tick } from "svelte";
+    import { onMount } from "svelte";
     import { isComposingKey, settingsShortcuts } from "../../../shared/content/commands";
-    import { nowSeconds, resolveTimeZone, secondsToDay, secondsToMinute, wallToSeconds } from "../../../shared/content/time";
+    import { resolveTimeZone } from "../../../shared/content/time";
     import { definitions } from "../../../shared/settings/definitions";
     import { type Workspace } from "../../../shared/types/startup";
     import { platform } from "../../keys";
     import { openDestination } from "../layout/navigation";
     import { values, loadAppearance, preferences, savePreferences } from "../layout/preferences.svelte";
     import { message, t, failure, type ErrorValue } from "../../i18n.svelte";
+    import { ask } from "../Knowledge/confirmation.svelte";
+    import { perform } from "../Knowledge/feedback.svelte";
     import { categories, categoryName, rows } from "./settingsRows";
     import Button from "../base/Button.svelte";
     import Checkbox from "../base/Checkbox.svelte";
     import Combobox from "../base/Combobox.svelte";
-    import ConfirmDialog from "../base/ConfirmDialog.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
     import RefreshInterval from "../Feed/RefreshInterval.svelte";
@@ -288,18 +278,6 @@
 
     const supportedZones = Intl.supportedValuesOf("timeZone");
     let systemZone = $state(resolveTimeZone("system"));
-    let proposedZone = $state("");
-    let zonePreviewOpen = $state(false);
-    let zonePreview = $state({ current: "", before: "", proposed: "", after: "" });
-    function previewZone(next: string): void {
-        const current = values.appearance.timeZone;
-        if (next === current) return;
-        const before = resolveTimeZone(current), after = resolveTimeZone(next);
-        const example = wallToSeconds(secondsToDay(nowSeconds(), before) + "T09:30", before);
-        zonePreview = { current: before, before: secondsToMinute(example, before), proposed: after, after: secondsToMinute(example, after) };
-        proposedZone = next;
-        void tick().then(() => zonePreviewOpen = true);
-    }
     const zones = $derived([
         { value: "system", label: t("settings.system"), detail: systemZone },
         ...[...new Set(["UTC", ...supportedZones, values.appearance.timeZone])].filter(name => name !== "system").sort()
@@ -307,6 +285,7 @@
     ]);
     let limitText = $state<string | null>(null);
     let invalidLimit = $state(false);
+    let timeText = $state<string | null>(null);
     let workspace = $state<Workspace | null>(null);
     let workspaceError = $state<ErrorValue>("");
     let query = $state("");
@@ -387,19 +366,28 @@
         invalidLimit = false;
     }
 
-    function applyLimit(): void {
+    /** Asks first when saving the value would drop undo records or expire reminders. */
+    async function change(field: typeof rows[number], value: string | number | boolean | null): Promise<void> {
+        await perform(async () => {
+            const { records, reminders } = await window.api.settings.impact(field.patch(value));
+            const lines = [...records ? [t("settings.losesRecords", { count: records })] : [], ...reminders ? [t("settings.expiresReminders", { count: reminders })] : []];
+            if (!lines.length || await ask(() => t("settings.confirmChange"), () => lines.join("\n"), [], true)) field.change(value);
+        });
+    }
+
+    function applyLimit(field: typeof rows[number]): void {
         if (limitText === null) return;
         const text = limitText.trim(), limit = text ? Number(text) : null;
         invalidLimit = !definitions.history.limit.valid(limit) || !!text && !/^\d+$/.test(text);
         if (invalidLimit) return;
         clearLimit();
-        if (limit !== values.history.limit) void savePreferences({ history: { limit } });
+        if (limit !== values.history.limit) void change(field, limit);
     }
 
-    function limitKeys(event: KeyboardEvent): void {
+    function limitKeys(event: KeyboardEvent, field: typeof rows[number]): void {
         if (isComposingKey(event) || event.key !== settingsShortcuts.apply) return;
         event.preventDefault();
         event.stopPropagation();
-        applyLimit();
+        applyLimit(field);
     }
 </script>

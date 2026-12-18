@@ -43,7 +43,7 @@ export function isTableView(type: string | undefined): type is TableViewType {
 }
 
 export function defaultColumns(preset: TableViewType | "trash"): TableColumn[] {
-    const ids = preset === "papers" ? ["title", "paper_authors", "paper_year", "paper_venue", "created_at"]
+    const ids = preset === "papers" ? ["title", "paper_authors", "paper_year", "paper_doi", "tags"]
         : preset === "trash" ? ["title", "kind", "recycled_at"] : ["title", "kind", "tags", "modified_at"];
     return ids.map(id => ({ id }));
 }

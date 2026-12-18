@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import * as settings from "../main/settings/store";
 import * as effects from "../main/settings/effects";
+import { settingsImpact } from "../main/settings/impact";
+import { workspaceHistory } from "../shared/history/ipc";
+import { excess } from "../main/knowledge/historyState";
 import * as workspaceSettings from "../main/workspaceSettings";
 import * as startup from "../main/startup/startup";
 import * as session from "../main/session";
@@ -221,6 +224,33 @@ test("invalid settings are backed up intact and startup reports the backup path"
     startup.close();
 });
 
+test("a settings change reports the undo records and reminders it would discard", async t => {
+    fixture(t);
+    effects.initialize();
+    t.after(() => effects.release());
+    settings.update({ appearance: { timeZone: "UTC" } });
+    let clock = Date.parse("2026-12-15T00:00:00Z");
+    session.open(folder(), "create", { clock: () => clock });
+    t.after(() => session.close());
+    const page = edits.create(workspaceHistory, "A", { schedule_date: dayToSeconds("2026-12-15") });
+    edits.create(workspaceHistory, "B");
+    timers.set(page.id, "schedule_date", 0, true);
+    const pending = (): number => session.getNative().prepare("SELECT count(*) FROM timers WHERE pending=1 AND state='enabled'").pluck().get() as number;
+    assert.deepEqual(settingsImpact({ history: { limit: 1 } }), { records: 1, reminders: 0 });
+    assert.deepEqual(settingsImpact({ history: { limit: 2 } }), { records: 0, reminders: 0 });
+    assert.deepEqual(settingsImpact({ appearance: { dateReminderTime: "10:00" } }), { records: 0, reminders: 0 });
+    clock = Date.parse("2026-12-15T08:00:00Z");
+    assert.deepEqual(settingsImpact({ appearance: { dateReminderTime: "07:30" } }), { records: 0, reminders: 1 });
+    assert.deepEqual(settingsImpact({ appearance: { timeZone: "Asia/Shanghai" } }), { records: 0, reminders: 1 });
+    assert.equal(pending(), 1);
+    settings.update({ history: { limit: 1 }, appearance: { dateReminderTime: "07:30" } });
+    assert.equal(excess(1), 1);
+    assert.equal(pending(), 1);
+    await settings.flush(settings.get().settingsRevision);
+    assert.equal(excess(1), 0);
+    assert.equal(pending(), 0);
+});
+
 test("time preferences recalculate and persist date reminders without shifting exact deadlines", async t => {
     const root = fixture(t), path = folder();
     effects.initialize();
@@ -239,13 +269,17 @@ test("time preferences recalculate and persist date reminders without shifting e
     assert.equal(before, wallToSeconds("2027-01-01T09:00", "UTC"));
     const observed: events.Event[] = [];
     t.after(events.subscribe(event => observed.push(event)));
+    const save = (): Promise<unknown> => settings.flush(settings.get().settingsRevision);
     settings.update({ appearance: { timeZone: "Asia/Shanghai", language: "en" } });
+    assert.equal(due("schedule_date"), before);
+    await save();
     assert.equal(due("schedule_date"), before - 8 * 3600);
     assert.equal(due("schedule_end"), exact);
     assert.ok(observed.some(event => event.type === "reminder-timers-due"));
     assert.equal(records.get(page.id).attributes.modified_at, modified);
     for (const bad of ["24:00", "8:30", "08:30:00", ""]) assert.equal(settings.update({ appearance: { dateReminderTime: bad } }).success, false);
     assert.equal(settings.update({ appearance: { dateReminderTime: "08:30" } }).success, true);
+    await save();
     const changed = wallToSeconds("2027-01-01T08:30", "Asia/Shanghai");
     assert.equal(due("schedule_date"), changed);
     assert.equal(due("schedule_end"), exact);

@@ -200,11 +200,15 @@ export function finish(captures: Capture[], invalid: Invalidation[], pages: stri
             }
         }
     }
-    trim(settings.get().settings.history.limit, changed);
+    trim(settings.saved().history.limit, changed);
     events.historyChanged([...changed].map(timeline => timeline.source));
 }
-settings.subscribe(snapshot => {
+/** How many retained records a lower limit would drop. */
+export function excess(limit: number | null): number {
+    return limit === null ? 0 : Math.max(0, entries.size - limit);
+}
+settings.subscribe(() => {
     const changed = new Set<Timeline>();
-    trim(snapshot.settings.history.limit, changed);
+    trim(settings.saved().history.limit, changed);
     events.historyChanged([...changed].map(timeline => timeline.source));
 });

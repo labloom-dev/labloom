@@ -26,6 +26,7 @@ export type SettingsSnapshot = {
     readonly saving: boolean;
     readonly error: FailureInfo | null;
 };
+export type SettingsImpact = { records: number; reminders: number };
 export type SettingsResult =
     | { success: true; snapshot: SettingsSnapshot }
     | { success: false; snapshot: SettingsSnapshot; error: FailureInfo };

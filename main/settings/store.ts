@@ -13,6 +13,7 @@ let loaded = false;
 let generation = 0;
 let settings: Settings = structuredClone(defaultSettings);
 let currentText = JSON.stringify(settings), savedText: string | null = null;
+let savedSettings = settings;
 let revision = 0, settingsRevision = 0, savedRevision = -1, pendingSaves = 0;
 let error: FailureInfo | null = null;
 let writes: Promise<void> = Promise.resolve();
@@ -32,6 +33,7 @@ export function initialize(root: string): Pick<LoadResult, "notice"> {
     settings = structuredClone(defaultSettings);
     currentText = JSON.stringify(settings);
     savedText = null;
+    savedSettings = settings;
     revision = settingsRevision = pendingSaves = 0;
     savedRevision = -1;
     writes = Promise.resolve();
@@ -41,6 +43,7 @@ export function initialize(root: string): Pick<LoadResult, "notice"> {
         const result = readSettings(path);
         settings = structuredClone(result.settings);
         currentText = JSON.stringify(settings);
+        savedSettings = settings;
         savedText = result.savedText;
         savedRevision = currentText === savedText ? settingsRevision : -1;
         loaded = true;
@@ -58,6 +61,10 @@ export function get(): SettingsSnapshot {
         settings: structuredClone(settings), revision, settingsRevision, savedRevision,
         dirty: currentText !== savedText, saving: pendingSaves > 0, error: error ? structuredClone(error) : null
     });
+}
+/** Settings whose effects cannot be taken back wait until they have reached the disk. */
+export function saved(): Settings {
+    return savedSettings;
 }
 export function subscribe(listener: (snapshot: SettingsSnapshot) => void): () => void {
     listeners.add(listener);
@@ -124,6 +131,7 @@ export function flush(target: number): Promise<SettingsResult> {
             if (text !== savedText || run !== generation) await writeSettings(destination, JSON.stringify(captured, null, 4));
             if (run === generation) {
                 savedText = text;
+                savedSettings = captured;
                 savedRevision = version;
                 error = null;
             }

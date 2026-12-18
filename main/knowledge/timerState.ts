@@ -25,6 +25,10 @@ const reminderCondition = "attr_id NOT IN ('feed_refresh','repeat_rule')";
 const columns = `id,attr_id AS attrId,lead_seconds AS leadSeconds,exact_at AS exactAt,
     planned_at AS plannedAt,due_at AS dueAt,pending,state`;
 
+function invalidWallTime(error: unknown): boolean {
+    return error instanceof LabloomError && ["time-dst-gap", "time-dst-overlap"].includes(error.failure.kind);
+}
+
 function timingOf(row: TimerRow): ReminderTiming {
     return row.exactAt === null ? { kind: "relative", leadSeconds: row.leadSeconds } : { kind: "absolute", at: row.exactAt };
 }
@@ -157,7 +161,7 @@ export function recalculate(pageId: string, fields?: string[], options: { genera
                 at = calculateDue(definition.type, page.attributes[row.attrId], timingOf(row));
             }
             catch (error) {
-                if (!(error instanceof LabloomError) || !["time-dst-gap", "time-dst-overlap"].includes(error.failure.kind)) throw error;
+                if (!invalidWallTime(error)) throw error;
                 at = null;
                 invalid = true;
             }
@@ -179,6 +183,25 @@ export function recalculate(pageId: string, fields?: string[], options: { genera
     if (page.kind === "feed" && fields && feedChange) reconcileFeedTimer(workspace.database(), pageId, page.attributes, time,
         fields.some(id => id === "feed_url" || id === "feed_status"), fields.includes("deleted") && !page.attributes.deleted);
     return { changed, expired };
+}
+
+/** Pending date reminders that would expire if they were recalculated with these preferences. */
+export function expiringReminders(zone: string, dateReminderTime: string): number {
+    const rows = data.statement(`SELECT t.planned_at AS plannedAt,t.lead_seconds AS leadSeconds,a.type,v.value FROM timers t
+        JOIN attrs_meta a ON a.id=t.attr_id JOIN page_attrs v ON v.page_id=t.page_id AND v.attr_id=t.attr_id
+        WHERE a.type IN ('day','month','year') AND t.exact_at IS NULL AND t.state='enabled' AND t.pending=1`)
+        .all() as { plannedAt: number | null; leadSeconds: number; type: TimePrecision; value: number | null }[];
+    const time = workspace.seconds();
+    return rows.filter(row => {
+        try {
+            const at = reminderDue(row.type, row.value, row.leadSeconds, zone, dateReminderTime);
+            return at !== null && at !== row.plannedAt && at <= time;
+        }
+        catch (error) {
+            if (!invalidWallTime(error)) throw error;
+            return true;
+        }
+    }).length;
 }
 
 export function nextReminderDue(): number | null {

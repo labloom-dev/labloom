@@ -56,6 +56,8 @@ export type CommandContext = {
     setZoom(value: Zoom): void;
     canNavigate(direction: Direction): boolean;
     navigate(direction: Direction): void;
+    canClearHistory(): boolean;
+    clearHistory(): void;
     canCycleTab(): boolean;
     cycleTab(direction: Direction): void;
     focusGroup(index: number): void;
@@ -167,6 +169,7 @@ export const commands = {
     search: define("go", ["Mod+P"], context => context.showSearch(false)),
     back: define("go", ["Alt+ArrowLeft"], context => context.navigate(-1), { mac: ["Mod+["], enabled: context => context.canNavigate(-1) }),
     forward: define("go", ["Alt+ArrowRight"], context => context.navigate(1), { mac: ["Mod+]"], enabled: context => context.canNavigate(1) }),
+    clearHistory: define("go", [], context => context.clearHistory(), { enabled: context => context.canClearHistory() }),
     nextTab: define("go", ["Mod+Tab"], context => context.cycleTab(1), { mac: ["Ctrl+Tab"], enabled: context => context.canCycleTab() }),
     previousTab: define("go", ["Shift+Mod+Tab"], context => context.cycleTab(-1), { mac: ["Ctrl+Shift+Tab"], enabled: context => context.canCycleTab() }),
     group1: define("go", ["Mod+1"], context => context.focusGroup(0), { enabled: context => context.groupCount() >= 1 }),

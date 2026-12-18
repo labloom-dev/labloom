@@ -191,7 +191,10 @@ test("invalidation reconnects the surviving predecessor and successor on one lin
 
 test("the global record limit trims shared roots immediately, on commit, and stops at null", async t => {
     const f = setup(t), a = await f.create(), b = await f.create(), A = pageHistory(a.id), B = pageHistory(b.id), W = workspaceHistory;
-    const limit = (value: number | null): Promise<SettingsResult> => f.call<SettingsResult>(settingsChannels.update, { history: { limit: value } });
+    const limit = async (value: number | null): Promise<void> => {
+        const { snapshot } = await f.call<SettingsResult>(settingsChannels.update, { history: { limit: value } });
+        await f.call(settingsChannels.flush, snapshot.settingsRevision);
+    };
     await f.edit(a, "one", W);
     f.changed(A, W);
     await f.edit(a, "two");

@@ -18,6 +18,7 @@ import { mountedSession, write } from "../Knowledge/pageSessions";
 import { activateTab, canNavigateTabs, closeGroup, closeTabs, focusGroup, navigateTabs, reopenTab, tabsToClose } from "../Tab/api";
 import { type LayoutNode, type TabID } from "../Tab/defs";
 import * as state from "../Tab/state.svelte";
+import * as tabPersistence from "../Tab/persistence.svelte";
 import { createPage, openDestination, splitCurrent } from "./navigation";
 import { exportPapers, viewPaperScope } from "../Knowledge/paperExport";
 import { type PaperExportScope } from "../../../shared/papers/import";
@@ -276,6 +277,8 @@ function context(tabId?: TabID, fromKey = false): CommandContext {
                 if (state.tabState.focusedGroupId === groupId && state.tabState.groups.find(group => group.id === groupId)?.activeTabId === id) focusTabGroup(groupId);
             });
         },
+        canClearHistory: tabPersistence.canClearHistory,
+        clearHistory: () => void feedback.perform(tabPersistence.clearHistory),
         canCycleTab: () => (group?.tabs.length ?? 0) > 1,
         cycleTab(direction) {
             const index = group.tabs.findIndex(tab => tab.id === group.activeTabId), count = group.tabs.length;

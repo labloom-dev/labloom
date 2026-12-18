@@ -9,11 +9,11 @@ let unsubscribe: (() => void) | undefined;
 let stopSpelling: (() => void) | undefined;
 export function initialize(): void {
     unsubscribe?.();
-    let previous = settings.get().settings.appearance;
-    setLocale(previous.language);
+    let previous = settings.saved().appearance;
+    setLocale(settings.get().settings.appearance.language);
     unsubscribe = settings.subscribe(snapshot => {
-        const next = snapshot.settings.appearance;
-        setLocale(next.language);
+        const next = settings.saved().appearance;
+        setLocale(snapshot.settings.appearance.language);
         const recalculate = next.timeZone !== previous.timeZone || next.dateReminderTime !== previous.dateReminderTime;
         previous = next;
         if (recalculate && workspace.ready()) timers.recalculateAll();
