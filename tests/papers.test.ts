@@ -14,6 +14,7 @@ import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { payload } from "../shared/content/blocks";
 import { type AnnotationInput } from "../shared/types/papers";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
+import { setLocale } from "../main/ui/i18n";
 import { finish as recordHistory } from "../main/knowledge/historyState";
 
 function fixture(t: TestContext): ReturnType<typeof createWorkspace> & { knowledge: Knowledge; papers: Papers; history: History } {
@@ -419,4 +420,52 @@ test("purging filtered results preserves a recycled annotation retained by an ex
     assert.equal(knowledge.get(note.id).attributes.deleted, true);
     assert.deepEqual(knowledge.get(note.id).attributes.links, [annotation.id]);
     assert.equal(knowledge.get(annotation.id).attributes.deleted, true);
+});
+
+test("an empty area is stored and retains its localized title after the language changes", async t => {
+    const { papers, knowledge, info } = fixture(t);
+    setLocale("en");
+    t.after(() => setLocale("zh-CN"));
+    const owner = await importPDF(papers, join(info.path, "area.pdf")), fileId = (await papers.resources(owner)).files[0].id;
+    const area = { ...selection(fileId), rectangles: [{ x: 50, y: 400, width: 70, height: 30 }] };
+    await assert.rejects(papers.annotate(owner, area, pageHistory(owner), "yellow", "text"), hasFailure("annotation-invalid-input"));
+    const id = await papers.annotate(owner, area, pageHistory(owner), "green", "area");
+    setLocale("zh-CN");
+    const annotation = (await papers.resources(owner)).annotations.find(item => item.id === id)!;
+    assert.equal(annotation.quote, "");
+    assert.equal(annotation.title, "Page 1 area annotation");
+    assert.equal(knowledge.get(id).title, annotation.title);
+    assert.deepEqual(annotation.rectangles, area.rectangles);
+});
+
+test("moving an annotation updates only its anchor and source text, supports undo and rejects a stale anchor", async t => {
+    const { papers, knowledge, history, info } = fixture(t);
+    const owner = await importPDF(papers, join(info.path, "move.pdf")), fileId = (await papers.resources(owner)).files[0].id;
+    const source = pageHistory(owner), original = selection(fileId), id = await papers.annotate(owner, original, source, "pink");
+    const before = knowledge.get(id), bytes = papers.read(fileId);
+    const moved = { ...original, rectangles: [{ x: 150, y: 690, width: 60, height: 30 }] };
+    assert.equal(await papers.prepareAnnotation(owner, moved), true);
+    assert.equal(papers.moveAnnotation(id, original, moved, source, "area").status, "saved");
+    const current = knowledge.get(id);
+    assert.notDeepEqual(current.attributes.annotation_position, before.attributes.annotation_position);
+    for (const [attr, value] of Object.entries(before.attributes)) {
+        if (["annotation_position", "annotation_quote", "annotation_context", "annotation_extractor"].includes(attr)) continue;
+        assert.deepEqual(current.attributes[attr], value, attr);
+    }
+    assert.deepEqual(current.blocks, before.blocks);
+    assert.equal(current.title, before.title);
+    const currentHistory = history.state(source);
+    assert.throws(() => papers.moveAnnotation(id, original, moved, source, "area"), hasFailure("annotation-position-stale"));
+    const foreign = await importPDF(papers, join(info.path, "foreign.pdf"));
+    const foreignId = (await papers.resources(foreign)).files[0].id;
+    assert.equal(await papers.prepareAnnotation(foreign, selection(foreignId)), true);
+    assert.throws(() => papers.moveAnnotation(id, moved, selection(foreignId), source, "area"), hasFailure("paper-file-removed"));
+    assert.throws(() => papers.moveAnnotation(id, moved, { ...moved, rectangles: [{ x: 600, y: 800, width: 50, height: 10 }] }, source, "area"), hasFailure("annotation-outside-page"));
+    assert.deepEqual(history.state(source), currentHistory);
+    assert.deepEqual(knowledge.get(id).attributes, current.attributes);
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.deepEqual(knowledge.get(id).attributes.annotation_position, before.attributes.annotation_position);
+    assert.equal(history.apply(source, "redo").status, "saved");
+    assert.deepEqual(knowledge.get(id).attributes.annotation_position, current.attributes.annotation_position);
+    assert.deepEqual(papers.read(fileId), bytes);
 });

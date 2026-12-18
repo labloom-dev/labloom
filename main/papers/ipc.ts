@@ -100,6 +100,7 @@ export function registerPapersIPCs(window: BrowserWindow): void {
         readFile: route(typia.createAssert<Args<"readFile">>(invalid), papers.read),
         unlockPDF: route(typia.createAssert<Args<"unlockPDF">>(invalid), papers.unlockPDF),
         changeAnnotation: route(typia.createAssert<Args<"changeAnnotation">>(invalid), papers.changeAnnotation),
+        moveAnnotation: route(typia.createAssert<Args<"moveAnnotation">>(invalid), papers.moveAnnotation),
         position: route(typia.createAssert<Args<"position">>(invalid), papers.position),
         deleteAnnotation: route(typia.createAssert<Args<"deleteAnnotation">>(invalid), papers.deleteAnnotation),
         prepareAnnotation: route(typia.createAssert<Args<"prepareAnnotation">>(invalid), papers.prepareAnnotation),

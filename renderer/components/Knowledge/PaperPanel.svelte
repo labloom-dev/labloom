@@ -10,6 +10,22 @@
             if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) dropping = false;
         }}
     >
+        {#if adjustment}
+            <div class="adjustment-bar">
+                <Button
+                    variant={adjustment.mode === "text" ? "primary" : "secondary"}
+                    disabled={adjustment.applying}
+                    onclick={() => setAdjustmentMode("text")}
+                >{t("reader.selectionText")}</Button>
+                <Button
+                    variant={adjustment.mode === "region" ? "primary" : "secondary"}
+                    disabled={adjustment.applying}
+                    onclick={() => setAdjustmentMode("region")}
+                >{t("reader.selectionRegion")}</Button>
+                <Button variant="primary" disabled={!canApplyAdjustment} onclick={() => void applyAdjustment()}>{t("reader.applyAdjustment")}</Button>
+                <Button disabled={adjustment.applying} onclick={() => finishAdjustment()}>{t("dialog.cancel")}</Button>
+            </div>
+        {/if}
         {#if pdfs.length}
             <Reader
                 bind:this={reader}
@@ -18,8 +34,15 @@
                 {viewState}
                 {annotations}
                 highlightId={selectedId}
-                {locateHighlight}
-                onHighlightLocated={request => consumeHighlight(tabId, request)}
+                locateHighlight={adjustment ? null : locateHighlight}
+                onHighlightLocated={handleLocatedHighlight}
+                adjustMode={adjustment?.mode}
+                adjustingHighlightId={adjustment?.id}
+                onCancelAdjustment={() => {
+                    if (!adjustment?.applying) finishAdjustment();
+                }}
+                regionDisabled={locked || busy}
+                selectionDisabled={locked || busy || !!adjustment?.applying}
                 {anchor}
                 onAnchorChange={value => measuredAnchor = value}
                 {focusSelectionTools}
@@ -36,6 +59,7 @@
                             <Select
                                 label={t("reader.pdfFile")}
                                 value={fileId}
+                                disabled={!!adjustment}
                                 options={pdfs.map(file => ({ value: file.id, label: file.originalName }))}
                                 onchange={id => {
                                     if (!id || id === fileId) return;
@@ -174,6 +198,11 @@
         >
             {#snippet actions(readOnly)}
                 {@render swatches(annotations.find(item => item.id === note.id)?.color, color => recolor(note.id, color), readOnly || busy)}
+                <Button
+                    variant="text"
+                    disabled={readOnly || busy || !annotations.some(item => item.id === note.id)}
+                    onclick={() => void beginAdjustment(note.id, note)}
+                >{t("reader.adjustRange")}</Button>
                 <IconButton
                     icon="trash"
                     label={t("reader.deleteAnnotation")}
@@ -195,10 +224,20 @@
     }
     .pdf-area {
         display: flex;
+        flex-direction: column;
         position: relative;
         flex: 1;
         min-width: 0;
         min-height: 0;
+        background: var(--ui-surface-panel);
+    }
+    .adjustment-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--ui-space-2);
+        padding: var(--ui-space-2);
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
         background: var(--ui-surface-panel);
     }
     .pdf-area.dropping::after {
@@ -332,13 +371,23 @@
         anchor: ReaderAnchor;
         position: Point | null;
     };
-    type AnnotationSlot = { note: OpenAnnotation | null };
+    type AdjustmentMode = "text" | "region";
+    type Adjustment = {
+        id: string;
+        original: AnnotationPosition;
+        mode: AdjustmentMode;
+        input: AnnotationInput | null;
+        applying: boolean;
+        note: OpenAnnotation | null;
+        returnTabId?: string;
+    };
+    type AnnotationSlot = { note: OpenAnnotation | null; adjustment: Adjustment | null };
     // A split can rebuild the group while its tab and page session survive.
     const annotationSlots = new WeakMap<PageSession, AnnotationSlot>();
     function slotFor(session: PageSession): AnnotationSlot {
         const existing = annotationSlots.get(session);
         if (existing) return existing;
-        const slot = $state<AnnotationSlot>({ note: null });
+        const slot = $state<AnnotationSlot>({ note: null, adjustment: null });
         annotationSlots.set(session, slot);
         return slot;
     }
@@ -352,15 +401,17 @@
     import { annotationColors } from "../../../shared/content/annotations";
     import { isComposingKey } from "../../../shared/content/commands";
     import { type PageRecord } from "../../../shared/types/content";
-    import { type AnnotationInput, type Attachment, type PaperAnnotation } from "../../../shared/types/papers";
+    import { type AnnotationInput, type AnnotationPosition, type Attachment, type PaperAnnotation } from "../../../shared/types/papers";
     import { type ViewParams } from "../../../shared/workspace/View";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
+    import { copyData } from "../copyData";
     import IconButton from "../base/IconButton.svelte";
     import Tooltip from "../base/Tooltip.svelte";
     import Select from "../base/Select.svelte";
     import { showLayer } from "../base/topLayer";
     import { openPage } from "../layout/navigation";
+    import { activateTab } from "../Tab/api";
     import { AnchorLayout, controlsReaderView } from "../Reader/anchorLayout";
     import { type ReaderAnchorGeometry, type ReaderSource, type ReaderViewState } from "../Reader/defs";
     import Reader from "../Reader/Reader.svelte";
@@ -373,7 +424,7 @@
     import { importPapers } from "./libraryImport.svelte";
     import { write } from "./pageSessions";
     import PageInformation from "./PageInformation.svelte";
-    import { consumeHighlight, highlightRequests } from "../Tab/anchors";
+    import { consumeHighlight, highlightRequests, type HighlightRequest } from "../Tab/anchors";
 
     type Params = ViewParams["page"];
 
@@ -395,6 +446,7 @@
     let viewState = $state.raw<ReaderViewState>();
     let reader = $state<Reader>();
     let selection = $state.raw<AnnotationInput | null>(null);
+    let selectionMode: "text" | "area" = "text";
     let selectedId = $state<string | null>(null);
     const annotationSlot = untrack(() => slotFor(session));
     let toolsOpen = $state(false);
@@ -424,6 +476,9 @@
     const locked = $derived(!!page.attributes.deleted);
     const visible = $derived(tabState.groups.some(group => group.activeTabId === tabId));
     const opened = $derived(annotationSlot.note);
+    const adjustment = $derived(annotationSlot.adjustment);
+    const canApplyAdjustment = $derived(!!adjustment?.input && !adjustment.applying && !locked &&
+        adjustment.original.fileId === fileId && pdfs.some(file => file.id === fileId) && annotations.some(item => item.id === adjustment.id));
     const editorId = $derived(opened?.id ?? null);
     const filesKey = $derived(JSON.stringify(page.attributes.paper_files ?? []));
     const locateHighlight = $derived(highlightRequests.get(tabId) ?? null);
@@ -441,6 +496,7 @@
         };
     });
     $effect(() => {
+        if (adjustment) return;
         const request = locateHighlight, requested = request?.fileId ?? params.fileId;
         if (!requested || loadedFilesKey !== filesKey) return;
         if (request && !pdfs.some(file => file.id === requested)) {
@@ -481,7 +537,7 @@
             const files = ids.length ? await window.api.papers.files(ids) : [];
             if (sequence !== fileRequest) return;
             pdfs = files.filter(file => file.mediaType === "application/pdf");
-            const requested = pdfs.find(file => file.id === (locateHighlight?.fileId ?? params.fileId));
+            const requested = pdfs.find(file => file.id === (adjustment?.original.fileId ?? locateHighlight?.fileId ?? params.fileId));
             if (requested && requested.id !== fileId) await openFile(requested.id);
             else if (!pdfs.some(file => file.id === fileId)) {
                 const next = pdfs[0];
@@ -507,7 +563,7 @@
         if (!pdfs.some(file => file.id === id)) return;
         const sequence = ++openRequest;
         if ((fileId || opened?.fileId !== id) && !await closeAnnotation()) return;
-        if (sequence !== openRequest || locateHighlight && locateHighlight.fileId !== id) return;
+        if (sequence !== openRequest || !adjustment && locateHighlight && locateHighlight.fileId !== id) return;
         window.dispatchEvent(new Event("workspace-flush"));
         if (id !== fileId) annotations = [];
         resetSelection();
@@ -592,7 +648,12 @@
             tab.id === tabId && tab.view.type === "page" && tab.view.params.page.id === page.id));
     }
 
-    function selectText(value: AnnotationInput | null): void {
+    function selectText(value: AnnotationInput | null, mode: "text" | "area" = "text"): void {
+        if (adjustment) {
+            if (!adjustment.applying) adjustment.input = value;
+            return;
+        }
+        selectionMode = mode;
         selection = value;
         if (value) selectedId = null;
         setToolsOpen(!!value && !locked);
@@ -635,6 +696,7 @@
     }
 
     async function selectHighlight(id: string): Promise<void> {
+        if (adjustment) return;
         const item = annotations.find(annotation => annotation.id === id);
         if (!item || id === editorId) return;
         if (editorId && !await closeAnnotation()) return;
@@ -644,6 +706,7 @@
     }
 
     async function selectFromList(item: PaperAnnotation, at?: Point): Promise<void> {
+        if (adjustment) return;
         if (editorId && !await closeAnnotation()) return;
         setToolsOpen(false);
         selectedId = item.id;
@@ -652,16 +715,87 @@
         if (at) openAnnotation(item.id, item);
     }
 
+    function handleLocatedHighlight(request: HighlightRequest): void {
+        if (!consumeHighlight(tabId, request) || !request.returnTabId) return;
+        void beginAdjustment(request.id, null, request.returnTabId);
+    }
+
+    async function beginAdjustment(id: string, note: OpenAnnotation | null, returnTabId?: string): Promise<void> {
+        const item = annotations.find(annotation => annotation.id === id);
+        if (!item || item.fileId !== fileId || locked || busy || adjustment?.applying) return;
+        if (opened && !await closeAnnotation()) return;
+        if (!hasPaperTab() || locked || item.fileId !== fileId || adjustment?.applying || !annotations.some(annotation => annotation.id === id)) return;
+        resetSelection();
+        reader?.finishRegionSelection();
+        annotationSlot.adjustment = {
+            id, original: { fileId: item.fileId, pageNumber: item.pageNumber, rectangles: item.rectangles },
+            mode: item.quote ? "text" : "region", input: null, applying: false, note, returnTabId
+        };
+        reader?.focusViewer();
+    }
+
+    function setAdjustmentMode(mode: AdjustmentMode): void {
+        if (!adjustment || adjustment.applying || adjustment.mode === mode) return;
+        adjustment.mode = mode;
+        adjustment.input = null;
+        reader?.clearSelection();
+        reader?.focusViewer();
+    }
+
+    function hasPaperTab(): boolean {
+        return tabState.groups.some(group => group.tabs.some(tab =>
+            tab.id === tabId && tab.view.type === "page" && tab.view.params.page.id === page.id));
+    }
+
+    function finishAdjustment(position?: AnnotationPosition): void {
+        const active = adjustment;
+        if (!active) return;
+        annotationSlot.adjustment = null;
+        reader?.clearSelection();
+        if (active.note && fileId === active.original.fileId && !locked && annotations.some(item => item.id === active.id)) {
+            const anchor = position ?? active.original;
+            annotationSlot.note = { ...active.note, anchor: { pageNumber: anchor.pageNumber, rectangles: anchor.rectangles } };
+            selectedId = active.id;
+        }
+        if (active.returnTabId) {
+            const tab = tabState.groups.flatMap(group => group.tabs).find(tab => tab.id === active.returnTabId);
+            if (tab && activateTab(tab.id)) return;
+        }
+        reader?.focusViewer();
+    }
+
+    async function applyAdjustment(): Promise<void> {
+        const active = adjustment;
+        if (!active?.input || !canApplyAdjustment) return;
+        const input = copyData(active.input), original = copyData(active.original), pageId = page.id;
+        active.applying = true;
+        try {
+            if (!await window.api.papers.prepareAnnotation(pageId, input)) return;
+            const result = await write(() => {
+                if (adjustment !== active || !hasPaperTab()) return Promise.resolve(undefined);
+                return window.api.papers.moveAnnotation(active.id, original, input, session.source, active.mode === "text" ? "text" : "area");
+            });
+            if (result?.status === "saved" && hasPaperTab()) finishAdjustment(input);
+        }
+        catch (problem) {
+            knowledgeState.error = failure(problem);
+        }
+        finally {
+            active.applying = false;
+        }
+    }
+
     async function annotate(color: keyof typeof annotationColors): Promise<void> {
         if (locked || busy) return;
-        const input = selection;
-        if (!input) return;
+        const input = selection, mode = selectionMode;
+        if (!input || adjustment) return;
         busy = true;
         try {
             if (!await window.api.papers.prepareAnnotation(page.id, input)) return;
-            const id = await write(() => window.api.papers.annotate(page.id, input, session.source, color));
+            const id = await write(() => window.api.papers.annotate(page.id, input, session.source, color, mode));
             if (!id || input.fileId !== fileId) return;
             selectedId = id;
+            if (mode === "area") reader?.finishRegionSelection();
             reader?.clearSelection();
             openAnnotation(id, input);
         }

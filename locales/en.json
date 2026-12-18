@@ -1,5 +1,6 @@
 {
     "failure": {
+        "annotation-position-stale": "The annotation position changed elsewhere. Cancel and start again.",
         "workspace-corrupt-live": "The open workspace database is corrupted.",
         "workspace-saving-stopped": "The workspace has stopped saving.",
         "database-io": "SQLite could not read or write the workspace database.",
@@ -821,6 +822,10 @@
         "clearHistoryImpact": "The back and forward history and the list of recently opened pages in this workspace will be cleared. Open tabs and undo history are kept."
     },
     "reader": {
+        "adjustRange": "Adjust range",
+        "selectionText": "Text",
+        "selectionRegion": "Area",
+        "applyAdjustment": "Apply",
         "locateOriginal": "Locate original",
         "originalAttachmentUnavailable": "The original attachment is missing or unreadable.",
         "areaHighlight": "Area highlight",
@@ -1101,6 +1106,9 @@
             "dependencyFailed": "The paper selected for reuse could not be saved.",
             "bibtexSyntax": "Invalid BibTeX entry at line {{line}}."
         }
+    },
+    "papers": {
+        "areaAnnotationTitle": "Page {{page}} area annotation"
     },
     "paperType": {
         "journalArticle": "Journal Article",

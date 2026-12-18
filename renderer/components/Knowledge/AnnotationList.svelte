@@ -42,7 +42,7 @@
                     role="img"
                 ></span>
                     {t("reader.annotationPage", { page: item.pageNumber })}</span>
-                <span class="annotation-quote">{item.quote}</span>
+                <span class="annotation-quote">{item.quote || t("reader.areaHighlight")}</span>
                 {#if item.hasText}<span class="annotation-excerpt">{item.excerpt}</span>{/if}
             </div>
         {/each}

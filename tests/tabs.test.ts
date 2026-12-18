@@ -306,11 +306,13 @@ test("broken layout relationships and the previous tab format use the default la
 });
 
 test("PDF location requests are transient and an old reader cannot acknowledge a newer request", () => {
-    requestHighlight("first", "file-a", "note");
+    requestHighlight("first", "file-a", "note", "source");
     const first = highlightRequests.get("first")!;
+    assert.equal(first.returnTabId, "source");
     requestHighlight("first", "file-a", "note");
     assert.equal(consumeHighlight("first", first), false);
     const second = highlightRequests.get("first")!;
+    assert.equal(second.returnTabId, undefined);
     requestHighlight("other", "file-b", "other-note");
     assert.equal(consumeHighlight("first", second), false);
     const current = highlightRequests.get("other")!;

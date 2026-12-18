@@ -82,19 +82,19 @@ async function focusOpenedPage(tabId: string): Promise<void> {
     if (!find() && !await activity.settleTab(tabId)) return;
     if (state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId)?.activeTabId === tabId) find()?.focus({ preventScroll: true });
 }
-export function locateAnnotation(paperId: string, fileId: string, id: string): void {
+export function locateAnnotation(paperId: string, fileId: string, id: string, returnTabId?: string): void {
     const local = state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId);
     const currentGroup = local?.tabs.some(tab => tab.view.type === "page" && tab.view.params.page.id === paperId);
-    openPage(paperId, { fileId, currentGroup, highlight: id });
+    openPage(paperId, { fileId, currentGroup, highlight: { id, returnTabId } });
 }
-export function openPage(id: string, options: { highlight?: string; duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean; searchHit?: SearchHit } = {}): void {
+export function openPage(id: string, options: { highlight?: { id: string; returnTabId?: string }; duplicate?: boolean; fileId?: string; anchorId?: string; currentGroup?: boolean; otherGroup?: boolean; searchHit?: SearchHit } = {}): void {
     let groupId = state.tabState.focusedGroupId;
     if (options.otherGroup) groupId = state.tabState.groups.find(group => group.id !== groupId)?.id ?? splitCurrent(groupId, "horizontal") ?? groupId;
     const groups = options.currentGroup || options.otherGroup ? state.tabState.groups.filter(group => group.id === groupId) : state.tabState.groups;
     const existing = options.duplicate ? undefined : groups.flatMap(group => group.tabs).find(tab => tab.view.type === "page" && tab.view.params.page.id === id);
     const tabId = existing ? existing.id : getTabID();
     if (options.anchorId) requestAnchor(tabId, options.anchorId);
-    if (options.highlight && options.fileId) requestHighlight(tabId, options.fileId, options.highlight);
+    if (options.highlight && options.fileId) requestHighlight(tabId, options.fileId, options.highlight.id, options.highlight.returnTabId);
     const hit = options.searchHit;
     if (hit) requestSearchHit(tabId, hit);
     const openPanel = hit && (hit.match.field === "attribute" || hit.kind === "paper");

@@ -15,12 +15,14 @@ import { charactersFromTextContent, extractText, PDF_EXTRACTOR_VERSION, type Pdf
 import { diagnostic, LabloomError, toFailureInfo } from "../../shared/failure";
 import { type AttributeValue } from "../../shared/types/attributes";
 import { type CommitResult, type PageRecord } from "../../shared/types/content";
-import { type AnnotationInput, type AnnotationPaper, type Attachment, type PaperAnnotation, type PaperResources, type ReadingPosition } from "../../shared/types/papers";
+import { type AnnotationInput, type AnnotationMode, type AnnotationPosition, type AnnotationPaper, type Attachment, type PaperAnnotation, type PaperResources, type ReadingPosition } from "../../shared/types/papers";
 import { attachmentPath } from "../storage/files";
 import { attachments } from "../storage/tables";
+import { t } from "../ui/i18n";
 import * as workspace from "../workspaceState";
 import * as attributes from "./attributes";
 import * as commit from "./commit";
+import { EditChanges } from "./changes";
 import * as edits from "./edits";
 import * as data from "./records";
 
@@ -306,31 +308,34 @@ async function getAnnotation(id: string): Promise<PaperAnnotation> {
     return { ...next, quote, context: quote, extractorVersion: PDF_EXTRACTOR_VERSION };
 }
 
-export function annotationPaper(id: string): AnnotationPaper {
-    const page = data.header(id);
-    if (page.kind !== "annotation") throw new LabloomError({ kind: "annotation-unavailable" });
-    const annotation = annotationData(id, data.title(id), data.valuesFor([id]).get(id)!, "");
-    const owner = data.statement(`SELECT p.id,knowledge_text(b.type,b.content) AS title,d.value AS recycled,
+function annotationOwner(id: string, fileId: string): { id: string; title: string; recycled: number; attached: number } | undefined {
+    return data.statement(`SELECT p.id,knowledge_text(b.type,b.content) AS title,d.value AS recycled,
         EXISTS(SELECT 1 FROM page_attrs f, json_each(f.value) j
             WHERE f.page_id=p.id AND f.attr_id='paper_files' AND j.value=?) AS attached
         FROM link_refs l CROSS JOIN pages p ON p.id=l.source_id AND p.kind='paper'
         JOIN blocks b ON b.id=p.title_block_id JOIN page_attrs d ON d.page_id=p.id AND d.attr_id='deleted'
-        WHERE l.target_kind='page' AND l.target_id=? AND l.source_kind='page' AND l.source_field='paper_annotations'`).get(annotation.fileId, id) as
-        { id: string; title: string; recycled: number; attached: number } | undefined;
-    const file = workspace.database().select().from(attachments).where(eq(attachments.id, annotation.fileId)).get();
-    let readable = false;
-    if (file && (!owner || owner.attached) && file.mediaType === "application/pdf") {
-        try {
-            const path = attachmentPath(workspace.root(), file.storedName), stat = statSync(path);
-            if (stat.isFile() && stat.size === file.size) {
-                accessSync(path, constants.R_OK);
-                readable = true;
-            }
-        }
-        catch {
-            readable = false;
-        }
+        WHERE l.target_kind='page' AND l.target_id=? AND l.source_kind='page' AND l.source_field='paper_annotations'`).get(fileId, id) as ReturnType<typeof annotationOwner>;
+}
+
+function readablePDF(file: typeof attachments.$inferSelect | undefined): boolean {
+    if (!file || file.mediaType !== "application/pdf") return false;
+    try {
+        const path = attachmentPath(workspace.root(), file.storedName), stat = statSync(path);
+        if (!stat.isFile() || stat.size !== file.size) return false;
+        accessSync(path, constants.R_OK);
+        return true;
     }
+    catch {
+        return false;
+    }
+}
+
+export function annotationPaper(id: string): AnnotationPaper {
+    if (data.header(id).kind !== "annotation") throw new LabloomError({ kind: "annotation-unavailable" });
+    const annotation = annotationData(id, data.title(id), data.valuesFor([id]).get(id)!, "");
+    const owner = annotationOwner(id, annotation.fileId);
+    const file = workspace.database().select().from(attachments).where(eq(attachments.id, annotation.fileId)).get();
+    const readable = (!owner || !!owner.attached) && readablePDF(file);
     return {
         paper: owner ? { id: owner.id, title: owner.title, recycled: !!owner.recycled } : null,
         attachment: { id: annotation.fileId, name: file?.originalName ?? null, readable },
@@ -402,12 +407,13 @@ export async function prepareAnnotation(pageId: string, input: AnnotationInput |
     }
 }
 
-function selectionFromCache(value: AnnotationInput): AnnotationInput {
+function selectionFromCache(value: AnnotationInput, mode?: AnnotationMode): AnnotationInput {
     const text = extracted.get(value.fileId + ":" + value.pageNumber);
     if (!text || text instanceof Promise) throw new LabloomError({ kind: "annotation-invalid-input" });
     const { bounds, characters } = text;
     for (const rect of value.rectangles) if (!record(rect) || !rectangleWithinPage(rect, bounds)) throw new LabloomError({ kind: "annotation-outside-page" });
     const rectangles = value.rectangles.map(({ x, y, width, height }) => ({ x, y, width, height })), quote = extractText(characters, rectangles);
+    if (mode === "text" && !quote.trim()) throw new LabloomError({ kind: "annotation-invalid-input" });
     return { fileId: value.fileId, pageNumber: value.pageNumber, rectangles, quote, context: quote, extractorVersion: PDF_EXTRACTOR_VERSION };
 }
 
@@ -418,20 +424,51 @@ export function changeAnnotation(id: string, color: string, source: HistorySourc
     return edits.commitEdit({ pageId: id, batch: 0, blocks: [], attributes: { annotation_color: color } }, source);
 }
 
+function samePosition(current: AnnotationPosition, original: AnnotationPosition): boolean {
+    return current.fileId === original.fileId && current.pageNumber === original.pageNumber
+        && current.rectangles.length === original.rectangles.length && current.rectangles.every((rect, i) => {
+        const other = original.rectangles[i];
+        return rect.x === other.x && rect.y === other.y && rect.width === other.width && rect.height === other.height;
+    });
+}
+
+export function moveAnnotation(id: string, original: AnnotationPosition, input: AnnotationInput, source: HistorySource, mode: AnnotationMode): CommitResult {
+    return commit.edit({ history: source, directPage: id, updateModified: false }, () => {
+        if (data.writable(id).kind !== "annotation") throw new LabloomError({ kind: "annotation-unavailable" });
+        const current = annotationData(id, data.title(id), data.valuesFor([id]).get(id)!, "");
+        if (!samePosition(current, original)) throw new LabloomError({ kind: "annotation-position-stale" });
+        const owner = annotationOwner(id, current.fileId);
+        if (!owner) throw new LabloomError({ kind: "annotation-unavailable" });
+        if (input.fileId !== current.fileId) throw new LabloomError({ kind: "paper-file-removed" });
+        checkSelection(owner.id, input);
+        const file = workspace.database().select().from(attachments).where(eq(attachments.id, current.fileId)).get();
+        if (!readablePDF(file)) throw new LabloomError({ kind: "attachment-unavailable" });
+        const prepared = selectionFromCache(input, mode);
+        const plan = new EditChanges();
+        plan.attributes(id, {
+            annotation_position: { page: prepared.pageNumber, rects: prepared.rectangles },
+            annotation_quote: prepared.quote, annotation_context: prepared.context, annotation_extractor: prepared.extractorVersion
+        }, [], true);
+        return commit.finish(plan, id, 0);
+    });
+}
+
 export function deleteAnnotation(id: string, source: HistorySource, confirmation?: string): CommitResult {
     workspace.requireWorkspace();
     if (data.header(id).kind !== "annotation") throw new LabloomError({ kind: "annotation-unavailable" });
     return edits.trash([id], source, confirmation);
 }
 
-export function annotate(pageId: string, input: AnnotationInput, source: HistorySource, color = "yellow"): string {
+export function annotate(pageId: string, input: AnnotationInput, source: HistorySource, color = "yellow", mode?: AnnotationMode): string {
     workspace.requireWorkspace();
     if (!Object.hasOwn(annotationColors, color)) throw new LabloomError({ kind: "annotation-invalid-color" });
     return commit.run({ history: false }, () => {
         checkSelection(pageId, input);
-        const prepared = selectionFromCache(input);
+        const prepared = selectionFromCache(input, mode);
         const localPosition = { page: prepared.pageNumber, rects: prepared.rectangles };
-        return edits.createPage("annotation", [...prepared.quote].slice(0, 70).join(""), {
+        const title = mode === "area" && !prepared.quote.trim() ? t("papers.areaAnnotationTitle", { page: prepared.pageNumber })
+            : [...prepared.quote].slice(0, 70).join("");
+        return edits.createPage("annotation", title, {
             annotation_file: prepared.fileId, annotation_position: localPosition, annotation_color: color,
             annotation_quote: prepared.quote, annotation_context: prepared.context, annotation_extractor: PDF_EXTRACTOR_VERSION
         }, pageId, source).id;

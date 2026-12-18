@@ -51,6 +51,17 @@
         />
         <IconButton icon="rotate-clockwise" label={t("reader.rotate")} {disabled} onclick={rotate} />
     </div>
+    {#if toggleRegion}
+        <div class="group">
+            <IconButton
+                icon="text-highlight"
+                label={t("reader.areaHighlight")}
+                disabled={disabled || regionDisabled}
+                pressed={regionActive}
+                onclick={toggleRegion}
+            />
+        </div>
+    {/if}
     <div class="group search">
         <Input
             search
@@ -138,6 +149,9 @@
 
     type Props = {
         disabled: boolean;
+        toggleRegion?: () => void;
+        regionDisabled: boolean;
+        regionActive: boolean;
         pageNumber: number;
         pagesCount: number;
         scale: number;
@@ -158,6 +172,9 @@
 
     let {
         disabled,
+        toggleRegion,
+        regionDisabled,
+        regionActive,
         pageNumber,
         pagesCount,
         scale,

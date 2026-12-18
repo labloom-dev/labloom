@@ -1,5 +1,6 @@
 {
     "failure": {
+        "annotation-position-stale": "批注位置已在别处修改。请取消后重新开始。",
         "workspace-corrupt-live": "当前打开的工作区数据库已损坏。",
         "workspace-saving-stopped": "工作区已停止保存。",
         "database-io": "SQLite 无法读写工作区数据库。",
@@ -821,6 +822,10 @@
         "clearHistoryImpact": "将清空当前工作区的前进后退记录和最近访问的页面列表。打开的标签页和撤销记录会保留。"
     },
     "reader": {
+        "adjustRange": "调整范围",
+        "selectionText": "文字",
+        "selectionRegion": "区域",
+        "applyAdjustment": "应用",
         "locateOriginal": "定位原文",
         "originalAttachmentUnavailable": "原附件缺失或不可读。",
         "areaHighlight": "区域高亮",
@@ -1101,6 +1106,9 @@
             "dependencyFailed": "选定复用的文献未能保存。",
             "bibtexSyntax": "第 {{line}} 行的 BibTeX 条目格式有误。"
         }
+    },
+    "papers": {
+        "areaAnnotationTitle": "第 {{page}} 页区域批注"
     },
     "paperType": {
         "journalArticle": "期刊文章",

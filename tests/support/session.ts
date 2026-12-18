@@ -117,9 +117,9 @@ export function feedServices(): Feed {
 export function historyServices(): typeof history {
     return history;
 }
-export async function annotate(pageId: string, input: AnnotationInput | string, source: HistorySource, color?: string): Promise<string> {
+export async function annotate(pageId: string, input: AnnotationInput | string, source: HistorySource, color?: string, mode?: Parameters<typeof papers.annotate>[4]): Promise<string> {
     if (!await papers.prepareAnnotation(pageId, input)) return "";
-    return typeof input === "string" ? input : papers.annotate(pageId, input, source, color);
+    return typeof input === "string" ? input : papers.annotate(pageId, input, source, color, mode);
 }
 export function paperServices(): Papers {
     return { ...papers, annotate, importFile, importPaths, attachFiles };

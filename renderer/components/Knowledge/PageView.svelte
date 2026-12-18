@@ -61,6 +61,12 @@
                                         if (paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id);
                                     }}
                                 >{t("reader.locateOriginal")}</Button>
+                                <Button
+                                    disabled={!!unavailable || !!paper?.recycled || !!page.attributes.deleted}
+                                    onclick={() => {
+                                        if (paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id, tabId);
+                                    }}
+                                >{t("reader.adjustRange")}</Button>
                                 {#if unavailable}<span>{unavailable}</span>{/if}
                             </div>
                         </div>

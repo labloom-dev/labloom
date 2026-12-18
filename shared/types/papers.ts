@@ -14,6 +14,8 @@ export type AnnotationInput = {
     context: string;
     extractorVersion: string;
 };
+export type AnnotationPosition = Pick<AnnotationInput, "fileId" | "pageNumber" | "rectangles">;
+export type AnnotationMode = "text" | "area";
 export type PaperAnnotation = AnnotationInput & {
     id: string;
     title: string;
