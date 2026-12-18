@@ -33,7 +33,7 @@
                 {fileId}
                 {viewState}
                 {annotations}
-                highlightId={selectedId}
+                highlightId={selectedId && currentAnnotationIds.has(selectedId) ? selectedId : null}
                 locateHighlight={adjustment ? null : locateHighlight}
                 onHighlightLocated={handleLocatedHighlight}
                 adjustMode={adjustment?.mode}
@@ -121,6 +121,7 @@
                     {/if}
                     <AnnotationList
                         items={annotations}
+                        removedItems={removedAnnotations}
                         {selectedId}
                         readOnly={locked}
                         visible={visible && sidebarTab === "annotations"}
@@ -374,7 +375,7 @@
     import { annotationColors } from "../../../shared/content/annotations";
     import { isComposingKey } from "../../../shared/content/commands";
     import { type PageRecord } from "../../../shared/types/content";
-    import { type AnnotationInput, type AnnotationPosition, type Attachment, type PaperAnnotation } from "../../../shared/types/papers";
+    import { type AnnotationInput, type AnnotationPosition, type Attachment, type PaperAnnotation, type RemovedPaperAnnotation } from "../../../shared/types/papers";
     import { type ViewParams } from "../../../shared/workspace/View";
     import { t, failure, message, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
@@ -415,6 +416,7 @@
 
     let pdfs = $state.raw<Attachment[]>([]);
     let annotations = $state.raw<PaperAnnotation[]>([]);
+    let removedAnnotations = $state.raw<RemovedPaperAnnotation[]>([]);
     let fileId = $state("");
     let source = $state.raw<ReaderSource | null>(null);
     let viewState = $state.raw<ReaderViewState>();
@@ -454,6 +456,7 @@
     const canApplyAdjustment = $derived(!!adjustment?.input && !adjustment.applying && !locked &&
         adjustment.original.fileId === fileId && pdfs.some(file => file.id === fileId) && annotations.some(item => item.id === adjustment.id));
     const editorId = $derived(opened?.id ?? null);
+    const currentAnnotationIds = $derived(new Set(annotations.map(item => item.id)));
     const filesKey = $derived(JSON.stringify(page.attributes.paper_files ?? []));
     const locateHighlight = $derived(highlightRequests.get(tabId) ?? null);
     const anchor = $derived(visible ? opened?.anchor ?? (toolsOpen ? selection : null) : null);
@@ -482,7 +485,8 @@
         });
     });
     $effect(() => {
-        const id = fileId, request = locateHighlight;
+        const id = fileId, request = locateHighlight, key = filesKey;
+        if (!id && key !== "[]" && !loadedFilesKey) return;
         void untrack(() => loadAnnotations(id, request));
         return () => {
             annotationRequest++;
@@ -491,7 +495,7 @@
     // Membership, content and recycle changes share one notification. A later
     // session read may replace page attributes without changing the resources.
     onMount(() => window.api.pages.onChanged(change => {
-        if (fileId && change.highlightPages?.includes(page.id)) void loadAnnotations(fileId);
+        if (change.highlightPages?.includes(page.id)) void loadAnnotations(fileId);
     }));
     $effect.pre(() => {
         if ((!sidebar || sidebarTab !== "info") && document.activeElement instanceof HTMLElement && infoPanel?.contains(document.activeElement))
@@ -563,19 +567,15 @@
 
     async function loadAnnotations(id: string, request = locateHighlight): Promise<void> {
         const sequence = ++annotationRequest;
-        if (!id) {
-            annotations = [];
-            annotationError = "";
-            return;
-        }
         try {
-            const result = await window.api.papers.resources(page.id, id);
+            const result = await window.api.papers.resources(page.id, id || undefined);
             if (sequence !== annotationRequest) return;
-            annotations = result.annotations;
+            annotations = id ? result.annotations : [];
+            removedAnnotations = result.removedAnnotations;
             annotationError = "";
-            if (request?.fileId === id && !annotations.some(annotation => annotation.id === request.id)) consumeHighlight(tabId, request);
-            if (selectedId && !annotations.some(annotation => annotation.id === selectedId)) resetSelection();
-            if (editorId && !annotations.some(annotation => annotation.id === editorId)) void closeAnnotation();
+            if (request?.fileId === id && !currentAnnotationIds.has(request.id)) consumeHighlight(tabId, request);
+            if (selectedId && !currentAnnotationIds.has(selectedId) && !removedAnnotations.some(item => item.id === selectedId)) resetSelection();
+            if (editorId && !currentAnnotationIds.has(editorId)) void closeAnnotation();
         }
         catch (error) {
             if (sequence === annotationRequest) annotationError = failure(error);
@@ -679,12 +679,13 @@
         openAnnotation(id, item);
     }
 
-    async function selectFromList(item: PaperAnnotation, at?: Point): Promise<void> {
+    async function selectFromList(item: PaperAnnotation | RemovedPaperAnnotation, at?: Point): Promise<void> {
         if (adjustment) return;
         if (editorId && !await closeAnnotation()) return;
         setToolsOpen(false);
         selectedId = item.id;
         reader?.clearSelection();
+        if (!("fileId" in item)) return;
         reader?.goToHighlight(item);
         if (at) openAnnotation(item.id, item);
     }

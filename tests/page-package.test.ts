@@ -227,6 +227,12 @@ test("removed PDFs leave portable annotations with no local file reference", asy
     assert.equal(source.paper?.id, copiedPaper.id);
     assert.deepEqual(source.attachment, { id: null, name: null, readable: false });
     assert.equal(source.annotation.excerpt, original.attributes.annotation_quote);
+    const detached = await papers.resources(copiedPaper.id);
+    assert.deepEqual(detached.files, []);
+    assert.deepEqual(detached.annotations, []);
+    assert.deepEqual(detached.removedAnnotations.map(item => item.id), [copiedId]);
+    assert.equal(detached.removedAnnotations[0].quote, source.annotation.excerpt);
+    assert.equal(detached.removedAnnotations[0].excerpt, "Preserved annotation body");
     assert.throws(() => papers.moveAnnotation(copiedId, position, { ...position, quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION },
         workspaceHistory, "text"), /annotation-invalid-position/);
     assert.deepEqual(await save(reexport, { ids: [copiedId], depth: 0, excluded: [] }, false, "test"), { status: "saved" });
@@ -239,6 +245,13 @@ test("removed PDFs leave portable annotations with no local file reference", asy
     const resources = await papers.resources(copiedPaper.id, file.id);
     assert.deepEqual(resources.files.map(item => item.id), [file.id]);
     assert.deepEqual(resources.annotations, []);
+    assert.deepEqual(resources.removedAnnotations, detached.removedAnnotations);
+    assert.equal(papers.changeAnnotation(copiedId, "green", workspaceHistory).status, "saved");
+    assert.equal((await papers.resources(copiedPaper.id, file.id)).removedAnnotations[0].color, "green");
+    const removal = papers.deleteAnnotation(copiedId, workspaceHistory);
+    assert.ok(removal.status === "confirmation");
+    assert.equal(papers.deleteAnnotation(copiedId, workspaceHistory, removal.preview.token).status, "saved");
+    assert.deepEqual((await papers.resources(copiedPaper.id, file.id)).removedAnnotations, []);
     assert.deepEqual(papers.annotationPaper(copiedId).attachment, source.attachment);
 });
 

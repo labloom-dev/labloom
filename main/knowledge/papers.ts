@@ -299,7 +299,7 @@ async function getAnnotation(id: string): Promise<PaperAnnotation> {
     if (page.attributes.deleted) throw new LabloomError({ kind: "page-deleted" });
     if (page.kind !== "annotation") throw new LabloomError({ kind: "annotation-invalid-position" });
     const annotation = annotationData(id, page.title, page.attributes, page.excerpt);
-    if (annotation.extractorVersion === PDF_EXTRACTOR_VERSION) return annotation;
+    if (annotation.extractorVersion === PDF_EXTRACTOR_VERSION || annotationOwner(id, annotation.fileId)?.attached === 0) return annotation;
     const extracted = await pageText(annotation.fileId, annotation.pageNumber).catch(error => {
         if (workspace.isCurrent(session)) throw error;
         return null;
@@ -312,6 +312,7 @@ async function getAnnotation(id: string): Promise<PaperAnnotation> {
     const current = data.get(id), next = annotationData(id, current.title, current.attributes, current.excerpt);
     if (current.attributes.deleted) throw new LabloomError({ kind: "page-deleted" });
     if (next.fileId !== annotation.fileId || JSON.stringify(next.rectangles) !== JSON.stringify(annotation.rectangles) || next.pageNumber !== annotation.pageNumber) return getAnnotation(id);
+    if (annotationOwner(id, next.fileId)?.attached === 0) return next;
     edits.cacheAttributes(id, { annotation_quote: quote, annotation_context: quote, annotation_extractor: PDF_EXTRACTOR_VERSION });
     return { ...next, quote, context: quote, extractorVersion: PDF_EXTRACTOR_VERSION };
 }
@@ -364,24 +365,34 @@ export function annotationPaper(id: string): AnnotationPaper {
 
 export async function resources(pageId: string, fileId?: string): Promise<PaperResources> {
     const session = workspace.requireWorkspace();
-    const page = paper(pageId), localFiles = files(page.attributes.paper_files as string[]);
+    const page = paper(pageId), attached = page.attributes.paper_files as string[], localFiles = files(attached);
     const available = localFiles.filter(file => file.mediaType === "application/pdf" && (!fileId || file.id === fileId)).map(file => file.id);
     const members = page.attributes.paper_annotations as string[];
-    if (!members.length || !available.length) return { files: localFiles, annotations: [] };
-    const stored = data.statement(`SELECT a.id, a.children, d.value AS deleted, knowledge_text(b.type,b.content) AS title
+    const result: PaperResources = { files: localFiles, annotations: [], removedAnnotations: [] };
+    if (!members.length) return result;
+    const stored = data.statement(`SELECT a.id, a.children, d.value AS deleted, f.value AS fileId, knowledge_text(b.type,b.content) AS title
         FROM json_each(?) j JOIN pages a ON a.id=j.value AND a.kind='annotation'
         JOIN blocks b ON b.id=a.title_block_id
         JOIN page_attrs d ON d.page_id=a.id AND d.attr_id='deleted'
         JOIN page_attrs f ON f.page_id=a.id AND f.attr_id='annotation_file'
         LEFT JOIN page_attrs r ON r.page_id=a.id AND r.attr_id='recycle_reason'
-        WHERE f.value IN (SELECT value FROM json_each(?)) AND (d.value=0 OR (?=1 AND r.value='unreachable'))
-        ORDER BY j.key`).all(JSON.stringify(members), JSON.stringify(available), Number(!!page.attributes.deleted)) as { id: string; children: string; deleted: number; title: string }[];
+        WHERE (d.value=0 OR (?=1 AND r.value='unreachable'))
+            AND (f.value IS NULL OR f.value NOT IN (SELECT value FROM json_each(?)) OR f.value IN (SELECT value FROM json_each(?)))
+        ORDER BY j.key`).all(JSON.stringify(members), Number(!!page.attributes.deleted), JSON.stringify(attached), JSON.stringify(available)) as {
+        id: string; children: string; deleted: number; fileId: string | null; title: string;
+    }[];
     const values = data.valuesFor(stored.map(row => row.id));
     const excerpts = data.bodyExcerpts(stored.map(row => ({ id: row.id, children: JSON.parse(row.children) as string[] })));
-    const annotations: PaperAnnotation[] = [];
-    for (const { id, deleted, title } of stored) {
-        if (!workspace.isCurrent(session)) return { files: localFiles, annotations };
-        const entry = annotationData(id, title, values.get(id)!, excerpts.get(id) ?? "");
+    const attachedIds = new Set(attached);
+    const { annotations, removedAnnotations } = result;
+    for (const { id, deleted, title, fileId } of stored) {
+        if (!workspace.isCurrent(session)) return result;
+        const attrs = values.get(id)!, excerpt = excerpts.get(id) ?? "";
+        if (fileId === null || !attachedIds.has(fileId)) {
+            removedAnnotations.push({ ...annotationDetails(attrs), id, excerpt, hasText: !!excerpt.trim() });
+            continue;
+        }
+        const entry = annotationData(id, title, attrs, excerpt);
         if (deleted || entry.extractorVersion === PDF_EXTRACTOR_VERSION) {
             annotations.push(entry);
             continue;
@@ -390,13 +401,13 @@ export async function resources(pageId: string, fileId?: string): Promise<PaperR
             annotations.push(await getAnnotation(id));
         }
         catch (error) {
-            if (!workspace.isCurrent(session)) return { files: localFiles, annotations };
+            if (!workspace.isCurrent(session)) return result;
             if (["pdf-password-required", "pdf-password-incorrect"].includes(toFailureInfo(error).kind)) annotations.push({ ...entry, quote: "", context: "" });
             else if (toFailureInfo(error).kind === "page-deleted" || toFailureInfo(error).kind === "page-unavailable") continue;
             else throw error;
         }
     }
-    return { files: localFiles, annotations };
+    return result;
 }
 
 function checkSelection(pageId: string, value: AnnotationInput): void {

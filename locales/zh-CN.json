@@ -878,6 +878,7 @@
         "info": "信息",
         "annotations": "批注",
         "noAnnotations": "没有批注",
+        "removedAnnotations": "已移除附件的批注（{{count}}）",
         "annotationPage": "第 {{page}} 页",
         "openAnnotation": "在标签页中打开",
         "deleteAnnotation": "删除",

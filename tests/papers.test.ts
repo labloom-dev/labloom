@@ -4,7 +4,7 @@ import { knowledgeServices, paperServices, historyServices, purgeServices, sessi
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace } from "./support/session";
@@ -343,6 +343,64 @@ test("annotation file references retain detached files and permanently deleted a
     assert.deepEqual(knowledge.get(other).attributes.paper_annotations, [otherAnnotation]);
     assert.ok(!papers.files().some(row => row.id === file.id));
     assert.deepEqual(attachments.unreferencedFiles(knowledge.db), []);
+});
+
+test("removed attachment annotations move between resource groups through history", async t => {
+    const { knowledge, papers, info, history } = fixture(t);
+    const paperId = await importPDF(papers, join(info.path, "first.pdf")), source = pageHistory(paperId);
+    const second = join(info.path, "second.pdf");
+    writeFileSync(second, knownCoordinatePdf());
+    assert.deepEqual((await papers.importPaths([second], source, paperId)).failures, []);
+    const [first, other] = (await papers.resources(paperId)).files;
+    const original = await papers.annotate(paperId, selection(first.id), source);
+    const current = await papers.annotate(paperId, selection(other.id), source);
+
+    const setFiles = (paper_files: string[]): void => {
+        assert.equal(knowledge.commitEdit({ pageId: paperId, batch: 0, blocks: [], attributes: { paper_files } }, source).status, "saved");
+    };
+    const groups = async (fileId?: string): Promise<string[][]> => {
+        const resources = await papers.resources(paperId, fileId);
+        return [resources.annotations.map(item => item.id), resources.removedAnnotations.map(item => item.id)];
+    };
+    assert.deepEqual(await groups(first.id), [[original], []]);
+    assert.deepEqual(await groups(other.id), [[current], []]);
+
+    unlinkSync(papers.externalPath(first.id));
+    assert.equal(papers.annotationPaper(original).attachment.readable, false);
+    assert.deepEqual(await groups(first.id), [[original], []]);
+    assert.deepEqual(await groups(other.id), [[current], []]);
+
+    setFiles([other.id]);
+    assert.deepEqual(await groups(other.id), [[current], [original]]);
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.deepEqual(await groups(first.id), [[original], []]);
+    assert.equal(history.apply(source, "redo").status, "saved");
+    assert.deepEqual(await groups(other.id), [[current], [original]]);
+    setFiles([]);
+    assert.deepEqual(await groups(), [[], [original, current]]);
+
+    knowledge.attributes.cache(original, { annotation_quote: "Stored quotation", annotation_extractor: "old" });
+    assert.equal((await papers.get(original)).attributes.annotation_quote, "Stored quotation");
+    assert.equal((await papers.resources(paperId)).removedAnnotations[0].quote, "Stored quotation");
+    assert.equal(papers.changeAnnotation(original, "pink", source).status, "saved");
+    assert.equal((await papers.resources(paperId)).removedAnnotations[0].color, "pink");
+
+    const removal = papers.deleteAnnotation(original, source);
+    assert.ok(removal.status === "confirmation");
+    assert.equal(papers.deleteAnnotation(original, source, removal.preview.token).status, "saved");
+    assert.deepEqual(await groups(), [[], [current]]);
+    assert.equal(history.apply(source, "undo").status, "saved");
+    assert.deepEqual(await groups(), [[], [original, current]]);
+    assert.equal(history.apply(source, "redo").status, "saved");
+    assert.deepEqual(await groups(), [[], [current]]);
+
+    const paperRemoval = knowledge.trash([paperId], workspaceHistory);
+    assert.ok(paperRemoval.status === "confirmation");
+    assert.equal(knowledge.trash([paperId], workspaceHistory, paperRemoval.preview.token).status, "saved");
+    assert.equal(papers.annotationPaper(current).annotation.status, "unreachable");
+    assert.deepEqual(await groups(), [[], [current]]);
+    assert.equal(knowledge.restore([paperId, original], workspaceHistory).status, "saved");
+    assert.deepEqual(await groups(), [[], [original, current]]);
 });
 
 test("identical PDFs have independent annotations and a second paper cannot adopt an existing annotation", async t => {

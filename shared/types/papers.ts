@@ -23,6 +23,7 @@ export type PaperAnnotation = AnnotationInput & {
     excerpt: string;
     hasText: boolean;
 };
+export type RemovedPaperAnnotation = Omit<PaperAnnotation, "fileId" | "context" | "extractorVersion" | "title">;
 export type AnnotationPaper = {
     paper: { id: string; title: string; recycled: boolean } | null;
     attachment: {
@@ -42,7 +43,7 @@ export type Attachment = {
     mediaType: string;
     size: number;
 };
-export type PaperResources = { files: Attachment[]; annotations: PaperAnnotation[] };
+export type PaperResources = { files: Attachment[]; annotations: PaperAnnotation[]; removedAnnotations: RemovedPaperAnnotation[] };
 export type ReadingPosition = {
     page: number;
     scale: string | number;

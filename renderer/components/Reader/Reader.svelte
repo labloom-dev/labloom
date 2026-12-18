@@ -414,7 +414,7 @@
             restoring = false;
             const target = pendingHighlight;
             pendingHighlight = null;
-            if (target && target.fileId === fileId) goToHighlight(target);
+            if (target && target.fileId === fileId && target.id === highlightId) goToHighlight(target);
         });
         eventBus.on("pagechanging", ({ pageNumber: value }: { pageNumber: number }) => {
             pageNumber = value;

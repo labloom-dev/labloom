@@ -878,6 +878,7 @@
         "info": "Info",
         "annotations": "Annotations",
         "noAnnotations": "No annotations",
+        "removedAnnotations": "Annotations on removed attachments ({{count}})",
         "annotationPage": "Page {{page}}",
         "openAnnotation": "Open in tab",
         "deleteAnnotation": "Delete",
