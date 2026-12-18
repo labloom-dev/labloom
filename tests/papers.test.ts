@@ -296,6 +296,31 @@ test("annotation rectangles stay in PDF user space including non-zero and negati
     assert.ok(!rectangleWithinPage({ ...rect, x: Number.NaN }, [30, 40, 630, 840]));
 });
 
+test("annotation source distinguishes manual recycling from recycling with the paper and reports restoration", async t => {
+    const { knowledge, papers, info } = fixture(t), paperId = await importPDF(papers, join(info.path, "A.pdf"));
+    const { id: fileId } = (await papers.resources(paperId)).files[0];
+    const note = await papers.annotate(paperId, selection(fileId), pageHistory(paperId));
+    const cascade = await papers.annotate(paperId, selection(fileId), pageHistory(paperId));
+    const trash = (id: string): void => {
+        const result = knowledge.trash([id], workspaceHistory);
+        assert.equal(result.status, "confirmation");
+        if (result.status === "confirmation") assert.equal(knowledge.trash([id], workspaceHistory, result.preview.token).status, "saved");
+    };
+
+    assert.equal(papers.annotationPaper(note).annotation.status, "active");
+    trash(note);
+    assert.equal(papers.annotationPaper(note).annotation.status, "manual");
+    assert.deepEqual((await papers.resources(paperId)).annotations.map(item => item.id), [cascade]);
+    trash(paperId);
+    assert.equal(papers.annotationPaper(note).annotation.status, "manual");
+    assert.equal(papers.annotationPaper(cascade).annotation.status, "unreachable");
+    assert.equal(papers.annotationPaper(cascade).paper?.recycled, true);
+    assert.deepEqual((await papers.resources(paperId)).annotations.map(item => item.id), [cascade]);
+    knowledge.restore([paperId, note], workspaceHistory);
+    assert.equal(papers.annotationPaper(note).annotation.status, "active");
+    assert.equal(papers.annotationPaper(cascade).annotation.status, "active");
+});
+
 test("annotation file references retain detached files and permanently deleted annotations are excluded from resources", async t => {
     const { knowledge, papers, info } = fixture(t), path = join(info.path, "A.pdf"), paperId = await importPDF(papers, path);
     const file = (await papers.resources(paperId)).files[0], id = await papers.annotate(paperId, selection(file.id), pageHistory(paperId));

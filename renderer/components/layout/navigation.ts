@@ -12,7 +12,8 @@ import { workspaceHistory } from "../../../shared/history/ipc";
 import { type AttributeValue } from "../../../shared/types/attributes";
 import { copyData } from "../copyData";
 import * as feedback from "../Knowledge/feedback.svelte";
-import { write } from "../Knowledge/pageSessions";
+import { mountedSession, write } from "../Knowledge/pageSessions";
+import * as annotationSlot from "../Knowledge/annotationSlot.svelte";
 
 import { defaultTable, defaultTrash } from "../../../shared/workspace/table";
 import { defaultOverviewDate, defaultOverviewStatus as status } from "../../../shared/workspace/overview";
@@ -95,6 +96,14 @@ export function openPage(id: string, options: { highlight?: { id: string; return
     const groups = options.currentGroup || options.otherGroup ? state.tabState.groups.filter(group => group.id === groupId) : state.tabState.groups;
     const existing = options.duplicate ? undefined : groups.flatMap(group => group.tabs).find(tab => tab.view.type === "page" && tab.view.params.page.id === id);
     const tabId = existing ? existing.id : getTabID();
+    if (existing && options.highlight?.returnTabId) {
+        const session = mountedSession(tabId, id);
+        const slot = session && annotationSlot.slotFor(session);
+        if (slot?.adjustment || slot?.startingAdjustment) {
+            activateTab(tabId);
+            return;
+        }
+    }
     if (options.anchorId) requestAnchor(tabId, options.anchorId);
     if (options.highlight && options.fileId) requestHighlight(tabId, options.fileId, options.highlight.id, options.highlight.returnTabId);
     const hit = options.searchHit;

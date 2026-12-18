@@ -440,9 +440,13 @@ async function refreshSource(queued: SourceRow, session: WorkspaceState, automat
     const signal = AbortSignal.any([cancellation, operation.signal]);
     operation.start();
     const current = (): SourceRow | undefined => {
-        if (!workspace.isCurrent(session)) return undefined;
+        if (!workspace.isCurrent(session) || cancellation.aborted) return undefined;
         const row = sources().find(source => source.id === id);
-        return row && row.status === "enabled" && row.revision === requested.revision && !signal.aborted ? row : undefined;
+        if (!row || row.status !== "enabled" || row.revision !== requested.revision) return undefined;
+        if (!operation.signal.aborted) return row;
+        // A cancelled automatic request consumes only this occurrence, even if the loader returned a late result.
+        if (automatic && row.nextRefresh === requested.nextRefresh) next(row, workspace.seconds() + row.intervalMinutes * 60);
+        return undefined;
     };
     try {
         const result = await session.loadFeed({ url: requested.url, etag: requested.etag, lastModified: requested.lastModified, signal });

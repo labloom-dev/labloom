@@ -3,19 +3,24 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { openPromise } from "yauzl";
 import { storedAttachment } from "../main/attachments/service";
 import { definition, persistDefinition } from "../main/knowledge/attributes";
 import { apply } from "../main/knowledge/history";
 import { commitEdit, createPage, trash } from "../main/knowledge/edits";
-import { get } from "../main/knowledge/records";
+import { get, searchPages } from "../main/knowledge/records";
 import { readingCopies } from "../main/pagePackage/markdown";
 import { snapshot } from "../main/pagePackage/selection";
 import { confirm, discard, open, range, save } from "../main/pagePackage/service";
+import { validateData } from "../main/pagePackage/validation";
+import { attachments } from "../main/storage/tables";
 import { builtinAttrs } from "../shared/attrs/builtins";
 import { blockText, payload } from "../shared/content/blocks";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
+import { dayToSeconds } from "../shared/content/time";
 import { workspaceHistory } from "../shared/history/ipc";
 import { type PackageSelection } from "../shared/pagePackage/ipc";
+import { type PackageData, type PackageManifest } from "../shared/pagePackage/types";
 import { type ContentBlock } from "../shared/types/content";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
@@ -32,6 +37,16 @@ function workspace(t: TestContext): string {
 
 function block(type: ContentBlock["type"], text = ""): ContentBlock {
     return { id: randomUUID(), type, payload: payload(type, text), children: [] };
+}
+
+async function archiveContents(path: string): Promise<Map<string, string>> {
+    const zip = await openPromise(path), entries = new Map<string, string>();
+    for await (const entry of zip.eachEntry()) {
+        const stream = await zip.openReadStreamPromise(entry), bytes: Buffer[] = [];
+        for await (const chunk of stream as AsyncIterable<Buffer>) bytes.push(chunk);
+        entries.set(entry.fileName, Buffer.concat(bytes).toString("utf8"));
+    }
+    return entries;
 }
 
 test("package selection respects depth, deselection, cycles and view privacy, then imports a new shared block", async t => {
@@ -152,6 +167,161 @@ test("exported tag definitions include only page and view selections", t => {
     assert.ok(!JSON.stringify(file).includes("PRIVATE"));
 });
 
+test("removed PDFs leave portable annotations with no local file reference", async t => {
+    const root = workspace(t), pdf = join(root, "paper.pdf"), path = join(root, "detached.zip");
+    writeFileSync(pdf, knownCoordinatePdf());
+    const papers = paperServices(), { pageId } = await papers.importFile(pdf), [file] = (await papers.resources(pageId)).files;
+    const position = { fileId: file.id, pageNumber: 1, rectangles: [{ x: 50, y: 690, width: 70, height: 30 }] };
+    const annotationId = await papers.annotate(pageId, { ...position, quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION }, workspaceHistory);
+    const body = block("paragraph", "Preserved annotation body");
+    commitEdit({ pageId: annotationId, batch: 0, blocks: [body], pageChildren: [body.id] }, workspaceHistory);
+    commitEdit({ pageId, batch: 0, blocks: [], attributes: { paper_files: [] } }, workspaceHistory);
+    const original = get(annotationId), savedFile = storedAttachment(file.id)!;
+    assert.ok(savedFile && original.attributes.annotation_quote);
+    const input: PackageSelection = { ids: [pageId], depth: 0, excluded: [] };
+    assert.equal(range(input).attachments, 0);
+    assert.deepEqual(await save(path, input, false, "test"), { status: "saved" });
+    const archive = await archiveContents(path);
+    const data = JSON.parse(archive.get("data.json")!) as PackageData;
+    const manifest = JSON.parse(archive.get("manifest.json")!) as PackageManifest;
+    const exported = data.pages.find(page => page.id === annotationId)!;
+    assert.equal(data.attachments.length, 0);
+    assert.equal([...archive.keys()].some(entry => entry.startsWith("attachments/")), false);
+    assert.equal(archive.get("data.json")!.includes(file.id), false);
+    assert.equal(exported.attributes.annotation_file, null);
+    assert.deepEqual(exported.attributes.annotation_position, { page: 1, rects: position.rectangles, attachmentRemoved: true });
+    assert.equal(exported.attributes.annotation_quote, original.attributes.annotation_quote);
+    assert.equal(archive.get("reading/paper.md")!.includes("Preserved annotation body"), true);
+    assert.deepEqual(get(annotationId), original);
+    assert.deepEqual(storedAttachment(file.id), savedFile);
+    assert.deepEqual(readFileSync(join(root, "attachments", savedFile.storedName)), readFileSync(pdf));
+
+    for (const change of [{ annotation_position: original.attributes.annotation_position }, { annotation_file: file.id },
+        { annotation_position: { page: 1, rects: position.rectangles, attachmentRemoved: "yes" } }]) {
+        const forged = structuredClone(data), note = forged.pages.find(page => page.id === annotationId)!;
+        Object.assign(note.attributes, change);
+        const failures: string[] = [];
+        validateData(forged, manifest, failure => failures.push(failure.kind));
+        assert.ok(failures.length, JSON.stringify(change));
+    }
+
+    session.close();
+    const target = workspace(t), reexport = join(target, "reexport.zip");
+    writeFileSync(join(target, "attachments", savedFile.storedName), readFileSync(pdf));
+    session.getDatabase().insert(attachments).values(savedFile).run();
+    const localPaper = createPage("paper", "Local paper", { paper_files: [file.id] });
+    const preview = await open(path);
+    assert.equal(preview.status, "preview", JSON.stringify(preview));
+    const result = confirm(preview.token);
+    assert.equal(result.status, "imported", JSON.stringify(result));
+    const copiedPaper = get(result.roots[0]), [copiedId] = copiedPaper.attributes.paper_annotations as string[];
+    const copied = await papers.get(copiedId), source = papers.annotationPaper(copiedId);
+    assert.notEqual(copiedId, annotationId);
+    assert.notEqual(copiedPaper.id, pageId);
+    assert.deepEqual(copiedPaper.attributes.paper_files, []);
+    assert.equal(copied.title, original.title);
+    assert.equal(blockText(copied.blocks[copied.children[0]]), "Preserved annotation body");
+    assert.equal(searchPages("Preserved annotation body").items.some(item => item.id === copiedId), true);
+    assert.deepEqual(copied.attributes.annotation_position, exported.attributes.annotation_position);
+    assert.equal(copied.attributes.annotation_context, original.attributes.annotation_context);
+    assert.equal(source.paper?.id, copiedPaper.id);
+    assert.deepEqual(source.attachment, { id: null, name: null, readable: false });
+    assert.equal(source.annotation.excerpt, original.attributes.annotation_quote);
+    assert.throws(() => papers.moveAnnotation(copiedId, position, { ...position, quote: "", context: "", extractorVersion: PDF_EXTRACTOR_VERSION },
+        workspaceHistory, "text"), /annotation-invalid-position/);
+    assert.deepEqual(await save(reexport, { ids: [copiedId], depth: 0, excluded: [] }, false, "test"), { status: "saved" });
+    const repeated = await archiveContents(reexport), newData = JSON.parse(repeated.get("data.json")!) as PackageData;
+    assert.equal(newData.attachments.length, 0);
+    assert.equal(newData.pages.find(page => page.id === copiedId)!.attributes.annotation_file, null);
+    assert.deepEqual(newData.pages.find(page => page.id === copiedId)!.attributes.annotation_position, exported.attributes.annotation_position);
+    assert.deepEqual(get(localPaper.id).attributes.paper_files, [file.id]);
+    papers.attachFile(copiedPaper.id, "paper_files", file.id, workspaceHistory);
+    const resources = await papers.resources(copiedPaper.id, file.id);
+    assert.deepEqual(resources.files.map(item => item.id), [file.id]);
+    assert.deepEqual(resources.annotations, []);
+    assert.deepEqual(papers.annotationPaper(copiedId).attachment, source.attachment);
+});
+
+test("linked subscriptions keep only their name in the ZIP and other web links keep their addresses", async t => {
+    const root = workspace(t), path = join(root, "subscription.zip"), tokenURL = "https://example.org/rss?token=SECRET";
+    const webURL = "https://example.org/article";
+    const feed = createPage("feed", "Private subscription", { feed_url: tokenURL });
+    const paper = createPage("paper", "Public article", { paper_url: webURL });
+    const page = createPage("editable", "Links", { links: [feed.id, paper.id] });
+    assert.deepEqual(await save(path, { ids: [page.id], depth: "all", excluded: [paper.id] }, false, "test"), { status: "saved" });
+    const entries = await archiveContents(path), manifest = JSON.parse(entries.get("manifest.json")!) as PackageManifest;
+    assert.deepEqual(manifest.external.find(link => link.id === feed.id), { kind: "page", id: feed.id, name: "Private subscription" });
+    assert.equal(manifest.external.find(link => link.id === paper.id)?.url, webURL);
+    const reading = entries.get("reading/Links.md")!;
+    assert.ok(reading.includes("Private subscription") && reading.includes(webURL));
+    for (const text of entries.values()) assert.equal(text.includes("SECRET"), false);
+});
+
+test("workspace starters round trip their values, default views and mapped options", async t => {
+    const root = workspace(t), path = join(root, "starters.zip"), day = dayToSeconds("2026-12-18");
+    const priority = definition("priority"), baseOptions = priority.metadata.options!;
+    const urgent = { id: "urgent", name: "紧急" };
+    assert.equal(persistDefinition(priority.id, { ...priority, metadata: { options: [...baseOptions, urgent] } }), null);
+    const starters = { task_status: "doing", priority: "high", schedule_date: day, schedule_start: day + 3600, schedule_end: day + 7200 };
+    const page = createPage("editable", "Schedule", starters), board = block("view"), calendar = block("view");
+    board.payload.view = defaultBlockView("board");
+    calendar.payload.view = defaultBlockView("calendar");
+    board.payload.view.query.conditions.push({ field: { kind: "attribute", id: priority.id }, operator: "in", values: ["high", "urgent"] });
+    calendar.payload.view.calendar!.end = { kind: "attribute", id: "schedule_end", type: "minute" };
+    commitEdit({ pageId: page.id, batch: 0, blocks: [board, calendar], pageChildren: [board.id, calendar.id] }, false);
+    const selection: PackageSelection = { ids: [page.id], depth: 0, excluded: [] };
+    assert.deepEqual(await save(path, selection, false, "test"), { status: "saved" });
+    const archive = await archiveContents(path), data = JSON.parse(archive.get("data.json")!) as PackageData;
+    const manifest = JSON.parse(archive.get("manifest.json")!) as PackageManifest;
+    assert.deepEqual(data.definitions.filter(item => Object.hasOwn(starters, item.id)).map(item => item.id).sort(), Object.keys(starters).sort());
+    for (const invalid of [{ ...priority, id: "prioritty" }, { ...priority, readonly: true }]) {
+        const forged = structuredClone(data);
+        const index = forged.definitions.findIndex(item => item.id === priority.id);
+        forged.definitions[index] = invalid;
+        const failures: string[] = [];
+        validateData(forged, manifest, failure => failures.push(failure.kind));
+        assert.ok(failures.includes("page-package-invalid-record"));
+    }
+
+    session.close();
+    workspace(t);
+    const end = definition("schedule_end"), status = definition("task_status");
+    const localOptions = baseOptions.map(option => option.id === "high" ? { ...option, id: "important" } : option);
+    assert.equal(persistDefinition(priority.id, { ...priority, metadata: { options: localOptions } }), null);
+    const conflict = persistDefinition(status.id, { ...status, type: "string", metadata: {} });
+    assert.ok(conflict);
+    assert.equal(persistDefinition(status.id, { ...status, type: "string", metadata: {} }, conflict.token), null);
+    assert.equal(persistDefinition(end.id, null), null);
+    assert.throws(() => persistDefinition(end.id, end), /attribute-invalid-id/);
+    let previousStatus: string | undefined;
+    for (const expected of [2, 1]) {
+        const preview = await open(path);
+        assert.equal(preview.status, "preview", JSON.stringify(preview));
+        assert.equal(preview.added.length, expected);
+        const result = confirm(preview.token);
+        assert.equal(result.status, "imported", JSON.stringify(result));
+        const copied = get(result.roots[0]), [newBoard, newCalendar] = copied.children.map(id => copied.blocks[id].payload.view!);
+        const remappedStatus = newCalendar.calendar!.status!.id;
+        assert.match(remappedStatus, /^custom:/u);
+        assert.notEqual(remappedStatus, previousStatus);
+        previousStatus = remappedStatus;
+        assert.equal(copied.attributes[remappedStatus], starters.task_status);
+        assert.deepEqual(newBoard.query.group?.field, { kind: "attribute", id: remappedStatus });
+        assert.deepEqual(newBoard.query.conditions[0].values, ["important", "urgent"]);
+        assert.equal(copied.attributes.priority, "important");
+        assert.equal(copied.attributes.schedule_date, starters.schedule_date);
+        assert.equal(copied.attributes.schedule_start, starters.schedule_start);
+        assert.equal(copied.attributes.schedule_end, starters.schedule_end);
+        assert.equal(newCalendar.calendar!.date.id, "schedule_date");
+        assert.equal(newCalendar.calendar!.start?.id, "schedule_start");
+        assert.equal(newCalendar.calendar!.end?.id, "schedule_end");
+        assert.equal(definition(remappedStatus).type, "status");
+        assert.deepEqual(definition(end.id), end);
+        assert.equal(definition(status.id).type, "string");
+        assert.deepEqual(definition(priority.id).metadata.options, [...localOptions, urgent]);
+    }
+});
+
 test("reading copies preserve block content, escape punctuation and avoid reserved and duplicate Markdown names", t => {
     workspace(t);
     const ids = ["CON", "con", "a?b", "AB"].map(name => createPage("editable", name).id);
@@ -181,7 +351,8 @@ test("reading copies preserve block content, escape punctuation and avoid reserv
     assert.equal(new Set(paths).size, 4);
     assert.ok(!paths.includes("reading/con.md") && paths.every(path => !path.includes("?")));
     const body = [...reading.values()][0];
-    for (const fragment of ["\\[plain\\]\\*", "## One", "### Two", "#### Three", "- Bullet", "1. Order", "> Quote", "> **!** Note",
+    for (const fragment of ["\\[plain\\]\\*", "## One", "### Two", "#### Three",
+        `- <a id="block-${items[4].id}"></a> Bullet`, `1. <a id="block-${items[5].id}"></a> Order`, "> Quote", "> **!** Note",
         "---", "```mermaid", "f(x)", "<table>", "&lt;Cell&gt;", "![image](../attachments/", "<video controls", "[file](../attachments/"])
         assert.ok(body.includes(fragment), fragment);
 });

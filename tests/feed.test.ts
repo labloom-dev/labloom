@@ -668,6 +668,68 @@ test("cancelling a refresh leaves feed failures, next refresh and imported items
     assert.equal(operationRows().find(candidate => candidate.id === row.id)?.status, "cancelled");
 });
 
+test("cancelling an automatic refresh skips one cycle for both abort errors and late results", async t => {
+    let now = 1800000000000, requests = 0;
+    openTest(t, {
+        clock: () => now,
+        loadFeed: async request => {
+            requests++;
+            if (requests <= 2) {
+                const row = operationRows().find(candidate => candidate.kind === "feed" && candidate.status === "running")!;
+                cancelOperation(row.id);
+                if (requests === 1) throw new Error("Aborted");
+            }
+            return { entries: [entry({ title: "New" })], title: "", url: request.url, etag: null, lastModified: null };
+        }
+    });
+    const service = feedServices();
+    const source = service.knowledge.create("feed", "Automatic", {
+        feed_url: "https://example.org/feed", feed_refresh: { every: 15, unit: "minute" }, feed_failures: 2
+    });
+    const original = service.knowledge.get(source.id).attributes;
+    for (let cycle = 1; cycle <= 2; cycle++) {
+        await service.checkDue("background");
+        assert.equal(requests, cycle);
+        const due = now + 900000;
+        assert.equal(service.getState({}).sources[0].nextRefresh, due);
+        assert.deepEqual(service.knowledge.get(source.id).attributes, original);
+        assert.equal(service.getState({}).total, 0);
+        assert.equal(operationRows().some(row => row.pageId === source.id), false);
+        for (const time of [now + 15000, due - 1000]) {
+            now = time;
+            await service.checkDue("background");
+            assert.equal(requests, cycle);
+        }
+        now = due;
+    }
+    await service.checkDue("background");
+    assert.equal(requests, 3);
+    assert.equal(service.getState({}).total, 1);
+});
+
+test("a paused subscription cannot be rescheduled by a cancelled automatic request", async t => {
+    let respond!: () => void, started!: () => void;
+    const ready = new Promise<void>(resolve => started = resolve);
+    const wait = new Promise<void>(resolve => respond = resolve);
+    openTest(t, {
+        clock: () => 1800000000000,
+        loadFeed: async request => {
+            started();
+            await wait;
+            return { entries: [], title: "", url: request.url, etag: null, lastModified: null };
+        }
+    });
+    const service = feedServices();
+    const { id } = service.knowledge.create("feed", "Automatic", { feed_url: "https://example.org/feed" });
+    const pending = service.checkDue("background");
+    await ready;
+    cancelOperation(operationRows().find(row => row.pageId === id)!.id);
+    service.setSourceStatus(id, "pause");
+    respond();
+    await pending;
+    assert.equal(service.getState({}).sources[0].nextRefresh, null);
+});
+
 test("cancelling a subscription PDF download removes staged bytes and keeps the item retryable", async t => {
     let advance!: () => void;
     const partial = new Promise<void>(resolve => advance = resolve);

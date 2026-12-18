@@ -13,6 +13,7 @@ import { type AttributeDefinition, type AttributeImpact, type AttributeValue } f
 import { pageKinds, type PageKind } from "../../shared/types/content";
 import { normalizeDOI } from "../../shared/papers/bibliography";
 import { feedURL } from "../../shared/utils/feed";
+import { isStarterAttribute } from "../storage/builtinAttrs";
 import { attachments, attrsMeta, pageAttrs, pages } from "../storage/tables";
 import { t } from "../ui/i18n";
 import * as workspace from "../workspaceState";
@@ -125,7 +126,8 @@ export function initializePage(pageId: string): void {
     })();
 }
 
-function prepareDefinition(id: string, input: AttributeDefinition | null, before: AttributeDefinition | undefined): AttributeDefinition | null {
+function prepareDefinition(id: string, input: AttributeDefinition | null, before: AttributeDefinition | undefined,
+    origin: "workspace" | "page-package"): AttributeDefinition | null {
     if (input) {
         const options = input.metadata?.options, grouped = input.type === "status";
         if (before && before.type !== input.type && (grouped || before.type === "status") && record(input.metadata) && Array.isArray(options)) {
@@ -152,7 +154,8 @@ function prepareDefinition(id: string, input: AttributeDefinition | null, before
     }
     else {
         if (input?.type === "recurrence" || input?.type === "repeat-rule") throw new LabloomError({ kind: "attribute-recurrence-reserved" });
-        if (!before && (!id.startsWith("custom:") || !validUUID(id.slice(7)))) throw new LabloomError({ kind: "attribute-invalid-id" });
+        if (!before && !(id.startsWith("custom:") && validUUID(id.slice(7))) && !(origin === "page-package" && isStarterAttribute(id)))
+            throw new LabloomError({ kind: "attribute-invalid-id" });
         if (input && (input.hidden !== undefined || input.readonly !== undefined)) throw new LabloomError({ kind: "attribute-custom-permissions" });
     }
     return input;
@@ -177,7 +180,7 @@ function storeDefinition(definition: AttributeDefinition, replace: boolean): voi
 }
 
 // Prepare and persist within the same transaction so the confirmation describes the rows being written.
-export function prepareDefinitionChange(id: string, input: AttributeDefinition | null): {
+export function prepareDefinitionChange(id: string, input: AttributeDefinition | null, origin: "workspace" | "page-package" = "workspace"): {
     impact: AttributeImpact;
     before: AttributeDefinition | undefined;
     next: AttributeDefinition | null;
@@ -187,7 +190,7 @@ export function prepareDefinitionChange(id: string, input: AttributeDefinition |
 } {
     workspace.requireWorkspace();
     const row = byId(id), before = row ? resolveAttributeDefinition(row) : undefined;
-    const next = prepareDefinition(id, input, before);
+    const next = prepareDefinition(id, input, before, origin);
     const rows = workspace.database().select().from(pageAttrs).where(eq(pageAttrs.attrId, id)).orderBy(pageAttrs.pageId).all();
     const zone = resolveTimeZone(workspace.timeZone());
     const retyping = !!before && !!next && before.type !== next.type;

@@ -361,36 +361,9 @@
 
 <script module lang="ts">
     import { primaryModifier, otherModifier } from "../../keys";
-    import { type ReaderAnchor } from "../Reader/defs";
     import { type PageSession } from "./pageSession.svelte";
 
     type Point = { x: number; y: number };
-    type OpenAnnotation = {
-        id: string;
-        fileId: string;
-        anchor: ReaderAnchor;
-        position: Point | null;
-    };
-    type AdjustmentMode = "text" | "region";
-    type Adjustment = {
-        id: string;
-        original: AnnotationPosition;
-        mode: AdjustmentMode;
-        input: AnnotationInput | null;
-        applying: boolean;
-        note: OpenAnnotation | null;
-        returnTabId?: string;
-    };
-    type AnnotationSlot = { note: OpenAnnotation | null; adjustment: Adjustment | null };
-    // A split can rebuild the group while its tab and page session survive.
-    const annotationSlots = new WeakMap<PageSession, AnnotationSlot>();
-    function slotFor(session: PageSession): AnnotationSlot {
-        const existing = annotationSlots.get(session);
-        if (existing) return existing;
-        const slot = $state<AnnotationSlot>({ note: null, adjustment: null });
-        annotationSlots.set(session, slot);
-        return slot;
-    }
 </script>
 
 
@@ -413,12 +386,13 @@
     import { openPage } from "../layout/navigation";
     import { activateTab } from "../Tab/api";
     import { AnchorLayout, controlsReaderView } from "../Reader/anchorLayout";
-    import { type ReaderAnchorGeometry, type ReaderSource, type ReaderViewState } from "../Reader/defs";
+    import { type ReaderAnchor, type ReaderAnchorGeometry, type ReaderSource, type ReaderViewState } from "../Reader/defs";
     import Reader from "../Reader/Reader.svelte";
     import { tabState } from "../Tab/state.svelte";
     import Resizer from "../utils/Resizer.svelte";
     import AnnotationList from "./AnnotationList.svelte";
     import AnnotationPopover from "./AnnotationPopover.svelte";
+    import { slotFor, type AdjustmentMode, type OpenAnnotation } from "./annotationSlot.svelte";
     import { confirmed } from "./confirmation.svelte";
     import { knowledgeState, perform } from "./feedback.svelte";
     import { importPapers } from "./libraryImport.svelte";
@@ -722,15 +696,23 @@
 
     async function beginAdjustment(id: string, note: OpenAnnotation | null, returnTabId?: string): Promise<void> {
         const item = annotations.find(annotation => annotation.id === id);
-        if (!item || item.fileId !== fileId || locked || busy || adjustment?.applying) return;
-        if (opened && !await closeAnnotation()) return;
-        if (!hasPaperTab() || locked || item.fileId !== fileId || adjustment?.applying || !annotations.some(annotation => annotation.id === id)) return;
-        resetSelection();
-        reader?.finishRegionSelection();
-        annotationSlot.adjustment = {
-            id, original: { fileId: item.fileId, pageNumber: item.pageNumber, rectangles: item.rectangles },
-            mode: item.quote ? "text" : "region", input: null, applying: false, note, returnTabId
-        };
+        if (!item || item.fileId !== fileId || locked || busy || adjustment || annotationSlot.startingAdjustment) return;
+        annotationSlot.startingAdjustment = true;
+        try {
+            if (opened && !await closeAnnotation()) return;
+            if (!hasPaperTab() || locked || busy || item.fileId !== fileId || !annotations.some(annotation => annotation.id === id)) return;
+            const pending = locateHighlight;
+            if (pending?.returnTabId) consumeHighlight(tabId, pending);
+            resetSelection();
+            reader?.finishRegionSelection();
+            annotationSlot.adjustment = {
+                id, original: { fileId: item.fileId, pageNumber: item.pageNumber, rectangles: item.rectangles },
+                mode: item.quote ? "text" : "region", input: null, applying: false, note, returnTabId
+            };
+        }
+        finally {
+            annotationSlot.startingAdjustment = false;
+        }
         reader?.focusViewer();
     }
 

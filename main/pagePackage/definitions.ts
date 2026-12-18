@@ -71,7 +71,7 @@ export function mapImportDefinitions(incoming: AttributeDefinition[]): ImportDef
 
 export function writeImportDefinitions(changes: AttributeDefinition[], changed: (id: string) => void): void {
     for (const definition of changes) {
-        prepareDefinitionChange(definition.id, definition).persist();
+        prepareDefinitionChange(definition.id, definition, "page-package").persist();
         changed(definition.id);
     }
 }

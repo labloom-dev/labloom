@@ -2,6 +2,7 @@ import { libraryText } from "../../shared/attrs/format";
 import { isEmpty, record } from "../../shared/attrs/values";
 import { resolveTimeZone } from "../../shared/content/time";
 import { blockText } from "../../shared/content/blocks";
+import { pastedURL } from "../../shared/content/media";
 import { type PackageFile, type PackagePage } from "../../shared/pagePackage/types";
 import { type ContentBlock, type InlineNode, type RichNode, type Target } from "../../shared/types/content";
 import { get } from "../settings/store";
@@ -14,15 +15,39 @@ function escapeText(value: string): string {
 function html(value: string): string {
     return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
 }
-function filename(title: string, used: Set<string>): string {
-    const base = title.replace(/[<>:"/\\|?*\p{Cc}]/gu, "").trim().replace(/[. ]+$/, "") || t("shell.untitled");
-    const reserved = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
-    let name = base, index = 2;
-    while (reserved.test(name) || used.has(name.toLowerCase())) {
-        name = base.replace(/^([^.]*)/, "$1 (" + index++ + ")");
+function lines(value: string): string[] {
+    return value.split(/\r\n|[\r\n\u2028\u2029]/u);
+}
+function singleLine(value: string): string {
+    return value.replace(/(?:\r\n|[\r\n\u2028\u2029])+/gu, " ");
+}
+function prefixLines(value: string, prefix: string): string {
+    return value.split("\n").map(line => line ? prefix + line : prefix.trimEnd()).join("\n");
+}
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+function fitFilename(base: string, suffix: string, extension: string): string {
+    // The UTF-8 limit also bounds the UTF-16 length used by Windows.
+    let remaining = 255 - Buffer.byteLength(suffix + extension), end = 0;
+    for (const { segment } of graphemes.segment(base)) {
+        remaining -= Buffer.byteLength(segment);
+        if (remaining < 0) break;
+        end += segment.length;
     }
-    used.add(name.toLowerCase());
-    return name + ".md";
+    return base.slice(0, end).replace(/[. ]+$/, "");
+}
+function filename(title: string, used: Set<string>): string {
+    const fallback = t("shell.untitled"), extension = ".md";
+    const base = title.replace(/[<>:"/\\|?*\p{Cc}\p{Cs}]/gu, "").trim().replace(/[. ]+$/, "") || fallback;
+    const reserved = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]|conin\$|conout\$) *(?:\.|$)/i;
+    for (let index = 1; ; index++) {
+        const suffix = index === 1 ? "" : " (" + index + ")";
+        const stem = fitFilename(base, suffix, extension) || fallback;
+        const name = stem.replace(/^([^.]*)/, "$1" + suffix) + extension;
+        const key = name.normalize("NFC").toLowerCase();
+        if (reserved.test(name) || used.has(key)) continue;
+        used.add(key);
+        return name;
+    }
 }
 function ticks(text: string, min: number): string {
     let length = min;
@@ -32,13 +57,52 @@ function ticks(text: string, min: number): string {
 function address(value: string): string {
     return value.replace(/[()<>\s\\"]/g, char => encodeURIComponent(char).replace("(", "%28").replace(")", "%29"));
 }
+function webAddress(value: unknown): string | undefined {
+    const url = typeof value === "string" ? pastedURL(value) : undefined;
+    return url && /^https?:\/\//u.test(url) ? url : undefined;
+}
+const colors = new Set(["gray", "light-gray", "red", "yellow", "orange", "green", "lime", "blue", "purple", "brown", "cyan", "pink", "magenta"]);
+type TextMark = NonNullable<RichNode["marks"]>[number];
+function decoration(text: string, mark: TextMark): string {
+    if (mark.type === "underline") return "<u>" + text + "</u>";
+    if (mark.type !== "fgColor" && mark.type !== "bgColor") return text;
+    const color = mark.attrs?.[mark.type];
+    if (typeof color !== "string" || !colors.has(color)) return text;
+    const property = mark.type === "fgColor" ? "color" : "background-color";
+    return "<span style=\"" + property + ":" + (color === "light-gray" ? "lightgray" : color) + "\">" + text + "</span>";
+}
+function tableText(node: RichNode): string {
+    let text = lines(node.text ?? "").map(html).join("<br>");
+    const tags: Record<string, string> = { bold: "strong", italic: "em", strike: "s", code: "code" };
+    for (const mark of Array.isArray(node.marks) ? node.marks : []) {
+        if (!mark || typeof mark.type !== "string") continue;
+        if (Object.hasOwn(tags, mark.type)) {
+            const tag = tags[mark.type];
+            text = "<" + tag + ">" + text + "</" + tag + ">";
+        }
+        else if (mark.type === "webLink") {
+            const url = webAddress(mark.attrs?.href);
+            if (url) text = "<a href=\"" + html(url) + "\">" + text + "</a>";
+        }
+        else text = decoration(text, mark);
+    }
+    return text;
+}
 function table(node: RichNode): string {
-    if (node.type === "text") return html(node.text ?? "");
+    if (node.type === "text") return tableText(node);
     if (node.type === "hardBreak") return "<br>";
     if (node.type === "formula") return "$" + html(String(node.attrs?.source ?? "")) + "$";
     const tags: Record<string, string> = { table: "table", tableRow: "tr", tableCell: "td", tableHeader: "th", paragraph: "p" };
     const tag = tags[node.type], body = node.content?.map(table).join("") ?? "";
-    return tag ? "<" + tag + ">" + body + "</" + tag + ">" : body;
+    let spans = "";
+    if (tag === "td" || tag === "th") for (const key of ["colspan", "rowspan"]) {
+        const value = node.attrs?.[key];
+        if (typeof value === "number" && Number.isSafeInteger(value) && value > 1) spans += " " + key + "=\"" + value + "\"";
+    }
+    return tag ? "<" + tag + spans + ">" + body + "</" + tag + ">" : body;
+}
+function anchor(id: string): string {
+    return "<a id=\"block-" + html(id) + "\"></a>";
 }
 
 export function readingCopies(file: PackageFile, results: Map<string, string[]>, files: Map<string, string>): Map<string, string> {
@@ -63,42 +127,50 @@ export function readingCopies(file: PackageFile, results: Map<string, string[]>,
         const { kind, id } = target, pageId = kind === "page" ? id : owners.get(id);
         const path = pageId && names.get(pageId);
         if (path) {
-            const text = label || (kind === "page" ? pages.get(id)?.title : blockText(blocks.get(id)!)) || t("shell.untitled");
-            return "[" + escapeText(text) + "](" + address(encodeURIComponent(path)) + (kind === "block" ? "#block-" + id : "") + ")";
+            const text = singleLine(label || (kind === "page" ? pages.get(id)!.title : blockText(blocks.get(id)!))).trim();
+            return "[" + escapeText(text || t("shell.untitled")) + "](" + address(encodeURIComponent(path)) +
+                (kind === "block" ? "#block-" + encodeURIComponent(id) : "") + ")";
         }
         const other = external.get(kind + ":" + id);
-        const name = escapeText(other?.name || label || id);
+        const name = escapeText(singleLine(other?.name || label || id).trim());
         return other?.url ? "[" + name + "](" + address(other.url) + ")" : name + t("packageReading.outside");
     }
 
     function media(id: string, type = "file"): string {
-        const item = attachments.get(id), name = item?.originalName ?? id;
+        const item = attachments.get(id), name = singleLine(item?.originalName ?? id);
         if (!item || !files.has(id)) return escapeText(name) + " (" + t("packageReading.missing") + ")";
         const path = "../" + item.path.split("/").map(segment => address(encodeURIComponent(segment))).join("/");
         if (type === "video") return "<video controls src=\"" + html(path) + "\">" + html(name) + "</video>";
         return (type === "image" ? "!" : "") + "[" + escapeText(name) + "](" + path + ")";
     }
 
-    function inline(node: InlineNode): string {
-        if (node.type === "hardBreak") return "  \n";
+    function inline(node: InlineNode, flat = false): string {
+        if (node.type === "hardBreak") return flat ? " " : "  \n";
         if (node.type === "formula") return "$" + node.attrs.source + "$";
         if (node.type === "inlineReference") return reference(node.attrs.target, node.attrs.label);
-        let text = escapeText(node.text);
-        for (const mark of node.marks ?? []) {
-            const tag = mark.type;
-            if (tag === "code") {
-                const fence = ticks(node.text, 1);
-                text = fence + " " + node.text + " " + fence;
-            }
-            if (tag === "bold") text = "**" + text + "**";
-            if (tag === "italic") text = "*" + text + "*";
-            if (tag === "strike") text = "~~" + text + "~~";
-            if (tag === "underline") text = "<u>" + text + "</u>";
-            if (tag === "webLink") text = "[" + text + "](" + address(String(mark.attrs?.href)) + ")";
-            if (tag === "fgColor" || tag === "bgColor") text = "<span style=\"" + (tag === "fgColor" ? "color" : "background-color") +
-                ":" + html(String(mark.attrs?.[tag])) + "\">" + text + "</span>";
+        const marks = node.marks ?? [];
+        const source = flat || marks.some(mark => mark.type === "webLink") ? singleLine(node.text) : lines(node.text).join("\n");
+        const emphasis = marks.some(mark => mark.type === "bold" || mark.type === "italic" || mark.type === "strike");
+        const inner = emphasis ? source.trim() : source;
+        if (!inner) return escapeText(source);
+        const leading = source.length - source.trimStart().length, trailing = source.trimEnd().length;
+        let text = escapeText(inner);
+        if (marks.some(mark => mark.type === "code")) {
+            const fence = ticks(inner, 1);
+            text = fence + " " + inner + " " + fence;
         }
-        return text;
+        for (const mark of marks) {
+            const tag = mark.type;
+            if (tag === "bold") text = "**" + text + "**";
+            else if (tag === "italic") text = "*" + text + "*";
+            else if (tag === "strike") text = "~~" + text + "~~";
+            else if (tag === "webLink") {
+                const url = webAddress(mark.attrs?.href);
+                if (url) text = "[" + text + "](" + address(url) + ")";
+            }
+            else text = decoration(text, mark);
+        }
+        return emphasis ? escapeText(source.slice(0, leading)) + text + escapeText(source.slice(trailing)) : text;
     }
 
     function render(block: ContentBlock, page: PackagePage): string {
@@ -116,33 +188,62 @@ export function readingCopies(file: PackageFile, results: Map<string, string[]>,
             const list = results.get(page.id + ":" + block.id) ?? [];
             return ["**" + escapeText(title) + "**", ...list.filter(id => pages.has(id)).map(id => "- " + reference({ kind: "page", id }))].join("\n");
         }
-        if (payload.media) return payload.media.fileId !== null ? media(payload.media.fileId, type)
-            : escapeText(payload.media.name) + " (" + t("packageReading.missing") + ")";
-        const text = payload.inline.map(inline).join("");
-        if (type === "blockquote" || type === "callout") return text.replace(/^/gm, type === "callout" ? "> **!** " : "> ");
         const prefix: Partial<Record<ContentBlock["type"], string>> = {
-            heading_1: "## ", heading_2: "### ", heading_3: "#### ", ordered_list: "1. ", unordered_list: "- "
+            heading_1: "## ", heading_2: "### ", heading_3: "#### "
         };
+        const text = payload.inline.map(node => inline(node, prefix[type] !== undefined)).join("");
+        if (payload.media) {
+            const link = payload.media.fileId !== null ? media(payload.media.fileId, type)
+                : escapeText(singleLine(payload.media.name)) + " (" + t("packageReading.missing") + ")";
+            return text ? link + "\n\n" + text : link;
+        }
         return (prefix[type] ?? "") + text;
     }
 
-    function body(page: PackagePage, anchors: boolean): string[] {
+    function body(page: PackagePage, anchors: boolean): string {
         const output: string[] = [], seen = new Set<string>();
-        const stack = page.children.map(id => ({ id, indent: "" })).reverse();
+        type Frame = { ids: string[]; index: number; prefix: string; ordered: number; close?: string };
+        const stack: Frame[] = [{ ids: page.children, index: 0, prefix: "", ordered: 0 }];
         while (stack.length) {
-            const { id, indent } = stack.pop()!, block = blocks.get(id)!;
-            if (anchors && !seen.has(id)) output.push(indent + "<a id=\"block-" + id + "\"></a>");
+            const frame = stack[stack.length - 1], { prefix } = frame;
+            if (frame.index >= frame.ids.length) {
+                if (frame.close) output.push(prefix.trimEnd(), prefix + frame.close);
+                stack.pop();
+                continue;
+            }
+            const id = frame.ids[frame.index++], block = blocks.get(id)!;
+            const target = anchors && !seen.has(id) ? anchor(id) : "";
             seen.add(id);
-            output.push(render(block, page).replace(/^/gm, indent));
-            const next = block.type === "unordered_list" || block.type === "ordered_list" ? indent + "    " : indent;
-            for (let i = block.children.length - 1; i >= 0; i--) stack.push({ id: block.children[i], indent: next });
+            const quote = block.type === "blockquote" || block.type === "callout";
+            frame.ordered = block.type === "ordered_list" ? frame.ordered + 1 : 0;
+            const marker = frame.ordered ? frame.ordered + ". " : block.type === "unordered_list" ? "- " : "";
+            const content = render(block, page);
+            let childPrefix = prefix, close: string | undefined;
+            if (output.length) output.push(prefix.trimEnd());
+            if (marker) {
+                childPrefix += " ".repeat(marker.length);
+                const [first, ...rest] = content.split("\n");
+                output.push(prefix + marker + (target ? target + " " : "") + first);
+                if (rest.length) output.push(prefixLines(rest.join("\n"), childPrefix));
+            }
+            else {
+                if (target) output.push(prefix + target, prefix.trimEnd());
+                if (quote) childPrefix += "> ";
+                output.push(prefixLines((block.type === "callout" ? "**!** " : "") + content, childPrefix));
+                if (!quote && block.children.length) {
+                    output.push(prefix.trimEnd(), prefix + "<div style=\"margin-left: 2em\">");
+                    close = "</div>";
+                }
+            }
+            if (block.children.length) stack.push({ ids: block.children, index: 0, prefix: childPrefix, ordered: 0, close });
         }
-        return output;
+        return output.join("\n");
     }
 
     for (const page of pages.values()) {
         const attrs = page.attributes;
-        const lines = ["# " + escapeText(page.title || t("shell.untitled")), "<a id=\"block-" + page.titleBlockId + "\"></a>"];
+        const title = singleLine(page.title).trim() || t("shell.untitled");
+        const sections = ["# " + escapeText(title), anchor(page.titleBlockId)];
         const properties: string[] = [];
         for (const definition of data.definitions) {
             const { id, type, hidden, name } = definition, value = attrs[id];
@@ -152,26 +253,26 @@ export function readingCopies(file: PackageFile, results: Map<string, string[]>,
                 ? list.map(id => reference({ kind: "page", id: String(id) })).join(", ")
                 : type === "file" || type === "files" ? list.map(id => media(String(id))).join(", ")
                     : escapeText(libraryText(definition, value, language, zone, t, {}));
-            if (text) properties.push("- **" + escapeText(name) + "** " + text);
+            if (text) properties.push("- **" + escapeText(singleLine(name).trim()) + "** " + text);
         }
-        if (properties.length) lines.push(properties.join("\n"));
+        if (properties.length) sections.push(properties.join("\n"));
         if (page.kind === "paper") {
-            if (Array.isArray(attrs.paper_files)) for (const id of attrs.paper_files) lines.push(media(String(id)));
+            if (Array.isArray(attrs.paper_files)) for (const id of attrs.paper_files) sections.push(media(String(id)));
             if (Array.isArray(attrs.paper_annotations) && attrs.paper_annotations.length) {
-                lines.push("## " + t("packageReading.annotations"));
+                sections.push("## " + t("packageReading.annotations"));
                 for (const id of attrs.paper_annotations) {
                     const note = pages.get(String(id));
                     if (!note) continue;
                     const position = note.attributes.annotation_position;
-                    if (record(position)) lines.push(t("packageReading.page", { page: String(position.page) }));
-                    if (note.attributes.annotation_quote) lines.push("> " + escapeText(String(note.attributes.annotation_quote)));
-                    lines.push("### " + reference({ kind: "page", id: note.id }));
-                    for (const text of body(note, false)) lines.push(text);
+                    if (record(position)) sections.push(t("packageReading.page", { page: String(position.page) }));
+                    if (note.attributes.annotation_quote) sections.push(prefixLines(lines(String(note.attributes.annotation_quote)).map(escapeText).join("\n"), "> "));
+                    sections.push("### " + reference({ kind: "page", id: note.id }));
+                    if (note.children.length) sections.push(body(note, false));
                 }
             }
         }
-        for (const text of body(page, true)) lines.push(text);
-        copies.set("reading/" + names.get(page.id), lines.join("\n\n"));
+        if (page.children.length) sections.push(body(page, true));
+        copies.set("reading/" + names.get(page.id), sections.join("\n\n"));
     }
     return copies;
 }

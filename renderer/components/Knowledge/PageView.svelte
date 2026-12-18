@@ -40,7 +40,8 @@
                 {:else}
                     {#if page.kind === "annotation" && annotationSource.current}
                         {@const { paper, attachment, annotation } = annotationSource.current}
-                        {@const unavailable = !paper ? t("property.sourcePaperDeleted") : !attachment.readable ? t("reader.originalAttachmentUnavailable") : ""}
+                        {@const unavailable = annotationUnavailable(annotationSource.current)}
+                        {@const canAdjust = !unavailable && !paper?.recycled && annotation.status === "active"}
                         <div class="annotation-source">
                             {#if paper}
                                 <TextButton
@@ -58,16 +59,16 @@
                                 <Button
                                     disabled={!!unavailable}
                                     onclick={() => {
-                                        if (paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id);
+                                        if (!unavailable && paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id);
                                     }}
                                 >{t("reader.locateOriginal")}</Button>
                                 <Button
-                                    disabled={!!unavailable || !!paper?.recycled || !!page.attributes.deleted}
+                                    disabled={!canAdjust}
                                     onclick={() => {
-                                        if (paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id, tabId);
+                                        if (canAdjust && paper && attachment.readable) locateAnnotation(paper.id, attachment.id, page.id, tabId);
                                     }}
                                 >{t("reader.adjustRange")}</Button>
-                                {#if unavailable}<span>{unavailable}</span>{/if}
+                                {#if unavailable}<span>{t(unavailable)}</span>{/if}
                             </div>
                         </div>
                     {/if}
@@ -184,6 +185,7 @@
     import Button from "../base/Button.svelte";
     import TextButton from "../base/TextButton.svelte";
     import Backlinks from "./Backlinks.svelte";
+    import { annotationUnavailable } from "./annotationAvailability";
     import PageStatus from "./PageStatus.svelte";
     import { toggleTrash } from "./pageHeader";
     import { dirtyPages } from "../Tab/dirty.svelte";

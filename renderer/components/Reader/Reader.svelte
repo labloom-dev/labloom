@@ -469,7 +469,6 @@
         const observeSize = new ResizeObserver(() => {
             refreshAnchor();
             clearTimeout(resizeTimer);
-            clearTimeout(locationTimer);
             resizeTimer = setTimeout(() => {
                 const preset = viewer.currentScaleValue;
                 if (pdfDocument && !restoring && (preset === "auto" || preset === "page-width" || preset === "page-fit")) viewer.currentScaleValue = preset;
@@ -479,6 +478,7 @@
         window.addEventListener("workspace-flush", reportViewState);
         return () => {
             clearTimeout(resizeTimer);
+            clearTimeout(locationTimer);
             cancelAnimationFrame(anchorFrame);
             observeSize.disconnect();
             reader.removeEventListener("reader-zoom", zoom);

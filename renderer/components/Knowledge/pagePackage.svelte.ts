@@ -4,7 +4,7 @@ import { copyData } from "../copyData";
 import { openDestination, openPage } from "../layout/navigation";
 import * as libraryImport from "./libraryImport.svelte";
 import { saveAll, write } from "./pageSessions";
-import { rangeChoices } from "./pagePackageRange";
+import { rangeChoices, updateSelection } from "./pagePackageRange";
 import * as i18n from "../../i18n.svelte";
 
 type ExportScope = {
@@ -75,14 +75,14 @@ async function readScope(state: ExportScope, input: PackageSelection): Promise<v
 export async function packageDepth(depth: PackageSelection["depth"]): Promise<void> {
     const state = current;
     if (state?.kind !== "export" || state.input.depth === depth) return;
-    await readScope(state, { ...state.input, depth, excluded: [] });
+    await readScope(state, updateSelection(state.input, depth));
 }
 
 export async function packageIncluded(id: string, include: boolean): Promise<void> {
     const state = current;
-    if (state?.kind !== "export" || state.pending || state.input.excluded.includes(id) === !include) return;
-    const excluded = include ? state.input.excluded.filter(value => value !== id) : [...state.input.excluded, id];
-    await readScope(state, { ...state.input, excluded });
+    if (state?.kind !== "export" || state.pending) return;
+    const input = updateSelection(state.input, { id, include });
+    if (input !== state.input) await readScope(state, input);
 }
 
 export async function exportPagePackage(): Promise<void> {

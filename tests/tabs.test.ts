@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validate, version } from "uuid";
+import { annotationUnavailable } from "../renderer/components/Knowledge/annotationAvailability";
+import { type AnnotationPaper } from "../shared/types/papers";
 import { consumeHighlight, highlightRequests, requestHighlight } from "../renderer/components/Tab/anchors";
 import { getGroupID, getTabID } from "../renderer/components/Tab/ids";
 import { defaultTable, defaultTrash } from "../shared/workspace/table";
@@ -322,4 +324,24 @@ test("PDF location requests are transient and an old reader cannot acknowledge a
     assert.equal(consumeHighlight("other", current), true);
     assert.equal(consumeHighlight("other", current), false);
     assert.equal(highlightRequests.size, 0);
+});
+
+test("only annotations recycled with their paper remain available for read-only location", () => {
+    const source = {
+        paper: { id: "paper", title: "Paper", recycled: false },
+        attachment: { id: "file", name: "paper.pdf", readable: true },
+        annotation: { pageNumber: 1, excerpt: "Excerpt", color: "yellow", status: "active" }
+    } satisfies AnnotationPaper;
+    const recycled = { ...source, paper: { ...source.paper, recycled: true } };
+    const manuallyRecycled = { ...source.annotation, status: "manual" } as const;
+    const automaticallyRecycled = { ...source.annotation, status: "unreachable" } as const;
+
+    assert.equal(annotationUnavailable(source), undefined);
+    assert.equal(annotationUnavailable({ ...source, annotation: manuallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...recycled, annotation: manuallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...recycled, annotation: automaticallyRecycled }), undefined);
+    assert.equal(annotationUnavailable({ ...source, annotation: automaticallyRecycled }), "reader.annotationRecycled");
+    assert.equal(annotationUnavailable({ ...source, attachment: { ...source.attachment, readable: false } }), "reader.originalAttachmentUnavailable");
+    assert.equal(annotationUnavailable({ ...source, attachment: { id: null, name: null, readable: false } }), "reader.originalAttachmentUnavailable");
+    assert.equal(annotationUnavailable({ ...source, paper: null }), "property.sourcePaperDeleted");
 });

@@ -6,6 +6,7 @@ import { type ExternalLink, type PackageData, type PackageManifest, type Package
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
 import { bodylessPageKinds, pageKinds, type ContentBlock } from "../../shared/types/content";
 import { type ViewField } from "../../shared/workspace/query";
+import { isStarterAttribute } from "../storage/builtinAttrs";
 
 type Report = (failure: FailureInfo) => void;
 const manifestPath = "manifest.json";
@@ -145,8 +146,9 @@ function block(value: unknown): value is ContentBlock {
 function definition(value: unknown): value is AttributeDefinition {
     try {
         validateDefinition(value);
-        return isBuiltin(value.id) ? builtinAttrs[value.id].type === value.type
-            : value.id.startsWith("custom:") && validUUID(value.id.slice("custom:".length));
+        if (isBuiltin(value.id)) return builtinAttrs[value.id].type === value.type;
+        return (isStarterAttribute(value.id) || value.id.startsWith("custom:") && validUUID(value.id.slice("custom:".length)))
+            && value.hidden === undefined && value.readonly === undefined;
     }
     catch {
         return false;
@@ -161,6 +163,7 @@ function validReminder(value: unknown): value is PackageData["reminders"][number
 
 function validPosition(value: unknown): boolean {
     return record(value) && natural(value.page) && value.page > 0 && Array.isArray(value.rects) && value.rects.length > 0
+        && (value.attachmentRemoved === undefined || value.attachmentRemoved === true)
         && value.rects.every(rectangle => record(rectangle)
             && [rectangle.x, rectangle.y, rectangle.width, rectangle.height].every(v => typeof v === "number" && Number.isFinite(v))
             && Number(rectangle.width) > 0 && Number(rectangle.height) > 0);
@@ -268,11 +271,14 @@ export function validateData(value: unknown, manifest: PackageManifest, report: 
         }
     }
     for (const page of pages.values()) if (page.kind === "annotation") {
-        const paper = relatedPapers.get(page.id), file = page.attributes.annotation_file;
+        const paper = relatedPapers.get(page.id), file = page.attributes.annotation_file, position = page.attributes.annotation_position;
         if (!paper) missing(page.id, "paper_annotations");
-        if (typeof file !== "string" || !attachments.has(file) || !Array.isArray(paper?.attributes.paper_files) || !paper.attributes.paper_files.includes(file))
+        if (record(position) && position.attachmentRemoved === true) {
+            if (file !== null) report({ kind: "page-package-invalid-record", entry: page.id + "/annotation_file" });
+        }
+        else if (typeof file !== "string" || !attachments.has(file) || !Array.isArray(paper?.attributes.paper_files) || !paper.attributes.paper_files.includes(file))
             missing(page.id, typeof file === "string" ? file : "annotation_file");
-        if (!validPosition(page.attributes.annotation_position))
+        if (!validPosition(position))
             report({ kind: "page-package-invalid-record", entry: page.id + "/annotation_position" });
     }
     for (const item of blocks.values()) {

@@ -867,6 +867,7 @@
         "applyAdjustment": "Apply",
         "locateOriginal": "Locate original",
         "originalAttachmentUnavailable": "The original attachment is missing or unreadable.",
+        "annotationRecycled": "This annotation is in the recycle bin.",
         "areaHighlight": "Area highlight",
         "overlappingHighlights": "Overlapping highlights",
         "pdf": "PDF reader",

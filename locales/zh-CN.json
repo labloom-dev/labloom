@@ -867,6 +867,7 @@
         "applyAdjustment": "应用",
         "locateOriginal": "定位原文",
         "originalAttachmentUnavailable": "原附件缺失或不可读。",
+        "annotationRecycled": "此批注已移入回收站。",
         "areaHighlight": "区域高亮",
         "overlappingHighlights": "重叠高亮",
         "pdf": "PDF 阅读器",

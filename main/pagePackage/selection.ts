@@ -1,4 +1,5 @@
 import { extname } from "node:path";
+import { record } from "../../shared/attrs/values";
 import { references } from "../../shared/content/blocks";
 import { LabloomError } from "../../shared/failure";
 import { type PackageRange, type PackageSelection } from "../../shared/pagePackage/ipc";
@@ -22,6 +23,7 @@ type Selection = {
     pages: Map<string, PageRecord>;
     selected: Set<string>;
     required: Set<string>;
+    annotationOwners: Map<string, string>;
 };
 
 function eligible(id: string): boolean {
@@ -43,6 +45,7 @@ function strings(value: unknown): string[] {
 
 function select(input: PackageSelection): Selection {
     const pages = new Map<string, PageRecord>(), selected = new Set<string>(), required = new Set<string>();
+    const annotationOwners = new Map<string, string>();
     const excluded = new Set(input.excluded);
     const pending: { id: string; depth: number }[] = [];
     const distances = new Map<string, number>();
@@ -60,6 +63,7 @@ function select(input: PackageSelection): Selection {
         pages.set(id, page);
         pending.push({ id, depth });
         if (paper) {
+            annotationOwners.set(id, paper);
             if (selected.has(id)) required.add(paper);
             include(paper, depth, true);
         }
@@ -77,7 +81,7 @@ function select(input: PackageSelection): Selection {
             if (target !== page.attributes.repeat_series) include(target, depth + 1, false);
         }
     }
-    return { selected, required, pages };
+    return { selected, required, pages, annotationOwners };
 }
 
 type ExportSnapshot = {
@@ -105,7 +109,7 @@ function useView(view: BlockView, used: Set<string>, tags: Set<string>, defs: Ma
 function externalLink(target: Target, label: string): ExternalLink {
     const resolved = records.resolve(target);
     const attributes = target.kind === "page" && resolved ? records.valuesFor([target.id]).get(target.id) : undefined;
-    const url = attributes?.paper_url || attributes?.feed_url || attributes?.url;
+    const url = attributes?.paper_url || attributes?.url;
     return { ...target, name: resolved?.title || label || target.id, ...(typeof url === "string" && /^https?:\/\//i.test(url) ? { url } : {}) };
 }
 
@@ -127,7 +131,7 @@ function cleanView(block: ContentBlock, defs: Map<string, AttributeDefinition>):
 }
 
 function collect(input: PackageSelection, appVersion: string, reading: boolean): { range: PackageRange; snapshot: ExportSnapshot } {
-    const { pages, selected, required } = select(input);
+    const { pages, selected, required, annotationOwners } = select(input);
     const defs = new Map(definitions().map(def => [def.id, def]));
     const used = new Set<string>(), tags = new Set<string>();
     const blocks = new Map<string, ContentBlock>(), links = new Map<string, { target: Target; label: string }>();
@@ -140,10 +144,16 @@ function collect(input: PackageSelection, appVersion: string, reading: boolean):
     };
     for (const source of pages.values()) {
         const { id, kind, title, titleBlockId, children } = source;
+        const attributes = { ...source.attributes }, ownerId = annotationOwners.get(id);
+        const { annotation_file: file, annotation_position: position } = attributes;
+        if (ownerId && typeof file === "string" && record(position) && !strings(pages.get(ownerId)?.attributes.paper_files).includes(file)) {
+            attributes.annotation_file = null;
+            attributes.annotation_position = { ...position, attachmentRemoved: true };
+        }
         const page: PackagePage = { id, kind, title, titleBlockId, children, attributes: {} };
         data.pages.push(page);
         const attachments = new Set<string>();
-        for (const [key, raw] of Object.entries(source.attributes)) {
+        for (const [key, raw] of Object.entries(attributes)) {
             if (omitted.has(key)) continue;
             const type = defs.get(key)?.type;
             const value = key === "paper_annotations" ? strings(raw).filter(ref => pages.has(ref)) : raw;

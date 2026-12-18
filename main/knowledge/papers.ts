@@ -277,12 +277,20 @@ export function externalPath(id: string): string {
     return attachmentPath(workspace.root(), file.storedName);
 }
 
-function annotationData(id: string, title: string, a: Record<string, AttributeValue>, excerpt: string): PaperAnnotation {
+function annotationDetails(a: Record<string, AttributeValue>): Pick<PaperAnnotation, "pageNumber" | "rectangles" | "quote" | "color"> {
     const localPosition = a.annotation_position;
-    if (typeof a.annotation_file !== "string" || !record(localPosition) || !Number.isInteger(localPosition.page) || !Array.isArray(localPosition.rects) || typeof a.annotation_color !== "string" || !Object.hasOwn(annotationColors, a.annotation_color)) throw new LabloomError({ kind: "annotation-invalid-position" });
+    if (!record(localPosition) || !Number.isInteger(localPosition.page) || !Array.isArray(localPosition.rects) || typeof a.annotation_color !== "string" || !Object.hasOwn(annotationColors, a.annotation_color)) throw new LabloomError({ kind: "annotation-invalid-position" });
     return {
-        id, title, fileId: a.annotation_file, pageNumber: Number(localPosition.page), rectangles: localPosition.rects as PaperAnnotation["rectangles"],
-        quote: String(a.annotation_quote), context: String(a.annotation_context), extractorVersion: String(a.annotation_extractor), color: a.annotation_color as AnnotationColor, excerpt, hasText: !!excerpt.trim()
+        pageNumber: Number(localPosition.page), rectangles: localPosition.rects as PaperAnnotation["rectangles"],
+        quote: String(a.annotation_quote), color: a.annotation_color as AnnotationColor
+    };
+}
+
+function annotationData(id: string, title: string, a: Record<string, AttributeValue>, excerpt: string): PaperAnnotation {
+    if (typeof a.annotation_file !== "string") throw new LabloomError({ kind: "annotation-invalid-position" });
+    return {
+        ...annotationDetails(a), id, title, fileId: a.annotation_file, context: String(a.annotation_context),
+        extractorVersion: String(a.annotation_extractor), excerpt, hasText: !!excerpt.trim()
     };
 }
 
@@ -308,7 +316,7 @@ async function getAnnotation(id: string): Promise<PaperAnnotation> {
     return { ...next, quote, context: quote, extractorVersion: PDF_EXTRACTOR_VERSION };
 }
 
-function annotationOwner(id: string, fileId: string): { id: string; title: string; recycled: number; attached: number } | undefined {
+function annotationOwner(id: string, fileId: string | null): { id: string; title: string; recycled: number; attached: number } | undefined {
     return data.statement(`SELECT p.id,knowledge_text(b.type,b.content) AS title,d.value AS recycled,
         EXISTS(SELECT 1 FROM page_attrs f, json_each(f.value) j
             WHERE f.page_id=p.id AND f.attr_id='paper_files' AND j.value=?) AS attached
@@ -330,16 +338,27 @@ function readablePDF(file: typeof attachments.$inferSelect | undefined): boolean
     }
 }
 
+function annotationFile(values: Record<string, AttributeValue>): string | null {
+    const { annotation_file: file, annotation_position: position } = values;
+    if (typeof file === "string") return file;
+    if (file === null && record(position) && position.attachmentRemoved === true) return null;
+    throw new LabloomError({ kind: "annotation-invalid-position" });
+}
+
 export function annotationPaper(id: string): AnnotationPaper {
     if (data.header(id).kind !== "annotation") throw new LabloomError({ kind: "annotation-unavailable" });
-    const annotation = annotationData(id, data.title(id), data.valuesFor([id]).get(id)!, "");
-    const owner = annotationOwner(id, annotation.fileId);
-    const file = workspace.database().select().from(attachments).where(eq(attachments.id, annotation.fileId)).get();
-    const readable = (!owner || !!owner.attached) && readablePDF(file);
+    const values = data.valuesFor([id]).get(id)!, fileId = annotationFile(values);
+    const annotation = annotationDetails(values), owner = annotationOwner(id, fileId);
+    let attachment: AnnotationPaper["attachment"] = { id: null, name: null, readable: false };
+    if (fileId !== null) {
+        const file = workspace.database().select().from(attachments).where(eq(attachments.id, fileId)).get();
+        attachment = { id: fileId, name: file?.originalName ?? null, readable: (!owner || !!owner.attached) && readablePDF(file) };
+    }
+    const status = !values.deleted ? "active" : values.recycle_reason === "unreachable" ? "unreachable" : "manual";
     return {
         paper: owner ? { id: owner.id, title: owner.title, recycled: !!owner.recycled } : null,
-        attachment: { id: annotation.fileId, name: file?.originalName ?? null, readable },
-        annotation: { pageNumber: annotation.pageNumber, excerpt: annotation.quote, color: annotation.color }
+        attachment,
+        annotation: { pageNumber: annotation.pageNumber, excerpt: annotation.quote, color: annotation.color, status }
     };
 }
 
@@ -487,6 +506,7 @@ export function position(pageId: string, fileId: string, position: ReadingPositi
 /** Reading an annotation refreshes its source-text cache through the write boundary. */
 export async function get(pageId: string): Promise<PageRecord> {
     const session = workspace.requireWorkspace(), page = data.get(pageId);
-    if (page.kind === "annotation" && !page.attributes.deleted) await getAnnotation(pageId);
+    if (page.kind !== "annotation" || page.attributes.deleted || annotationFile(page.attributes) === null) return page;
+    await getAnnotation(pageId);
     return workspace.isCurrent(session) ? data.get(pageId) : page;
 }

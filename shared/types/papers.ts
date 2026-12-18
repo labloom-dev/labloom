@@ -25,8 +25,16 @@ export type PaperAnnotation = AnnotationInput & {
 };
 export type AnnotationPaper = {
     paper: { id: string; title: string; recycled: boolean } | null;
-    attachment: { id: string; name: string | null; readable: boolean };
-    annotation: { pageNumber: number; excerpt: string; color: AnnotationColor };
+    attachment: {
+        id: string;
+        name: string | null;
+        readable: boolean;
+    } | {
+        id: null;
+        name: null;
+        readable: false;
+    };
+    annotation: { pageNumber: number; excerpt: string; color: AnnotationColor; status: "active" | "manual" | "unreachable" };
 };
 export type Attachment = {
     id: string;

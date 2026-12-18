@@ -55,10 +55,11 @@ export function project(seeds: Target[], inspect: string[] = [], trash: string[]
     return { changes: rows.filter(row => row.changed), unreachable: rows.filter(row => row.reason === "unreachable").map(row => row.id) };
 }
 
-/** A manually deleted page is a traversal boundary until it is selected. */
+/** Follow only recycled pages. A manually deleted page must be selected before expanding it. */
 export function optionalRestores(roots: string[], checked: string[]): string[] {
     const selected = new Set([...roots, ...checked]), visited = new Set(roots), pending = [...roots], optional: string[] = [];
-    const manual = data.statement("SELECT manual_deleted FROM pages WHERE id=?").pluck();
+    const manual = data.statement(`SELECT p.manual_deleted FROM pages p JOIN page_attrs d ON d.page_id=p.id
+        WHERE p.id=? AND d.attr_id='deleted' AND d.value=1`).pluck();
     while (pending.length) {
         const id = pending.pop()!;
         for (const child of data.relatedPageIds(id)) {

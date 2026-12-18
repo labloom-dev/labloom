@@ -1,4 +1,5 @@
-import { rangeChoices } from "../renderer/components/Knowledge/pagePackageRange";
+import { range } from "../main/pagePackage/selection";
+import { rangeChoices, updateSelection } from "../renderer/components/Knowledge/pagePackageRange";
 import { patchSavedView, viewParameters } from "../renderer/components/Knowledge/savedViewConfig";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { knowledgeServices, historyServices, session, type Knowledge, type History } from "./support/session";
@@ -844,4 +845,20 @@ test("the export dialog keeps excluded links selectable without showing unreacha
     assert.deepEqual(rangeChoices(range, [root, linked, descendant], ["b"]), [root, linked]);
     assert.deepEqual(rangeChoices({ ...range, pages: [root, linked, descendant] }, [root, linked], []), [root, linked, descendant]);
     assert.deepEqual(rangeChoices(range, [root, linked], []), [root]);
+});
+
+test("a package exclusion survives depth changes until explicitly included or a new selection is opened", t => {
+    const { service } = fixture(t);
+    const leaf = service.create("editable", "Leaf");
+    const linked = service.create("editable", "Linked", { links: [leaf.id] });
+    const root = service.create("editable", "Root", { links: [linked.id] });
+    const initial = { ids: [root.id], depth: 0 as const, excluded: [] };
+    const full = updateSelection(initial, "all");
+    const excluded = updateSelection(full, { id: linked.id, include: false });
+    const shallow = updateSelection(excluded, 0);
+    const expanded = updateSelection(shallow, 2);
+    const pages = (input: typeof full): string[] => range(input).pages.map(page => page.title);
+    for (const selection of [excluded, shallow, expanded]) assert.deepEqual(pages(selection), ["Root"]);
+    assert.deepEqual(pages(updateSelection(expanded, { id: linked.id, include: true })), ["Root", "Linked", "Leaf"]);
+    assert.deepEqual(pages(updateSelection(initial, "all")), ["Root", "Linked", "Leaf"]);
 });

@@ -14,6 +14,10 @@ const starterAttrs = {
     schedule_end: { type: "minute", name: "结束时间", metadata: {} }
 } satisfies Record<string, Omit<AttributeDefinition, "id">>;
 
+export function isStarterAttribute(id: string): boolean {
+    return Object.hasOwn(starterAttrs, id);
+}
+
 export function initializeWorkspaceAttrs(database: WorkspaceDatabase): void {
     database.insert(attrsMeta).values(Object.entries(builtinAttrs).map(([id, definition]) => ({
         id, type: definition.type, name: null, metadata: editableBuiltinMetadata(id as BuiltinAttrId) ? definition.metadata : {}

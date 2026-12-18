@@ -390,6 +390,28 @@ test("a related restore saves directly when no other page would return and previ
     assert.equal(service.flags(dependent.id).deleted, false);
 });
 
+test("a live page stops related restore even if a deleted descendant was previously checked", t => {
+    const { service } = fixture(t, { pages: [], blocks: new Map() });
+    const old = service.create("editable", "Old");
+    const home = service.create("editable", "Home", { links: [old.id] });
+    const direct = service.create("editable", "Direct", { links: [home.id] });
+    const root = service.create("editable", "Root", { links: [direct.id, home.id] });
+    const other = service.create("editable", "Other", { links: [home.id] });
+    service.commitEdit({ pageId: direct.id, blocks: [], batch: 0, attributes: { links: [home.id, root.id] } }, workspaceHistory);
+    markRecycled(service, [root.id, direct.id, old.id, other.id]);
+    assert.equal(service.restoreRelated([other.id], workspaceHistory).status, "saved");
+    const request = service.restoreRelated([root.id], workspaceHistory, { checked: [old.id] });
+    assert.equal(request.status, "confirmation");
+    assert.deepEqual(request.preview.optional.map(row => [row.id, row.checked]), [[direct.id, false]]);
+    const checked = [direct.id, old.id];
+    const preview = service.restoreRelated([root.id], workspaceHistory, { checked, previewOnly: true });
+    assert.equal(preview.status, "confirmation");
+    assert.deepEqual(preview.preview.optional.map(row => [row.id, row.checked]), [[direct.id, true]]);
+    assert.equal(service.restoreRelated([root.id], workspaceHistory, { checked, token: preview.preview.token }).status, "saved");
+    assert.equal(service.flags(old.id).deleted, true);
+    assert.equal(service.flags(direct.id).deleted, false);
+});
+
 test("optional restore updates the forecast and one undo restores all recycle reasons and ownership", t => {
     const { service, sql } = fixture(t, { pages: [], blocks: new Map() });
     const outside = service.create("editable", "Outside");
