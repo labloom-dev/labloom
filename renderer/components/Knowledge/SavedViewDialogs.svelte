@@ -32,7 +32,7 @@
 <style>
     .name-form {
         display: grid;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
     }
     .field-error {
         color: var(--ui-danger);

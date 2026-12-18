@@ -116,7 +116,7 @@
         min-height: 0;
         display: flex;
         gap: var(--ui-space-3);
-        padding: var(--ui-space-2);
+        padding: var(--ui-space-4);
         overflow-x: auto;
         overflow-y: hidden;
         outline: none;
@@ -137,11 +137,12 @@
         flex-basis: var(--ui-toolbar-height);
     }
     .board-column.drop {
-        background: var(--ui-selected-inactive);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .board-column :global(.board-heading) {
         flex: none;
-        padding-inline: var(--ui-space-3);
+        padding-inline: var(--ui-space-4);
         justify-content: space-between;
     }
     .board-group-name {
@@ -152,7 +153,7 @@
     .board-column.folded :global(.board-heading) {
         writing-mode: vertical-rl;
         height: auto;
-        padding: var(--ui-space-3) var(--ui-space-1);
+        padding: var(--ui-space-4);
     }
     .count, .card-value, .empty {
         color: var(--ui-text-secondary);
@@ -163,7 +164,7 @@
     }
     .board-card {
         padding: var(--ui-space-2);
-        margin: var(--ui-space-1) var(--ui-space-2);
+        margin: var(--ui-space-2) var(--ui-space-4);
         border: var(--ui-stroke) solid var(--ui-divider);
         border-radius: var(--ui-radius-control);
         background: var(--ui-surface-window);
@@ -179,11 +180,8 @@
         cursor: grab;
     }
     .board-card.chosen {
-        background: var(--ui-selected-inactive);
-    }
-    .board:focus-within .board-card.chosen {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .board-card.dragged {
         opacity: .4;

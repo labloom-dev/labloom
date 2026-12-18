@@ -89,10 +89,10 @@
     }
     summary {
         cursor: pointer;
-        margin-top: var(--ui-space-2);
+        margin-top: var(--ui-space-4);
     }
     .diagnostic {
-        margin-top: var(--ui-space-2);
+        margin-top: var(--ui-space-4);
         max-height: 40vh;
         overflow: auto;
         white-space: pre-wrap;

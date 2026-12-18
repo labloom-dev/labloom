@@ -52,6 +52,7 @@
                     <Tabs.Root bind:value={owner.active}>
                         <TabBar
                             focused={focused === owner.id}
+                            activeTab={owner.active}
                             canCloseGroup={groups.length > 1}
                             hasTabs={!!owner.tabs.length}
                             onsplit={split}

@@ -109,7 +109,7 @@
 <style>
     .package-body {
         display: grid;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         max-height: 60vh;
         overflow: auto;
         overflow-wrap: anywhere;
@@ -118,7 +118,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         min-width: 0;
     }
     .hint, .counts {

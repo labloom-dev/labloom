@@ -18,7 +18,7 @@
                         onchange={operator => update(i, { ...condition, operator: operator as QueryOperator, values: [] })}
                     />
                 {/if}
-                <div>
+                <div class="filter-value">
                     {#key field + ":" + condition.operator}
                         <TableFilterValue
                             {condition}
@@ -61,13 +61,14 @@
         width: min(var(--ui-search-width), calc(100vw - 4 * var(--ui-space-3)));
         display: flex;
         flex-direction: column;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-3);
+        container-type: inline-size;
     }
     .filter-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto;
         align-items: start;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-3);
     }
     .filter-row.boolean {
         grid-template-columns: minmax(0, 2fr) minmax(0, 1.8fr) auto;
@@ -77,6 +78,23 @@
     }
     .filter-row > :global(.ui-select) {
         width: 100%;
+    }
+    @media (max-width: 65rem) {
+        .filter-list {
+            max-width: 26rem;
+        }
+    }
+    @container (max-width: 26rem) {
+        .filter-row {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        }
+        .filter-row.boolean {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .filter-value {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
     }
 </style>
 

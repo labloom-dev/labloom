@@ -884,6 +884,9 @@
         "clearHistoryImpact": "将清空当前工作区的前进后退记录和最近访问的页面列表。打开的标签页和撤销记录会保留。"
     },
     "reader": {
+        "commonInformation": "常用信息",
+        "publicationInformation": "出版信息",
+        "otherProperties": "其他属性",
         "adjustRange": "调整范围",
         "selectionText": "文字",
         "selectionRegion": "区域",

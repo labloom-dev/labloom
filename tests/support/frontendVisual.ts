@@ -1,3 +1,8 @@
+import assert from "node:assert/strict";
+import { BrowserWindow } from "electron";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 type Probe = {
     js: <T>(code: string) => Promise<T>;
     wait: (test: string) => Promise<void>;
@@ -6,7 +11,92 @@ type Probe = {
     key: (key: string, modifiers?: number) => Promise<void>;
 };
 
-export async function captureVisual({ js, wait, shot, mouse, key }: Probe): Promise<void> {
+export async function checkButtonStates(output?: string): Promise<void> {
+    const width = 720, height = 352;
+    const win = new BrowserWindow({ width, height, show: false, useContentSize: true,
+        webPreferences: { offscreen: true, backgroundThrottling: false, sandbox: true } });
+    try {
+        for (const theme of ["light", "dark"]) {
+            const url = new URL("preview/components/index.html", process.env.LABLOOM_BENCH_URL);
+            url.searchParams.set("sample", "button-states");
+            url.searchParams.set("theme", theme);
+            url.searchParams.set("motion", "off");
+            await win.loadURL(url.toString());
+            const samples: { name: string; normal: string[]; disabled: string[]; opacity: string; cursor: string }[] = await win.webContents.executeJavaScript(`(async () => {
+                await document.fonts.load("16px codicon");
+                await document.fonts.ready;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const geometry = button => {
+                    const css = getComputedStyle(button), box = button.getBoundingClientRect();
+                    return [css.borderWidth, css.borderColor, css.backgroundColor, css.borderRadius, css.boxShadow, box.width, box.height];
+                };
+                return [...document.querySelectorAll(".button-pairs tbody tr")].map(row => {
+                    const [normal, disabled] = row.querySelectorAll("button");
+                    return { name: row.querySelector("th").textContent, normal: geometry(normal), disabled: geometry(disabled),
+                        opacity: getComputedStyle(disabled).opacity, cursor: getComputedStyle(disabled).cursor };
+                });
+            })()`);
+            assert.equal(samples.length, 5);
+            for (const sample of samples) {
+                assert.deepEqual(sample.disabled, sample.normal, theme + ": " + sample.name);
+                assert.equal(sample.opacity, "0.4", theme + ": " + sample.name);
+                assert.equal(sample.cursor, "default", theme + ": " + sample.name);
+            }
+            if (output) {
+                mkdirSync(join(output, "visual"), { recursive: true });
+                const frame = await win.webContents.capturePage({ x: 0, y: 0, width, height });
+                writeFileSync(join(output, "visual", theme + "-button-states.png"), frame.toPNG());
+            }
+        }
+        console.log("Button variants preserve geometry, borders and backgrounds when disabled in both themes");
+    }
+    finally {
+        win.destroy();
+    }
+}
+
+async function contrast(js: Probe["js"], theme: string): Promise<void> {
+    const ratios = await js<Record<string, number>>(`(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        const sample = document.createElement("span");
+        document.body.append(sample);
+        const rgb = (token, background, opacity = 1) => {
+            context.clearRect(0, 0, 1, 1);
+            if (background) {
+                context.fillStyle = "rgb(" + background.join(",") + ")";
+                context.fillRect(0, 0, 1, 1);
+            }
+            sample.style.color = "var(" + token + ")";
+            context.fillStyle = getComputedStyle(sample).color;
+            context.globalAlpha = opacity;
+            context.fillRect(0, 0, 1, 1);
+            context.globalAlpha = 1;
+            return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const linear = value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        const luminance = ([r,g,b]) => 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255);
+        const ratio = (first, second) => {
+            const a = luminance(first), b = luminance(second);
+            return (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05);
+        };
+        const backgrounds = ["frame","panel","tabs","window","popup"].map(layer => rgb("--ui-surface-" + layer));
+        const minimum = check => Math.min(...backgrounds.map(check));
+        const result = {
+            body: minimum(background => ratio(rgb("--ui-text"), background)),
+            secondary: minimum(background => ratio(rgb("--ui-text-secondary"), background)),
+            active: minimum(background => ratio(rgb("--ui-active-text"), rgb("--ui-active-surface", background))),
+            disabled: minimum(background => ratio(rgb("--ui-text", background, 0.4), background))
+        };
+        sample.remove();
+        return result;
+    })()`);
+    assert.ok(ratios.body >= 4.5 && ratios.secondary >= 4.5 && ratios.active >= 4.5, theme + ": " + JSON.stringify(ratios));
+    console.log("WCAG", theme, JSON.stringify(ratios));
+}
+
+export async function captureVisual({ js, wait, shot, mouse, key }: Probe, narrow: boolean): Promise<void> {
     const sleep = (ms = 250): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
     const views = [
         ["table", "nav.openDestination('library')", ".library-grid"],
@@ -19,12 +109,14 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe): Prom
         ["settings", "nav.openDestination('settings')", ".settings"],
         ["trash", "nav.openDestination('trash')", ".library-grid"]
     ] as const;
-    for (const theme of ["light", "dark"]) {
+    for (const theme of narrow ? ["light"] : ["light", "dark"]) {
         await js(`window.api.settings.update({appearance:{language:"zh-CN",theme:"${theme}"}})`);
         await wait(`document.documentElement.dataset.theme === "${theme}"`);
+        await contrast(js, theme);
         const capture = async (name: string): Promise<void> => {
             await sleep();
-            await shot(`visual/${theme}-${name}`);
+            assert.equal(await js("document.documentElement.scrollWidth <= innerWidth"), true, theme + ": " + name);
+            await shot(`visual/${narrow ? "narrow/" : ""}${theme}-${name}`);
         };
         await js("nav.openPage(f.page)");
         await wait("edit()?.isContentEditable && body()");
@@ -49,7 +141,7 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe): Prom
         }
         await js("void nav.openDestination('library')");
         await wait("pane() && find('.view-picker', pane())");
-        await js("click('.view-picker')");
+        await js("get('.view-picker').focus(); click('.view-picker')");
         await wait("find('.ui-popover .actions')");
         await capture("saved-views");
         await js("all('.ui-popover .actions button').find(btn => btn.textContent.includes('保存视图')).click()");
@@ -58,11 +150,11 @@ export async function captureVisual({ js, wait, shot, mouse, key }: Probe): Prom
         await key("Escape");
         const view = await js<{ id: string }>(`window.api.workspace.createSavedView({name:"视觉检查", source:"library",
             columns:[{id:"title"}], query:{conditions:[],sort:[]}})`);
-        await js("click('.view-picker')");
+        await js("get('.view-picker').focus(); click('.view-picker')");
         await wait("find('.ui-popover .choices')?.innerText.includes('视觉检查')");
         await js("all('.choices button').find(btn => btn.textContent.includes('视觉检查')).click()");
         await wait("all('.view-picker').some(el => el.textContent.includes('视觉检查'))");
-        await js("click('.view-picker')");
+        await js("get('.view-picker').focus(); click('.view-picker')");
         await wait("all('.ui-popover .actions button').some(btn => btn.textContent.includes('删除'))");
         await js("all('.ui-popover .actions button').find(btn => btn.textContent.includes('删除')).click()");
         await wait("find('.ui-dialog .ui-dialog-body')");

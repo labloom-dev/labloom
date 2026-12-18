@@ -7,13 +7,12 @@
             </div>
         {/if}
     {/snippet}
-    {#snippet toolbar(showScope, compact)}
+    {#snippet toolbar(showScope)}
         <FeedToolbar
             {scope}
             {choices}
             cancelled={cancelledChoices}
             {showScope}
-            {compact}
             {pending}
             {refreshing}
             {canRefresh}

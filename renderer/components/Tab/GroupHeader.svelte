@@ -1,4 +1,5 @@
 <TabBar
+    activeTab={group.activeTabId}
     {focused}
     {header}
     canCloseGroup={tabState.groups.length > 1}

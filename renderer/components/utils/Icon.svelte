@@ -82,18 +82,27 @@
     import repeat20 from "@fluentui/svg-icons/icons/arrow_repeat_all_20_regular.svg?inline";
     import repeatActive16 from "@fluentui/svg-icons/icons/arrow_repeat_all_16_filled.svg?inline";
     import repeatActive20 from "@fluentui/svg-icons/icons/arrow_repeat_all_20_filled.svg?inline";
+    import calendarToday from "@fluentui/svg-icons/icons/calendar_today_16_regular.svg?inline";
+    import calendarMonth from "@fluentui/svg-icons/icons/calendar_month_16_regular.svg?inline";
+    import calendarWeek from "@fluentui/svg-icons/icons/calendar_work_week_16_regular.svg?inline";
+    import documentImport from "@fluentui/svg-icons/icons/document_arrow_down_16_regular.svg?inline";
 
     const codicons = [
         "add", "agent", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "bell", "bell-dot", "bold", "book", "calendar",
         "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "circle-small-filled",
-        "close", "code", "comment", "copy", "dash", "debug-pause", "edit", "file", "file-media", "file-pdf", "file-text", "file-zip", "folder-opened", "gripper", "home",
+        "close", "code", "comment", "copy", "dash", "debug-pause", "edit", "file", "file-media", "file-pdf", "file-text", "file-zip", "filter",
+        "folder-opened", "gripper", "group-by-ref-type", "home",
         "horizontal-rule", "info", "italic", "keyboard", "layout", "layout-sidebar-left", "layout-sidebar-right", "library", "link", "link-external", "loading",
         "list-ordered", "list-unordered", "ellipsis", "music", "play-circle", "project", "quote", "refresh", "rss", "search",
-        "settings-gear", "split-horizontal", "split-vertical", "strikethrough", "symbol-color", "symbol-operator",
+        "settings-gear", "sort-precedence", "split-horizontal", "split-vertical", "strikethrough", "symbol-color", "symbol-operator",
         "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out"
     ] as const;
 
     const fluent = {
+        "calendar-today": { artwork20: calendarToday },
+        "calendar-month": { artwork20: calendarMonth },
+        "calendar-week": { artwork20: calendarWeek },
+        "document-import": { artwork20: documentImport },
         repeat: { artwork16: repeat16, artwork20: repeat20 },
         "repeat-active": { artwork16: repeatActive16, artwork20: repeatActive20 },
         undo: { artwork16: arrowUndo16, artwork20: arrowUndo20 },

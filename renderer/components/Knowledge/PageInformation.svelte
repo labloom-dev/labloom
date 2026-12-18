@@ -31,7 +31,7 @@
 
 <style>
     .backlinks {
-        padding: var(--ui-space-3);
+        padding: var(--ui-space-4);
     }
     .paper-title {
         padding-block: var(--ui-space-1);
@@ -42,9 +42,6 @@
     .paper-info :global(.library-info) {
         display: flex;
         flex-direction: column;
-    }
-    .paper-info :global(.library-attachments) {
-        order: 1;
     }
 </style>
 

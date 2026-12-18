@@ -97,9 +97,9 @@
         flex: none;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--ui-space-2) var(--ui-space-4);
+        gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
-        padding: var(--ui-space-1) var(--ui-space-3);
+        padding: var(--ui-space-menu) var(--ui-space-4);
         background: var(--ui-surface-panel);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         font-size: var(--ui-font-small);
@@ -107,7 +107,7 @@
     .group {
         display: flex;
         align-items: center;
-        gap: var(--ui-space-1);
+        gap: var(--ui-space-2);
         flex: none;
     }
     .search {

@@ -7,9 +7,19 @@
 
 <section class="overview">
     <header class="overview-actions">
-        <Button icon="add" onclick={() => runCommand("newPage")}>{commandLabel("newPage")} <kbd class="ui-shortcut">{commandShortcut("newPage")}</kbd></Button>
-        <Button icon="book" onclick={() => void perform(() => importPapers(source))}>{commandLabel("importPDF")}</Button>
-        <Button icon="rss" onclick={() => openFeed({ kind: "add" })}>{t("feed.addSource")}</Button>
+        <IconButton
+            icon="add"
+            label={commandLabel("newPage")}
+            shortcut={commandShortcut("newPage")}
+            onclick={() => runCommand("newPage")}
+        />
+        <IconButton
+            icon="document-import"
+            label={commandLabel("importPDF")}
+            shortcut={commandShortcut("importPDF")}
+            onclick={() => void perform(() => importPapers(source))}
+        />
+        <IconButton icon="rss" label={t("feed.addSource")} onclick={() => openFeed({ kind: "add" })} />
     </header>
     {#if error}
         <div class="error" role="alert">{message(error)} <Button onclick={retry}>{t("dialog.retry")}</Button></div>
@@ -105,7 +115,7 @@
         flex: none;
         min-height: var(--ui-toolbar-height);
         gap: var(--ui-space-3);
-        padding: var(--ui-space-4);
+        padding: var(--ui-space-menu) var(--ui-space-4);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         overflow-x: auto;
     }
@@ -134,7 +144,8 @@
         flex: none;
         gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
-        padding-inline: var(--ui-space-3);
+        padding-inline: var(--ui-space-4);
+        background: var(--ui-surface-panel);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         font-size: var(--ui-font-small);
         color: var(--ui-text-secondary);
@@ -217,6 +228,7 @@
     import { defaultOverviewDate, defaultOverviewStatus, isOverviewDateType, overviewBatchSize, overviewOverdue, type OverviewPage } from "../../../shared/workspace/overview";
     import { commandLabel, failure, message, t, type ErrorValue } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
+    import IconButton from "../base/IconButton.svelte";
     import Menu, { type MenuItem } from "../base/Menu.svelte";
     import VirtualList from "../base/VirtualList.svelte";
     import { WindowRows } from "../base/windowRows";

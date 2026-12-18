@@ -60,18 +60,17 @@
                         onchange={name => updateBlock({ name: name.trim() || undefined })}
                     />
                 {:else}
-                    <Button
-                        class="view-name"
-                        variant="text"
+                    <span class="view-name" class:unnamed={!user.block.name}>{title}</span>
+                    <IconButton
+                        icon="edit"
+                        label={t("viewBlock.name")}
                         disabled={readonly}
                         onclick={() => {
                             naming = true;
                             void tick().then(() => root.querySelector<HTMLInputElement>("[data-view-name]")?.focus());
                         }}
                         onkeydown={guardButton}
-                    >
-                        <span class:unnamed={!user.block.name}>{title}</span>
-                    </Button>
+                    />
                 {/if}
             {/if}
         {/snippet}
@@ -232,6 +231,13 @@
 
 
 <style>
+    .view-name {
+        max-width: var(--ui-tab-max-width);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
     .library {
         height: 100%;
         min-height: 0;
@@ -254,6 +260,7 @@
         color: var(--ui-danger);
     }
     aside {
+        background: var(--ui-surface-panel);
         flex: none;
         overflow: auto;
         min-width: 0;

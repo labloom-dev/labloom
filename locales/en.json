@@ -884,6 +884,9 @@
         "clearHistoryImpact": "The back and forward history and the list of recently opened pages in this workspace will be cleared. Open tabs and undo history are kept."
     },
     "reader": {
+        "commonInformation": "Common Information",
+        "publicationInformation": "Publication Information",
+        "otherProperties": "Other Properties",
         "adjustRange": "Adjust range",
         "selectionText": "Text",
         "selectionRegion": "Area",

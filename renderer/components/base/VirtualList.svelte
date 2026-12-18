@@ -90,15 +90,12 @@
         background: var(--ui-surface-clear);
     }
     .virtual-row[aria-selected="true"] {
-        background: var(--ui-selected-inactive);
-        color: var(--ui-text-selected);
-    }
-    .virtual-list:focus .virtual-row[aria-selected="true"] {
-        background: var(--ui-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .empty {
         color: var(--ui-text-secondary);
-        padding: var(--ui-space-3);
+        padding: var(--ui-space-4);
         font-size: var(--ui-font-small);
     }
 </style>

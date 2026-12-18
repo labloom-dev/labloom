@@ -202,15 +202,12 @@
         background: var(--ui-hover);
     }
     .library-row[aria-selected="true"] {
-        background: var(--ui-selected-inactive);
-        color: var(--ui-text-selected);
-    }
-    .library-grid:focus-within .library-row[aria-selected="true"] {
-        background: var(--ui-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .page-cell {
         display: flex;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-3);
         align-items: center;
         padding-inline: var(--ui-space-3);
         min-width: 0;
@@ -227,8 +224,8 @@
         background: var(--ui-surface-panel);
     }
     .group-row.cursor {
-        color: var(--ui-text-selected);
-        background: var(--ui-selected);
+        color: var(--ui-active-text);
+        background: var(--ui-active-surface);
     }
     .sticky-group {
         position: sticky;

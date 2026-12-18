@@ -1,11 +1,11 @@
-<div class="table-scroll">
+<div class="table-scroll" class:button-pairs={buttonPairs}>
     <table class="state-table">
-        <thead><tr><th scope="col">组件</th>{#each headings as heading (heading)}<th scope="col">{heading}</th>{/each}</tr></thead>
+        <thead><tr><th scope="col">组件</th>{#each columns as state (state)}<th scope="col">{headings[state]}</th>{/each}</tr></thead>
         <tbody>
-            {#each rows as row (row)}
+            {#each shownRows as row (row)}
                 <tr>
                     <th scope="row">{row}</th>
-                    {#each states as state (state)}
+                    {#each columns as state (state)}
                         {@const disabled = state === "disabled"}
                         <td>
                             <div inert use:illustrate={state}>
@@ -49,7 +49,7 @@
         </tbody>
     </table>
 </div>
-<div class="row-examples">
+{#if !buttonPairs}<div class="row-examples">
     {#each ["选中", "失焦选中", "拖动经过"] as state (state)}
         <div><span>{state}</span><div inert><ListRow
             icon="book"
@@ -60,7 +60,19 @@
             dragOver={state === "拖动经过"}
         /></div></div>
     {/each}
-</div>
+</div>{/if}
+
+
+<style>
+    .button-pairs {
+        padding: var(--ui-space-4);
+    }
+    .button-pairs .state-table {
+        width: auto;
+        min-width: 0;
+        margin-inline: auto;
+    }
+</style>
 
 
 <script lang="ts">
@@ -74,8 +86,11 @@
     import controls from "../../components/base/controls.css?raw";
 
     const states = ["default", "hover", "active", "focus", "disabled"] as const;
-    const headings = ["默认", "悬停", "按下", "键盘聚焦", "禁用"];
+    const headings = { default: "默认", hover: "悬停", active: "按下", focus: "键盘聚焦", disabled: "禁用" };
     const rows = ["主要按钮", "次要按钮", "文字按钮", "图标按钮", "开关 · 抬起", "开关 · 已按下", "输入 · 占位", "输入 · 有值", "输入 · 出错", "搜索 · 空", "搜索 · 有值", "选择 · 占位", "选择 · 有值", "未选", "选中", "半选", "危险确认按钮", "列表行"] as const;
+    let { buttonPairs = false }: { buttonPairs?: boolean } = $props();
+    const columns = $derived(buttonPairs ? ["default", "disabled"] as const : states);
+    const shownRows = $derived(buttonPairs ? ["文字按钮", "次要按钮", "主要按钮", "危险确认按钮", "图标按钮"] as const : rows);
     const actions = [{ icon: "edit" as const, label: "编辑", onclick: () => {} }];
 
     // Mirror the real pseudo-class rules only in this dev document. Specimens stay outside the tab order.

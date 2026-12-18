@@ -115,7 +115,7 @@
     footer {
         display: flex;
         justify-content: flex-end;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         margin-top: var(--ui-space-4);
     }
     .paper-progress, .paper-list {

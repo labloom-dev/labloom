@@ -31,18 +31,19 @@
     }
     @media (width < 720px) {
         :global(.workspace-titlebar) {
-            column-gap: var(--ui-space-1);
+            column-gap: var(--ui-space-3);
         }
         .tools :global(.menu-trigger) {
-            padding-inline: var(--ui-space-1);
+            padding-inline: var(--ui-space-2);
         }
         .search-launcher :global(.search-trigger) {
-            padding-inline: var(--ui-space-1);
+            padding-inline: var(--ui-space-2);
             overflow: hidden;
         }
     }
     .tools {
         display: flex;
+        gap: var(--ui-space-3);
         align-items: center;
         width: fit-content;
         -webkit-app-region: no-drag;

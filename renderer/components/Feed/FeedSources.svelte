@@ -63,7 +63,7 @@
         min-width: 0;
         min-height: 0;
         overflow: auto;
-        padding: var(--ui-space-2);
+        padding: var(--ui-space-4);
     }
     .feed-sources :global(.ui-row) {
         display: flex;

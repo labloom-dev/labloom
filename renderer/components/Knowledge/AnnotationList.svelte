@@ -106,10 +106,11 @@
         background: var(--ui-hover);
     }
     .annotation-row.selected {
-        background: var(--ui-selected-inactive);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .annotation-list:focus-within .annotation-row.selected {
-        background: var(--ui-selected);
+        background: var(--ui-active-surface);
     }
     .annotation-page {
         display: flex;

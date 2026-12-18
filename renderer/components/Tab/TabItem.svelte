@@ -58,7 +58,7 @@
     }
     .tab.active {
         background: var(--ui-surface-window);
-        box-shadow: inset 0 var(--ui-active-border) var(--ui-divider);
+        box-shadow: inset 0 var(--ui-active-border) var(--ui-accent);
     }
     .tab:is(.drop-before, .drop-after)::after {
         content: "";
@@ -83,7 +83,7 @@
         justify-content: flex-start;
         height: 100%;
         width: 100%;
-        padding: 0 var(--ui-toolbar-height) 0 var(--ui-space-4);
+        padding: 0 calc(var(--ui-button-height) + var(--ui-space-3)) 0 var(--ui-space-4);
         border: 0;
         border-radius: 0;
         color: inherit;

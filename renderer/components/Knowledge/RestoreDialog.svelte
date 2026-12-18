@@ -79,7 +79,7 @@
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-4);
         min-height: var(--ui-row-height);
         overflow-wrap: anywhere;
         user-select: none;

@@ -280,7 +280,7 @@
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
-    min-height: var(--ui-row-height);
+    min-height: var(--ui-editor-row-height);
 }
 .editor-backlinks summary {
     cursor: pointer;
@@ -443,7 +443,7 @@
     display: none;
 }
 .editor-document [data-kind="code"].source-block:not(.source-error, .show-source, .source-found) > .code-controls {
-    height: var(--ui-button-height);
+    height: var(--ui-editor-control-height);
 }
 .editor-document[contenteditable="true"] .source-block.code-active > .code-content {
     display: block;

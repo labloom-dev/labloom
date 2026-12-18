@@ -13,7 +13,7 @@ import { defaultBlockView } from "../shared/workspace/viewBlock";
 import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { paperServices, startupServices } from "./support/session";
-import { captureVisual } from "./support/frontendVisual";
+import { captureVisual, checkButtonStates } from "./support/frontendVisual";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
@@ -54,7 +54,10 @@ async function run(): Promise<void> {
     mkdirSync(directory);
     if (startup.choose(directory, "create").status !== "ready") throw Error("Workspace unavailable");
     const fixture = await seed();
-    const win = new BrowserWindow({ show: false, width: 1440, height: 900, titleBarStyle: "hidden", titleBarOverlay: true,
+    const narrow = process.env.LABLOOM_VISUAL_ONLY === "narrow";
+    const width = narrow ? 1024 : 1440, height = narrow ? 700 : 900;
+    const win = new BrowserWindow({ show: false, useContentSize: true, width, height,
+        titleBarStyle: "hidden", titleBarOverlay: true,
         webPreferences: { preload: join(root, "preload.cjs"), sandbox: true, offscreen: true, backgroundThrottling: false } });
     try {
         const wc = win.webContents;
@@ -86,10 +89,11 @@ async function run(): Promise<void> {
         await win.loadURL(process.env.LABLOOM_BENCH_URL!);
         wc.debugger.attach();
         await wc.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
+        await wc.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
         const js = <T>(code: string): Promise<T> => wc.executeJavaScript(code);
         const wait = (test: string): Promise<void> => js(`eventually(() => (${test}), ${JSON.stringify(test)})`);
         const shot = async (name: string): Promise<void> => {
-            if (output) writeFileSync(join(output, name + ".png"), (await wc.capturePage()).toPNG());
+            if (output) writeFileSync(join(output, name + ".png"), (await wc.capturePage({ x: 0, y: 0, width, height })).toPNG());
         };
         const key = async (key: string, modifiers = 0): Promise<void> => {
             const upper = key.toUpperCase();
@@ -156,9 +160,10 @@ async function run(): Promise<void> {
             nav.openPage(f.page);
             await eventually(() => edit()?.isContentEditable && body(), "page editor");
         })()`);
+        await checkButtonStates(narrow ? undefined : output);
         if (output && process.env.LABLOOM_VISUAL_ONLY) {
-            mkdirSync(join(output, "visual"), { recursive: true });
-            await captureVisual({ js, wait, shot, mouse, key });
+            mkdirSync(join(output, "visual", narrow ? "narrow" : ""), { recursive: true });
+            await captureVisual({ js, wait, shot, mouse, key }, narrow);
             return;
         }
 
@@ -291,7 +296,7 @@ async function run(): Promise<void> {
         await wait("find('.view-picker', pane())?.textContent.includes('视图：全部')");
         await js(`window.api.workspace.createSavedView({name: "筛选示例", source: "library", columns: [{id: "title"}],
             query: {conditions: [{field: {kind: "attribute", id: "independent"}, operator: "equals", values: [true]}], sort: []}})`);
-        await js("click('.view-picker')");
+        await js("get('.view-picker').focus(); click('.view-picker')");
         await wait("find('.ui-popover .choices')?.innerText.includes('筛选示例')");
         await js("all('.choices button').find(btn => btn.textContent.includes('筛选示例')).click()");
         try {

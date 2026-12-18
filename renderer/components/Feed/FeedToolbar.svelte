@@ -35,11 +35,7 @@
         disabled={refreshing || !canRefresh}
         onclick={onrefresh}
     />
-    {#if compact}
-        <IconButton icon="add" label={t("feed.addSource")} data-feed-add onclick={onadd} />
-    {:else}
-        <Button icon="add" data-feed-add onclick={onadd}>{t("feed.addSource")}</Button>
-    {/if}
+    <IconButton icon="add" label={t("feed.addSource")} data-feed-add onclick={onadd} />
 </header>
 
 
@@ -48,9 +44,9 @@
         display: flex;
         align-items: center;
         flex: none;
-        gap: var(--ui-space-2);
+        gap: var(--ui-space-3);
         min-height: var(--ui-toolbar-height);
-        padding-inline: var(--ui-space-2);
+        padding-inline: var(--ui-space-4);
         border-bottom: var(--ui-stroke) solid var(--ui-divider);
         overflow-x: auto;
     }
@@ -97,7 +93,6 @@
     import { type FeedRead, type FeedOrder } from "../../../shared/types/feed";
     import { type FeedScope } from "../../../shared/workspace/FeedParams";
     import { t } from "../../i18n.svelte";
-    import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
     import Input from "../base/Input.svelte";
     import Select, { type SelectOption } from "../base/Select.svelte";
@@ -107,7 +102,6 @@
         choices: SelectOption[];
         cancelled: SelectOption[];
         showScope: boolean;
-        compact: boolean;
         pending: boolean;
         refreshing: boolean;
         canRefresh: boolean;
@@ -126,7 +120,6 @@
         choices,
         cancelled,
         showScope,
-        compact,
         pending,
         refreshing,
         canRefresh,

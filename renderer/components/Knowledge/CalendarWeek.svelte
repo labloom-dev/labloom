@@ -219,8 +219,8 @@
         touch-action: none;
     }
     .timed :global(.calendar-entry.timeline.chosen) {
-        background: var(--ui-selected);
-        color: var(--ui-text-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .timed :global(.calendar-entry.timeline.completed) {
         opacity: .65;

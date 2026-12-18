@@ -125,7 +125,7 @@
         margin-top: var(--ui-space-1);
     }
     [data-result] :global([aria-disabled="true"]) {
-        color: var(--ui-text-disabled);
+        opacity: var(--ui-disabled-opacity);
         cursor: default;
     }
     .result-copy {

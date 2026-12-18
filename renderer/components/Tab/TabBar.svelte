@@ -63,8 +63,9 @@
         align-items: center;
         flex: none;
         height: var(--ui-tabbar-height);
-        padding-right: var(--ui-space-2);
-        background: var(--ui-surface-panel);
+        gap: var(--ui-space-3);
+        padding-inline-end: var(--ui-space-4);
+        background: var(--ui-surface-tabs);
         color: var(--ui-text-secondary);
         box-shadow: inset 0 calc(-1 * var(--ui-stroke)) var(--ui-divider);
     }
@@ -101,6 +102,7 @@
 
     type Props = {
         header?: HeaderActions;
+        activeTab?: string | null;
         focused: boolean;
         canCloseGroup: boolean;
         emptyDrop?: boolean;
@@ -118,6 +120,7 @@
 
     let {
         header,
+        activeTab,
         focused,
         canCloseGroup,
         emptyDrop,
@@ -134,6 +137,21 @@
     }: Props = $props();
     let list = $state<HTMLElement | null>(null);
     let alt = $state(false);
+    $effect(() => {
+        if (!list || !activeTab) return;
+        const scroller = list;
+        function reveal(): void {
+            const tab = scroller.querySelector(".tab.active");
+            if (!tab) return;
+            const tabBounds = tab.getBoundingClientRect(), listBounds = scroller.getBoundingClientRect();
+            if (tabBounds.left < listBounds.left) scroller.scrollLeft += tabBounds.left - listBounds.left;
+            else if (tabBounds.right > listBounds.right) scroller.scrollLeft += tabBounds.right - listBounds.right;
+        }
+        const observer = new ResizeObserver(reveal);
+        observer.observe(scroller);
+        reveal();
+        return () => observer.disconnect();
+    });
     const splitId = $derived(alt ? "splitDown" : "splitRight");
     function wheel(event: WheelEvent): void {
         if (!list || list.scrollWidth <= list.clientWidth) return;
