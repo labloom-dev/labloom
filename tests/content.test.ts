@@ -378,6 +378,8 @@ test("deleteBlock removes every use, keeps live links and undo restores nested a
     const pending = remove();
     assert.equal(pending.status, "confirmation");
     assert.equal(confirmationText(pending.preview), "“Common”将从2个页面的3个位置消失，1个链接引用将显示“已删除”。");
+    assert.deepEqual(pending.preview.owners?.map(page => page.title).sort(), ["A", "B"]);
+    assert.deepEqual(service.blockPages([shared.id]).map(page => page.title).sort(), ["A", "B"]);
     assert.equal(service.uses(shared.id).length, 3);
     assert.equal(remove(pending.preview.token).status, "saved");
     assert.deepEqual(service.get(a.id).children, []);
@@ -389,6 +391,50 @@ test("deleteBlock removes every use, keeps live links and undo restores nested a
     assert.equal(service.resolve(target)?.status, "ok");
     assert.deepEqual(service.get(a.id).children, [shared.id, shared.id]);
     assert.deepEqual(service.get(b.id).blocks[parent.id].children, [shared.id]);
+});
+
+test("a page and the reference that introduces it are created, undone and rejected together", t => {
+    const { service, history } = fixture(t), host = service.create("editable", "Host"), source = pageHistory(host.id);
+    const insert = (id: string, title: string, independent: boolean, inline = false): EditCommit => {
+        const target = { kind: "page" as const, id }, page = service.get(host.id), first = page.blocks[page.children[0]];
+        if (inline) return { pageId: host.id, batch: 0, linkedPages: [{ id, title, independent }],
+            blocks: [{ ...first, payload: { ...payload("paragraph"), inline: [{ type: "inlineReference", attrs: { target, label: title } }] } }] };
+        const block = { id: randomUUID(), type: "blocked_reference" as const, children: [], payload: { ...payload("blocked_reference"), target } };
+        return { pageId: host.id, batch: 0, linkedPages: [{ id, title, independent }], blocks: [block], pageChildren: [...page.children, block.id] };
+    };
+    const kept = randomUUID(), dependent = randomUUID(), orphan = randomUUID();
+    assert.equal(service.commitEdit(insert(kept, "Kept", true), source).status, "saved");
+    assert.deepEqual([service.get(kept).title, service.flags(kept).independent], ["Kept", true]);
+    assert.equal(service.commitEdit(insert(dependent, "Dependent", false, true), source).status, "saved");
+    assert.equal(service.flags(dependent).independent, false);
+    history.apply(source, "undo");
+    assert.equal(service.flags(dependent).deleted, true);
+    history.apply(source, "undo");
+    assert.equal(service.flags(kept).deleted, true);
+    assert.deepEqual(service.get(host.id).children, host.children);
+    history.apply(source, "redo");
+    assert.deepEqual(service.flags(kept), { independent: true, deleted: false });
+    assert.throws(() => service.commitEdit({ ...insert(orphan, "Orphan", true), blocks: [], pageChildren: undefined }, source), hasFailure("page-invalid-create"));
+    assert.equal(service.sql.prepare("SELECT 1 FROM pages WHERE id=?").get(orphan), undefined);
+});
+
+test("reference display settings are validated, survive saving and select the returned content", t => {
+    const { service } = fixture(t), a = service.create("editable", "A"), b = service.create("editable", "B");
+    const child = { id: randomUUID(), type: "paragraph" as const, children: [], payload: payload("paragraph", "Inner") };
+    edit(service, b, [{ ...b.blocks[b.children[0]], payload: payload("paragraph", "Outer"), children: [child.id] }, child]);
+    const block = { id: randomUUID(), type: "blocked_reference" as const, children: [], payload: {
+        ...payload("blocked_reference"), target: { kind: "page" as const, id: b.id }, display: { size: "large" as const, expanded: true as const } } };
+    edit(service, a, [block], [block.id]);
+    assert.deepEqual(service.get(a.id).blocks[block.id].payload.display, block.payload.display);
+    assert.throws(() => validateBlock({ ...block, payload: { ...block.payload, display: { size: "huge" } } }), hasFailure("block-invalid-version"));
+    assert.throws(() => validateBlock({ ...child, payload: { ...child.payload, display: { expanded: true } } }), hasFailure("block-invalid-version"));
+    const page = { kind: "page" as const, id: b.id };
+    assert.equal(service.resolve(page)?.content, undefined);
+    const shown = service.resolve(page, { expanded: true, properties: true });
+    assert.deepEqual(shown?.content?.children, b.children);
+    assert.equal(shown?.content?.blocks[child.id].payload.inline.length, 1);
+    assert.equal(shown?.properties?.values.independent, true);
+    assert.deepEqual(Object.keys(service.resolve({ kind: "block", id: b.children[0] }, { expanded: true })?.content?.blocks ?? {}).sort(), [b.children[0], child.id].sort());
 });
 
 test("reference deletion names its target, omits zero counts and lists all recycled pages once", t => {

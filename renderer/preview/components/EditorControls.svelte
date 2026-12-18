@@ -162,7 +162,7 @@
     let recycled = $state(false);
     let exampleInTrash = $state(true);
     let status = $state("");
-    let picker = $state<"reference" | "sync" | "inline" | null>(null);
+    let picker = $state<"reference" | "sync" | "inline" | "retarget" | null>(null);
     let kind = $state<ContentBlockKind>("table");
     let folded = $state(false);
     let shared = $state(true);

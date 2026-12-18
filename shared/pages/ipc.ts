@@ -1,7 +1,7 @@
 import { type RepeatDate, type RepeatRule, type RepeatSettings } from "../content/repeat";
 import { type HistorySource } from "../history/ipc";
 import { type AttributeValue } from "../types/attributes";
-import { type Backlink, type CommitResult, type BlockDeletion, type ContentBlock, type EditCommit, type KnowledgeChange, type Placement, type ResolvedTarget, type PageList, type PageQuery, type PageBlockList, type PageKind, type PageRecord, type PageObjects, type PageSearchResult, type Target } from "../types/content";
+import { type Backlink, type CommitResult, type BlockDeletion, type ContentBlock, type EditCommit, type KnowledgeChange, type NamedPage, type Placement, type ReferenceDisplay, type ResolvedTarget, type PageList, type PageQuery, type PageBlockList, type PageKind, type PageRecord, type PageObjects, type PageSearchResult, type Target } from "../types/content";
 import { type PurgeResult } from "../types/knowledge";
 import { type Channels } from "../ipc/contract";
 import { type tags } from "typia";
@@ -57,7 +57,8 @@ export type PagesAPI = {
     purge(ids: string[], confirmation?: string): Promise<PurgeResult>;
     emptyTrash(confirmation?: string): Promise<PurgeResult>;
     backlinks(id: string): Promise<Backlink[]>;
-    resolve(target: Target): Promise<ResolvedTarget | null>;
+    blockPages(ids: UUIDString[]): Promise<NamedPage[]>;
+    resolve(target: Target, display?: ReferenceDisplay): Promise<ResolvedTarget | null>;
     processRepeats(workspaceId: UUIDString): Promise<void>;
     onRepeatsDue(listener: () => void): () => void;
     onChanged(listener: (change: KnowledgeChange) => void): () => void;
@@ -94,6 +95,7 @@ export const pagesChannels = {
     purge: "pages:purge",
     emptyTrash: "pages:empty-trash",
     backlinks: "pages:backlinks",
+    blockPages: "pages:block-pages",
     resolve: "pages:resolve"
 } as const satisfies Channels<PagesAPI>;
 export const pagesChanged = "pages:changed";

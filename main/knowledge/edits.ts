@@ -2,7 +2,7 @@ import { type HistorySource } from "../../shared/history/ipc";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import { attributeTargetKind, attributeTargets, record, validUUID } from "../../shared/attrs/values";
-import { blockText, payload } from "../../shared/content/blocks";
+import { blockText, payload, references } from "../../shared/content/blocks";
 import { isTimeType, nowSeconds } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeDefinitionMode, type AttributeImpact, type AttributeValue } from "../../shared/types/attributes";
@@ -84,28 +84,40 @@ export function commitEdit(input: EditCommit, source: HistorySource | false, con
     workspace.requireWorkspace();
     return commit.edit({ history: source, directPage: input?.pageId, confirmation, writeId }, () => {
         const plan = planEdit(input);
-        const linked = input.linkedPapers;
+        const papers = input.linkedPapers ?? [], pages = input.linkedPages ?? [];
         let rows: RowChanges | undefined;
-        if (linked?.length) {
+        if (papers.length || pages.length) {
             const links = new Set<string>();
-            for (const block of input.blocks) {
-                const target = block.payload.target;
-                if (block.type === "blocked_reference" && target?.kind === "page" && plan.owners(block.id).includes(input.pageId))
-                    links.add(target.id);
+            for (const block of input.blocks) if (plan.owners(block.id).includes(input.pageId))
+                for (const target of references(block)) if (target.kind === "page") links.add(target.id);
+            const newPages = new Set<string>(), independent: string[] = [];
+            const claim = (id: string): void => {
+                if (!validUUID(id) || newPages.has("page:" + id) || !links.has(id)) throw new LabloomError({ kind: "page-invalid-create" });
+                newPages.add("page:" + id);
+            };
+            for (const page of pages) {
+                claim(page.id);
+                for (const block of createPageRows(plan, page.id, "editable", page.title, { independent: page.independent })) plan.blocks.add(block);
+                if (page.independent) independent.push("page:" + page.id);
             }
-            const newPages = new Set<string>();
-            for (const { id, fileId } of linked) {
-                if (!validUUID(id) || !validUUID(fileId) || newPages.has("page:" + id) || !links.has(id)) throw new LabloomError({ kind: "page-invalid-create" });
+            for (const { id, fileId } of papers) {
+                claim(id);
+                if (!validUUID(fileId)) throw new LabloomError({ kind: "page-invalid-create" });
                 const file = storedAttachment(fileId);
                 if (file?.mediaType !== "application/pdf") throw new LabloomError({ kind: "attachment-pdf-required" });
                 const name = file.originalName, title = name.slice(0, name.length - extname(name).length);
                 for (const block of createPageRows(plan, id, "paper", title, { independent: false, paper_files: [fileId], source_snapshot: { originalName: name } }))
                     plan.blocks.add(block);
-                newPages.add("page:" + id);
             }
             const forHistory = (value: RowChanges["before"]): RowChanges["before"] =>
                 Object.fromEntries(Object.entries(value).filter(([key]) => !newPages.has(key)));
             rows = { before: forHistory(plan.rows.before), after: forHistory(plan.rows.after) };
+            // Undo withdraws the independence of a new page. It stays in the recycle bin with any content added later.
+            for (const key of independent) {
+                rows.before[key] = { values: { independent: { value: 0 } } };
+                rows.after[key] = { values: { independent: { value: 1 } } };
+                plan.dependencies.add(key);
+            }
         }
         return commit.finish(plan, input.pageId, input.batch, { action: input }, rows);
     });
@@ -173,7 +185,8 @@ export function deleteBlock(input: BlockDeletion, source: HistorySource, confirm
             positions.push({ uses, links, pages: pages.sort() });
         }
         plan.touches.add(pageId);
-        return commit.finish(plan, pageId, 0, { action: input, deletedBlocks: deleted, positions });
+        const owners = [...new Set(positions.flatMap(position => position.pages))];
+        return commit.finish(plan, pageId, 0, { action: input, deletedBlocks: deleted, positions, owners });
     });
 }
 

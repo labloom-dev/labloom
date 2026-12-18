@@ -28,6 +28,12 @@ export type RichNode = {
     marks?: { type: string; attrs?: Record<string, AttributeValue> }[];
     content?: RichNode[];
 };
+// Omitted fields use the ordinary card: normal size, collapsed, without properties.
+export type ReferenceDisplay = {
+    size?: "compact" | "large";
+    expanded?: true;
+    properties?: true;
+};
 export type BlockPayload = {
     schemaVersion: 1;
     type: ContentBlockKind;
@@ -35,6 +41,7 @@ export type BlockPayload = {
     collapsed?: boolean;
     language?: CodeLanguage;
     target?: Target | null;
+    display?: ReferenceDisplay;
     table?: RichNode;
     media?: BlockMedia;
     view?: BlockView;
@@ -108,6 +115,7 @@ export type EditCommit = {
     detach?: string[];
     sync?: string[];
     linkedPapers?: { id: string; fileId: string }[];
+    linkedPages?: { id: string; title: string; independent: boolean }[];
 };
 type Position = {
     pageId: string;
@@ -139,12 +147,13 @@ export type KnowledgeChange = Changed & {
     recycledPages?: string[];
     paperStates?: Record<string, "saved" | "recycled">;
 };
-type NamedPage = { id: string; title: string };
+export type NamedPage = { id: string; title: string };
 export type ChangePreview = {
     token: string;
     recycled: NamedPage[];
     direct: NamedPage[];
     deletedBlocks: { id: string; excerpt: string; pages: number; positions: number; links: number }[];
+    owners?: NamedPage[];
     causes: string[];
 };
 export type CommitResult = {
@@ -160,6 +169,8 @@ export type ResolvedTarget = {
     block?: ContentBlock;
     preview?: ContentBlock[];
     ownerId?: string;
+    content?: Pick<PageRecord, "children" | "blocks" | "mediaFiles">;
+    properties?: { values: Record<string, AttributeValue>; names: Record<string, string> };
 };
 export type Backlink = {
     sourceId: string;

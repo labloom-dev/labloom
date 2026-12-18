@@ -124,7 +124,7 @@
                 align="start"
                 bind:open={() => menu, setBlockMenu}
                 anchor={handleAnchor}
-                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold)}
+                items={blockItems({ ...handle, ...groupFold }, convert, act, pick, move, !!groupFold, showReference)}
                 onrestore={restoreEditor}
             />
         </div>
@@ -146,6 +146,7 @@
         mode={picker === "sync" ? "sync" : "reference"}
         position={picker === "inline" ? pickerPosition : undefined}
         onselect={choose}
+        oncreate={picker === "sync" ? undefined : createTarget}
         onclose={cancelPicker}
     />
 {/if}
@@ -284,7 +285,7 @@
     import { Editor, Extension } from "@tiptap/core";
     import History from "@tiptap/extension-history";
     import { type Node as DocNode } from "@tiptap/pm/model";
-    import { TextSelection, type EditorState, type SelectionBookmark } from "@tiptap/pm/state";
+    import { TextSelection, type EditorState, type SelectionBookmark, type Transaction } from "@tiptap/pm/state";
     import { type EditorView } from "@tiptap/pm/view";
     import { Mapping, type Step } from "@tiptap/pm/transform";
     import { commandLabel, t } from "../../i18n.svelte";
@@ -298,11 +299,12 @@
     import Button from "../base/Button.svelte";
     import Backlinks from "../Knowledge/Backlinks.svelte";
     import { block as blockItems, body as bodyItems, paste as pasteItems } from "./menus";
-    import { type BlockMedia, type MediaKind, type Target, type ContentBlockKind } from "../../../shared/types/content";
+    import { type BlockMedia, type MediaKind, type ReferenceDisplay, type Target, type ContentBlockKind } from "../../../shared/types/content";
     import { blockText, convertInline, hasBodyPreview, isMediaKind, payload } from "../../../shared/content/blocks";
     import { isImageURL, pastedURL } from "../../../shared/content/media";
     import { type PageSession } from "../Knowledge/pageSession.svelte";
     import { perform } from "../Knowledge/feedback.svelte";
+    import { ask } from "../Knowledge/confirmation.svelte";
     import { readingTabs } from "../Tab/activity.svelte";
     import { values } from "../layout/preferences.svelte";
     import { tabState } from "../Tab/state.svelte";
@@ -324,7 +326,7 @@
     import { moveBlocks, dropAt, relativeDrop, type Drop } from "./blockMove";
     import { dragPreview } from "./dragPreview";
     import { trackPointer } from "./pointerGesture";
-    import { blockPosition, clickPage, followTextSelection, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
+    import { blockPosition, clickPage, followTextSelection, containingBlock, handleRowAtHeight, inMargin, intersectingBlocks, rowAtHeight } from "./pagePointer";
     import { blankBlock, blockData, blockJSON, canNest, documentEdit, indexDoc, isSourceLine, kindOf, pageDocument, removesReference, subtree, type Location } from "./document";
     import { backlinkRow, documentLabels, documentViews } from "./documentView.svelte";
     import { copyBlocks, editing, located, remoteEdit, selectionIn, syncInsert } from "./transactions";
@@ -410,11 +412,12 @@
         folded: boolean;
         children: boolean;
         caption?: boolean;
+        reference?: { target: Target | null; display: ReferenceDisplay };
     };
     let handle = $state.raw<Handle | null>(null);
     let menu = $state(false);
-    let picker = $state<"inline" | "reference" | "sync" | null>(null);
-    let groupFold = $state.raw<(Pick<Handle, "folded" | "children"> & { media: boolean }) | null>(null);
+    let picker = $state<"inline" | "reference" | "sync" | "retarget" | null>(null);
+    let groupFold = $state.raw<(Pick<Handle, "folded" | "children" | "shared"> & { media: boolean }) | null>(null);
     let pickerVersion = 0;
     let menuOrigin: SelectionBookmark | null = null;
     let bodyOpen = $state(false);
@@ -715,6 +718,7 @@
             if (places.length > 1) {
                 const parents = places.filter(p => p.node.type.name === "pageBlock" && p.node.childCount > 1);
                 groupFold = { children: !!parents.length, folded: !!parents.length && parents.every(p => p.node.attrs.collapsed),
+                    shared: places.some(place => (editor!.view.nodeDOM(place.pos) as HTMLElement | null)?.classList.contains("sync-block")),
                     media: places.some(place => isMediaKind(kindOf(place.node)) || kindOf(place.node) === "view") };
             }
         }
@@ -861,7 +865,7 @@
         const instance = editor;
         if (!instance || event.button !== 0 || gesture || instance.view.composing || (event.target as Element).closest(".view-block")) return;
         const selected = wholeSelection(instance.state.selection);
-        const block = event.target instanceof Element && event.target.closest<HTMLElement>("[data-block-id]");
+        const block = event.target instanceof Element && containingBlock(instance.view, event.target);
         if (event.shiftKey && selected && block && block.dataset.kind !== "title") {
             event.preventDefault();
             instance.view.dispatch(instance.state.tr.setSelection(new BlockSelection(instance.state.doc, selected.first, blockPosition(instance.view, block))));
@@ -1152,7 +1156,8 @@
         handle = {
             id: loc.node.attrs.blockId, pos: loc.pos, top: first.top - container.top + Math.min(first.height, height) / 2, left,
             kind, shared: el.classList.contains("sync-block"), folded: !!loc.node.attrs.collapsed,
-            children: loc.node.type.name === "pageBlock" && loc.node.childCount > 1, caption: media && !loc.node.firstChild!.content.size
+            children: loc.node.type.name === "pageBlock" && loc.node.childCount > 1, caption: media && !loc.node.firstChild!.content.size,
+            ...(kind === "blocked_reference" ? { reference: { target: loc.node.attrs.target, display: loc.node.attrs.display ?? {} } } : {})
         };
     }
     function target(): { node: DocNode; pos: number } | null {
@@ -1176,6 +1181,40 @@
         menu = false;
         picker = mode;
     }
+    type ReferencePlace = { mode: typeof picker; loc: Location; saved: SelectionBookmark | null };
+    function referenceEdit(state: EditorState, { mode, loc, saved }: ReferencePlace, destination: Target, label: string): Transaction | null {
+        const tr = state.tr, { nodes } = state.schema;
+        if (mode === "inline" && saved) {
+            const selection = saved.resolve(tr.doc);
+            if (selection.$head.parent.type.name === "formulaLine") return null;
+            return tr.setSelection(selection).replaceSelectionWith(nodes.inlineReference.create({ target: destination, label }));
+        }
+        if (mode === "retarget") return tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, target: destination });
+        return tr.insert(loc.pos + loc.node.nodeSize, nodes.blocked_reference.create({ target: destination }));
+    }
+    // The page and its first reference share one commit, so a failure leaves neither of them.
+    async function createTarget(title: string, independent: boolean): Promise<boolean> {
+        const instance = editor, mode = picker, page = { id: crypto.randomUUID(), title, independent };
+        if (!instance || !target()) return false;
+        let edit: ReturnType<typeof documentEdit> | undefined, saved = false;
+        await session.action(async (token, writeId) => {
+            const loc = target();
+            if (instance.isDestroyed || readOnly || session.state.page?.attributes.deleted || !loc) throw new LabloomError({ kind: "block-position-changed" });
+            if (!edit) {
+                const tr = referenceEdit(instance.state, { mode, loc, saved: brackets ?? caret }, { kind: "page", id: page.id }, title || t("shell.untitled"));
+                if (!tr) throw new LabloomError({ kind: "block-position-changed" });
+                edit = documentEdit(instance.state.doc, instance.state.applyTransaction(tr).state.doc);
+            }
+            const result = await window.api.pages.commitEdit({ ...edit, pageId: session.state.page!.id, batch: 0, linkedPages: [page] }, session.source, token, writeId);
+            saved = result.status === "saved";
+            return result;
+        });
+        if (!saved) return false;
+        close();
+        await tick();
+        if (!instance.isDestroyed) instance.view.focus();
+        return true;
+    }
     function choose(destination: Target, label: string): void {
         const instance = editor, mode = picker, request = ++pickerVersion;
         if (!instance || !target()) return close();
@@ -1186,18 +1225,17 @@
             const loc = target(), saved = brackets ?? caret;
             close();
             if (!loc || instance.isDestroyed) return;
-            const tr = instance.state.tr, pos = loc.pos + loc.node.nodeSize;
-            if (mode === "inline" && saved) {
-                const selection = saved.resolve(tr.doc);
-                if (selection.$head.parent.type.name === "formulaLine") return;
-                tr.setSelection(selection).replaceSelectionWith(instance.schema.nodes.inlineReference.create({ target: destination, label }));
-            }
-            else if (mode === "sync") {
+            let tr = instance.state.tr;
+            if (mode === "sync") {
                 const node = existing ?? instance.schema.nodeFromJSON(subtree(destination.id, session.state.page!.blocks)), parent = tr.doc.resolve(loc.pos);
                 for (let d = parent.depth; d > 0; d--) if (indexDoc(node).has(parent.node(d).attrs.blockId) || destination.id === parent.node(d).attrs.blockId) throw new LabloomError({ kind: "block-cycle" });
-                tr.insert(pos, node).setMeta(syncInsert, true);
+                tr.insert(loc.pos + loc.node.nodeSize, node).setMeta(syncInsert, true);
             }
-            else tr.insert(pos, instance.schema.nodes.blocked_reference.create({ target: destination }));
+            else {
+                const edit = referenceEdit(instance.state, { mode, loc, saved }, destination, label);
+                if (!edit) return;
+                tr = edit;
+            }
             instance.view.dispatch(tr);
             await tick();
             if (!instance.isDestroyed) instance.view.focus();
@@ -1238,7 +1276,32 @@
         if (tr.docChanged) instance.view.dispatch(tr);
         instance.view.focus();
     }
-    function act(action: "delete" | "fold" | "unsync" | "row" | "column" | "caption"): void {
+    // Removing a block from a synced parent also removes it wherever that parent appears.
+    async function removeHere(instance: Editor, places: Location[]): Promise<void> {
+        const doc = instance.state.doc, uses = session.state.page?.sharedUses ?? {};
+        const parents = places.flatMap(place => {
+            const at = doc.resolve(place.pos);
+            return Array.from({ length: at.depth }, (_, depth) => at.node(depth + 1).attrs.blockId as string);
+        }).filter(id => uses[id] > 1);
+        if (parents.length) {
+            const pages = await window.api.pages.blockPages([...new Set(parents)]);
+            if (!await ask(() => t("editor.removeHere"), () => t("editor.removeSynced"), pages.map(page => page.title))) return;
+        }
+        if (instance.isDestroyed || locked || instance.state.doc !== doc) throw new LabloomError({ kind: "block-position-changed" });
+        const tr = instance.state.tr;
+        for (const { pos, node } of places.toReversed()) tr.delete(pos, pos + node.nodeSize);
+        instance.view.dispatch(tr.scrollIntoView());
+        session.checkpoint();
+        instance.view.focus();
+    }
+    function showReference(display: ReferenceDisplay): void {
+        const loc = target(), instance = editor;
+        close();
+        if (!loc || !instance || locked) return;
+        instance.view.dispatch(instance.state.tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, display: Object.keys(display).length ? display : null }));
+        instance.view.focus();
+    }
+    function act(action: "delete" | "removeHere" | "fold" | "unsync" | "row" | "column" | "caption"): void {
         if (action === "fold") {
             toggleFold(groupFold ? !groupFold.folded : undefined);
             close();
@@ -1252,6 +1315,10 @@
         if (action === "delete") {
             const deletion = { pageId: session.state.page!.id, blockIds: places.map(place => place.node.attrs.blockId as string) };
             void perform(() => session.action((token, writeId) => window.api.pages.deleteBlock(deletion, session.source, token, writeId)));
+            return;
+        }
+        if (action === "removeHere") {
+            void perform(() => removeHere(instance, places));
             return;
         }
         if (places.length > 1) {
@@ -1273,8 +1340,8 @@
             const state = await window.api.startup.getState();
             if (state.status === "ready") workspaceId = state.workspace.id;
         });
-        const views = documentViews(linkGlyph.firstElementChild!, (element, target) => {
-            const component = mount(ReferenceView, { target: element, props: { target, session } });
+        const views = documentViews(linkGlyph.firstElementChild!, (element, target, display) => {
+            const component = mount(ReferenceView, { target: element, props: { target, display, session, path: [page.id] } });
             return () => {
                 void unmount(component);
             };

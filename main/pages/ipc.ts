@@ -46,6 +46,7 @@ export const routes = {
     purge: route(typia.createAssert<Args<"purge">>(invalid), purge.purge),
     emptyTrash: route(typia.createAssert<Args<"emptyTrash">>(invalid), (...args) => purge.purge(null, ...args)),
     backlinks: route(typia.createAssert<Args<"backlinks">>(invalid), records.backlinks),
+    blockPages: route(typia.createAssert<Args<"blockPages">>(invalid), records.blockPages),
     resolve: route(typia.createAssert<Args<"resolve">>(invalid), records.resolve)
 } satisfies Routes<PagesAPI>;
 export function registerPagesIPCs(window: BrowserWindow): void {

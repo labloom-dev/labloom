@@ -1,3 +1,16 @@
+{#snippet pageNames(label: string, items: string[], heading: boolean)}
+    <div class="names">
+        {#if heading}<div class="names-label">{label}</div>{/if}
+        <VirtualRows {items} role="list" aria-label={label} tabindex={0}>
+            {#snippet row(name, index)}
+                <div class="page-name" role="listitem" aria-posinset={index + 1} aria-setsize={items.length}>
+                    {name || t("dialog.untitled")}
+                </div>
+            {/snippet}
+        </VirtualRows>
+    </div>
+{/snippet}
+
 <PaperDialogs />
 
 {#if knowledgeState.error || knowledgeState.notice}
@@ -33,16 +46,11 @@
             onconfirm={() => answer(true)}
             oncancel={() => answer(false)}
         >
+            {#if request.owners.length}
+                {@render pageNames(t("dialog.ownerPages"), request.owners, true)}
+            {/if}
             {#if names.length}
-                <div class="names">
-                    <VirtualRows items={names} role="list" aria-label={t("dialog.affectedPages")} tabindex={0}>
-                        {#snippet row(name, index)}
-                            <div class="page-name" role="listitem" aria-posinset={index + 1} aria-setsize={names.length}>
-                                {name || t("dialog.untitled")}
-                            </div>
-                        {/snippet}
-                    </VirtualRows>
-                </div>
+                {@render pageNames(t(request.owners.length ? "dialog.recycledPages" : "dialog.affectedPages"), names, request.owners.length > 0)}
             {/if}
         </ConfirmDialog>
     {/key}
@@ -90,6 +98,10 @@
     }
     .names {
         margin-bottom: var(--ui-space-5);
+    }
+    .names-label {
+        margin-bottom: var(--ui-space-1);
+        color: var(--ui-text-secondary);
     }
     .names :global(.virtual-rows) {
         max-height: calc(10 * var(--ui-row-height));

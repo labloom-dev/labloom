@@ -81,18 +81,25 @@ export function followTextSelection(view: EditorView, root: HTMLElement): () => 
     };
 }
 
+/** The block of this page at an element. Content shown inside a reference card belongs to the card. */
+export function containingBlock(view: EditorView, element: Element): HTMLElement | null {
+    let inner: Element | null = element;
+    for (let body = element.closest(".reference-body"); body && view.dom.contains(body); body = inner?.closest(".reference-body") ?? null) inner = body.parentElement;
+    return inner?.closest<HTMLElement>("[data-block-id]") ?? null;
+}
+
 export function rowAtHeight(view: EditorView, y: number): HTMLElement {
     if (y >= 0 && y < innerHeight) {
         const column = view.dom.getBoundingClientRect();
         const hit = document.elementFromPoint((column.left + column.right) / 2, y)?.closest<HTMLElement>("[data-body], [data-code-line], [data-kind=title], [data-kind=hr], [data-kind=blocked_reference], .media-resource, td, th");
-        if (hit && view.dom.contains(hit)) return hit.closest<HTMLElement>("[data-block-id]")!;
+        if (hit && view.dom.contains(hit)) return containingBlock(view, hit)!;
     }
-    return nearest(view.dom, y).closest<HTMLElement>("[data-block-id]") ?? view.dom.firstElementChild as HTMLElement;
+    return containingBlock(view, nearest(view.dom, y)) ?? view.dom.firstElementChild as HTMLElement;
 }
 
 export function handleRowAtHeight(view: EditorView, y: number): HTMLElement | null {
     if (y > view.dom.lastElementChild!.getBoundingClientRect().bottom) return null;
-    const row = nearest(view.dom, y).closest<HTMLElement>("[data-block-id]");
+    const row = containingBlock(view, nearest(view.dom, y));
     // A widget or the padding before the title has no editable body row.
     return !row || row.dataset.kind === "title" ? null : row;
 }

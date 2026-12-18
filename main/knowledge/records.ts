@@ -9,7 +9,7 @@ import { type MediaFile } from "../../shared/content/media";
 import { resolveTimeZone } from "../../shared/content/time";
 import { LabloomError } from "../../shared/failure";
 import { type AttributeDefinition, type AttributeValue } from "../../shared/types/attributes";
-import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ResolvedTarget, type Target } from "../../shared/types/content";
+import { pageKinds, type Backlink, type ContentBlock, type LinkTarget, type NamedPage, type PageKind, type PageList, type PageObjects, type PageQuery, type PageRecord, type PageSummary, type PageSearchResult, type ReferenceDisplay, type ResolvedTarget, type Target } from "../../shared/types/content";
 import { type blocks, type pages } from "../storage/tables";
 import { attachmentPath } from "../storage/files";
 import * as workspace from "../workspaceState";
@@ -597,14 +597,19 @@ export function listUpdates(query: PageQuery, unchanged: string[], labelColumns?
     return { order: selected.map(row => row.id), items, total, ...(names ? { names } : {}) };
 }
 
-export function resolve(target: Target): ResolvedTarget | null {
+export function blockPages(ids: string[]): NamedPage[] {
+    return [...new Set(ids.flatMap(owners))].map(id => ({ id, title: title(id, "") }));
+}
+
+export function resolve(target: Target, display: ReferenceDisplay = {}): ResolvedTarget | null {
     workspace.requireWorkspace();
     if (!validTarget(target)) throw new LabloomError({ kind: "reference-invalid" });
     if (target.kind === "block") {
         const row = blockRow(target.id), block = row ? decodeBlock(row) : null, owned = owners(target.id);
         if (!block || !owned.length) return { status: "deleted", title: "", text: "" };
         const text = blockText(block);
-        return { status: "ok", title: text, text, block, ownerId: owned.find(id => !flags(id).deleted) ?? owned[0] };
+        return { status: "ok", title: text, text, block, ownerId: owned.find(id => !flags(id).deleted) ?? owned[0],
+            ...(display.expanded ? { content: blockContent(block) } : {}) };
     }
     if (!statement("SELECT 1 FROM pages WHERE id=?").get(target.id)) return null;
     const page = get(target.id);
@@ -620,7 +625,24 @@ export function resolve(target: Target): ResolvedTarget | null {
         if (length >= 240) break;
     }
     return { title: page.title, text: page.excerpt, status: page.attributes.deleted ? "recycled" : "ok",
-        ...(preview.some(hasBodyPreview) ? { preview } : {}) };
+        ...(preview.some(hasBodyPreview) ? { preview } : {}),
+        ...(display.expanded ? { content: { children: page.children, blocks: page.blocks, mediaFiles: page.mediaFiles } } : {}),
+        ...(display.properties ? { properties: { values: page.attributes, names: targetNames(Object.entries(page.attributes).flatMap(([id, value]): [AttributeDefinition, AttributeValue][] => {
+            const field = definition(id);
+            return field ? [[field, value]] : [];
+        })) } } : {}) };
+}
+
+function blockContent(root: ContentBlock): ResolvedTarget["content"] {
+    const blocks = { [root.id]: root }, files = new Set<string>();
+    let pending = root.children;
+    while (pending.length) {
+        const rows = readBatch([...new Set(pending)].filter(id => !blocks[id]));
+        for (const block of rows) blocks[block.id] = block;
+        pending = rows.flatMap(block => block.children).filter(id => !blocks[id]);
+    }
+    for (const block of Object.values(blocks)) if (block.payload.media?.fileId) files.add(block.payload.media.fileId);
+    return { children: [root.id], blocks, mediaFiles: mediaFiles(files) };
 }
 
 export function pageLinkTargets(id: string): string[] {
