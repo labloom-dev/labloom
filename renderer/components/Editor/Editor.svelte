@@ -300,7 +300,7 @@
     import IconButton from "../base/IconButton.svelte";
     import Button from "../base/Button.svelte";
     import Backlinks from "../Knowledge/Backlinks.svelte";
-    import { block as blockItems, body as bodyItems, paste as pasteItems } from "./menus";
+    import { type BlockAction, block as blockItems, body as bodyItems, paste as pasteItems } from "./menus";
     import { type BlockMedia, type MediaKind, type ReferenceDisplay, type Target, type ContentBlockKind } from "../../../shared/types/content";
     import { blockText, convertInline, hasBodyPreview, isMediaKind, payload } from "../../../shared/content/blocks";
     import { isImageURL, pastedURL } from "../../../shared/content/media";
@@ -1324,7 +1324,7 @@
         instance.view.dispatch(instance.state.tr.setNodeMarkup(loc.pos, undefined, { ...loc.node.attrs, display: Object.keys(display).length ? display : null }));
         instance.view.focus();
     }
-    function act(action: "delete" | "removeHere" | "fold" | "unsync" | "row" | "column" | "caption"): void {
+    function act(action: BlockAction): void {
         if (action === "fold") {
             toggleFold(groupFold ? !groupFold.folded : undefined);
             close();
@@ -1342,6 +1342,17 @@
         }
         if (action === "removeHere") {
             void perform(() => removeHere(instance, places));
+            return;
+        }
+        if (action === "addBelow") {
+            if (locked) return;
+            const last = places[places.length - 1];
+            const start = last.pos + last.node.nodeSize;
+            const tr = instance.state.tr.insert(start, blankBlock(instance.schema));
+            session.checkpoint();
+            instance.view.dispatch(selectionIn(tr, start + 2).scrollIntoView());
+            session.checkpoint();
+            instance.view.focus();
             return;
         }
         if (places.length > 1) {

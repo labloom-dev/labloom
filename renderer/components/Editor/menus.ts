@@ -17,8 +17,8 @@ type Handle = {
     media?: boolean;
     reference?: { target: Target | null; display: ReferenceDisplay };
 };
-type Action = "row" | "column" | "fold" | "unsync" | "delete" | "removeHere" | "caption";
-export function block(handle: Handle, convert: (kind: ContentBlockKind) => void, act: (action: Action) => void,
+export type BlockAction = "row" | "column" | "fold" | "unsync" | "delete" | "removeHere" | "caption" | "addBelow";
+export function block(handle: Handle, convert: (kind: ContentBlockKind) => void, act: (action: BlockAction) => void,
     pick: (mode: "reference" | "sync" | "retarget") => void, move: (direction: -1 | 1) => void, multiple = false,
     show: (display: ReferenceDisplay) => void = () => {}): MenuItem[] {
     const items: MenuItem[] = handle.media || isMediaKind(handle.kind) || handle.kind === "view" ? [] : [{ label: i18n.t("editor.convert"), icon: actionIcons.convert, items: labels.convertibleKinds.map(kind => ({
@@ -31,6 +31,8 @@ export function block(handle: Handle, convert: (kind: ContentBlockKind) => void,
     if (!multiple && handle.shared) items.push({ label: i18n.t("editor.unsync"), onselect: () => act("unsync") });
     if (handle.children) items.push({ label: i18n.t(handle.folded ? "editor.unfold" : "editor.fold"), icon: handle.folded ? actionIcons.expand : actionIcons.collapse, shortcut: shortcutText(shortcuts.blockShortcuts.fold), onselect: () => act("fold") });
     return [...(items.length ? [{ group: i18n.t("menuGroup.block") }, ...items] : []),
+        { group: i18n.t("menuGroup.insert") },
+        { label: i18n.t("editor.addBelow"), icon: actionIcons.add, onselect: () => act("addBelow") },
         { group: i18n.t("menuGroup.arrange") },
         { label: i18n.t("editor.up"), icon: actionIcons.moveUp, shortcut: shortcutText(shortcuts.blockShortcuts.up), onselect: () => move(-1) },
         { label: i18n.t("editor.down"), icon: actionIcons.moveDown, shortcut: shortcutText(shortcuts.blockShortcuts.down), onselect: () => move(1) },

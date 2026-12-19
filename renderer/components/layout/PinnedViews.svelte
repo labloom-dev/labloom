@@ -1,4 +1,4 @@
-{#each matching as view (view.id)}
+{#each views as view (view.id)}
     <Menu context items={actions(view)}>
         {#snippet trigger({ props })}
             <ListRow
@@ -39,13 +39,12 @@
     import Tooltip from "../base/Tooltip.svelte";
     import { perform } from "../Knowledge/feedback.svelte";
     import SavedViewDialogs, { type NameRequest, type DeleteRequest } from "../Knowledge/SavedViewDialogs.svelte";
-    import { savedViews, openSavedView, renameSavedView, pinSavedView, removeSavedView } from "../Knowledge/savedViews.svelte";
+    import { openSavedView, renameSavedView, pinSavedView, removeSavedView } from "../Knowledge/savedViews.svelte";
 
-    let { keyword }: { keyword: string } = $props();
+    let { views }: { views: SavedView[] } = $props();
     let nameRequest = $state.raw<NameRequest | null>(null);
     let deleteRequest = $state.raw<DeleteRequest | null>(null);
     let restoreId = "";
-    const matching = $derived(savedViews.items.filter(item => item.pinned && item.name.toLocaleLowerCase().includes(keyword.trim().toLocaleLowerCase())));
     const active = $derived.by(() => {
         const group = tabState.groups.find(group => group.id === tabState.focusedGroupId);
         return group?.tabs.find(tab => tab.id === group.activeTabId)?.view;

@@ -12,21 +12,23 @@
 >
     <header>
         {#if !getDiagram}
-            <IconButton
-                icon="chevron-left"
-                label={t("editor.previousImage")}
-                shortcut={shortcutText(imageViewerShortcuts.previous)}
-                disabled={index === 0}
-                onclick={() => navigate(-1)}
-            />
-            <span aria-live="polite">{t("editor.imageCount", { current: index + 1, total: images.length })}</span>
-            <IconButton
-                icon="chevron-right"
-                label={t("editor.nextImage")}
-                shortcut={shortcutText(imageViewerShortcuts.next)}
-                disabled={index + 1 === images.length}
-                onclick={() => navigate(1)}
-            />
+            <div class="viewer-navigation">
+                <IconButton
+                    icon="chevron-left"
+                    label={t("editor.previousImage")}
+                    shortcut={shortcutText(imageViewerShortcuts.previous)}
+                    disabled={index === 0}
+                    onclick={() => navigate(-1)}
+                />
+                <span aria-live="polite">{t("editor.imageCount", { current: index + 1, total: images.length })}</span>
+                <IconButton
+                    icon="chevron-right"
+                    label={t("editor.nextImage")}
+                    shortcut={shortcutText(imageViewerShortcuts.next)}
+                    disabled={index + 1 === images.length}
+                    onclick={() => navigate(1)}
+                />
+            </div>
         {/if}
         <IconButton
             class="image-viewer-close"
@@ -95,7 +97,7 @@
     .image-viewer::backdrop {
         background: var(--ui-surface-scrim);
     }
-    header, footer, .viewer-missing {
+    .viewer-navigation, footer, .viewer-missing {
         color: var(--ui-text);
         background: var(--ui-surface-popup);
         padding: var(--ui-space-1) var(--ui-space-3);
@@ -103,22 +105,25 @@
         box-shadow: var(--ui-shadow-popup);
     }
     header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        flex: none;
+        margin: var(--ui-space-2);
+    }
+    .viewer-navigation {
+        grid-column: 2;
         display: flex;
         align-items: center;
-        justify-content: center;
-        flex: none;
-        align-self: center;
-        margin: var(--ui-space-2);
         gap: var(--ui-space-2);
     }
-    header span {
+    .viewer-navigation span {
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
-    :global(.image-viewer-close) {
-        position: absolute;
-        top: calc(var(--ui-titlebar-height) + var(--ui-space-2));
-        right: var(--ui-space-2);
+    header :global(.image-viewer-close) {
+        grid-column: 3;
+        justify-self: end;
         background: var(--ui-surface-popup);
     }
     footer {
@@ -139,7 +144,11 @@
         outline: none;
     }
     .viewer-stage.diagram {
+        margin: 0 var(--ui-space-5) var(--ui-space-5);
+    }
+    .diagram img {
         background: var(--ui-surface-window);
+        border-radius: var(--ui-radius-panel);
     }
     img, .viewer-missing {
         position: absolute;

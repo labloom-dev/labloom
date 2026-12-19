@@ -165,11 +165,11 @@
         outline-offset: calc(-1 * var(--ui-focus-width));
     }
     .library-grid.drop-zone {
-        outline: var(--ui-active-border) solid var(--ui-selected);
+        outline: var(--ui-active-border) solid var(--ui-focus);
         outline-offset: calc(-1 * var(--ui-active-border));
     }
     .library-row.drop-row {
-        background: var(--ui-selected);
+        background: var(--ui-hover);
         outline: var(--ui-stroke) dashed var(--ui-accent);
         outline-offset: calc(-1 * var(--ui-stroke));
     }

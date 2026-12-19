@@ -16,7 +16,7 @@ export const commandIcons = {
     undo: "undo", redo: "redo", cut: "cut", copy: "copy", paste: "clipboard-paste", selectAll: "list-selection",
     find: "document-search", blockMenu: "gripper", bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough",
     code: "code", link: "link", sidebar: "layout-sidebar-left", toggleProperties: "layout-sidebar-right",
-    splitRight: "split-horizontal", splitDown: "split-vertical", closeTabGroup: "layout-panel-off", commandPalette: "terminal",
+    splitRight: "split-horizontal", splitDown: "split-vertical", closeTabGroup: "dismiss-square", commandPalette: "terminal",
     zoomIn: "zoom-in", zoomOut: "zoom-out", resetZoom: undefined, fullscreen: "screen-full",
     search: "search", back: "arrow-left", forward: "arrow-right", clearHistory: "clear-all", nextTab: "chevron-right",
     previousTab: "chevron-left", group1: undefined, group2: undefined, group3: undefined, devtools: "tools",

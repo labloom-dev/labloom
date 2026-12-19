@@ -1,4 +1,6 @@
-<Button {...props} class="search-trigger" icon={commandIcons.search} aria-keyshortcuts={commandAria("search")}>{commandLabel("search")}</Button>
+<Button {...props} class="search-trigger" icon={commandIcons.search} aria-keyshortcuts={commandAria("search")}>
+    <span class="search-label">{commandLabel("search")}</span>
+</Button>
 
 
 <style>
@@ -8,9 +10,18 @@
         background: var(--ui-surface-input);
         color: var(--ui-text-secondary);
     }
-    :global(.ui-control.search-trigger:hover) {
+    :global(.ui-control.search-trigger:is(:hover, :active):enabled) {
+        background-color: var(--ui-surface-input);
+        background-image: linear-gradient(var(--ui-hover), var(--ui-hover));
         border-color: var(--ui-text-secondary);
         color: var(--ui-text);
+    }
+    :global(.ui-control.search-trigger:active:enabled) {
+        background-image: linear-gradient(var(--ui-pressed), var(--ui-pressed));
+    }
+    .search-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 </style>
 

@@ -775,6 +775,7 @@
         "nextImage": "下一张图片",
         "mediaTransfer": "正在导入文件（{{current}} / {{total}}）",
         "addCaption": "添加说明",
+        "addBelow": "在下方添加块",
         "missingFile": "文件缺失",
         "resizeMedia": "调整媒体宽度",
         "language": "代码语言",

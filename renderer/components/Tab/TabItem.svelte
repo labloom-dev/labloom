@@ -87,8 +87,10 @@
         border: 0;
         border-radius: 0;
         color: inherit;
-        background: var(--ui-surface-clear);
         outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    .tab :global(.tab-trigger:is(:hover, :active)) {
+        background-color: var(--ui-surface-clear);
     }
     .tab:focus-visible {
         outline: var(--ui-focus-width) solid var(--ui-focus);

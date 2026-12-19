@@ -36,23 +36,25 @@
     background-color: var(--ui-hover);
 }
 .ui-control:active:enabled, .ui-row:has(.ui-row-main:active) {
-    background-color: var(--ui-hover);
+    background-color: var(--ui-pressed);
 }
 .ui-control[data-variant="primary"] {
-    background: var(--ui-accent);
-    color: var(--ui-text-on-accent);
-}
-.ui-control[data-variant="primary"]:is(:hover, :active):enabled {
-    background-color: color-mix(in srgb, var(--ui-accent) 87%, var(--ui-p-neutral-9));
+    --filled-surface: var(--ui-accent);
 }
 .ui-control[data-variant="danger"] {
-    background: var(--ui-danger);
+    --filled-surface: var(--ui-danger);
+}
+.ui-control:is([data-variant="primary"], [data-variant="danger"]) {
+    background-color: var(--filled-surface);
     color: var(--ui-text-on-accent);
 }
-.ui-control[data-variant="danger"]:is(:hover, :active):enabled {
-    background-color: color-mix(in srgb, var(--ui-danger) 87%, var(--ui-p-neutral-9));
+.ui-control:is([data-variant="primary"], [data-variant="danger"]):hover:enabled {
+    background-color: var(--filled-surface);
+    background-image: linear-gradient(var(--ui-hover), var(--ui-hover));
 }
 .ui-control:is([data-variant="primary"], [data-variant="danger"]):active:enabled {
+    background-color: var(--filled-surface);
+    background-image: linear-gradient(var(--ui-pressed), var(--ui-pressed));
     box-shadow: inset 0 0 0 var(--ui-stroke) currentColor;
 }
 
@@ -206,6 +208,9 @@
 .ui-menu-item[data-highlighted]:not([data-disabled]) {
     background: var(--ui-hover);
     outline: none;
+}
+.ui-menu-item:active:not([data-disabled]) {
+    background: var(--ui-pressed);
 }
 .ui-menu-item:is([data-state="open"], [data-state="checked"], [data-selected]) {
     background: var(--ui-active-surface);

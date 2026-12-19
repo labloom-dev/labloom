@@ -109,7 +109,7 @@
         min-width: 0;
     }
     .workbench {
-        height: calc(6 * var(--ui-activity-item-height));
+        height: calc(8 * var(--ui-activity-item-height));
         overflow: hidden;
     }
     .example-groups, .example-group {

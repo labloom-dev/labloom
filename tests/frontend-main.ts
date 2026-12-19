@@ -3,27 +3,34 @@ import { randomUUID } from "node:crypto";
 import { app, BrowserWindow } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { registerAttachmentProtocol } from "../main/attachments/protocol";
 import { registerIPCs } from "../main/register";
+import { windowScale } from "../main/settings/effects";
 import { attach } from "../main/ui/windowFrame";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { configureNetwork, getInfo } from "../main/session";
 import { native } from "../main/workspaceState";
+import { checkAddBlockBelow } from "./support/frontendAddBlockBelow";
 import { commitEdit, create, trash } from "../main/knowledge/edits";
 import { pagesChannels } from "../shared/pages/ipc";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { payload } from "../shared/content/blocks";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
+import { defaultTable } from "../shared/workspace/table";
 import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
-import { knowledgeServices, paperServices, startupServices } from "./support/session";
+import { attributeServices, knowledgeServices, paperServices, startupServices } from "./support/session";
 import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
 import { checkCommandIcons } from "./support/frontendIcons";
+import { checkShellDensity } from "./support/frontendShell";
+import { checkSyncedEdits } from "./support/frontendSync";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 app.disableHardwareAcceleration();
 app.setPath("userData", join(root, "chromium"));
+registerAttachmentProtocol();
 
 const url = "https://example.invalid/frontend-test";
 async function seed(): Promise<{ page: string; other: string; paper: string; views: string[]; body: string }> {
@@ -85,16 +92,24 @@ async function run(): Promise<void> {
     if (startup.choose(directory, "create").status !== "ready") throw Error("Workspace unavailable");
     const fixture = await seed();
     const narrow = process.env.LABLOOM_VISUAL_ONLY === "narrow";
-    const width = narrow ? 1024 : 1440, height = narrow ? 700 : 900;
+    const shellOnly = process.env.LABLOOM_VISUAL_ONLY === "shell";
+    const width = narrow ? 1024 : shellOnly ? 1200 : 1440;
+    const height = narrow ? 700 : shellOnly ? 560 : 900;
     const win = new BrowserWindow({ show: false, useContentSize: true, width, height,
-        titleBarStyle: "hidden", titleBarOverlay: true,
+        titleBarStyle: "hidden", ...(process.platform !== "darwin" && {
+            titleBarOverlay: { height: windowScale().titleHeight, ...(process.platform === "win32" && { color: "#00000000" }) }
+        }),
         webPreferences: { preload: join(root, "preload.cjs"), sandbox: true, offscreen: true, backgroundThrottling: false } });
     try {
         const wc = win.webContents;
         let saveMode: "normal" | "slow" | "fail" = "normal";
+        let recentGate: Promise<void> | undefined;
+        let sidebarListGate: (() => Promise<void>) | undefined;
         let commits = 0;
         const handle = wc.ipc.handle;
         wc.ipc.handle = (channel, listener) => handle.call(wc.ipc, channel, async (event, ...args: unknown[]) => {
+            if (channel === pagesChannels.list && recentGate) await recentGate;
+            if (channel === pagesChannels.list && sidebarListGate) await sidebarListGate();
             if (channel === pagesChannels.commitEdit && (args[1] as { pageId?: string })?.pageId === fixture.page) {
                 commits++;
                 if (saveMode === "slow") await pause(1500);
@@ -195,12 +210,49 @@ async function run(): Promise<void> {
             await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
             return;
         }
+        async function shellDensity(capture?: string): Promise<void> {
+            const attributes = attributeServices(), definition = attributes.definition("tags");
+            const options = [{ id: "shell-reading", name: "阅读" }, { id: "shell-project", name: "项目" }];
+            assert.equal(attributes.applyDefinition("tags", { ...definition, metadata: { ...definition.metadata, options } }), null);
+            attributes.write(fixture.other, { tags: [options[0].id] });
+            await checkShellDensity(win, { js, wait, shot, mouse, key }, capture);
+        }
+        if (shellOnly) {
+            await shellDensity(output);
+            return;
+        }
         await checkButtonStates(narrow ? undefined : output);
         if (output && process.env.LABLOOM_VISUAL_ONLY) {
             mkdirSync(join(output, "visual", narrow ? "narrow" : ""), { recursive: true });
             await captureVisual({ js, wait, shot, mouse, key }, narrow);
             return;
         }
+
+        await mouse(".search-trigger");
+        await wait("find('.search-popup [data-result]') && !find('.search-popup .pending')");
+        assert.equal(await js("getComputedStyle(get('.search-popup')).animationName"), "none");
+        assert.equal(await js("getComputedStyle(get('.search-scopes button')).transitionProperty"), "none");
+        const emptySearch = ".search-popup .quick-open > [data-paragraph]";
+        await mouse(".search-scopes button:nth-child(3)");
+        await wait(`find('${emptySearch}') && !find('.search-popup .pending')`);
+        const emptyHeight = await js<number>("get('.search-popup').offsetHeight");
+        const recent = Promise.withResolvers<void>();
+        recentGate = recent.promise;
+        try {
+            await mouse(".search-scopes button:nth-child(4)");
+            await wait("find('.search-popup .pending')");
+            assert.equal(await js("document.activeElement === get('.search-popup input')"), true);
+            assert.equal(await js(`get('${emptySearch}').textContent`), "没有匹配的页面");
+            assert.equal(await js("get('.search-popup').offsetHeight"), emptyHeight);
+        }
+        finally {
+            recentGate = undefined;
+            recent.resolve();
+        }
+        await wait("!find('.search-popup .pending')");
+        await key("Escape");
+        await wait("!find('.search-popup')");
+        console.log("Quick open stays opaque and preserves the empty state during a scope change");
 
         await mouse("[data-block-id='" + fixture.body + "'] [data-body]");
         const original = await js<string>("body().innerText");
@@ -384,9 +436,105 @@ async function run(): Promise<void> {
         console.log("Help and noninteractive menu headings");
         await key("Escape");
         await checkVisualCorrections({ js, wait, shot, mouse, key });
+        assert.equal(windowScale().titleHeight, 40);
+        await js("window.api.settings.update({ appearance: { zoom: 130 } })");
+        assert.equal(windowScale().titleHeight, 52);
+        await js("window.api.settings.update({ appearance: { zoom: 100 } })");
+        const tags = [{ id: "rag-retrievers", name: "检索器" }, { id: "rag-evaluation", name: "评测" }];
+        const attributes = attributeServices(), definition = attributes.definition("tags");
+        assert.equal(attributes.applyDefinition("tags", { ...definition, metadata: { ...definition.metadata, options: tags } }), null);
+        attributes.write(fixture.other, { tags: [tags[0].id] });
+        attributes.write(fixture.page, { tags: tags.map(tag => tag.id) });
+        const { query, columns } = defaultTable("library");
+        const viewId = await js<string>(`(async () => {
+            const { navigationState } = await import('/components/Tab/persistence.svelte.ts');
+            const { shell } = await import('/components/layout/shell.svelte.ts');
+            navigationState.expandedGroups = [];
+            shell.collapsed = false;
+            const view = await window.api.workspace.createSavedView(${JSON.stringify({ name: "RAG 文献视图", source: "library", query, columns })});
+            await window.api.workspace.pinSavedView(view.id, true);
+            return view.id;
+        })()`);
+        const groupKeys = ["pinned", "tag:rag-retrievers", "tag:rag-evaluation", "untagged", "independent"];
+        const sidebarGroups = "all('.left-panel [data-panel-node=group]')";
+        const sidebarRows = "all('.left-panel .ui-row-title').map(row => row.textContent)";
+        const groupHeader = (key: string): string => `.left-panel [data-panel-key='${key}']`;
+        const filter = (...values: string[]): Promise<void> => js(`(() => {
+            const input = get('.left-panel input');
+            for (const value of ${JSON.stringify(values)}) {
+                input.value = value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        })()`);
+        const expectGroups = (keys: string[]): Promise<void> => wait(`JSON.stringify(${sidebarGroups}.map(header => header.dataset.panelKey)) === ${JSON.stringify(JSON.stringify(keys))}`);
+        await expectGroups(groupKeys);
+        assert.deepEqual(await js(sidebarRows), []);
+        await filter("参考");
+        await expectGroups(["tag:rag-retrievers", "independent"]);
+        assert.deepEqual(await js(sidebarRows), ["参考页面", "参考页面"]);
+        await mouse(groupHeader("tag:rag-retrievers"));
+        await wait(`${sidebarRows}.length === 1`);
+        await filter("无匹配");
+        await expectGroups([]);
+        await filter("参考页");
+        await expectGroups(["tag:rag-retrievers", "independent"]);
+        assert.deepEqual(await js(sidebarRows), ["参考页面"]);
+        await filter("");
+        await expectGroups(groupKeys);
+        assert.deepEqual(await js(sidebarRows), []);
+
+        const stale = Promise.withResolvers<void>();
+        let requests = 0;
+        sidebarListGate = () => {
+            requests++;
+            return requests <= groupKeys.length ? stale.promise : Promise.resolve();
+        };
+        try {
+            await filter("参", "参考", "参考页面");
+            const deadline = Date.now() + 12000;
+            while (requests < groupKeys.length && Date.now() < deadline) await pause(25);
+            assert.equal(requests, groupKeys.length);
+            assert.equal(await js("find('.left-panel .empty')?.textContent"), undefined);
+            await filter("不存在的词");
+            await wait("find('.left-panel .empty')?.textContent === '没有匹配的页面'");
+            await expectGroups([]);
+            stale.resolve();
+            await pause(100);
+            await expectGroups([]);
+            assert.equal(await js("find('.left-panel .empty')?.textContent"), "没有匹配的页面");
+            assert.equal(requests, groupKeys.length * 2);
+        }
+        finally {
+            sidebarListGate = undefined;
+            stale.resolve();
+        }
+
+        await filter("rag 文献");
+        await expectGroups(["pinned"]);
+        assert.deepEqual(await js(sidebarRows), ["RAG 文献视图"]);
+        await filter("");
+        await expectGroups(groupKeys);
+        await mouse(groupHeader("tag:rag-retrievers"));
+        await wait(`${sidebarRows}.includes('参考页面')`);
+        await filter("参考");
+        await expectGroups(["tag:rag-retrievers", "independent"]);
+        assert.deepEqual(await js(sidebarRows), ["参考页面", "参考页面"]);
+        await filter("");
+        await expectGroups(groupKeys);
+        await wait(`${sidebarRows}.includes('参考页面') && ${sidebarRows}.includes('项目笔记')`);
+        assert.deepEqual(await js(`${sidebarGroups}.filter(header => header.classList.contains('expanded')).map(header => header.dataset.panelKey)`), ["tag:rag-retrievers"]);
+        await js(`window.api.workspace.deleteSavedView(${JSON.stringify(viewId)})`);
+        attributes.write(fixture.other, { tags: [] });
+        attributes.write(fixture.page, { tags: [] });
+        console.log("Sidebar filtering expands matching groups, preserves saved expansion and ignores stale results");
+
+        await shellDensity();
+        await js("window.api.settings.update({ appearance: { theme: 'light', motion: true } })");
         await seedIconViews(fixture.paper);
         seedIconAudit(fixture.page);
+        await checkAddBlockBelow({ js, wait }, root);
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
+        await checkSyncedEdits({ js, wait, insert }, root);
     }
     finally {
         win.destroy();

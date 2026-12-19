@@ -77,8 +77,7 @@
         inset: auto;
         margin: 0;
         max-width: calc(100vw - var(--ui-space-5));
-        height: var(--ui-toolbar-height);
-        padding: var(--ui-space-1);
+        padding: var(--ui-space-2);
         overflow: visible;
     }
     .toolbar:popover-open {

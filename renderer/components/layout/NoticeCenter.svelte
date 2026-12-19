@@ -21,7 +21,7 @@
             {...props}
             class="notification-toggle"
             icon={commandIcons.showNotices}
-            size="var(--ui-icon-large)"
+            size="var(--ui-icon-activity)"
             badge={unread}
             label={unread ? t("notice.unreadCount", { count: unread }) : commandLabel("showNotices")}
             pressed={shell.noticesOpen}

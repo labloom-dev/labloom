@@ -10,7 +10,7 @@
             {...props}
             class="operations-toggle"
             icon={commandIcons.showOperations}
-            size="var(--ui-icon-large)"
+            size="var(--ui-icon-activity)"
             label={commandLabel("showOperations")}
             badge={active}
             pressed={shell.operationsOpen}

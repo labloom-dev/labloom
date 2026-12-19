@@ -248,6 +248,35 @@ test("targeted reread preserves an untouched node and caret; subtree removal det
     assert.equal(removesReference({ blocks: [], pageChildren: [a.id] }, p), true);
     assert.equal(removesReference({ blocks: [], pageChildren: [b.id] }, p), false);
 });
+test("remote caption updates preserve every media occurrence and the caret at the edited occurrence", () => {
+    const gap = block("between captions");
+    for (const kind of ["image", "video", "file"] as const) {
+        const media = block("caption", kind);
+        media.payload.media = { fileId: null, name: "fixture", ...(kind === "image" && { naturalWidth: 100, aspectRatio: 2 }) };
+        const p = page([media, gap], [media.id, gap.id, media.id]);
+        const s = state(p), second = indexDoc(s.doc).get(media.id)![1];
+        const caret = s.apply(s.tr.setSelection(TextSelection.create(s.doc, second.pos + 2 + "caption".length)));
+        const nextMedia = { ...media, payload: { ...media.payload, inline: payload(kind, "caption1").inline } };
+        const updated = { ...p, blocks: { ...p.blocks, [media.id]: nextMedia } };
+        const tr = patchDocument(caret, updated, [media.id], false)!;
+        assert.ok(tr.doc.eq(state(updated).doc));
+        assert.equal(tr.selection.head, indexDoc(tr.doc).get(media.id)![1].pos + 2 + "caption1".length);
+        assert.equal(tr.selection.$head.parent.textContent, "caption1");
+    }
+});
+test("remote structural patches preserve an interior caret through nesting and a removed sibling", () => {
+    const lead = block("before"), host = block("parent"), text = block("selected"), tail = block("after");
+    const p = page([lead, host, text, tail]);
+    const current = select(state(p), text.id, 3);
+    const nested = { ...p, children: [host.id, tail.id], blocks: { ...p.blocks, [host.id]: { ...host, children: [text.id] } } };
+    const tr = patchDocument(current, nested, [p.id, host.id], false)!;
+    assert.ok(tr.doc.eq(state(nested).doc));
+    assert.equal(tr.selection.$head.parent.textContent, "selected");
+    assert.equal(tr.selection.$head.parentOffset, 3);
+    const restored = patchDocument(current.apply(tr), p, [], true)!;
+    assert.ok(restored.doc.eq(current.doc));
+    assert.equal(restored.selection.head, current.selection.head);
+});
 test("saving accepts further edits and retries the original failed batch before later revisions", async () => {
     const a = block("A"), calls: EditCommit[] = [];
     let release!: () => void, fail = false;

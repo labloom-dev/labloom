@@ -59,7 +59,7 @@
     </div>
     {#if error}
         <div data-paragraph role="alert">{error}</div>
-    {:else if !options.length && !pending && empty}<div data-paragraph>{empty}</div>
+    {:else if !options.length && empty}<div data-paragraph>{empty}</div>
     {/if}
 </div>
 
@@ -87,15 +87,18 @@
         height: var(--ui-active-border);
         background: var(--ui-accent);
         transform-origin: left;
-        animation: progress 1s ease-in-out infinite alternate;
+        opacity: 0;
+        animation: progress 1s ease-in-out 150ms infinite alternate;
         pointer-events: none;
     }
     @keyframes progress {
         from {
             transform: scaleX(.2);
+            opacity: 1;
         }
         to {
             transform: scaleX(1);
+            opacity: 1;
         }
     }
     .row-metrics {

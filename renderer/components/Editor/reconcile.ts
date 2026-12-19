@@ -1,5 +1,5 @@
 import { Fragment, type Node as DocNode } from "@tiptap/pm/model";
-import { Mapping, type Step } from "@tiptap/pm/transform";
+import { Mapping, ReplaceStep, type Step } from "@tiptap/pm/transform";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { type PageRecord } from "../../../shared/types/content";
 import { blockJSON, childIds, indexDoc, pageDocument, subtree } from "./document";
@@ -49,7 +49,8 @@ export function patchDocument(state: EditorState, page: PageRecord, ids: string[
     if (start == null) return null;
     const ends = doc.content.findDiffEnd(next.content)!;
     const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
-    const tr = state.tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap)).setMeta(remoteEdit, true);
+    // The slice comes from the target document. Fitting it can split an isolating media block.
+    const tr = state.tr.step(new ReplaceStep(start, ends.a + overlap, next.slice(start, ends.b + overlap))).setMeta(remoteEdit, true);
     if (at && selection.empty) {
         const positions = indexDoc(tr.doc).get(at.node.attrs.blockId);
         const place = positions?.[occurrence] ?? positions?.[0];

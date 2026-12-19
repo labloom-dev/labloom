@@ -47,6 +47,7 @@
         width: min(var(--ui-search-width), calc(100vw - 2 * var(--ui-space-3)));
         max-height: min(calc(100vh - var(--ui-space-5)), var(--bits-popover-content-available-height));
         overflow: hidden;
+        animation: none;
     }
 </style>
 

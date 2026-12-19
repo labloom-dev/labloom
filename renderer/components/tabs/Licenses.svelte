@@ -97,8 +97,12 @@
         overflow: hidden;
         user-select: none;
     }
-    .license-row:hover, .license-row.current {
-        background: var(--ui-selected-inactive);
+    .license-row:hover {
+        background: var(--ui-hover);
+    }
+    .license-row.current {
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     .license-row:focus-visible {
         outline-offset: calc(-1 * var(--ui-focus-width));

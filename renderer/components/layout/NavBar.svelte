@@ -1,21 +1,23 @@
 <TitleBar class="workspace-titlebar">
     <div class="tools">
-        <IconButton
-            icon={commandIcons.sidebar}
-            label={commandLabel("sidebar")}
-            shortcut={commandShortcut("sidebar")}
-            pressed={!collapsed}
-            onclick={() => oncommand("sidebar")}
-        />
-        {#each ["back", "forward"] as const as id (id)}
+        <div class="navigation-tools">
             <IconButton
-                icon={commandIcons[id]}
-                label={commandLabel(id)}
-                shortcut={commandShortcut(id)}
-                disabled={disabled(id)}
-                onclick={() => oncommand(id)}
+                icon={commandIcons.sidebar}
+                label={commandLabel("sidebar")}
+                shortcut={commandShortcut("sidebar")}
+                pressed={!collapsed}
+                onclick={() => oncommand("sidebar")}
             />
-        {/each}
+            {#each ["back", "forward"] as const as id (id)}
+                <IconButton
+                    icon={commandIcons[id]}
+                    label={commandLabel(id)}
+                    shortcut={commandShortcut(id)}
+                    disabled={disabled(id)}
+                    onclick={() => oncommand(id)}
+                />
+            {/each}
+        </div>
         {#if platform !== "mac"}<Menu {oncommand} {disabled} {onremember} />{/if}
     </div>
     <div class="search-launcher" class:waiting={!!sequence}>{@render children()}</div>
@@ -26,31 +28,37 @@
 <style>
     :global(.workspace-titlebar) {
         display: grid;
-        grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--ui-search-width)) minmax(var(--system-controls), 1fr);
-        column-gap: var(--ui-space-3);
+        grid-template-columns: max-content minmax(0, var(--ui-search-width)) minmax(var(--system-controls), 1fr);
+        column-gap: var(--ui-space-5);
+    }
+    .tools {
+        display: flex;
+        gap: var(--ui-space-5);
+        align-items: center;
+        -webkit-app-region: no-drag;
+    }
+    .navigation-tools {
+        display: flex;
+        gap: var(--ui-space-2);
+    }
+    .search-launcher {
+        grid-area: 1 / 2;
+        min-width: 0;
+        -webkit-app-region: no-drag;
     }
     @media (width < 720px) {
         :global(.workspace-titlebar) {
             column-gap: var(--ui-space-3);
         }
-        .tools :global(.menu-trigger) {
+        .tools {
+            gap: var(--ui-space-3);
+        }
+        .tools :global(.menu-trigger), .search-launcher :global(.search-trigger) {
             padding-inline: var(--ui-space-2);
         }
         .search-launcher :global(.search-trigger) {
-            padding-inline: var(--ui-space-2);
             overflow: hidden;
         }
-    }
-    .tools {
-        display: flex;
-        gap: var(--ui-space-3);
-        align-items: center;
-        width: fit-content;
-        -webkit-app-region: no-drag;
-    }
-    .search-launcher {
-        min-width: 0;
-        -webkit-app-region: no-drag;
     }
     .search-launcher.waiting {
         visibility: hidden;

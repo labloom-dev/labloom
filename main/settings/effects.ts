@@ -41,10 +41,13 @@ export function initializeSpelling(session: Session): void {
 
 export function windowScale(): { factor: number; titleHeight: number; minWidth: number; minHeight: number } {
     const factor = settings.get().settings.appearance.zoom / 100;
+    const titlebarHeight = 40;
+    // Nine activity buttons, eight gaps and two padding edges.
+    const shellHeight = titlebarHeight + 9 * 40 + 10 * 4;
     return {
-        factor, titleHeight: Math.round(32 * factor),
+        factor, titleHeight: Math.round(titlebarHeight * factor),
         minWidth: Math.ceil(minWindowWidth * Math.max(1, factor)),
-        minHeight: Math.ceil(minWindowHeight * Math.max(1, factor))
+        minHeight: Math.ceil(Math.max(minWindowHeight, shellHeight) * Math.max(1, factor))
     };
 }
 
