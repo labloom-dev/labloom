@@ -10,6 +10,7 @@ import { attach } from "../main/ui/windowFrame";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { configureNetwork, getInfo } from "../main/session";
 import { native } from "../main/workspaceState";
+import { checkAddBlockBelow } from "./support/frontendAddBlockBelow";
 import { commitEdit, create, trash } from "../main/knowledge/edits";
 import { pagesChannels } from "../shared/pages/ipc";
 import { pageHistory, workspaceHistory } from "./support/history";
@@ -531,6 +532,7 @@ async function run(): Promise<void> {
         await js("window.api.settings.update({ appearance: { theme: 'light', motion: true } })");
         await seedIconViews(fixture.paper);
         seedIconAudit(fixture.page);
+        await checkAddBlockBelow({ js, wait }, root);
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
         await checkSyncedEdits({ js, wait, insert }, root);
     }

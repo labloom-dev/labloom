@@ -775,6 +775,7 @@
         "nextImage": "Next image",
         "mediaTransfer": "Importing files ({{current}} / {{total}})",
         "addCaption": "Add caption",
+        "addBelow": "Add Block Below",
         "missingFile": "File missing",
         "resizeMedia": "Resize media",
         "language": "Code language",
