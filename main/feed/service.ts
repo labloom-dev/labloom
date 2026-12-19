@@ -558,9 +558,9 @@ export function fetchPDF(id: string): Promise<FeedDownload | null> {
     const row = item(id);
     if (!row.paperId || paperState(row.paperId) !== "saved") throw new LabloomError({ kind: "feed-paper-required" });
     if (papers.hasPDF(row.paperId)) return Promise.resolve(null);
-    const address = row.pdfURL ?? papers.pdfDownload(row.paperId)?.url;
-    if (!address) throw new LabloomError({ kind: "feed-no-pdf" });
-    const pageId = row.paperId, url = feedURL(address);
+    const knownURL = row.pdfURL ?? papers.pdfDownload(row.paperId)?.url;
+    if (!knownURL) throw new LabloomError({ kind: "feed-no-pdf" });
+    const pageId = row.paperId, url = feedURL(knownURL);
     active.pdfFailures.delete(id);
     const operation = queueOperation("fullText", row.title, pageId);
     operation.start();

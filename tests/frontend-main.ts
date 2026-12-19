@@ -22,6 +22,7 @@ import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { attributeServices, knowledgeServices, paperServices, startupServices } from "./support/session";
 import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
 import { checkCommandIcons } from "./support/frontendIcons";
+import { checkPaperPDF } from "./support/frontendPaperPDF";
 import { checkShellDensity } from "./support/frontendShell";
 import { checkSyncedEdits } from "./support/frontendSync";
 
@@ -535,6 +536,7 @@ async function run(): Promise<void> {
         await checkAddBlockBelow({ js, wait }, root);
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
         await checkSyncedEdits({ js, wait, insert }, root);
+        await checkPaperPDF({ js, wait });
     }
     finally {
         win.destroy();

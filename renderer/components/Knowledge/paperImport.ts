@@ -2,8 +2,9 @@ import * as preferences from "../layout/preferences.svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { type OperationHandle } from "../../../shared/operations";
 import * as operations from "../layout/operations.svelte";
-import { type FailureInfo } from "../../../shared/failure";
+import { LabloomError, type FailureInfo } from "../../../shared/failure";
 import { type HistorySource } from "../../../shared/history/ipc";
+import { paperPageURLs } from "../../../shared/papers/identifiers";
 import { type ImportChoice, type PaperAcquisition, type PaperCandidate, type PaperImport, type PaperImportResult, type PaperReport } from "../../../shared/papers/import";
 import * as i18n from "../../i18n.svelte";
 import * as paperDialogState from "./paperDialogState.svelte";
@@ -161,24 +162,26 @@ export async function finishImport(acquired: PaperAcquisition, result: Confirmed
 
 async function downloadFullTexts({ created, generation }: ConfirmedImport, candidates: PaperCandidate[], source: HistorySource): Promise<void> {
     const jobs = created.flatMap(({ index, pageId, hasPDF }) => {
-        const candidate = candidates[index], url = candidate.fullTextURL;
-        if (hasPDF || !url) return [];
-        return [{ pageId, url, operation: operations.queueOperation("fullText", candidate.fields.title || candidate.name, pageId) }];
+        if (hasPDF) return [];
+        const candidate = candidates[index], url = candidate.fullTextURL ?? null;
+        const lookupKey = url ? "" : paperPageURLs(candidate.fields.paper_doi, candidate.fields.paper_url).join("\n");
+        if (!url && !lookupKey) return [];
+        return [{ pageId, download: { url, generation, lookupKey }, operation: operations.queueOperation("fullText", candidate.fields.title || candidate.name, pageId) }];
     });
     let stopped = false;
-    for (const { pageId, url, operation } of jobs) {
+    for (const { pageId, download, operation } of jobs) {
         if (operation.signal.aborted) continue;
         if (stopped || !preferences.values.papers.downloadPDF) operation.skip();
-        else stopped = !await downloadPaper(pageId, { url, generation }, source, operation);
+        else stopped = !await downloadPaper(pageId, download, source, operation, true);
     }
 }
 
-type Download = { url: string; generation: number };
+type Download = { url: string | null; generation: number; lookupKey: string };
 type Transfer = Download & ({ state: "downloading" } | { state: "failed"; error: FailureInfo });
 export const paperTransfers = new SvelteMap<string, Transfer>();
 
 export function fetchFullText(pageId: string, download: Download, source: HistorySource, title?: string): Promise<boolean> {
-    return downloadPaper(pageId, download, source, operations.queueOperation("fullText", title || download.url, pageId));
+    return downloadPaper(pageId, download, source, operations.queueOperation("fullText", title || download.url || pageId, pageId));
 }
 
 export function watchTransfer(operation: OperationHandle, cancel: (key: string) => Promise<void>): () => void {
@@ -196,7 +199,8 @@ export function watchTransfer(operation: OperationHandle, cancel: (key: string) 
 }
 
 // A closed workspace ends the rest of the batch as well.
-async function downloadPaper(pageId: string, { url, generation }: Download, source: HistorySource, operation: OperationHandle): Promise<boolean> {
+async function downloadPaper(pageId: string, download: Download, source: HistorySource, operation: OperationHandle, skipMissing = false): Promise<boolean> {
+    const { generation } = download;
     const previous = paperTransfers.get(pageId);
     if (previous && (previous.generation > generation || previous.generation === generation && previous.state === "downloading")) {
         operation.skip();
@@ -204,12 +208,19 @@ async function downloadPaper(pageId: string, { url, generation }: Download, sour
     }
 
     const api = window.api;
-    const pending = { url, generation, state: "downloading" } as const;
+    const pending = { ...download, state: "downloading" } as const;
     paperTransfers.set(pageId, pending);
     operation.start();
     const stop = watchTransfer(operation, key => api.papers.cancelAcquisition(key));
     let fileId: string | null = null, attached = false;
     try {
+        const url = download.url ?? await api.papers.findPDF(pageId, generation, operation.id);
+        operation.signal.throwIfAborted();
+        if (!url) {
+            if (!skipMissing) throw new LabloomError({ kind: "paper-pdf-not-found" });
+            operation.skip();
+            return true;
+        }
         const id = await api.papers.downloadPDF(url, generation, operation.id);
         if (!id) {
             operation.cancel();
@@ -232,7 +243,7 @@ async function downloadPaper(pageId: string, { url, generation }: Download, sour
             return false;
         }
         operation.fail(error);
-        if (paperTransfers.get(pageId) === pending) paperTransfers.set(pageId, { url, generation, state: "failed", error });
+        if (paperTransfers.get(pageId) === pending) paperTransfers.set(pageId, { ...download, state: "failed", error });
     }
     finally {
         stop();

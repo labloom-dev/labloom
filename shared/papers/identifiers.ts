@@ -1,9 +1,29 @@
 import { normalizeDOI } from "./bibliography";
+import { httpURL } from "../utils/url";
 
 const arxivPrefix = "10.48550/arxiv.";
 
 export function arxivNumber(doi: string): string | undefined {
     return doi.startsWith(arxivPrefix) ? doi.slice(arxivPrefix.length) : undefined;
+}
+
+export function paperPageURLs(doi: unknown, address: unknown): string[] {
+    const urls = new Set<string>();
+    if (typeof address === "string") {
+        try {
+            urls.add(httpURL(address));
+        }
+        catch {
+            // Ignore invalid addresses and schemes.
+        }
+    }
+    if (typeof doi === "string") {
+        const id = normalizeDOI(doi);
+        if (/^10\.\d{4,}(?:\.\d+)*\/\S+$/u.test(id)) {
+            urls.add("https://doi.org/" + id.split("/").map(encodeURIComponent).join("/"));
+        }
+    }
+    return [...urls];
 }
 
 function trimDOI(value: string): string {
