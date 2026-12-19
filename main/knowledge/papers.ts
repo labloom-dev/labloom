@@ -1,7 +1,10 @@
 import { definitions } from "../../shared/settings/definitions";
 import { fullTextURL } from "../papers/metadata";
+import { findPaperPDF } from "../papers/findPDF";
 import { omit } from "../../shared/utils/omit";
 import { type HistorySource } from "../../shared/history/ipc";
+import { paperPageURLs } from "../../shared/papers/identifiers";
+import { type PDFDownload } from "../../shared/papers/ipc";
 import { eq, sql } from "drizzle-orm";
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -220,11 +223,22 @@ function requirePDF(id: string): void {
     if (files([id])[0]?.mediaType !== "application/pdf") throw new LabloomError({ kind: "attachment-pdf-required" });
 }
 
-export function pdfDownload(pageId: string): { url: string; generation: number } | null {
+function pdfSource(pageId: string): { url: string | null; pages: string[] } | null {
     if (hasPDF(pageId)) return null;
-    const { paper_doi, source_snapshot } = paper(pageId).attributes;
-    const url = fullTextURL(paper_doi, record(source_snapshot) ? source_snapshot.raw : undefined);
-    return url ? { url, generation: workspace.requireWorkspace().generation } : null;
+    const { paper_doi, paper_url, source_snapshot } = paper(pageId).attributes;
+    const url = fullTextURL(paper_doi, record(source_snapshot) ? source_snapshot.raw : undefined) ?? null;
+    return { url, pages: paperPageURLs(paper_doi, paper_url) };
+}
+
+export function pdfDownload(pageId: string): PDFDownload | null {
+    const source = pdfSource(pageId);
+    return source && { url: source.url, canFind: !!source.pages.length, generation: workspace.requireWorkspace().generation };
+}
+
+export async function findPDF(pageId: string, version: string, fetcher: typeof fetch, signal: AbortSignal): Promise<string | null> {
+    signal.throwIfAborted();
+    const source = pdfSource(pageId);
+    return source ? source.url ?? findPaperPDF(source.pages, version, fetcher, signal) : null;
 }
 
 export function hasPDF(pageId: string): boolean {

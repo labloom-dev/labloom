@@ -47,12 +47,13 @@
             />
             {#if transfer?.state === "downloading"}
                 <div class="paper-download">{t("feed.fetchingPDF")}</div>
-            {:else if download && transfer?.state === "failed" && transfer.url === download.url}
+            {:else if download && transfer?.state === "failed" && transfer.generation === download.generation
+                && transfer.url === download.url && transfer.lookupKey === download.lookupKey}
                 <div class="paper-download">{message(transfer.error)}
-                    <Button disabled={locked} onclick={retry}>{t("dialog.retry")}</Button>
+                    <Button disabled={locked} onclick={startDownload}>{t("dialog.retry")}</Button>
                 </div>
             {:else if download}
-                <Button disabled={locked} onclick={() => download && void fetchFullText(pageId, download, current.source, page?.title)}>{t("bibliography.downloadPDF")}</Button>
+                <Button disabled={locked} onclick={startDownload}>{t("bibliography.downloadPDF")}</Button>
             {/if}
         </section>
     {/if}
@@ -86,6 +87,8 @@
     import { commandIcons } from "../utils/commandIcons";
     import { onDestroy, untrack, type Snippet } from "svelte";
     import { type HistorySource } from "../../../shared/history/ipc";
+    import { paperPageURLs } from "../../../shared/papers/identifiers";
+    import { type PDFDownload } from "../../../shared/papers/ipc";
     import { t, message } from "../../i18n.svelte";
     import Button from "../base/Button.svelte";
     import IconButton from "../base/IconButton.svelte";
@@ -115,15 +118,19 @@
     const attachments = $derived(current.state.definitions.find(def => def.id === "paper_files"));
     const locked = $derived(readonly || current.state.loading || !!page?.attributes.deleted);
     const transfer = $derived(paperTransfers.get(pageId));
-    let download = $state.raw<{ url: string; generation: number } | null>(null);
+    let downloadInfo = $state.raw<PDFDownload | null>(null);
+    const download = $derived(downloadInfo && (downloadInfo.url || downloadInfo.canFind)
+        ? { url: downloadInfo.url, generation: downloadInfo.generation,
+            lookupKey: downloadInfo.url ? "" : paperPageURLs(page?.attributes.paper_doi, page?.attributes.paper_url).join("\n") }
+        : null);
     const downloadKey = $derived(page?.kind === "paper" && !locked
-        ? JSON.stringify([page.id, page.attributes.paper_doi, page.attributes.paper_files]) : "");
+        ? JSON.stringify([page.id, page.attributes.paper_doi, page.attributes.paper_url, page.attributes.paper_files]) : "");
     $effect(() => {
-        download = null;
+        downloadInfo = null;
         if (!downloadKey) return;
         let active = true;
         void window.api.papers.pdfDownload(pageId).then(result => {
-            if (active) download = result;
+            if (active) downloadInfo = result;
         }).catch(error => {
             if (active) console.error("Could not read PDF source", error);
         });
@@ -134,7 +141,7 @@
     function refresh(): void {
         void perform(() => refreshBibliography([pageId], current.source));
     }
-    function retry(): void {
-        if (transfer?.state === "failed") void fetchFullText(pageId, transfer, current.source, page?.title);
+    function startDownload(): void {
+        if (download) void fetchFullText(pageId, download, current.source, page?.title);
     }
 </script>

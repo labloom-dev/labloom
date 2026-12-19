@@ -97,6 +97,7 @@
         "import-regular-file": "请选择普通文件。",
         "import-pdf-only": "只能用 PDF 文件新建文献。",
         "paper-import-cancelled": "导入已取消。",
+        "paper-pdf-not-found": "没有找到可下载的 PDF",
         "import-failed": "部分文件导入失败。",
         "attachment-missing": "附件不存在。",
         "attachment-image-required": "文件必须是图片。",

@@ -71,7 +71,7 @@ export function createOperations(changed: (rows: Operation[]) => void): {
         entries.set(id, { row, controller });
         const active = (): boolean => entries.has(id) && ongoing(row.status);
         function finish(status: "completed" | "failed" | "unprocessed", fields: Partial<Operation> = {}): void {
-            if (!active() || status === "unprocessed" && row.status !== "waiting" || status === "completed" && row.status === "waiting") return;
+            if (!active() || status === "unprocessed" && row.status === "writing" || status === "completed" && row.status === "waiting") return;
             Object.assign(row, fields, { status });
             notify();
         }

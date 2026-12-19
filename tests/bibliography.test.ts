@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { type AddressInfo } from "node:net";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { attachmentProgress } from "../shared/attachments/ipc";
@@ -9,12 +11,13 @@ import { importItem, preparePaperImport } from "../main/feed/service";
 import { bibliographies, findDuplicates, writeBibliographies } from "../main/knowledge/bibliography";
 import { bibTeXCandidates } from "../main/papers/bibtex";
 import { exportScope } from "../main/papers/export";
+import { pdfFromHTML } from "../main/papers/findPDF";
 import { candidateFromCSL, fetchPaperMetadata } from "../main/papers/metadata";
 import { readBibTeX } from "../main/papers/readBibTeX";
 import { localPDFCandidate } from "../main/papers/pdf";
 import { payload } from "../shared/content/blocks";
 import { workspaceHistory } from "../shared/history/ipc";
-import { papersChannels } from "../shared/papers/ipc";
+import { papersChannels, type PDFDownload } from "../shared/papers/ipc";
 import { authorList, normalizeDOI, normalizeTitle, personalName, type Bibliography } from "../shared/papers/bibliography";
 import { parseBibTeX } from "../shared/papers/bibtex";
 import { exportBibTeX } from "../shared/papers/bibtexExport";
@@ -157,7 +160,7 @@ test("BibTeX retains the journal DOI and the arXiv PDF address after import", as
     assert.equal(item.fullTextURL, "https://arxiv.org/pdf/1602.03837");
     const { generation } = findDuplicates([item]);
     const { pageIds: [id] } = writeBibliographies({ generation, choices: [{ action: "create", candidate: item }], patches: [] }, workspaceHistory);
-    assert.deepEqual(await call(papersChannels.pdfDownload, id), { url: item.fullTextURL, generation });
+    assert.deepEqual(await call(papersChannels.pdfDownload, id), { url: item.fullTextURL, canFind: true, generation });
 });
 test("BibTeX export makes unique Zotero-style keys and round-trips escapes and current fields", () => {
     const fields: Bibliography = {
@@ -250,19 +253,146 @@ test("staged PDFs recover separated DOI characters and keep the following prose 
     }
 });
 
-test("the paper panel resolves only a saved arXiv DOI or a valid source PDF", async t => {
+test("the paper panel reports known PDF addresses separately from lookup eligibility", async t => {
     const { knowledge } = fixture(t);
     const { call } = ipcFixture(t);
     const { generation } = findDuplicates([]);
     for (const [doi, url, expected] of [
         ["10.48550/arXiv.2401.01234v2", "", "https://arxiv.org/pdf/2401.01234"],
         ["10.1234/paper", "https://example.org/a.pdf", "https://example.org/a.pdf"],
-        ["10.1234/test", "file:///bad.pdf", ""]
+        ["10.1234/test", "file:///bad.pdf", null]
     ]) {
         const raw = { link: [{ "content-type": "application/pdf", URL: url }] };
         const paper = knowledge.create("paper", doi, { paper_doi: doi, source_snapshot: { kind: "doi", raw } });
-        assert.deepEqual(await call(papersChannels.pdfDownload, paper.id), expected ? { url: expected, generation } : null);
+        assert.deepEqual(await call(papersChannels.pdfDownload, paper.id), { url: expected, canFind: true, generation });
     }
+    const unavailable = knowledge.create("paper", "No PDF source");
+    assert.deepEqual(await call(papersChannels.pdfDownload, unavailable.id), { url: null, canFind: false, generation });
+});
+
+test("paper HTML prefers usable citation PDF metadata over alternate links", () => {
+    const base = "http://127.0.0.1/proceedings/paper/";
+    const alternate = "<link href=\"../alternate.pdf\" TYPE=application/pdf rel=\"ALTERNATE\">";
+    const acl = "http://127.0.0.1/2026.eacl-long.322.pdf";
+    assert.equal(pdfFromHTML("<meta content=\"" + acl + "\" name=citation_pdf_url>", base), acl);
+    assert.equal(pdfFromHTML("<meta NAME='citation_pdf_url' content='../paper.pdf?a=1&amp;b=2&#x26;c=3'>", base),
+        "http://127.0.0.1/proceedings/paper.pdf?a=1&b=2&c=3");
+    assert.equal(pdfFromHTML("<meta name=citation_pdf_url CONTENT=../unquoted.pdf?key=value>", base),
+        "http://127.0.0.1/proceedings/unquoted.pdf?key=value");
+    assert.equal(pdfFromHTML("<head>" + alternate + "</head>", base), "http://127.0.0.1/proceedings/alternate.pdf");
+    assert.equal(pdfFromHTML(alternate + "<meta name=citation_pdf_url content=/preferred.pdf>", base), "http://127.0.0.1/preferred.pdf");
+    assert.equal(pdfFromHTML("<meta name=citation_pdf_url content=javascript&colon;void(0)>" +
+        "<meta name=citation_pdf_url content=https://user@example.org/private.pdf>" + alternate, base), "http://127.0.0.1/proceedings/alternate.pdf");
+    assert.equal(pdfFromHTML("<head><!-- " + alternate + " --><script>const markup = \"" + alternate +
+        "\"</script></head>" + alternate, base), null);
+    assert.equal(pdfFromHTML("<meta name=description content='No PDF'>", base), null);
+});
+
+test("paper PDF lookup follows local landing pages, can be cancelled, and leaves attachment writes to the downloader", async t => {
+    const pdf = Buffer.from(knownCoordinatePdf());
+    let started!: () => void;
+    const streaming = new Promise<void>(resolve => started = resolve);
+    const server = createServer((request, response) => {
+        switch (request.url) {
+            case "/denied":
+                response.writeHead(403).end();
+                break;
+            case "/10.1234/local":
+                response.writeHead(302, { Location: "/publisher/paper/" }).end();
+                break;
+            case "/publisher/paper/":
+                response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+                response.write("<head><meta name=citation_pdf_url content=../article.pdf></he");
+                // Leave the body open to check that lookup stops at the end of the head.
+                setImmediate(() => response.write("ad><body>"));
+                break;
+            case "/publisher/article.pdf":
+                response.writeHead(200, { "Content-Type": "application/PDF; charset=binary" }).end(pdf);
+                break;
+            case "/empty":
+                response.writeHead(200, { "Content-Type": "text/html" }).end("<html>No PDF</html>");
+                break;
+            case "/dropped":
+                request.socket.destroy();
+                break;
+            case "/streaming":
+                response.writeHead(200, { "Content-Type": "text/html" });
+                response.write("<head>");
+                started();
+                break;
+            default:
+                response.writeHead(404).end();
+        }
+    });
+    t.after(() => {
+        server.closeAllConnections();
+        return new Promise<void>(resolve => server.close(() => resolve()));
+    });
+    await new Promise<void>((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+    const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+    const requests: { url: string; options?: RequestInit }[] = [];
+    const { knowledge } = fixture(t, {
+        fetchAttachment: (input, options) => {
+            const url = new URL(String(input));
+            requests.push({ url: url.href, options });
+            if (url.origin === "https://doi.org") return fetch(origin + url.pathname, options);
+            if (url.origin !== origin) throw Error("Unexpected network address " + url.href);
+            return fetch(url, options);
+        }
+    });
+    const { call, invoke } = ipcFixture(t), { generation } = findDuplicates([]);
+    const known = knowledge.create("paper", "Known PDF", { paper_doi: "10.48550/arxiv.2401.01234", paper_url: origin + "/denied" });
+    const find = (id: string, key = randomUUID()): Promise<string | null> => call(papersChannels.findPDF, id, generation, key);
+    assert.equal(await find(known.id), "https://arxiv.org/pdf/2401.01234");
+    assert.deepEqual(requests, []);
+    const invalid = await invoke(papersChannels.findPDF, known.id, generation, 42);
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.failure.kind, "invalid-argument");
+
+    const [imported] = bibTeXCandidates("@article{local, title={Local paper}, doi={10.1234/local}, url={" + origin + "/denied}}", "local.bib").candidates;
+    const { pageIds: [id] } = writeBibliographies({ generation, choices: [{ action: "create", candidate: imported }], patches: [] }, workspaceHistory);
+    const { source_snapshot } = knowledge.get(id).attributes;
+    assert.deepEqual(await call<PDFDownload>(papersChannels.pdfDownload, id), { url: null, canFind: true, generation });
+    assert.deepEqual(requests, []);
+    const url = await find(id);
+    assert.equal(url, origin + "/publisher/article.pdf");
+    assert.deepEqual(requests.map(request => request.url), [origin + "/denied", "https://doi.org/10.1234/local"]);
+    for (const { options } of requests) {
+        assert.equal(options?.credentials, "omit");
+        assert.equal(options?.redirect, "follow");
+        assert.match(new Headers(options?.headers).get("User-Agent") ?? "", /^Labloom\/.+ \(\+https:\/\/labloom\.dev\)$/);
+    }
+    assert.deepEqual(knowledge.get(id).attributes.paper_files, []);
+    const file = await call<string>(papersChannels.downloadPDF, url, generation);
+    try {
+        await call(papersChannels.attachFile, id, "paper_files", file, workspaceHistory, generation);
+    }
+    finally {
+        releaseHandoffs([file]);
+    }
+    assert.deepEqual(knowledge.get(id).attributes.paper_files, [file]);
+    assert.deepEqual(knowledge.get(id).attributes.source_snapshot, source_snapshot);
+    assert.equal(await call(papersChannels.pdfDownload, id), null);
+
+    const direct = knowledge.create("paper", "Direct PDF", { paper_url: url });
+    assert.equal(await find(direct.id), url);
+    const missing = knowledge.create("paper", "Missing PDF", { paper_url: origin + "/empty", paper_doi: "10.1234/missing" });
+    assert.equal(await find(missing.id), null);
+    const dropped = knowledge.create("paper", "Network error", { paper_url: origin + "/dropped", paper_doi: "10.1234/local" });
+    assert.equal(await find(dropped.id), url);
+    const duplicate = knowledge.create("paper", "Same URL and DOI", { paper_url: "https://doi.org/10.1234/missing", paper_doi: "10.1234/missing" });
+    const count = requests.length;
+    assert.equal(await find(duplicate.id), null);
+    assert.equal(requests.length, count + 1);
+
+    const cancellable = knowledge.create("paper", "Cancellable lookup", { paper_url: origin + "/streaming", paper_doi: "10.1234/local" });
+    const key = randomUUID(), pending = invoke(papersChannels.findPDF, cancellable.id, generation, key);
+    await Promise.race([streaming, pending.then(() => assert.fail("The lookup ended before cancellation"))]);
+    await call(papersChannels.cancelAcquisition, key);
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.failure.kind, "paper-import-cancelled");
+    assert.equal(requests.at(-1)?.url, origin + "/streaming");
 });
 
 test("cancelling one full text download discards its partial attachment without stopping other downloads", async t => {

@@ -31,16 +31,21 @@ function date(value: unknown): string {
 }
 
 function abstractText(value: string): string {
-    const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
-    return value.replace(/<\/(?:jats:)?(?:p|div|sec|title)>/gi, "\n").replace(/<[^>]*>/g, "")
-        .replace(/&(#(?:x[\da-f]+|\d+)|[a-z]+);/gi, (match, name: string) => {
-            if (!name.startsWith("#")) return entities[name.toLowerCase()] ?? match;
-            const hex = name[1]?.toLowerCase() === "x", number = parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-            return number <= 0x10ffff && !(number >= 0xd800 && number <= 0xdfff) ? String.fromCodePoint(number) : match;
-        }).trim();
+    return decodeHTMLEntities(value.replace(/<\/(?:jats:)?(?:p|div|sec|title)>/gi, "\n").replace(/<[^>]*>/g, "")).trim();
 }
 
-function safeLink(value: string): string | undefined {
+const entities = new Map(Object.entries({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ",
+    colon: ":", sol: "/", bsol: "\\", period: ".", quest: "?", equals: "=", num: "#", percnt: "%", tab: "\t", newline: "\n" }));
+
+export function decodeHTMLEntities(value: string): string {
+    return value.replace(/&(#(?:x[\da-f]+|\d+)|[a-z]+);/gi, (match, name: string) => {
+        if (!name.startsWith("#")) return entities.get(name.toLowerCase()) ?? match;
+        const hex = name[1]?.toLowerCase() === "x", number = parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+        return number <= 0x10ffff && !(number >= 0xd800 && number <= 0xdfff) ? String.fromCodePoint(number) : match;
+    });
+}
+
+export function safeLink(value: string): string | undefined {
     try {
         const url = new URL(value);
         return /^https?:$/.test(url.protocol) && !url.username && !url.password ? value : undefined;

@@ -83,6 +83,10 @@ export function registerPapersIPCs(window: BrowserWindow): void {
         bibliographies: route(typia.createAssert<Args<"bibliographies">>(invalid), ids => bibliography.bibliographies(ids)),
         writeBibliographies: route(typia.createAssert<Args<"writeBibliographies">>(invalid), bibliography.writeBibliographies),
         pdfDownload: route(typia.createAssert<Args<"pdfDownload">>(invalid), papers.pdfDownload),
+        findPDF: route(typia.createAssert<Args<"findPDF">>(invalid), (pageId, generation, key) => {
+            if (!inWorkspace(generation)) throw new LabloomError({ kind: "workspace-not-ready" });
+            return acquire(key, (signal, session) => papers.findPDF(pageId, app?.getVersion() ?? "0.0.0", session.fetchAttachment, signal));
+        }),
         downloadPDF: route(typia.createAssert<Args<"downloadPDF">>(invalid), (url, generation, key?: string) => {
             if (!inWorkspace(generation)) return null;
             const id = key ?? crypto.randomUUID();

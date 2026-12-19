@@ -97,6 +97,7 @@
         "import-regular-file": "Choose a regular file.",
         "import-pdf-only": "Only PDF files can create paper pages.",
         "paper-import-cancelled": "The import was cancelled.",
+        "paper-pdf-not-found": "No downloadable PDF was found",
         "import-failed": "Some files could not be imported.",
         "attachment-missing": "The attachment was not found.",
         "attachment-image-required": "The file must be an image.",

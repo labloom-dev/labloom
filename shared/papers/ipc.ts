@@ -8,6 +8,8 @@ import { type tags } from "typia";
 
 type SelectedAnnotation = Omit<AnnotationInput, "rectangles"> & { rectangles: AnnotationInput["rectangles"] & tags.MinItems<1> };
 
+export type PDFDownload = { url: string | null; canFind: boolean; generation: number };
+
 export type PapersAPI = {
     duplicates(candidates: PaperCandidate[]): Promise<DuplicateCheck>;
     bibliographies(ids: string[]): Promise<PaperBibliography[]>;
@@ -20,7 +22,8 @@ export type PapersAPI = {
     readBibTeX(path: string, request: string): Promise<PaperAcquisition>;
     metadata(doi: string, request: string): Promise<PaperCandidate>;
     cancelAcquisition(request: string): Promise<void>;
-    pdfDownload(pageId: string): Promise<{ url: string; generation: number } | null>;
+    pdfDownload(pageId: string): Promise<PDFDownload | null>;
+    findPDF(pageId: string, generation: number, request: string): Promise<string | null>;
     downloadPDF(url: string, generation: number, request?: string): Promise<string | null>;
     importPrepared(ids: string[], source: HistorySource, pageId?: string, initial?: Record<string, AttributeValue>): Promise<string[]>;
     attachImported(ids: string[], pageId: string, attributeId: string, source: HistorySource): Promise<Attachment[]>;
@@ -52,6 +55,7 @@ export const papersChannels = {
     metadata: "papers:metadata",
     cancelAcquisition: "papers:cancel-acquisition",
     pdfDownload: "papers:pdf-download",
+    findPDF: "papers:find-pdf",
     downloadPDF: "papers:download-pdf",
     importPrepared: "papers:import-prepared",
     attachImported: "papers:attach-imported",
