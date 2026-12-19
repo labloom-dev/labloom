@@ -87,7 +87,6 @@
         border: 0;
         border-radius: 0;
         color: inherit;
-        background: var(--ui-surface-clear);
         outline-offset: calc(-1 * var(--ui-focus-width));
     }
     .tab:focus-visible {

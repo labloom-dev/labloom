@@ -4,6 +4,7 @@ import { app, BrowserWindow } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { registerIPCs } from "../main/register";
+import { windowScale } from "../main/settings/effects";
 import { attach } from "../main/ui/windowFrame";
 import { PDF_EXTRACTOR_VERSION } from "../shared/content/pdfText";
 import { configureNetwork, getInfo } from "../main/session";
@@ -15,9 +16,10 @@ import { payload } from "../shared/content/blocks";
 import { defaultBlockView } from "../shared/workspace/viewBlock";
 import { type ContentBlock } from "../shared/types/content";
 import { knownCoordinatePdf } from "./fixtures/pdf-text";
-import { knowledgeServices, paperServices, startupServices } from "./support/session";
+import { attributeServices, knowledgeServices, paperServices, startupServices } from "./support/session";
 import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
 import { checkCommandIcons } from "./support/frontendIcons";
+import { checkShellDensity } from "./support/frontendShell";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
@@ -85,9 +87,13 @@ async function run(): Promise<void> {
     if (startup.choose(directory, "create").status !== "ready") throw Error("Workspace unavailable");
     const fixture = await seed();
     const narrow = process.env.LABLOOM_VISUAL_ONLY === "narrow";
-    const width = narrow ? 1024 : 1440, height = narrow ? 700 : 900;
+    const shellOnly = process.env.LABLOOM_VISUAL_ONLY === "shell";
+    const width = narrow ? 1024 : shellOnly ? 1200 : 1440;
+    const height = narrow ? 700 : shellOnly ? 560 : 900;
     const win = new BrowserWindow({ show: false, useContentSize: true, width, height,
-        titleBarStyle: "hidden", titleBarOverlay: true,
+        titleBarStyle: "hidden", ...(process.platform !== "darwin" && {
+            titleBarOverlay: { height: windowScale().titleHeight, ...(process.platform === "win32" && { color: "#00000000" }) }
+        }),
         webPreferences: { preload: join(root, "preload.cjs"), sandbox: true, offscreen: true, backgroundThrottling: false } });
     try {
         const wc = win.webContents;
@@ -193,6 +199,17 @@ async function run(): Promise<void> {
         if (process.env.LABLOOM_VISUAL_ONLY === "icons") {
             seedIconAudit(fixture.page);
             await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
+            return;
+        }
+        async function shellDensity(capture?: string): Promise<void> {
+            const attributes = attributeServices(), definition = attributes.definition("tags");
+            const options = [{ id: "shell-reading", name: "阅读" }, { id: "shell-project", name: "项目" }];
+            assert.equal(attributes.applyDefinition("tags", { ...definition, metadata: { ...definition.metadata, options } }), null);
+            attributes.write(fixture.other, { tags: [options[0].id] });
+            await checkShellDensity(win, { js, wait, shot, mouse, key }, capture);
+        }
+        if (shellOnly) {
+            await shellDensity(output);
             return;
         }
         await checkButtonStates(narrow ? undefined : output);
@@ -384,6 +401,12 @@ async function run(): Promise<void> {
         console.log("Help and noninteractive menu headings");
         await key("Escape");
         await checkVisualCorrections({ js, wait, shot, mouse, key });
+        assert.equal(windowScale().titleHeight, 40);
+        await js("window.api.settings.update({ appearance: { zoom: 130 } })");
+        assert.equal(windowScale().titleHeight, 52);
+        await js("window.api.settings.update({ appearance: { zoom: 100 } })");
+        await shellDensity();
+        await js("window.api.settings.update({ appearance: { theme: 'light', motion: true } })");
         await seedIconViews(fixture.paper);
         seedIconAudit(fixture.page);
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);

@@ -11,7 +11,7 @@
         padding-inline-start: max(var(--ui-space-3), env(titlebar-area-x, 0px));
         background: var(--ui-titlebar-background);
         color: var(--ui-titlebar-foreground);
-        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        box-shadow: inset 0 calc(-1 * var(--ui-stroke)) var(--ui-divider);
     }
     .titlebar.mac {
         --system-controls: var(--ui-space-3);

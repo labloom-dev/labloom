@@ -4,6 +4,7 @@
             icon={destinationIcons[id]}
             label={commandLabel(id)}
             shortcut={commandShortcut(id)}
+            size="var(--ui-icon-activity)"
             pressed={active === id}
             onclick={() => onopen(id)}
         />
@@ -15,6 +16,7 @@
         icon={destinationIcons.trash}
         label={commandLabel("trash")}
         shortcut={commandShortcut("trash")}
+        size="var(--ui-icon-activity)"
         pressed={active === "trash"}
         onclick={() => onopen("trash")}
     />
@@ -22,6 +24,7 @@
         icon={destinationIcons.settings}
         label={commandLabel("settings")}
         shortcut={commandShortcut("settings")}
+        size="var(--ui-icon-activity)"
         pressed={active === "settings"}
         onclick={() => onopen("settings")}
     />
@@ -33,8 +36,8 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: var(--ui-space-3);
-        padding-block: var(--ui-space-3);
+        gap: var(--ui-space-2);
+        padding-block: var(--ui-space-2);
         flex: 0 0 var(--ui-activity-width);
         width: var(--ui-activity-width);
         border-right: var(--ui-stroke) solid var(--ui-divider);
@@ -43,15 +46,19 @@
     .activity > :global(button.ui-icon-button) {
         position: relative;
         flex: none;
-        width: var(--ui-button-height);
-        height: var(--ui-button-height);
+        width: var(--ui-activity-item-height);
+        height: var(--ui-activity-item-height);
         border: 0;
+        border-radius: var(--ui-radius-control);
         background: var(--ui-surface-clear);
         color: var(--ui-text-secondary);
         outline-offset: calc(-1 * var(--ui-focus-width));
     }
     .activity > :global(button.ui-icon-button:hover:enabled) {
         background: var(--ui-hover);
+    }
+    .activity > :global(button.ui-icon-button:active:enabled) {
+        background: var(--ui-pressed);
     }
     .activity > :global(button.ui-icon-button[aria-pressed="true"]:enabled) {
         background: var(--ui-active-surface);

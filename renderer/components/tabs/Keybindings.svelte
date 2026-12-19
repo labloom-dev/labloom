@@ -177,7 +177,8 @@
         background: var(--ui-hover);
     }
     tbody tr[aria-selected="true"] {
-        background: var(--ui-selected);
+        background: var(--ui-active-surface);
+        color: var(--ui-active-text);
     }
     tbody tr:focus-visible {
         outline: var(--ui-focus-width) solid var(--ui-focus);

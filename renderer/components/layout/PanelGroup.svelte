@@ -1,6 +1,6 @@
 <section aria-busy={busy}>
     <Button
-        class="group-name"
+        class={["group-name", { expanded }]}
         variant="text"
         icon={expanded ? "chevron-down" : "chevron-right"}
         data-panel-node="group"
@@ -16,7 +16,7 @@
 
 
 <style>
-    section :global(.group-name) {
+    section :global(.group-name.ui-control) {
         display: flex;
         justify-content: flex-start;
         width: 100%;
@@ -25,8 +25,18 @@
         border: 0;
         border-radius: 0;
         border-top: var(--ui-stroke) solid var(--ui-divider);
+        background-color: color-mix(in srgb, var(--ui-text) 5%, transparent);
         font-size: var(--ui-font-small);
         font-weight: 700;
+    }
+    section :global(.group-name.expanded) {
+        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+    }
+    section :global(.group-name:hover:enabled) {
+        background-image: linear-gradient(var(--ui-hover), var(--ui-hover));
+    }
+    section :global(.group-name:active:enabled) {
+        background-image: linear-gradient(var(--ui-pressed), var(--ui-pressed));
     }
     section :global(.group-name:focus-visible) {
         outline-offset: calc(-1 * var(--ui-focus-width));

@@ -89,6 +89,10 @@
     :global(.menubar) {
         display: flex;
         flex: none;
+        gap: 0;
+    }
+    :global(.menu-trigger) {
+        padding-inline: var(--ui-space-3);
     }
     :global(.menu-trigger[data-state="open"]) {
         background: var(--ui-hover);
