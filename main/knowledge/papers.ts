@@ -7,7 +7,7 @@ import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type PDFDocumentLoadingTask, type PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
+import { type PDFDocumentLoadingTask, type PDFDocumentProxy, type TextContent, type TextItem } from "pdfjs-dist/types/src/display/api";
 import { record, validUUID } from "../../shared/attrs/values";
 import { rectangleWithinPage } from "../../shared/content/anchors";
 import { annotationColors, type AnnotationColor } from "../../shared/content/annotations";
@@ -101,6 +101,39 @@ async function loadPDF(data: Uint8Array, password?: string, signal?: AbortSignal
     }
 }
 
+function adjacentText(previous: TextItem, item: TextItem): boolean {
+    if (previous.hasEOL || previous.dir !== "ltr" || item.dir !== "ltr") return false;
+    const [, rise1, , scale1, x1, y1] = previous.transform, [, rise2, , scale2, x2, y2] = item.transform;
+    const size = Math.min(Math.abs(scale1), Math.abs(scale2));
+    const gap = x2 - x1 - previous.width;
+    return size > 0 && !rise1 && !rise2 && Math.abs(y2 - y1) <= size * 0.15 && gap >= -size * 0.15 && gap <= size * 0.12;
+}
+
+function identifierText(content: TextContent, links: readonly { url?: string; rect?: number[] }[]): string {
+    let text = "", previous: TextItem | undefined;
+    for (const item of content.items) {
+        if (!("str" in item)) continue;
+        // PDF.js can split adjacent glyphs when the font or baseline changes.
+        if (previous && !adjacentText(previous, item)) text += previous.hasEOL ? "\n" : " ";
+        text += item.str;
+        previous = item;
+    }
+    let characters: PdfCharacter[] | undefined;
+    for (const { url, rect } of links) {
+        const target = url?.match(/^https?:\/\/(?:dx\.)?doi\.org\/(10\.\d{4,}[^\s?#]+)(?:[?#]|$)/i)?.[1];
+        if (!rect || !target || !/[_-]/.test(target)) continue;
+        const [x, y, right, top] = rect;
+        const printed = extractText(characters ??= charactersFromTextContent(content), [{ x, y, width: right - x, height: top - y }]).trim();
+        const visible = printed.match(/^(https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,}[^\r\n]+)$/i);
+        // Some publishers draw a separator with a rule instead of a text glyph.
+        // The link can fill it in when the rest of the printed identifier agrees.
+        if (!visible || !/\s/.test(visible[2])) continue;
+        const comparable = (value: string): string => value.toLowerCase().replace(/[\s_-]/g, "");
+        if (comparable(visible[2]) === comparable(target)) text = text.replace(printed, () => (visible[1] ?? "") + target);
+    }
+    return text;
+}
+
 export async function inspectPDF(fileId: string, signal: AbortSignal): Promise<{
     info: AttributeValue; xmp: string; text: string;
 }> {
@@ -114,8 +147,9 @@ export async function inspectPDF(fileId: string, signal: AbortSignal): Promise<{
             typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).filter(part => typeof part === "string") : []).join("\n") : "", xmp];
         for (let number = 1; number <= Math.min(2, document.numPages); number++) {
             signal.throwIfAborted();
-            const page = await document.getPage(number), content = await page.getTextContent();
-            text.push(content.items.map(item => "str" in item ? item.str : "").join(" "));
+            const page = await document.getPage(number);
+            const [content, links] = await Promise.all([page.getTextContent(), page.getAnnotations()]);
+            text.push(identifierText(content, links));
         }
         signal.throwIfAborted();
         return { info, xmp, text: text.join("\n") };

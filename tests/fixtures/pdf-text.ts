@@ -8,7 +8,7 @@ export function knownCoordinatePdf(embedded = true, stream = [
     "BT /F1 14 Tf 1 0 0 1 50 580 Tm (H) Tj 5 Ts /F1 8 Tf (2) Tj 0 Ts /F1 14 Tf (O) Tj ET",
     "BT /F1 12 Tf 1 0 0 1 50 530 Tm (Dense one) Tj 0 -10 Td (Dense two) Tj ET",
     "BT /F1 16 Tf 1 0 0 1 50 480 Tm [(Fake) -300 (space)] TJ ET"
-].join("\n"), pages = 1): Uint8Array {
+].join("\n"), pages = 1, link?: { url: string; rect: number[] }): Uint8Array {
     const binaryFont = atob(fixtureFont);
     const objects = [
         "<< /Type /Catalog /Pages 2 0 R >>",
@@ -23,6 +23,10 @@ export function knownCoordinatePdf(embedded = true, stream = [
         const next = Array.from({ length: pages - 1 }, (_, index) => `${index + 8} 0 R`);
         objects[1] = `<< /Type /Pages /Kids [3 0 R ${next.join(" ")}] /Count ${pages} >>`;
         for (let index = 0; index < next.length; index++) objects.push(objects[2]);
+    }
+    if (link) {
+        objects[2] = objects[2].replace(/>>$/, `/Annots [${objects.length + 1} 0 R] >>`);
+        objects.push(`<< /Type /Annot /Subtype /Link /Rect [${link.rect.join(" ")}] /A << /S /URI /URI (${link.url}) >> >>`);
     }
     let text = "%PDF-1.7\n";
     const offsets = [0];

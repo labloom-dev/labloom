@@ -22,6 +22,7 @@ import { extractIdentifiers } from "../shared/papers/identifiers";
 import { type PaperBibliography, type PaperCandidate } from "../shared/papers/import";
 import { formatReferences, referenceContents } from "../shared/papers/references";
 import { hasFailure } from "./failures";
+import { knownCoordinatePdf } from "./fixtures/pdf-text";
 import { pageHistory } from "./support/history";
 import { fixture as ipcFixture } from "./support/ipc";
 import { createWorkspace, feedServices, historyServices, knowledgeServices, session } from "./support/session";
@@ -71,6 +72,7 @@ test("identifiers are recognized in order, with both arXiv formats, links and ve
         "10.1038/upper", "10.48550/arxiv.2401.01234", "10.48550/arxiv.hep-th/9901001", "10.48550/arxiv.2503.01612"
     ]);
     assert.deepEqual(extractIdentifiers("before 10.1234/A(B), then https://doi.org/10.1234/a%2Fb."), ["10.1234/a(b)", "10.1234/a/b"]);
+    assert.deepEqual(extractIdentifiers("(10.1234/item_id-part), then the body."), ["10.1234/item_id-part"]);
     assert.deepEqual(extractIdentifiers("978-7-03-008422-4 and 2026.12345 and 2401.012345"), []);
 });
 test("normalization preserves name order and unifies DOI prefixes and title punctuation", () => {
@@ -204,6 +206,44 @@ test("three staged PDFs recognize publication identifiers or retain the filename
         assert.equal(results[2].candidates[0].fields.title, "unidentified");
         assert.equal(results[2].reports[0].reason, "unidentified");
         assert.ok(results.every(result => result.candidates[0].fileIds?.length === 1 && !result.candidates[0].source.identity));
+    }
+    finally {
+        releaseHandoffs(files.map(file => file.id));
+    }
+});
+
+test("staged PDFs recover separated DOI characters and keep the following prose outside the identifier", async t => {
+    const { info } = fixture(t);
+    const cases = [
+        { stream: "BT /F1 14 Tf 1 0 0 1 50 700 Tm (10.1234/item) Tj -1 Ts /F1 10 Tf (_) Tj " +
+            "0 Ts /F1 14 Tf (id) Tj 1 Ts /F1 10 Tf (-) Tj 0 Ts /F1 14 Tf (part, The body starts here.) Tj ET",
+        doi: "10.1234/item_id-part" },
+        { stream: "BT /F1 14 Tf 1 0 0 1 50 700 Tm (10.1234/layout_) Tj " +
+            "1 0 0 1 180 700 Tm (Following same-line prose) Tj 0 -20 Td (- Across lines) Tj ET", doi: "10.1234/layout_" },
+        { stream: "BT /F1 14 Tf 1 0 0 1 50 700 Tm (10.1234/linked id) Tj 0 -20 Td (Next line) Tj ET",
+            link: { url: "https://doi.org/10.1234/linked_id", rect: [49, 696, 205, 715] }, doi: "10.1234/linked_id" },
+        { stream: "BT /F1 14 Tf 1 0 0 1 50 700 Tm (10.1234/printed other) Tj ET",
+            link: { url: "https://doi.org/10.1234/wrong_id", rect: [49, 696, 235, 715] }, doi: "10.1234/printed" }
+    ];
+    const paths = cases.map(({ stream, link }, index) => {
+        const path = join(info.path, `${index}.pdf`);
+        writeFileSync(path, knownCoordinatePdf(true, stream, 1, link));
+        return path;
+    });
+    const { files, failures } = await stagePaths(paths, true);
+    assert.deepEqual(failures, []);
+    try {
+        for (const [index, { doi }] of cases.entries()) {
+            const fetcher: typeof fetch = async address => {
+                assert.equal(new URL(String(address)).pathname, `/${doi}`);
+                return new Response(JSON.stringify({ type: "article-journal", title: "Constructed DOI", DOI: doi }), {
+                    headers: { "Content-Type": "application/vnd.citationstyles.csl+json" }
+                });
+            };
+            const { candidates, reports } = await localPDFCandidate(files[index], "0.1.0", fetcher, new AbortController().signal);
+            assert.deepEqual(reports, []);
+            assert.equal(candidates[0].fields.paper_doi, doi);
+        }
     }
     finally {
         releaseHandoffs(files.map(file => file.id));
