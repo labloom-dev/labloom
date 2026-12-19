@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { app, BrowserWindow } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { registerAttachmentProtocol } from "../main/attachments/protocol";
 import { registerIPCs } from "../main/register";
 import { windowScale } from "../main/settings/effects";
 import { attach } from "../main/ui/windowFrame";
@@ -20,12 +21,14 @@ import { attributeServices, knowledgeServices, paperServices, startupServices } 
 import { captureVisual, checkButtonStates, checkVisualCorrections } from "./support/frontendVisual";
 import { checkCommandIcons } from "./support/frontendIcons";
 import { checkShellDensity } from "./support/frontendShell";
+import { checkSyncedEdits } from "./support/frontendSync";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 app.disableHardwareAcceleration();
 app.setPath("userData", join(root, "chromium"));
+registerAttachmentProtocol();
 
 const url = "https://example.invalid/frontend-test";
 async function seed(): Promise<{ page: string; other: string; paper: string; views: string[]; body: string }> {
@@ -410,6 +413,7 @@ async function run(): Promise<void> {
         await seedIconViews(fixture.paper);
         seedIconAudit(fixture.page);
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
+        await checkSyncedEdits({ js, wait, insert }, root);
     }
     finally {
         win.destroy();
