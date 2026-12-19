@@ -1,38 +1,40 @@
-<PanelGroup {groupKey} {title} {expanded} busy={pending} ontoggle={() => toggleGroup(groupKey)}>
-    {#each rows as page (page.id)}
-        <Menu context items={pageMenu(page, workspaceHistory, [page.id], true).map(item => ({ ...item, onselect: item.run }))}>
-            {#snippet trigger({ props })}
-                {@const caption = page.title || t("shell.untitled")}
-                <ListRow
-                    icon={pageIcon(page.kind, !!page.attributes.repeat_rule)}
-                    title={caption}
-                    selected={page.id === currentPage}
-                    buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
-                    onclick={event => openPage(page.id, { currentGroup: true, otherGroup: primaryModifier(event) })}
-                >
-                    <Tooltip text={caption}>{#snippet trigger({ props: tip })}<span {...tip} class="ui-row-title">{caption}</span>{/snippet}</Tooltip>
-                </ListRow>
-            {/snippet}
-        </Menu>
-    {/each}
-    {#if more}
-        <Button
-            class="more"
-            variant="text"
-            data-panel-node="more"
-            data-panel-key={groupKey + "/more"}
-            tabindex={-1}
-            aria-disabled={pending}
-            onclick={() => {
-                if (!pending) void load(false);
-            }}
-        >
-            {t("shell.more")}
-        </Button>
-    {/if}
-    {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
-    {@render after?.()}
-</PanelGroup>
+{#if !keyword || rows.length || after || error}
+    <PanelGroup {groupKey} {title} {expanded} busy={pending} {ontoggle}>
+        {#each rows as page (page.id)}
+            <Menu context items={pageMenu(page, workspaceHistory, [page.id], true).map(item => ({ ...item, onselect: item.run }))}>
+                {#snippet trigger({ props })}
+                    {@const caption = page.title || t("shell.untitled")}
+                    <ListRow
+                        icon={pageIcon(page.kind, !!page.attributes.repeat_rule)}
+                        title={caption}
+                        selected={page.id === currentPage}
+                        buttonProps={{ ...props, tabindex: -1, "data-panel-node": "page", "data-panel-key": groupKey + "/" + page.id }}
+                        onclick={event => openPage(page.id, { currentGroup: true, otherGroup: primaryModifier(event) })}
+                    >
+                        <Tooltip text={caption}>{#snippet trigger({ props: tip })}<span {...tip} class="ui-row-title">{caption}</span>{/snippet}</Tooltip>
+                    </ListRow>
+                {/snippet}
+            </Menu>
+        {/each}
+        {#if more}
+            <Button
+                class="more"
+                variant="text"
+                data-panel-node="more"
+                data-panel-key={groupKey + "/more"}
+                tabindex={-1}
+                aria-disabled={pending}
+                onclick={() => {
+                    if (!pending && !refreshing) void load(false);
+                }}
+            >
+                {t("shell.more")}
+            </Button>
+        {/if}
+        {#if error}<div data-paragraph role="alert">{message(error)}</div>{/if}
+        {@render after?.()}
+    </PanelGroup>
+{/if}
 
 
 <style>
@@ -66,32 +68,26 @@
     import Tooltip from "../base/Tooltip.svelte";
     import Button from "../base/Button.svelte";
     import PanelGroup from "./PanelGroup.svelte";
-    import { navigationState, toggleGroup } from "../Tab/persistence.svelte";
 
     type Props = {
         groupKey: string;
         title: string;
         query: PageQuery;
         keyword: string;
+        expanded: boolean;
+        ontoggle: () => void;
+        matches?: boolean;
         currentPage?: string;
         after?: Snippet;
     };
 
-    let { groupKey, title, query, keyword, currentPage, after }: Props = $props();
-    const expanded = $derived(navigationState.expandedGroups.includes(groupKey));
+    let { groupKey, title, query, keyword, expanded, ontoggle, matches = $bindable(), currentPage, after }: Props = $props();
+    const active = $derived(!!keyword || expanded);
     let rows = $state<PageSummary[]>([]);
     let pending = $state(false);
     let more = $state(false);
     let error = $state<ErrorValue>("");
     let offset = 0, generation = 0;
-    $effect(() => {
-        void query;
-        void keyword;
-        if (expanded) untrack(() => void load(true));
-        return () => {
-            generation++;
-        };
-    });
     let seenSequence = 0;
     let refreshing = false;
     // Only notification ids are queued here; rendered rows remain reactive above.
@@ -101,10 +97,24 @@
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const changedBlockIds = new Set<string>();
     $effect(() => {
+        void query;
+        void keyword;
+        if (active) untrack(() => void load(true));
+        else pending = false;
+        return () => {
+            generation++;
+            changedIds.clear();
+            changedBlockIds.clear();
+        };
+    });
+    $effect(() => {
+        matches = keyword && !pending && !error ? rows.length > 0 : undefined;
+    });
+    $effect(() => {
         const change = knowledgeState.change;
         if (change.seq === seenSequence) return;
         seenSequence = change.seq;
-        if (!expanded) return;
+        if (!active) return;
         untrack(() => {
             for (const id of change.summaryPages ?? change.pages) changedIds.add(id);
             for (const id of change.blocks) changedBlockIds.add(id);
@@ -112,7 +122,7 @@
         });
     });
     async function refreshRows(): Promise<void> {
-        if (refreshing) return;
+        if (pending || refreshing) return;
         refreshing = true;
         const token = generation;
         try {
@@ -120,12 +130,15 @@
                 const changed = new Set(changedIds), blockIds = [...changedBlockIds];
                 changedIds.clear();
                 changedBlockIds.clear();
-                const filter = keyword.trim().toLocaleLowerCase();
+                const filter = keyword;
                 if (filter) {
                     const matched: PageSummary[] = [];
                     const ids = [...changed];
-                    for (let i = 0; i < ids.length; i += 200) matched.push(...(await window.api.pages.list({ ...JSON.parse(JSON.stringify(query)), ids: ids.slice(i, i + 200), limit: 200 })).items.filter(page => page.title.toLocaleLowerCase().includes(filter)));
-                    if (token !== generation) return;
+                    for (let i = 0; i < ids.length; i += 200) {
+                        const { items } = await window.api.pages.list({ ...JSON.parse(JSON.stringify(query)), ids: ids.slice(i, i + 200), limit: 200 });
+                        if (token !== generation) return;
+                        matched.push(...items.filter(page => page.title.toLocaleLowerCase().includes(filter)));
+                    }
                     rows = [...rows.filter(page => !changed.has(page.id)), ...matched].sort((a, b) => Number(b.attributes.modified_at) - Number(a.attributes.modified_at) || a.id.localeCompare(b.id));
                 }
                 else {
@@ -172,10 +185,12 @@
         }
     }
     async function load(reset: boolean): Promise<void> {
-        const current = ++generation, filter = keyword.trim().toLocaleLowerCase();
+        const current = ++generation, filter = keyword;
         if (reset) {
             offset = 0;
             rows = [];
+            more = false;
+            error = "";
         }
         pending = true;
         try {
@@ -194,7 +209,10 @@
             if (current === generation) error = failure(problem);
         }
         finally {
-            if (current === generation) pending = false;
+            if (current === generation) {
+                pending = false;
+                if (changedIds.size) void refreshRows();
+            }
         }
     }
 </script>
