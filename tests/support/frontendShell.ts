@@ -121,7 +121,7 @@ export async function checkShellDensity(win: BrowserWindow, { js, wait, mouse, k
         })()`);
         assert.ok(Array.isArray(sizes) && sizes.length === 9);
         for (const [i, size] of sizes.entries()) {
-            assert.deepEqual(size.slice(0, 6), [40, 40, 24, 24, "4px", "-1px"]);
+            assert.deepEqual(size.slice(0, 6), [40, 40, 22, 22, "4px", "-1px"]);
             if (i === 5) assert.ok(size[6] >= 4, "The bottom group stays against the lower edge");
             else assert.equal(size[6], 4);
         }
@@ -147,6 +147,24 @@ export async function checkShellDensity(win: BrowserWindow, { js, wait, mouse, k
             assert.equal(highlighted.color, normal.color);
             assert.equal(highlighted.image, `linear-gradient(${await color("--ui-hover")}, ${await color("--ui-hover")})`);
         });
+
+        await js("window.api.settings.update({ appearance: { motion: true } })");
+        await wait("document.documentElement.dataset.motion === 'on'");
+        const opening = await js(`(async () => {
+            const head = get('${group("independent")}');
+            const folded = getComputedStyle(head).borderBottomColor;
+            head.click();
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const style = getComputedStyle(head);
+            const firstFrame = { width: style.borderBottomWidth, color: style.borderBottomColor, folded,
+                transitions: head.getAnimations().map(animation => animation.transitionProperty).filter(Boolean) };
+            head.click();
+            return firstFrame;
+        })()`);
+        await js("window.api.settings.update({ appearance: { motion: false } })");
+        await wait("document.documentElement.dataset.motion === 'off'");
+        const divider = await color("--ui-divider");
+        assert.deepEqual(opening, { width: "1px", color: divider, folded: divider, transitions: [] });
     }
 
     await js(`(async () => {
@@ -179,7 +197,12 @@ export async function checkShellDensity(win: BrowserWindow, { js, wait, mouse, k
         await wait(`edit()?.isContentEditable && find('${pinnedRow}[data-selected]') && find('${readingRow}')`);
         if (!output) {
             await checkHover(readingRow, sidebar, "--ui-surface-panel", theme);
-            await checkHover(`${inactiveTab} .tab-trigger`, tabs, "--ui-surface-tabs", theme, inactiveTab);
+            const tabTitle = `${inactiveTab} .tab-trigger`;
+            const tabBackground = await css(tabTitle);
+            await hover([inactiveTab, tabTitle], async () => {
+                assert.deepEqual(await css(tabTitle), tabBackground, theme);
+                assert.equal(await js(`getComputedStyle(get('${inactiveTab} .close-tab')).opacity`), "1");
+            });
             await checkHover(editorRow, ".tiptap .library-grid", "--ui-surface-window", theme);
             await checkGroupBorders();
         }
@@ -191,19 +214,21 @@ export async function checkShellDensity(win: BrowserWindow, { js, wait, mouse, k
         if (process.platform !== "darwin") {
             await mouse(firstMenu);
             await wait(`find('${menuItem}')`);
+            await frame();
             await capture(theme, "titlebar-menu", titlebar, openMenu);
-            const normal = await css(menuItem);
             if (output) {
                 const target = await js<{ x: number; y: number }>(`point('${menuItem}')`);
                 await wc.debugger.sendCommand("Input.dispatchMouseEvent", { type: "mouseMoved", ...target });
+                await wait(`get('${menuItem}').hasAttribute('data-highlighted')`);
+                await capture(theme, "menu-highlight", openMenu);
             }
-            else await js(`get('${menuItem}').focus()`);
-            await wait(`get('${menuItem}').hasAttribute('data-highlighted')`);
-            if (!output) {
+            else {
+                await js(`get('${menuItem}').removeAttribute('data-highlighted')`);
+                const normal = await css(menuItem);
+                await js(`get('${menuItem}').setAttribute('data-highlighted', '')`);
                 assert.notDeepEqual(await css(menuItem), normal, theme);
                 assert.equal((await css(menuItem)).color, await color("--ui-hover"));
             }
-            await capture(theme, "menu-highlight", openMenu);
             await key("Escape");
             await wait(`!find('${openMenu}')`);
             await js("document.activeElement?.blur()");

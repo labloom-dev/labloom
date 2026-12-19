@@ -101,9 +101,11 @@ async function run(): Promise<void> {
     try {
         const wc = win.webContents;
         let saveMode: "normal" | "slow" | "fail" = "normal";
+        let recentGate: Promise<void> | undefined;
         let commits = 0;
         const handle = wc.ipc.handle;
         wc.ipc.handle = (channel, listener) => handle.call(wc.ipc, channel, async (event, ...args: unknown[]) => {
+            if (channel === pagesChannels.list && recentGate) await recentGate;
             if (channel === pagesChannels.commitEdit && (args[1] as { pageId?: string })?.pageId === fixture.page) {
                 commits++;
                 if (saveMode === "slow") await pause(1500);
@@ -221,6 +223,32 @@ async function run(): Promise<void> {
             await captureVisual({ js, wait, shot, mouse, key }, narrow);
             return;
         }
+
+        await mouse(".search-trigger");
+        await wait("find('.search-popup [data-result]') && !find('.search-popup .pending')");
+        assert.equal(await js("getComputedStyle(get('.search-popup')).animationName"), "none");
+        assert.equal(await js("getComputedStyle(get('.search-scopes button')).transitionProperty"), "none");
+        const emptySearch = ".search-popup .quick-open > [data-paragraph]";
+        await mouse(".search-scopes button:nth-child(3)");
+        await wait(`find('${emptySearch}') && !find('.search-popup .pending')`);
+        const emptyHeight = await js<number>("get('.search-popup').offsetHeight");
+        const recent = Promise.withResolvers<void>();
+        recentGate = recent.promise;
+        try {
+            await mouse(".search-scopes button:nth-child(4)");
+            await wait("find('.search-popup .pending')");
+            assert.equal(await js("document.activeElement === get('.search-popup input')"), true);
+            assert.equal(await js(`get('${emptySearch}').textContent`), "没有匹配的页面");
+            assert.equal(await js("get('.search-popup').offsetHeight"), emptyHeight);
+        }
+        finally {
+            recentGate = undefined;
+            recent.resolve();
+        }
+        await wait("!find('.search-popup .pending')");
+        await key("Escape");
+        await wait("!find('.search-popup')");
+        console.log("Quick open stays opaque and preserves the empty state during a scope change");
 
         await mouse("[data-block-id='" + fixture.body + "'] [data-body]");
         const original = await js<string>("body().innerText");

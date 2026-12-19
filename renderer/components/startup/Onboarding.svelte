@@ -189,6 +189,10 @@
     .path {
         color: var(--ui-text-secondary);
     }
+    .path > output {
+        display: block;
+        min-block-size: 1lh;
+    }
     .diagnostic {
         white-space: pre-wrap;
         font-family: var(--ui-font-mono);
@@ -233,12 +237,14 @@
     $effect(() => {
         const location = parent, title = name;
         if (!createOpen) return;
-        preview = null;
         let current = true;
         void window.api.startup.previewCreateWorkspace(location, title).then(path => {
             if (current) preview = path;
         }).catch(error => {
-            if (current) createError = toFailureInfo(error);
+            if (current) {
+                preview = null;
+                createError = toFailureInfo(error);
+            }
         });
         return () => {
             current = false;
@@ -252,6 +258,7 @@
     async function beginCreate(): Promise<void> {
         name = "";
         parent = "";
+        preview = null;
         createError = undefined;
         createOpen = true;
         try {

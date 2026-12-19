@@ -8,7 +8,7 @@
     reset={scope}
     {pending}
     error={message(error) || (stale ? t("quickOpen.stale") : "")}
-    empty={t(commandMode ? "quickOpen.noCommands" : "quickOpen.noPages")}
+    empty={commandMode ? t("quickOpen.noCommands") : loaded ? t("quickOpen.noPages") : ""}
     onchoose={choose}
     onmore={nextPage}
     onbranch={onbrowse ? index => {
@@ -21,6 +21,7 @@
                 {#each scopes as option (option)}
                     <Button
                         variant={scope === option ? "primary" : "text"}
+                        onmousedown={event => event.preventDefault()}
                         onclick={() => {
                             scope = option;
                             input?.focus();
@@ -41,6 +42,9 @@
         flex-wrap: wrap;
         gap: var(--ui-space-1);
         margin: 0 var(--ui-space-1) var(--ui-space-2);
+    }
+    .search-scopes :global(.ui-control) {
+        transition: none;
     }
 </style>
 
@@ -113,6 +117,7 @@
     let selected = $state(0);
     let shown = $state("");
     let pending = $state(false);
+    let loaded = $state(false);
     let more = $state(false);
     let error = $state<ErrorValue>("");
     let offset = 0;
@@ -174,6 +179,7 @@
             }
             else {
                 pages = result.items;
+                loaded = true;
                 selected = 0;
             }
             offset = (append ? offset : 0) + result.items.length;

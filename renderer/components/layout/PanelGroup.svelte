@@ -22,15 +22,15 @@
         width: 100%;
         height: var(--ui-row-height);
         padding-inline: var(--ui-space-2);
-        border: 0;
+        border: 0 solid var(--ui-divider);
         border-radius: 0;
-        border-top: var(--ui-stroke) solid var(--ui-divider);
+        border-top-width: var(--ui-stroke);
         background-color: color-mix(in srgb, var(--ui-text) 5%, transparent);
         font-size: var(--ui-font-small);
         font-weight: 700;
     }
     section :global(.group-name.expanded) {
-        border-bottom: var(--ui-stroke) solid var(--ui-divider);
+        border-bottom-width: var(--ui-stroke);
     }
     section :global(.group-name:hover:enabled) {
         background-image: linear-gradient(var(--ui-hover), var(--ui-hover));

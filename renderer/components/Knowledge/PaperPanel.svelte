@@ -38,7 +38,7 @@
                 {fileId}
                 {viewState}
                 {annotations}
-                highlightId={selectedId && currentAnnotationIds.has(selectedId) ? selectedId : null}
+                highlightId={activeHighlightId && currentAnnotationIds.has(activeHighlightId) ? activeHighlightId : null}
                 locateHighlight={adjustment ? null : locateHighlight}
                 onHighlightLocated={handleLocatedHighlight}
                 adjustMode={adjustment?.mode}
@@ -436,6 +436,7 @@
     let selection = $state.raw<AnnotationInput | null>(null);
     let selectionMode: "text" | "area" = "text";
     let selectedId = $state<string | null>(null);
+    let showListHighlight = $state(false);
     const annotationSlot = untrack(() => slotFor(session));
     let toolsOpen = $state(false);
     let annotationPopup = $state<AnnotationPopover>();
@@ -468,6 +469,7 @@
     const canApplyAdjustment = $derived(!!adjustment?.input && !adjustment.applying && !locked &&
         adjustment.original.fileId === fileId && pdfs.some(file => file.id === fileId) && annotations.some(item => item.id === adjustment.id));
     const editorId = $derived(opened?.id ?? null);
+    const activeHighlightId = $derived(editorId ?? (showListHighlight ? selectedId : null));
     const currentAnnotationIds = $derived(new Set(annotations.map(item => item.id)));
     const filesKey = $derived(JSON.stringify(page.attributes.paper_files ?? []));
     const locateHighlight = $derived(highlightRequests.get(tabId) ?? null);
@@ -615,6 +617,7 @@
         setToolsOpen(false);
         selection = null;
         selectedId = null;
+        showListHighlight = false;
         reader?.clearSelection();
     }
 
@@ -627,6 +630,7 @@
         annotationSlot.note = null;
     }
     function openAnnotation(id: string, { pageNumber, rectangles }: ReaderAnchor): void {
+        showListHighlight = false;
         annotationSlot.note = { id, fileId, anchor: { pageNumber, rectangles }, position: null };
     }
     function retainAnnotation(note: OpenAnnotation): boolean {
@@ -696,6 +700,7 @@
         if (editorId && !await closeAnnotation()) return;
         setToolsOpen(false);
         selectedId = item.id;
+        showListHighlight = true;
         reader?.clearSelection();
         if (!("fileId" in item)) return;
         reader?.goToHighlight(item);

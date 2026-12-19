@@ -91,12 +91,15 @@ export async function readerWorkflow(paperId: string, fileId: string, dropNames:
         list().querySelector<HTMLElement>(".annotation-row[aria-selected=true]"), "selection by arrow");
     const annotation = row.dataset.annotationId!;
     await until(() => viewer().querySelector(`[data-highlight-id="${annotation}"][data-selected]`), "selection highlighted in PDF");
-    const mark = await until(() => viewer().querySelector<HTMLElement>(`[data-highlight-id="${first.dataset.annotationId}"]`), "first highlight");
+    const firstMark = `[data-highlight-id="${first.dataset.annotationId}"]`;
+    const mark = await until(() => viewer().querySelector<HTMLElement>(firstMark), "first highlight");
     mark.click();
     await until(() => first.getAttribute("aria-selected") === "true", "PDF selects annotation row");
     await until(() => find(".annotation-popover .tiptap"), "single click opens the annotation");
+    await until(() => viewer().querySelector(firstMark + "[data-selected]"), "open annotation highlights its PDF range");
     find(".annotation-popover [aria-label=Close]")!.click();
     await until(() => !find(".annotation-popover"), "close the first annotation");
+    await until(() => viewer().querySelector(firstMark) && !viewer().querySelector(firstMark + "[data-selected]"), "closed annotation returns to normal highlight");
 
     row.click();
     await until(() => row.getAttribute("aria-selected") === "true", "reselect annotation for editing");
@@ -115,6 +118,8 @@ export async function readerWorkflow(paperId: string, fileId: string, dropNames:
     await wait(80);
     find(".annotation-popover [aria-label=Close]")!.click();
     await until(() => !find(".annotation-popover"), "close annotation editor");
+    await until(() => !viewer().querySelector(`[data-highlight-id="${annotation}"][data-selected]`) && row.classList.contains("selected"),
+        "closing from the list clears the PDF outline and keeps the row selected");
     await until(async () => (await window.api.pages.get(annotation)).excerpt.includes("Popup editor update"), "popup annotation saved");
     await until(() => row.textContent?.includes("Popup editor update"), "annotation excerpt updates");
 

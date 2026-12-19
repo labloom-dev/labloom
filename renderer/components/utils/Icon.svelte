@@ -48,6 +48,10 @@
         background-color: currentColor;
         mask: var(--art-small) center / contain no-repeat;
     }
+    .icon[data-icon="dismiss-square"] .fluent {
+        /* Match the 14px bounds of nearby Codicons at the default 16px size. */
+        mask-size: 125%;
+    }
     /* Select the closest drawing using the resolved width, including em, rem and CSS variables. */
     @container fluent-icon (min-width: 18px) {
         .fluent {
@@ -101,6 +105,7 @@
 
     import mathFormula16 from "@fluentui/svg-icons/icons/math_formula_16_regular.svg?inline";
     import mathFormula20 from "@fluentui/svg-icons/icons/math_formula_20_regular.svg?inline";
+    import dismissSquare from "@fluentui/svg-icons/icons/dismiss_square_20_regular.svg?inline";
 
     const codicons = [
         "add", "agent", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "bell", "bell-dot", "bold", "book", "calendar",
@@ -113,7 +118,7 @@
         "sync", "table", "trash", "wand", "warning", "zoom-in", "zoom-out",
         "clear-all", "debug-restart", "export", "go-to-file", "history", "list-selection", "pin", "pinned",
         "replace", "save", "screen-full", "sign-out", "terminal", "tools", "archive", "checklist", "close-all", "discard",
-        "expand-all", "file-code", "folder", "law", "layout-panel-off", "note", "question", "references", "symbol-property", "tasklist"
+        "expand-all", "file-code", "folder", "law", "note", "question", "references", "symbol-property", "tasklist"
     ] as const;
 
     const fluent = {
@@ -121,6 +126,7 @@
         "code-block": { artwork16: codeBlock16, artwork20: codeBlock20 },
         "document-export": { artwork16: documentExport16, artwork20: documentExport20 },
         "document-search": { artwork16: documentSearch16, artwork20: documentSearch20 },
+        "dismiss-square": { artwork20: dismissSquare },
         cut: { artwork16: cut16, artwork20: cut20 },
         "clipboard-paste": { artwork16: paste16, artwork20: paste20 },
         "calendar-today": { artwork20: calendarToday },
