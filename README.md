@@ -36,9 +36,9 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before pushing. CI runs the sa
 
 ### Database development
 
-Use `pnpm db:generate --name <name>` to generate migrations, `pnpm db:check` to check repository consistency, and `pnpm db:diagram` to view the schema. Run `pnpm test:db` for database tests.
+Use `pnpm db:generate` to regenerate the SQL baseline after changing the definitions, `pnpm db:check` to check that the definitions and the baseline match, and `pnpm db:diagram` to view the schema. Run `pnpm test:db` for database tests.
 
-Workspace commands require an explicit `--workspace <directory>`: `db:init` creates a development workspace, `db:status` reads its version, and `db:migrate` backs up and upgrades it. See the [database development guide](docs/数据库开发.md) for the migration workflow.
+Workspace commands require an explicit `--workspace <directory>`: `db:init` creates a development workspace, and `db:status` reads its version. The app upgrades older workspaces when it opens them. See the [database development guide](docs/数据库开发.md) for the full workflow.
 
 ### Packaging the application
 
