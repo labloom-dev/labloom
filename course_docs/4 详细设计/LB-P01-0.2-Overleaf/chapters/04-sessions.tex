@@ -1,0 +1,71 @@
+\clearpage
+\section{页面会话与写入}
+\unit{PSS}{页面会话}{Knowledge/pageSession.svelte.ts}
+每个页面会话保存一份供当前标签使用的页面快照。编辑器、属性控件和引用预览通过同一会话取得内容。会话用 \code{listen} 通知组件哪些对象发生了变化，组件卸载时调用返回的注销函数。
+\begin{grid}{页面会话的状态与接口}{P{.27}P{.28}P{.45}}{状态或方法 & 初值或输入 & 处理结果}
+\R{\code{state.page}、\code{loading} & 空值、真 & 首次读取页面、定义和反链，完成后一起显示。按请求序号丢弃过期响应。}
+\R{\code{dirty}、\code{saving} & 均为假 & 分别表示存在待写内容和正在提交。发送期间再次编辑时可以同时为真。}
+\R{\code{error}、\code{history} & 空错误，初始不可撤销或重做 & 保存失败时显示本地化原因。历史监听更新可用操作。}
+\R{\code{stage}、\code{attr}、\code{detach} & 变化字段、属性值或待移除的属性标识 & 先改本地快照，再登记待保存字段。结构改变后移除已脱离正文的缓存块。}
+\lastR{\code{reread}、\code{objects} & 对象标识数组 & 补读受影响的块及其子项，通知编辑器和引用观察者。}
+\end{grid}
+\signature{PSS}{flush}{flush(): Promise<boolean>}
+\topic{使用场景}标签切换、关闭和跨页面动作都可能请求立即保存。\code{await session.flush()} 返回真表示这次要求提交的修改已处理，返回假时由调用方保留编辑现场。
+
+\topic{处理步骤}若输入法正在组字，先等待 32 毫秒，让失焦后的最后一段文字进入编辑器。等待用户确认当前操作的影响，再取消自动提交计时器。组字仍在进行时返回假。没有待保存字段时返回真。若工作区已停止保存，记录原因并返回假。其余情况标记正在保存，调用缓冲的 \code{flush}，结束时重新计算待保存状态。
+
+\signature{PSS}{undo}{undo(direction: "undo" | "redo", historySource: HistorySource = source): Promise<void>}
+读取期间暂缓撤销。用户发起撤销或重做后，会话经 \code{write} 等待当前编辑提交，再检查历史状态。操作可用时，调用 \code{history.apply}，按结果中的页面与块标识重读。会话将写入编号登记在自己的回执集合中。
+\casecheck{7-8}{在输入法组字、正常停顿和磁盘写入失败时分别检查页面状态。}
+
+\clearpage
+\unit{PWB}{写入缓冲与回执}{Knowledge/pageWrites.ts, Knowledge/writeTracker.ts}
+同一个段落里连续敲入十个字，会产生多次编辑。写入缓冲在每次输入后更新这个块的待写值。用户换到另一处编辑时，原块和新块各占一项，可以随同一批次发出。
+\begin{grid}{PageWrites 与 WriteReceipts 的成员}{P{.28}P{.26}P{.46}}{成员 & 结构 & 变化规则}
+\R{\code{dirty} & 字段键到记录的映射 & 块键用 \code{b:} 加块标识，属性键用 \code{a:} 加属性标识，顶层顺序使用 \code{children}。}
+\R{\code{boundaries} & 字段映射队列 & \code{checkpoint()} 保存本次边界的字段，跳过此前已经登记且未变化的记录。}
+\R{\code{pending}、\code{retry} & 发送任务、待重试批次 & 发送前固定输入及对应字段。失败后仍保留原批次。}
+\R{\code{batch} & 初值为 0 的整数 & 每个缓冲构造新批次时递增，重试沿用原批次号。}
+\lastR{\code{WriteReceipts.ids} & 写入标识集合 & 发送前登记 UUID。收到对应通知时移除，预览或异常返回时撤出。}
+\end{grid}
+\signature{PWB}{flush}{flush(all = true, allowed: () => boolean = () => true): Promise<void>}
+\topic{发送算法}已有任务执行时，先等待该任务结束。随后按重试批次、最早的检查点、当前待写映射的顺序取值。发送成功后逐项比较记录对象，仍指向原记录的键才从 \code{dirty} 移除。若 \code{all} 为假，处理一批后返回，否则在允许写入期间继续。发送失败时向调用方传递异常，释放进行中任务，保留重试数据。
+\begin{grid}{同一字段在请求期间发生变化的示例}{P{.26}P{.245}P{.495}}{时点 & 当前标题 & 缓冲处理}
+\R{批次 4 发出 & 检索 & 将本次的标题块记录保存在重试对象中。}
+\R{用户继续输入 & 检索范围 & 新记录替换待写映射里的旧记录。}
+\R{批次 4 保存成功 & 检索范围 & 记录不同，保留新标题，清除第 4 批重试对象。}
+\lastR{批次 5 保存成功 & 检索范围 & 对应记录未再变化，移除该项。}
+\end{grid}
+\topic{通知先于响应}提交函数先登记 \code{writeId} 再发送请求。无论通知和响应谁先到，\code{take} 都能通过集合删除结果判定通知是否来自当前会话。其他会话仍按外部变更处理。
+
+\clearpage
+\unit{PSR}{会话注册与写入协调}{Knowledge/pageSessions.ts, Knowledge/sessionViews.ts}
+文献页与批注页可以共用一个标签，表格的属性面板也能临时编辑另一页。注册表按标签和页面标识查找会话。检查器采用不同历史来源时，查找键还包含来源，以免把一次表格操作记入其他页面的撤销历史。
+\begin{grid}{会话的建立、借用和释放}{P{.26}P{.28}P{.46}}{入口 & 输入与结果 & 处理规则}
+\R{\code{session} & 标签、页面、来源，返回页面会话 & 查找 \code{sessions}，缺失时调用 \code{makeSession} 并登记释放回调。}
+\R{\code{inspectPage} & 返回 \code{current} 与 \code{release} & 增加借用计数。最后一个借用者离开时先保存，再判断主视图是否仍拥有会话。}
+\R{\code{SessionViews.add} & 接收读取器，返回注销函数 & 分别维护各视图的首次读取标志和待读集合，按登记顺序提交文献和批注。}
+\R{\code{closeSession} & 标签标识，返回异步布尔值 & 必要时让公式输入框失焦。保存成功后释放该标签下的各会话。}
+\lastR{\code{unsavedPages} & 无参数，返回页面数组 & 从每个会话取未保存快照，跳过没有待提交内容的会话。}
+\end{grid}
+\signature{PSR}{write}{write<T>(action: () => Promise<T>): Promise<T>}
+\topic{示例}将一张卡片拖到“进行中”时，表格把移动动作传入 \code{write}。函数先通知各控件提交当前输入，再取得已发出的写入任务。等它们结束后，调用卡片移动接口，向表格返回动作结果。
+
+\topic{等待顺序}先取得已有任务的快照，再登记本次动作，避免新任务等待自身。若有输入在等页面读取，先请求该标签就绪。仍有按键未处理时，返回待处理输入错误。任一会话保存失败，当前动作就停止。工作区进入恢复状态后拒绝新的业务写入。
+
+\signature{PSR}{saveAll}{saveAll(): Promise<boolean>}
+关闭标签、退出应用或备份之前，循环等待会话和已登记任务。若等待期间又产生了输入，继续处理，直到没有未提交内容和未结束的任务。发生错误时写入窗口级错误状态并返回假。
+\casecheck{7-14}{编辑时请求退出，核对保存成功、保存失败和放弃修改后的窗口状态。}
+
+\clearpage
+\unit{CNF}{确认与反馈}{Knowledge/confirmation.svelte.ts, Knowledge/Dialogs.svelte}
+\shot[.88]{confirm}{回收操作的影响预览}{}
+\topic{请求与显示}窗口在 \code{confirmation.current} 中保存当前请求，初值为空。请求包含标题和正文生成函数、受影响页面名称、危险操作标记和结果回调。对话框按页面标识合并直接选中的页面与连带回收的页面，用虚拟列表显示名称。点击弹窗外部不会替用户作出决定。
+\begin{grid}{需要用户确认的操作}{P{.26}P{.29}P{.45}}{函数 & 输入 & 确认或取消后的动作}
+\R{\code{confirmChange} & \code{ChangePreview} & 展示涉及的页面、块位置与链接数量，返回用户决定。}
+\R{\code{define} & 定义标识、定义或空值 & 列出定义变更影响，确认时附上返回的凭据，再次调用属性接口。}
+\lastR{\code{purgePages} & 页面标识数组或空值 & 数组指定选中页，空值表示清空回收站。先核对页面和链接数量。}
+\end{grid}
+\signature{CNF}{confirmed}{confirmed(commit: (token?: string) => Promise<CommitResult>): Promise<boolean>}
+首次调用不带凭据。结果为影响预览时，\code{ask} 等待选择，\code{answer} 清除当前请求并返回决定。若另一个确认框已经打开，新请求返回假。确认后把本次凭据交给原提交函数，出现新预览时再次询问。取消后不再提交。错误提示优先于普通通知，用户可以展开诊断详情。
+\casecheck{3-11}{分别取消和确认永久删除，核对页面范围与关联信息是否一致。}

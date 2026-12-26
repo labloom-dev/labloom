@@ -1,0 +1,52 @@
+\chapter{界面表示包数据说明}
+\section{内部数据元素}
+一个窗口内可以同时打开多个标签，两个标签也可以指向同一页。窗口状态记录用户正在操作哪个视图，页面会话则按标签和页面保存各自的编辑现场。下表列出多个组件共同使用的数据。
+\begin{grid}{窗口内的共享状态}{P{.255}P{.28}P{.465}}{名称与所属单元 & 结构和初值 & 读写时机与有效期}
+\R{\code{tabState}\newline \unitref{TAB} & 一个空组，焦点和布局根均指向该组 & 新建、移动或关闭标签时调整组和布局树。恢复成功后采用校验过的布局。}
+\R{\code{tabNavigation}、\code{closedTabs}\newline \unitref{TAB} & 空访问序列，游标为 $-1$，已关闭列表为空 & 前进、后退使用访问序列。重新打开已关闭的标签时读取视图、原组和序号。}
+\R{\code{readingTabs}、\code{slowTabs}\newline \unitref{VIS} & 两个空的标签标识集合 & 重读开始时登记前者。等待达到 300 毫秒后登记后者，重读结束时移出集合并清理计时器。}
+\R{\code{sessions}、\code{inspections}\newline \unitref{PSR} & 会话映射及借用计数，初始为空 & 挂载或查看页面时登记。借用结束后检查是否还被标签使用，处理完待写内容再释放。}
+\R{\code{dirtyPages}\newline \unitref{PGV} & 组合键到标签标识的映射 & 有待写字段或正在保存时登记。保存结束且无新输入时移除，组件卸载时清理对应键。}
+\R{\code{pending}\newline \unitref{PWB} & 写入任务集合，初始为空 & \code{trackWrite} 登记异步任务。任务成功或失败后删除，跨页面操作读取集合快照。}
+\R{\code{knowledgeState}\newline \unitref{CNF} & 空变更集，序号 0，无错误和通知 & 窗口收到变更后更新页面及块标识。普通通知在 4 秒后清除，错误另行保存。}
+\lastR{\code{observed}、\code{pending}\newline \unitref{VBK} & 视图块观察者和待写配置 & 前者随订阅者增减而维护，后者按块标识保存临时配置，两者均从空映射开始。}
+\end{grid}
+\topic{如何区分两个同名字段}写入跟踪器中的 \code{pending} 是尚未结束的异步任务，视图块中的同名字段保存用户刚选定的视图配置。前者随任务完成而移除，后者要等观察该块的视图重新读取配置后再清除。
+
+\topic{跨窗口和重启}需要在下次打开时恢复的布局和最近页面通过工作区接口保存。输入法的组字状态、在途任务以及本次会话的撤销记录随会话结束而释放。
+
+\clearpage
+\section{外部接口的数据元素}
+\subsection{页面、块与变更通知}
+本节使用 \code{shared/types/content.ts} 中的类型名。页面、块和附件各有标识。界面按标识读取对象，标题用于显示。两个页面同名时，用户仍可分别打开、修改或回收它们。
+\begin{grid}{页面读取和编辑的数据类型}{P{.235}P{.34}P{.425}}{数据元素 & 主要字段与类型 & 传递方向和含义}
+\R{\code{PageSummary} & \code{id}、\code{title}、\code{excerpt} 为字符串，另有 \code{kind} 和属性映射 & 页面接口返回列表摘要，类型区分普通页、文献、批注和订阅源。}
+\R{\code{PageRecord} & 在摘要上增加 \code{titleBlockId}、\code{children}、\code{blocks} 等 & 会话取得标题块、顶层顺序和按标识查找的块。共享次数与媒体文件按需返回。}
+\R{\code{ContentBlock} & 标识、类型、\code{payload}、子项标识数组 & 块内容和次序分别表示。同步使用同一块时，各位置保留相同的块标识。}
+\R{\code{PageObjects} & 可选页面字段、块数组、使用次数及媒体信息 & 页面接口返回局部读取结果。会话替换相应字段，再通知编辑器。}
+\R{\code{EditCommit} & 页面标识、数值批次、块数组和可选修改项 & 界面提交变化的块。顶层顺序、属性、移除属性、同步来源和关联文献按需传递。}
+\R{\code{CommitResult} & \code{saved} 或 \code{confirmation} & 保存成功时返回批次和变化对象。需要确认时返回预览，用户决定后再提交。}
+\R{\code{ChangePreview} & 凭据、选中页、连带回收页、块影响与原因 & 确认框按名称和作用范围展示。再次返回预览时，使用新内容和新凭据。}
+\lastR{\code{KnowledgeChange} & 页面和块数组，可带 \code{writeId}、标题页、定义、回收及清除信息 & 由页面接口向视图分发。会话核对写入编号，列表及引用视图按受影响的标识更新。}
+\end{grid}
+\topic{省略字段与空数组}用户修改某段文字时，\code{blocks} 包含该段的块数据，\code{pageChildren} 可省略，表示顶层顺序未变。若用户移除了全部顶层子项，则应明确传递空数组。编辑属性时可以传空的块数组，把属性标识与新值放入 \code{attributes}。
+
+\topic{批次与写入编号}批次用来区分同一缓冲先后提交的内容。写入编号随一次请求登记，用来识别由本会话发出的变更通知。界面可能先收到变更通知，再收到该批次的提交结果。
+
+\clearpage
+\subsection{阅读、提醒和工作区}
+\begin{grid}{业务视图交换的数据}{P{.245}P{.33}P{.425}}{类型 & 主要字段 & 界面使用规则}
+\R{\code{AnnotationInput} & 附件标识、页码、矩形数组、引文、上下文、提取器版本 & 页码从 1 开始。矩形使用未旋转的 PDF 用户空间坐标，记录左下角及宽高。}
+\R{\code{ReadingPosition} & \code{page}、\code{scale}、\code{rotation}、\code{left}、\code{top} & 按附件保存。缩放可以是数值或适配方式，恢复时先核对附件。}
+\R{\code{FeedQuery} & 来源、关键词、已读筛选、顺序、关注条件与保留项 & 改动条件后重新请求索引。保留项用于继续显示刚刚读过的条目。}
+\R{\code{FeedItemDetail} & 题名、来源、正文、摘要、阅读进度、文献关联及 PDF 状态 & 订阅正文按允许的标签重建。文献状态和文件下载状态分开显示。}
+\lastR{\code{NoticeKey} & \code{pageId}、\code{attrId}、\code{leadSeconds}、\code{firedAt} & 前两项指明提醒对象，后两项区分提前量和触发批次。标记已读、未读或清除时均使用完整键。}
+\end{grid}
+\begin{grid}{窗口与主进程交换的状态}{P{.275}P{.285}P{.44}}{类型 & 主要字段 & 传递时机与处理}
+\R{\code{StartupState} & 最近工作区、状态和错误 & 启动或切换后按 \code{ready} 或 \code{needs-workspace} 进入主界面或选择界面。}
+\R{\code{SavedTabs}、\code{WorkspaceNavigation} & 组、焦点、布局树、展开组和最近页面 & 保存和恢复时使用。分屏比例为 0.1 至 0.9，最近页面上限为 50 条。}
+\R{\code{SettingsSnapshot} & 设置、修订号、已保存修订号、写入状态和错误 & 偏好变更时比较修订号。退出前等待相应修订保存，失败时提示用户。}
+\R{\code{UnsavedContent} & 页面数组，可附布局和导航 & 每页带有标识、标题、可读属性和正文、待写批次、暂存输入，用于另存和故障恢复。}
+\lastR{\code{WorkspaceRecovery} & 请求标识、原因、报告和附件位置 & 按请求标识提交现场。诊断、草稿和数据库材料分别记录等待、已保存或失败状态。}
+\end{grid}
+\topic{时间的含义}日历中的日期表示一个自然日。带具体时刻的属性按应用时区显示，提醒提前量统一用秒。改变显示时区时，根据原有时刻重新计算显示值，日期型字段仍显示原日期。

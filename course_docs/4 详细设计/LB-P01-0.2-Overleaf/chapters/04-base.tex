@@ -1,0 +1,17 @@
+\clearpage
+\section{基础组件与样式}
+\unit{BAS}{基础组件与样式}{base/VirtualRows.svelte, base/windowRows.ts, base/Dialog.svelte}
+搜索候选、通知、属性选项和确认框都要处理焦点与键盘选择。基础组件接收当前值、可用状态和操作回调。调用方决定选择一项后打开页面、更新表单还是提交请求。
+\begin{grid}{公共组件的输入和行为}{P{.245}P{.29}P{.465}}{组件 & 输入或状态 & 处理规则}
+\R{\code{Button}、\code{Input} & 标签、值、禁用状态 & 使用统一的控件高度、边框和焦点样式。提交过程中由调用方禁用相关控件。}
+\R{\code{Dialog} & 锁定标记、初始焦点和返回目标 & 打开时聚焦指定控件或弹窗内容。锁定时忽略 Esc 和外部点击，关闭后恢复焦点。}
+\R{\code{VirtualRows} & 行数据、行键、测量行高 & 为可见区前后各预留 4 行。尚未测得高度时按 24 像素估算。}
+\lastR{\code{WindowRows<T>} & 读取函数和出错回调 & 按标识缓存内容。更换查询时更新版本，当前列表与在途请求各有独立集合。}
+\end{grid}
+\signature{BAS}{reveal}{reveal(index: number): void}
+\topic{使选中行可见}设行高为 $h$，按零起点编号，第 $i$ 行占据 $[ih,(i+1)h)$。若行顶高于可见区，滚动到行顶。若行底低于可见区，滚动到行底减去可见高度的位置。例如行高 24 像素、可见高度 120 像素，从顶部选中第 6 行时向下滚动 24 像素。
+\signature{BAS}{request}{request(ids: string[]): Promise<void>}
+\topic{补读缺行}从请求标识中排除当前版本已读取和正在读取的行。将剩余项放入 \code{pending} 后批量读取。返回时版本一致才更新缓存。请求结束后从原集合中移除本批标识，失败时允许重试。订阅视图切换来源后，上一来源较慢的响应会被忽略。
+
+\topic{样式与键盘}颜色、间距和字号集中定义在 \code{renderer/styles/ui-tokens.css}，控件状态样式见 \code{base/controls.css}。键盘选中项随滚动保持可见。关闭表单后焦点回到发起操作的控件，便于连续录入或检查结果。
+\casecheck{1-1}{用键盘打开添加来源表单，提交错误地址后修正，再检查关闭时的焦点。}

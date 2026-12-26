@@ -1,0 +1,79 @@
+\section{窗口、工作区与设置}
+表中按 \code{AppAPI} 的 11 个分组列出 140 个方法，包含请求、单向消息和事件订阅。组名及方法名与 \code{shared/} 下相应目录的 \code{ipc.ts} 一致。“调用单元”指发起操作或接收事件的主要单元。
+\begin{grid}{窗口、工作区与设置的接口分配}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
+\R{\code{app} & \code{getInfo} & \unitref{STG} & 返回应用、运行环境及操作系统版本。}
+\R{\code{app} & \code{onCommand}、\code{openDevTools}、\code{toggleFullscreen}、\code{quit} & \unitref{APP}、\unitref{CMD} & 接收菜单命令，发送开发工具、全屏及退出请求。}
+\R{\code{app} & \code{onSpelling}、\code{addToDictionary} & \unitref{EDT} & 接收单词与拼写建议，提交要加入词典的单词。}
+\R{\code{app} & \code{setFrameColors}、\code{editorStarted} & \unitref{SHL}、\unitref{APP} & 设置窗口边框和符号颜色，报告编辑器就绪。}
+\R{\code{app} & \code{beforeQuit}、\code{savePrompt}、\code{saveCopy} & \unitref{APP} & 按请求标识处理保存检查，将未保存内容另存，取得文本与 JSON 路径。}
+\R{\code{startup} & \code{getState}、\code{retry}、\code{chooseWorkspace} & \unitref{APP} & 读取或重试启动状态，选择新建或打开工作区。}
+\R{\code{startup} & \code{openRecent}、\code{removeRecent} & \unitref{APP} & 按最近记录的索引和打开时间操作，返回新状态。}
+\R{\code{startup} & \code{backup}、\code{openBackup}、\code{onTransfer} & \unitref{APP} & 开始备份、打开备份或接收传输进度。}
+\R{\code{startup} & \code{cancelTransfer}、\code{showTransferFolder} & \unitref{APP} & 取消当前传输或打开结果所在的文件夹。}
+\R{\code{startup} & \code{getRecovery}、\code{onRecovery}、\code{submitRecovery} & \unitref{APP}、\unitref{PSR} & 读取或接收恢复状态，按编号交出未保存页面及布局。}
+\R{\code{startup} & \code{copyRecovery}、\code{recheckRecovery}、\code{restart} & \unitref{APP} & 复制恢复材料、重新检查可用性或请求重启。}
+\R{\code{workspace} & \code{loadTabs}、\code{loadNavigation}、\code{saveTabs} & \unitref{TAB}、\unitref{SBR} & 读取待校验布局和导航记录，保存两者的快照。}
+\R{\code{workspace} & \code{showFolder} & \unitref{STG} & 请求系统打开当前工作区目录。}
+\lastR{\code{settings} & \code{get}、\code{update}、\code{flush}、\code{onChanged} & \unitref{SHL}、\unitref{STG} & 读取设置、提交补丁、等待指定修订保存或接收新快照。}
+\end{grid}
+
+\clearpage
+\section{页面、属性与历史}
+
+\begin{grid}{页面、属性与历史的接口分配}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
+\R{\code{pages} & \code{list}、\code{search}、\code{blockList} & \unitref{SBR}、\unitref{GSR}、\unitref{EDT} & 按查询或关键词取得摘要、命中位置，或列出指定页面中的块。}
+\R{\code{pages} & \code{viewIndex}、\code{trashIndex}、\code{listUpdates}、\code{releaseView} & \unitref{TBL}、\unitref{CAL}、\unitref{SBR} & 取得结果索引，补读所需行和引用名，结束时释放查询会话。}
+\R{\code{pages} & \code{viewBlock}、\code{moveViewCards} & \unitref{VBK}、\unitref{TBL} & 读取指定块的配置，按卡片原分组和目标分组提交移动。}
+\R{\code{pages} & \code{overviewIndex}、\code{overviewRows}、\code{calendarIndex} & \unitref{OVW}、\unitref{CAL} & 按状态、日期和视图范围取得有序标识及所需行。}
+\R{\code{pages} & \code{get}、\code{readObjects}、\code{syncBlocks} & \unitref{PSS}、\unitref{EDT} & 读取完整页或局部对象，按工作区和块标识核对同步来源。}
+\R{\code{pages} & \code{create}、\code{duplicate}、\code{rename} & \unitref{CMD}、\unitref{TBL}、\unitref{CAL} & 创建页面、复制一组页面或更新标题，返回新对象、标识或提交结果。}
+\R{\code{pages} & \code{commitEdit}、\code{deleteBlock}、\code{place} & \unitref{PSS}、\unitref{EDT}、\unitref{PAP} & 传入编辑差量、删除范围或块位置，返回成功结果或影响预览。}
+\R{\code{pages} & \code{trash}、\code{restore} & \unitref{PGV}、\unitref{TBL} & 按选中页和历史来源执行回收或恢复。}
+\R{\code{pages} & \code{purge}、\code{emptyTrash} & \unitref{CNF}、\unitref{TBL} & 区分所选页与全部回收内容，返回确认范围或已清除对象。}
+\R{\code{pages} & \code{backlinks}、\code{resolve} & \unitref{PSS}、\unitref{CMD}、\unitref{EXT} & 按页面标识读取反链，或解析目标标题、内容和可用状态。}
+\R{\code{pages} & \code{repeatState}、\code{saveRepeat}、\code{stopRepeat} & \unitref{PGV}、\unitref{CAL} & 读写页面时间属性的重复规则，停用时带上规则版本。}
+\R{\code{pages} & \code{onRepeatsDue}、\code{processRepeats} & \unitref{APP} & 接收到期信号后，按当前工作区标识请求处理重复实例。}
+\R{\code{pages} & \code{onChanged} & \unitref{APP}、\unitref{VIS}、\unitref{TBL} & 接收页面、块、定义和通知等对象的变更信息。}
+\R{\code{attributes} & \code{definitions}、\code{define} & \unitref{ATR}、\unitref{PSS}、\unitref{CNF} & 查询属性定义，提交新定义或空值，需要确认时取得影响和凭据。}
+\lastR{\code{history} & \code{state}、\code{apply}、\code{onChanged} & \unitref{PSS}、\unitref{CMD}、\unitref{VBK} & 查询可撤销和可重做状态，按来源及方向回放，接收有变化的来源。}
+\end{grid}
+
+\clearpage
+\section{文献和附件}
+
+\begin{grid}{文献和附件的接口分配}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
+\R{\code{papers} & \code{chooseBibTeX}、\code{readBibTeX}、\code{recognizePDF}、\code{metadata} & \unitref{PAP}、\unitref{CMD} & 选择文件，通过路径、附件标识或 DOI 获取书目候选与报告。}
+\R{\code{papers} & \code{cancelAcquisition} & \unitref{PAP} & 按请求标识取消正在进行的题录获取。}
+\R{\code{papers} & \code{duplicates}、\code{bibliographies}、\code{writeBibliographies} & \unitref{PAP}、\unitref{TBL} & 查询匹配项和当前字段，提交用户选择及补充内容，取得文献标识。}
+\R{\code{papers} & \code{exportBibTeX}、\code{referencePapers}、\code{saveReferences} & \unitref{PAP} & 按范围导出书目，获取参考文献记录并保存格式化后的文本。}
+\R{\code{papers} & \code{pdfDownload}、\code{downloadPDF} & \unitref{PAP} & 读取可用的下载地址与会话编号，下载后取得暂存文件标识。}
+\R{\code{papers} & \code{importPrepared}、\code{attachImported}、\code{attachFile} & \unitref{PAP}、\unitref{PGV}、\unitref{FEED} & 按文献页、属性和文件标识提交本地或已下载的附件。}
+\R{\code{papers} & \code{files}、\code{openFile}、\code{resources} & \unitref{PAP}、\unitref{PGV} & 取得附件列表或文献资源，按文件标识请求打开附件。}
+\R{\code{papers} & \code{readFile}、\code{unlockPDF}、\code{position} & \unitref{PAP}、\unitref{RDR} & 读取 PDF 字节，提交密码或指定附件的阅读位置。}
+\R{\code{papers} & \code{prepareAnnotation}、\code{annotate} & \unitref{PAP}、\unitref{RDR} & 检查原文范围，按锚点、历史来源和颜色创建批注，返回批注标识。}
+\R{\code{papers} & \code{annotationPaper}、\code{changeAnnotation}、\code{deleteAnnotation} & \unitref{PGV}、\unitref{PAP} & 查询批注所属文献，设置高亮颜色或确认删除范围。}
+\R{\code{attachments} & \code{available}、\code{saveAs}、\code{choose}、\code{stagePaths} & \unitref{MED}、\unitref{PAP}、\unitref{PGV} & 核对可用性、另存文件、选择本地路径和暂存附件。}
+\R{\code{attachments} & \code{importPath}、\code{downloadImage} & \unitref{MED} & 按路径或图片地址准备媒体文件，返回可插入的文件信息。}
+\R{\code{attachments} & \code{uploadStart}、\code{uploadChunk}、\code{uploadFinish} & \unitref{MED} & 以传输标识串联文件信息、字节块和完成请求。}
+\lastR{\code{attachments} & \code{onTransferProgress}、\code{cancelTransfer}、\code{releaseHandoffs} & \unitref{MED}、\unitref{PAP} & 按传输标识处理进度或取消，按文件标识释放交接记录。}
+\end{grid}
+
+\clearpage
+\section{订阅、提醒与通知}
+
+\begin{grid}{订阅、提醒与通知的接口分配}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
+\R{\code{feed} & \code{getState}、\code{getRows}、\code{getItem} & \unitref{FEED}、\unitref{OVW} & 按条件和定位项读取订阅状态，按标识补读列表行和单条详情。}
+\R{\code{feed} & \code{resolveSource}、\code{saveSource}、\code{discardSource} & \unitref{FEED} & 核对来源并取得解析标识，使用该标识保存或放弃本次结果。}
+\R{\code{feed} & \code{setSourceStatus}、\code{refresh} & \unitref{FEED} & 暂停、恢复、取消来源，或刷新指定来源及全部可用来源。}
+\R{\code{feed} & \code{setRead}、\code{markAllRead}、\code{setPosition} & \unitref{FEED} & 切换已读状态，批量标为已读或记录单条阅读进度。}
+\R{\code{feed} & \code{setKeywords} & \unitref{FEED} & 提交关注词并显示整理后的列表。}
+\R{\code{feed} & \code{preparePaperImport}、\code{importItem} & \unitref{FEED}、\unitref{PAP} & 检查已有文献或获取候选，提交选择并读取入库结果和下载标记。}
+\R{\code{feed} & \code{fetchPDF}、\code{openItem} & \unitref{FEED} & 下载条目关联的 PDF，或请求在外部打开原文。}
+\R{\code{feed} & \code{onChanged} & \unitref{FEED}、\unitref{OVW} & 接收订阅更新信号，重新加载可见列表和未读摘要。}
+\R{\code{timers} & \code{settings}、\code{set} & \unitref{NTC}、\unitref{PGV} & 读取页面的提醒设置。按页面、时间属性和提前秒数启用或停用。}
+\R{\code{timers} & \code{notices}、\code{unreadCount} & \unitref{NTC} & 展开时取得通知记录，收起时读取未读总数。}
+\R{\code{timers} & \code{readNotice}、\code{unreadNotice}、\code{readAllNotices} & \unitref{NTC} & 按通知键更新一项的阅读状态，或把全部通知标为已读。}
+\R{\code{timers} & \code{clearNotice}、\code{clearAllNotices} & \unitref{NTC} & 清除指定通知或全部通知记录，随后刷新显示。}
+\lastR{\code{timers} & \code{onOpenNotice} & \unitref{APP}、\unitref{NTC} & 接收用户点击系统通知时传来的页面标识，打开对应页面。}
+\end{grid}
+

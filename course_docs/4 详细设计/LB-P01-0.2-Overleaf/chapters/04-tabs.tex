@@ -1,0 +1,77 @@
+\clearpage
+\section{标签与视图}
+\unit{VRG}{视图注册表}{Tab/views.ts}
+注册表用视图类型选择组件。标签宿主把标签标识、视图类型、参数、参数变更回调和历史来源传给组件。切换标签时，宿主依据 \code{keepMounted} 决定是否保留已经挂载的组件。表中“常驻”表示切走后保留组件，关闭标签后仍要释放它占用的资源。
+\begin{grid}{视图注册键与组件映射}{P{.19}P{.32}P{.215}C{.12}P{.155}}{注册键 & 组件 & 显示内容 & 常驻 & 历史来源}
+\R{\code{page} & \code{PageView} & 页面正文或专用面板 & 是 & 当前页面}
+\R{\code{view-block} & \code{ViewBlockTab} & 独立打开的视图块 & 是 & 所属页面}
+\R{\code{library} & \code{Table} & 知识库 & 是 & 工作区}
+\R{\code{papers} & \code{Table} & 文献库 & 是 & 工作区}
+\R{\code{trash} & \code{Table} & 回收站 & 是 & 工作区}
+\R{\code{calendar} & \code{Calendar} & 日历 & 是 & 工作区}
+\R{\code{overview} & \code{Overview} & 总览 & 否 & 工作区}
+\R{\code{attributes} & \code{AttributeManagement} & 属性管理 & 否 & 工作区}
+\R{\code{feed} & \code{FeedView} & 订阅动态 & 是 & 工作区}
+\R{\code{settings} & \code{Settings} & 应用设置 & 是 & 工作区}
+\R{\code{keybindings} & \code{Keybindings} & 键盘快捷方式 & 否 & 工作区}
+\lastR{\code{about} & \code{About} & 版本信息 & 否 & 工作区}
+\end{grid}
+\signature{VRG}{definitionFor}{definitionFor<K extends keyof ViewParams>(type: K): Definition<K>}
+例如，\code{definitionFor("papers")} 返回表格组件和文献库标题。标题栏根据定义加入表格操作。切到回收站时，宿主复用同一种组件，改用回收范围和相应的操作菜单。设置、快捷键和关于三个页面由 \code{Standalone} 适配标签宿主。
+
+\topic{标题更新}页面标签通过 \code{pageTitle} 订阅读取结果。用户改标题时，页面会话发布新值，较早发出的查询不能再用旧标题覆盖它。内置视图的标题跟随当前语言变化。
+
+\topic{历史来源}对页面和视图块的业务修改归入所属页。其他注册项提供工作区历史来源，是否可撤销还要查询当前历史状态。普通的切换标签操作记录在浏览顺序中。
+\casecheck{7-9}{同一页面在两个标签里打开时，核对两处撤销之后显示的内容。}
+
+\clearpage
+\unit{TAB}{标签布局}{Tab/api.ts, Tab/state.svelte.ts, Tab/restore.ts}
+\shot{split}{水平分屏后并排查看筛选记录和检索式}{}
+\begin{grid}{标签组与分屏操作}{P{.245}P{.32}P{.435}}{函数 & 参数 & 返回结果和状态变化}
+\R{\code{addTab} & 组、标签、激活标志及可选插入位置 & 找不到组或标签标识重复时返回假。默认激活新标签。}
+\R{\code{activateTab} & 标签标识 & 同时更新组内活动项与焦点组，记录访问顺序。找不到标签时返回假。}
+\R{\code{moveTab} & 标签、目标组、目标序号 & 拒绝越界或非整数序号。跨组移动时激活目标组内该标签。}
+\R{\code{splitGroup} & 组、水平或垂直方向 & 将叶节点改为对半分割的两个子节点。成功返回新组标识，失败返回空值。}
+\R{\code{resizeSplit} & 分屏路径、比例 & 逐层定位分割节点，接受 0.1 至 0.9 的有限数值。路径无效时返回假。}
+\lastR{\code{setViewParams} & 标签、视图参数 & 找到标签后替换参数，随后由外壳安排布局保存。}
+\end{grid}
+\signature{TAB}{removeTab}{removeTab(id: TabID): boolean}
+存在该标签时返回真，并启动异步关闭。重复请求复用同一关闭任务。\code{closeOne} 等待会话保存成功，随后把视图、原组和序号记入关闭记录，再清除锚点。若关闭的是活动项，优先选择右侧相邻项，其次选择左侧项。保存失败时标签保留在原组。
+\casecheck{7-5}{跨组移动、连续请求关闭和关闭前保存失败时，核对标签顺序与未保存标记。}
+
+\clearpage
+\subsubsection{布局保存与恢复}
+\noindent{\small\heiti 源码入口\quad\code{Tab/persistence.svelte.ts, Tab/restore.ts}}\par
+新窗口起初有一个空组。工作区就绪时，\code{restoreTabs} 并行读取布局和导航状态。若用户在设置中关闭了恢复标签页，布局接口返回空值。此时界面以一个总览标签开始，保留读到的侧栏分组和最近页面。
+\begin{grid}{布局数据的校验与处理}{P{.25}P{.40}P{.35}}{检查对象 & 有效条件 & 处理方式}
+\R{组集合与焦点 & 组标识互异，焦点标识属于已有组。 & 校验失败时放弃整份布局，打开总览。}
+\R{分屏树 & 叶节点覆盖全部组，每组出现一次。分割节点有两棵子树和有效比例。 & 遍历时从待匹配集合中移除组标识，重复、遗漏或未知组均使布局失效。}
+\R{活动标签 & 非空活动标识必须属于本组，标签标识在窗口中唯一。 & 结构错误时重建布局。个别视图被过滤后，改选组内首项。}
+\R{页面与视图块 & 页面或块的定位标识可以解析。 & 旧版显示参数不兼容时尝试保留有效定位，跳过无法恢复的项。}
+\lastR{表格与内置视图 & 显式列含标题且列名不重复，排序键唯一。 & 修复文献列配置。能识别视图种类时可用默认参数恢复。}
+\end{grid}
+\signature{TAB}{restoreTabState}{restoreTabState(state: unknown): TabState | undefined}
+\topic{示例}布局中左、右两组的标识为 A 和 B。普通分屏的两片叶子分别引用 A 和 B。若它们都引用 A，第二次匹配 A 就会失败。函数返回 \code{undefined}，调用方重新生成组和总览标签的标识。
+\signature{TAB}{persistTabs}{persistTabs(layout = captureLayout()): Promise<void>}
+\topic{写入时机}窗口监视标签树与导航状态，连续变动停止 300 毫秒后提交快照。保存成功后用序列化快照更新比较基准。发生故障时，\code{pendingLayout} 取出与基准不同的布局，供恢复窗口一起保存。
+
+\topic{三种记录}最近页面按标识去重并保留最近 50 项。标签访问顺序用于前进和后退，查找目标时跳过已关闭标签。关闭记录用于重开最近的标签。后两种记录由当前窗口在内存中维护。
+\casecheck{7-7}{保存分屏和视图参数后重开工作区，检查布局、当前标签与页面历史的边界。}
+
+\clearpage
+\unit{VIS}{标签读取协调}{Tab/visits.ts, Tab/activity.svelte.ts}
+读取协调单元在一个窗口内跟踪每个标签的读取器。一个标签可以同时显示文献和批注，\code{SessionViews} 将它们合并为一次标签级读取，同时为各会话保存自己的待读对象。
+\begin{grid}{读取器的内部状态}{P{.27}P{.27}P{.46}}{变量 & 结构或初值 & 用途}
+\R{\code{views} & 标签到 \code{Visit} 的映射 & 登记读取器及其待处理内容。注销时核对实例，避免误删后来注册的读取器。}
+\R{\code{ids}、\code{initial} & 空集合、真 & 累积需要重读的对象。首次进入取完整快照，后续按对象更新。}
+\R{\code{reading}、\code{blocked} & 未设置、假 & 追踪本轮异步任务。进入读取阶段时限制直接编辑。}
+\R{\code{departures} & 离开任务集合 & 记录原标签标识、保存任务及失败状态，供后续进入的标签等待。}
+\lastR{\code{readingTabs}、\code{slowTabs} & 响应式集合 & 开始读取时先登记，超过 300 毫秒再显示慢读取提示，结束后清除。}
+\end{grid}
+\signature{VIS}{register}{register(id: string, view: TabView): () => void}
+传入标签和实现了 \code{changed}、\code{read} 的对象。登记时安排首次读取，并返回注销函数。支持待保存输入的读取器还可以提供 \code{pending}、\code{flush} 和 \code{ready}。
+\signature{VIS}{settled}{settled(id: string): Promise<boolean>}
+\topic{调用示例}导航在定位块之前等待 \code{settled(tabId)}。当前标签没有登记读取器或没有待读内容时可直接继续。否则先等待前一次读取、已经发出的写入和相关离开任务，再读取本轮对象。成功后解除限制，调用 \code{ready} 处理期间积累的输入。
+
+\topic{异常重试}读取失败时恢复本轮对象标识，记录错误并返回假。焦点切回保存失败的原标签时，协调单元跳过该标签自身的失败任务，允许用户修正。前台收到新的变更会触发读取，后台标签则积累标识，等再次进入或显式请求就绪时处理。
+\casecheck{7-8}{让第二个标签在读取中接收按键，随后切到第三个标签，核对输入顺序。}

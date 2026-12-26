@@ -1,0 +1,98 @@
+\usepackage[a4paper,left=24mm,right=24mm,top=24mm,bottom=23mm,headheight=25pt,headsep=8mm,footskip=11mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
+\setmonofont{lmmono10-regular}[Extension=.otf,Scale=0.90,BoldFont=lmmonolt10-bold.otf]
+\usepackage[table]{xcolor}
+\usepackage{graphicx,caption,booktabs,array,tabularx,longtable,enumitem,fancyhdr,needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.multipart}
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarksnumbered,bookmarksopen,bookmarksopenlevel=1]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={知织（Labloom）CSCI 详细设计说明书 · LB-P01 界面表示包},pdfauthor={\teamname},pdfsubject={界面表示包 0.2}}
+\definecolor{ink}{HTML}{162D43}
+\definecolor{slate}{HTML}{40576C}
+\definecolor{blue}{HTML}{155D82}
+\definecolor{rulec}{HTML}{B5C7D3}
+\definecolor{pale}{HTML}{E6F0F5}
+\definecolor{paper}{HTML}{F5F8FA}
+\definecolor{accent}{HTML}{16685F}
+\definecolor{mint}{HTML}{E8F4F1}
+\setlength{\parskip}{2.5pt}
+\setlength{\parindent}{2em}
+\setlength{\emergencystretch}{2em}
+\linespread{1.19}
+\setlength{\hfuzz}{0.1pt}
+\raggedbottom
+\ctexset{
+chapter={name={,},number=\arabic{chapter},format=\color{ink}\sffamily\heiti\bfseries\zihao{3},aftername=\quad,beforeskip=0pt,afterskip=10pt,pagestyle=lb},
+section={format=\color{ink}\sffamily\heiti\bfseries\zihao{4},aftername=\quad,beforeskip=9pt,afterskip=4pt},
+subsection={format=\color{blue}\sffamily\heiti\bfseries\fontsize{13}{16}\selectfont,aftername=\quad,beforeskip=8pt,afterskip=4pt},
+subsubsection={format=\color{ink}\sffamily\heiti\bfseries\zihao{-4},beforeskip=6pt,afterskip=2pt}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancypagestyle{lb}{
+\fancyhf{}
+\fancyhead[L]{{\color{ink}\sffamily\small 知织（Labloom）\quad CSCI 详细设计说明书}}
+\fancyhead[R]{{\color{slate}\sffamily\small LB-P01\quad 界面表示包}}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}\docid}
+\fancyfoot[C]{\sffamily\small\color{ink}\thepage}
+\fancyfoot[R]{\sffamily\footnotesize\color{slate}版本 \versionid}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{blue}\leaders\hrule height .65pt\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .35pt\hfill}}}
+\pagestyle{lb}
+\captionsetup{hypcap=false,font={small},labelfont={bf,sf,color=blue},labelsep=quad,skip=4pt}
+\counterwithin*{figure}{section}
+\counterwithin*{table}{section}
+\newcommand{\prefixnum}{\ifnum\value{section}=0 \thechapter\else\thesection\fi}
+\renewcommand{\thefigure}{\prefixnum-\arabic{figure}}
+\renewcommand{\thetable}{\prefixnum-\arabic{table}}
+\renewcommand{\theHfigure}{\thesection.\arabic{figure}}
+\renewcommand{\theHtable}{\thesection.\arabic{table}}
+\DeclareUrlCommand\code{\def\UrlFont{\ttfamily\color{ink}}}
+\newcommand{\id}[1]{{\sffamily\color{blue}#1}}
+\newcommand{\topic}[1]{\par\Needspace{3\baselineskip}\noindent{\heiti\color{ink}#1}\quad\ignorespaces}
+\newcommand{\key}[1]{\par\noindent{\heiti\color{blue}#1}\quad\ignorespaces}
+\newcommand{\subhead}[1]{\par\smallskip\noindent{\heiti\bfseries\color{ink}#1}\par\nobreak}
+\newcommand{\unit}[3]{\subsection{#2\texorpdfstring{\quad}{ }P01-#1}\label{u:#1}\noindent{\small\color{slate}\heiti 源码入口\quad\code{#3}}\par\nobreak}
+\newcommand{\unitref}[1]{\hyperref[u:#1]{\id{#1}}}
+\newcommand{\testref}[1]{\hyperref[t:#1]{\id{LB-ST-#1}}}
+\newcommand{\casecheck}[2]{\par\smallskip\noindent{\small\color{slate}\heiti 核对用例\quad\testref{#1}\quad #2}\par}
+\newlength{\prototypewidth}
+\newcommand{\signature}[3]{\par\smallskip\begingroup\small\raggedright
+\settowidth{\prototypewidth}{\id{P01-#1-#2}\quad{\ttfamily #3}}%
+\noindent\id{P01-#1-#2}%
+\ifdim\prototypewidth>\linewidth\par\nobreak\hangindent=1.2em\noindent\else\quad\fi
+{\ttfamily\color{ink}#3}\par\endgroup\nobreak}
+\newcommand{\shot}[4][1]{\par\smallskip\noindent\begin{minipage}{\linewidth}\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}
+\fcolorbox{rulec}{white}{\includegraphics[width=\dimexpr#1\linewidth-1.2pt\relax]{figures/#2.png}}
+\captionof{figure}{#3}\label{fig:#2}
+\end{minipage}\par\ifx\relax#4\relax\else #4\par\fi}
+\newcommand{\diagram}[2]{\par\smallskip\noindent\begin{minipage}{\linewidth}\centering
+\input{figures/#1}\par\captionof{figure}{#2}\label{fig:#1}\end{minipage}\par\smallskip}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
+\setlength{\tabcolsep}{5pt}
+\arrayrulecolor{rulec}
+\newcommand{\thd}[1]{{\heiti\color{ink}#1}}
+\newenvironment{grid}[3]{%
+\par\begingroup\fontsize{10.5}{13.2}\selectfont\renewcommand{\arraystretch}{1.28}
+\setlength{\LTpre}{4pt}\setlength{\LTpost}{6pt}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\begin{longtable}{#2}
+\caption{#1}\\
+\toprule\rowcolor{pale} #3\\\midrule\endfirsthead
+\multicolumn{1}{l}{\makebox[0pt][l]{\footnotesize 表\thetable\ （续）}}\\
+\toprule\rowcolor{pale} #3\\\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+}{\end{longtable}\endgroup}
+\newcommand{\R}[1]{#1\\\hline}
+\newcommand{\lastR}[1]{#1\\}
+\newcommand{\caprow}[1]{\rowcolor{paper}#1\\\hline}
+\setlist{nosep,leftmargin=2em}
+\input{styles/diagrams}

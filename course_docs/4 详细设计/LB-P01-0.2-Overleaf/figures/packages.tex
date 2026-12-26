@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\pkg{P01}{0}{0}{界面表示包}{primary}
+\pkg{P02}{0}{-2.05}{接口控制包}{}
+\pkg{P03}{0}{-4.1}{应用服务包}{}
+\pkg{P05}{0}{-6.15}{数据持久化包}{}
+\pkg{P04}{-5.8}{-3.075}{领域模型包}{peer}
+\pkg{P06}{5.8}{-3.075}{平台支撑包}{}
+\draw[dep] (P01) -- (P02);
+\draw[dep] (P02) -- (P03);
+\draw[dep] (P03) -- (P05);
+\foreach \p in {P01,P02,P03}{\draw[dep] (\p) -- (P04);}
+\draw[dep] (P05.west) -| (P04.south);
+\foreach \p in {P02,P03}{\draw[dep] (\p) -- (P06);}
+\end{tikzpicture}

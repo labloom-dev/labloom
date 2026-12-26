@@ -1,0 +1,12 @@
+\begin{tikzpicture}
+\node[box,primary] (editor) at (0,0) {PSS\quad 页面会话\\\footnotesize 编辑与重读};
+\node[box,primary] (reader) at (5.72,0) {PAP\quad 文献面板\\\footnotesize 附件与批注};
+\node[box,primary] (cal) at (11.44,0) {CAL\quad 日历视图\\\footnotesize 日期与状态};
+\node[box] (p) at (0,-2.62) {P02\quad pages\\\footnotesize 页面接口};
+\node[box] (r) at (5.72,-2.62) {P02\quad papers\\\footnotesize 文献接口};
+\node[box,peer] (m) at (11.44,-2.62) {P04\quad calendar\\\footnotesize 日期字段规则};
+\draw[dep] (editor) -- node[nm,right]{commitEdit} (p);
+\draw[dep] (reader) -- node[nm,right]{annotate} (r);
+\draw[dep] (cal) -- node[nm,right]{本地调用} (m);
+\draw[dep] (cal.west) -- ++(-.91,0) -- (8.68,-4.08) -- node[nm,above]{calendarIndex} (0,-4.08) -- (p.south);
+\end{tikzpicture}

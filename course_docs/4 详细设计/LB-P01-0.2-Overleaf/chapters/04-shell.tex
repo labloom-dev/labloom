@@ -1,0 +1,84 @@
+\chapter{CSC 详细设计}
+本章以组件、模块或类作为设计单元。源码路径以 \code{renderer/components/} 为起点。方法编号由单元标识与方法名组成。方法原型按 TypeScript 记法列出主要参数和返回值，共享数据的字段见第 5 章。
+\section{外壳与导航}
+\unit{APP}{应用外壳}{layout/App.svelte}
+\shot[.67]{start}{选择工作区或打开备份}{}
+\begin{grid}{启动界面的组件和状态}{P{.26}P{.27}P{.47}}{组件 & 主要状态 & 操作与结果}
+\R{\code{Onboarding} & \code{startup}，初值为空 & 读取工作区状态。需要选择目录时，提供新建、打开和打开备份入口。}
+\R{\code{RecentWorkspaces} & \code{recentWorkspaces} & 用索引和上次打开时间选择或移除一条记录。移除记录不删除工作区文件。}
+\lastR{\code{NavBar}、\code{Sidebar}、\code{Main} & \code{pending}、\code{windowFocused} & 就绪后接管导航和编辑。操作进行中阻止重复进入选择流程。}
+\end{grid}
+\signature{APP}{run}{run(action: () => Promise<StartupState>): Promise<void>}
+用户点击“打开工作区”时，\code{chooseWorkspace} 将选择目录的操作交给 \code{run}。首次进入就绪状态前，外壳调用 \code{restoreTabs}。组件挂载后通知主进程编辑器已启动，并请求处理到期的重复任务。若工作区已打开，后续操作出错时在原窗口显示原因。引导阶段出错则保留最近记录与重试入口。
+\casecheck{7-1}{选择空目录、错误目录或取消选择，检查启动状态和重试入口。}
+
+\clearpage
+\subsubsection{切换工作区、退出和保存故障}
+退出应用、切换工作区、备份和重新启动都可能遇到未保存输入。外壳用请求编号区分各次操作。收到旧请求的回调时，当前窗口继续处理新的请求。
+\shot[.91]{recovery}{工作区停止保存后的恢复材料与处理入口}{}
+\signature{APP}{saveBefore}{saveBefore(action: SaveAction, id: string): Promise<boolean>}
+\topic{操作顺序}记下当前焦点，令输入控件失焦，等待偏好写入队列结束。正常情况下，调用 \code{saveAll()} 提交各会话，再用 \code{persistTabs()} 保存布局。返回 \code{false} 允许本次操作继续，返回 \code{true} 要求主进程中止。备份过程中用户仍可操作窗口。
+
+\topic{尚有输入未提交}界面把失败原因、页面标题和内容快照交给 \code{UnsavedDialog}。用户可以返回处理，或将未保存内容另存为文本和 JSON。退出、切换和重启允许用户明确放弃未保存内容。备份对话框保留返回和另存选项。
+
+\topic{工作区停止保存}收到新的故障编号后，外壳结束当前输入，收集各会话的草稿和布局差异，调用 \code{startup.submitRecovery}。恢复窗口分别列出诊断报告、草稿与数据库的保存情况。关闭提示后，用户仍可从窗口上方的“保存已停止”按钮进入，复制材料、重新检查或重启。
+\casecheck{8-6}{在提交期间模拟存储故障，核对恢复材料、未保存页面和重启选择。}
+
+\clearpage
+\unit{SHL}{外壳状态与偏好}{layout/shell.svelte.ts, layout/preferences.svelte.ts}
+用户收起侧栏后，页面编辑区随即变宽。切换主题时，标题栏、控件与编辑器也应同步变化。界面先应用用户选择，再根据主进程返回的设置快照更新保存状态。
+\begin{grid}{窗口状态与偏好变量}{P{.32}P{.26}P{.42}}{成员 & 类型或初值 & 用途}
+\R{\code{shell.width}、\code{collapsed} & 240 像素、假 & 保存侧栏宽度及展开状态，启动时从布局设置恢复。}
+\R{\code{search}、\code{query}、\code{commandStart} & 假、空串、假 & 控制搜索入口和初始内容。命令模式使用大于号作为前缀。}
+\R{\code{preferences} & 尚未加载，无保存任务和错误 & 供设置页读取加载结果、保存进度及错误信息。}
+\R{\code{values}、\code{latest} & 默认偏好、未收到快照 & 前者反映当前选择，后者保留最近一次有效响应。}
+\lastR{\code{pending}、\code{rejected} & 计数为零、空补丁 & 偏好队列记录未完成的请求，并保留失败时需要重发的字段。}
+\end{grid}
+\signature{SHL}{savePreferences}{savePreferences(patch?: PreferencePatch): Promise<void>}
+\topic{提交与重试}以用户将主题改为深色为例，组件调用 \code{savePreferences}，传入含 \code{appearance.theme} 的补丁。函数更新响应式状态并设置根节点的主题标记。当前请求排到队尾，执行时合并先前未写入的字段，再调用 \code{settings.update}。保存失败后，界面保留用户选择和具体错误。再次保存时一并提交未完成的补丁。
+
+\signature{SHL}{persistPanel}{persistPanel(): void}
+\topic{处理连续拖动}每次提交宽度和折叠状态都产生递增序号。界面先按修订号筛选快照，等最近一次请求结束后再应用已保存的布局。即使较早的响应延迟到达，侧栏也不会跳回用户拖动前的宽度。
+
+\topic{系统外观变化}外壳监听系统配色。主题设为“跟随系统”时重新确定深色或浅色模式，更新界面缩放、正文字号及菜单语言。窗口颜色有变化时再通知主进程。时区和周起始日取自返回的设置快照，供日历与时间控件使用。
+\casecheck{7-10}{连续修改偏好并模拟一次写入失败，检查预览、重试和重开后的设置。}
+
+\clearpage
+\unit{CMD}{命令与导航}{layout/commands.ts, layout/navigation.ts}
+用户可以从菜单、键盘或搜索框发起同一条命令。命令模块保留操作前的焦点，判断当前编辑器、标签或工作区能否执行该命令。图~\ref{fig:keybindings} 中，打开全局搜索和聚焦阅读器搜索框分别作用于窗口与阅读器。
+\shot{keybindings}{按“搜索”查找应用快捷键与阅读器固定按键}{}
+\begin{grid}{命令入口和导航结果}{P{.24}P{.30}P{.46}}{触发条件 & 处理函数 & 参数与结果}
+\R{点击菜单或按快捷键 & \code{runCommand} & 接收命令及可选的标签标识。根据当前上下文执行，禁用的命令不分派。}
+\R{选择活动栏入口 & \code{openDestination} & 以视图类型查找已有标签，返回激活或新建的标签对象。}
+\R{选择页面或块引用 & \code{openTarget} & 解析目标。块引用携带所属页面和块锚点，目标已删除时提示用户。}
+\lastR{新建页面 & \code{createPage} & 传入初始属性和页面类型，经写入协调创建成功后导航至新页面。}
+\end{grid}
+\signature{CMD}{openPage}{openPage(id: string, options = \{\}): void}
+例如，\code{openPage(pageId, {otherGroup: true, anchorId: blockId})} 请求在另一组打开页面并定位到指定块。没有其他组时先尝试水平分屏。若目标组已打开该页面，默认复用标签。传入 \code{duplicate} 可另建标签。导航先登记锚点，再激活标签，等视图就绪后恢复焦点。
+\casecheck{4-1}{从块引用打开目标，核对所属页面、定位位置及目标已删除时的提示。}
+
+\clearpage
+\unit{SBR}{侧栏}{layout/Sidebar.svelte, layout/SidebarGroup.svelte}
+\shot{side}{从固定分组或共享标签打开同一页面}{}
+图中“文献筛选记录”同时出现在“固定”和“文献研读”两组。它们持有相同的页面标识。用户在任一处打开页面后，标题变化都会反映到对应的列表行。
+\begin{grid}{侧栏组件与状态}{P{.26}P{.29}P{.45}}{组件 & 主要变量 & 更新规则}
+\R{\code{ActivityBar} & \code{activeDestination} & 按当前标签类型标记工作区入口，点击后交给命令与导航单元。}
+\R{\code{Sidebar} & \code{filter}、\code{applied}、\code{tags} & 输入停止 200 毫秒后应用筛选词。标签选项来自属性定义。}
+\lastR{\code{SidebarGroup} & \code{rows}、\code{offset}、\code{generation}、\code{more} & 每组保留自己的行、偏移和查询序号。展开状态随工作区导航保存。}
+\end{grid}
+\signature{SBR}{load}{load(reset: boolean): Promise<void>}
+展开分组时从首批开始查询，继续加载时沿用偏移量。常规请求每批取 40 条，有筛选词时按每批 200 条读取并匹配标题。旧请求返回时检查查询序号。收到变更后，\code{refreshRows} 结合已有标识更新列表，读取异常由相应分组显示。
+\casecheck{3-6}{展开分组后筛选、置顶或重命名页面，再检查各入口指向的页面标识。}
+
+\clearpage
+\unit{GSR}{全局搜索}{globalSearch/GSPopover.svelte, globalSearch/pageSearch.ts}
+\shot{search}{检索词“检索”在不同页面标题中的匹配结果}{}
+\topic{输入模式}搜索框为空时，按访问时间列出最近页面。普通检索调用 \code{pages.search}，根据命中位置标出标题、正文或属性名，并显示相关片段。输入命令前缀后，弹层在可用命令中筛选。块选择器需要某页的块列表时，调用 \code{pages.blockList}。
+\begin{grid}{搜索请求与选择状态}{P{.28}P{.25}P{.47}}{成员 & 初值或含义 & 处理方式}
+\R{\code{lookup}、\code{shown} & 当前查询、已显示的词 & 更换关键词时取消旧查询，旧结果不能替换当前列表。}
+\R{\code{pages}、\code{selected} & 空列表、首行 & 新查询重置选中行，追加结果按页面标识去重。}
+\lastR{\code{offset}、\code{more}、\code{pending} & 零、假、假 & 用服务返回的行数推进偏移，依据总数判断能否继续加载。}
+\end{grid}
+\signature{GSR}{load}{load(current: Lookup, append: boolean): Promise<void>}
+输入停顿 120 毫秒后发起查询。若用户在结果返回前按回车，\code{choose} 把这次选择保存在当前查询对象中。结果就绪后再处理回车，避免打开上一组结果。取消查询时清理计时器，读取出错时展示原因并解除等待状态。关闭弹层时，原控件仍在窗口中就把焦点还给它。
+\casecheck{7-4}{依次查找标题、正文和属性值，再清空输入，核对结果类型和最近页面。}

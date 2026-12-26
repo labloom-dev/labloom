@@ -1,0 +1,117 @@
+\clearpage
+\section{业务视图}
+\unit{TBL}{表格与看板}{Knowledge/Table.svelte, Knowledge/BoardGrid.svelte}
+\shot{library}{知识库按修改时间排列页面}{}
+\topic{确定范围}表格按视图类型选择知识库、文献库、回收站或用户视图。图中的知识库同时列出笔记和文献。用户选择标签、修改关键词或切换排序方式后，表格重新请求索引。索引确定行的顺序，可见区域决定本次需要补读的列值。
+\begin{grid}{表格的查询状态}{P{.245}P{.27}P{.485}}{状态 & 内容 & 更新方式}
+\R{\code{index} & 页面标识、标题、分组 & \code{viewIndex} 返回索引和首批数据。回收站改用 \code{trashIndex}。}
+\R{\code{rows}、\code{loading} & 行缓存、在途标识集合 & 首批数据写入缓存。滚动时排除已在读取的行和无需刷新的行。}
+\R{\code{selected}、\code{retained} & 选中项、临时保留的行 & 选择按标识维护。新建或导入页面后暂时保留相关行，便于继续编辑。}
+\lastR{\code{generation} & 查询版本号 & 旧请求返回时比较版本，防止用户更换筛选条件后读到上一组结果。}
+\end{grid}
+\signature{TBL}{fetchRows}{fetchRows(ids: string[], version: number, refresh?: ReadonlySet<string>): Promise<Set<string> | undefined>}
+对标识去重后，调用 \code{pages.listUpdates} 补读缺少的行和引用名称，返回本次取得的页面标识。查询版本改变或组件已卸载时放弃结果。请求结束后清理在途标识，卸载视图时调用 \code{releaseView} 释放查询资源。
+
+\clearpage
+\subsubsection{页面操作和回收站}
+\shot[.94]{trash}{回收站中的页面与回收时间}{}
+\topic{编辑一行}双击标题后，表格把新值交给 \code{pages.rename}。修改属性时，\code{pages.commitEdit} 接收页面标识和变化的属性。两种操作都通过 \unitref{PSR} 等待此前的编辑保存完毕。若影响到其他页面，\unitref{CNF} 展示预览供用户核对。
+\begin{grid}{回收、恢复和永久删除的范围}{P{.225}P{.29}P{.485}}{操作 & 调用与参数 & 结果}
+\R{移入回收站 & \code{pages.trash}，选中页与历史来源 & 展示直接选中和连带回收的页面。用户确认后，列表按变更通知更新。}
+\R{恢复所选页面 & \code{pages.restore}，选中页与历史来源 & 移出回收站，刷新页面和相关视图。}
+\R{永久删除所选页 & \code{pages.purge}，标识数组 & 列出页面名称和受影响的链接数量。确认后携带凭据再次提交。}
+\lastR{清空回收站 & \code{pages.emptyTrash}，确认凭据 & 对全部回收内容生效。搜索关键词和当前选中项不会缩小清空范围。}
+\end{grid}
+\signature{TBL}{remove}{remove(all = false): void}
+只读时停止操作。清空前检查当前查询是否结束，随后按入口选择回收或永久删除。图中若搜索“检索式”，永久删除所选页针对所选记录，清空回收站仍须核对全部三页。用户取消后页面保持原状。
+
+\topic{关系查看}现有回收站支持检索列表和打开页面详情。需求 3-9 中的关系网络还需增加入口，按选中页展示关联对象，并支持从关系节点返回详情。
+\casecheck{3-11}{分别执行所选删除、清空和取消，核对预览中的页面集合与实际范围。}
+
+\clearpage
+\unit{VBK}{视图块标签}{Knowledge/ViewBlockTab.svelte, Knowledge/viewBlockState.ts}
+\shot{board}{以独立标签打开按状态分组的“阅读进度”看板}{}
+\topic{从正文展开}视图块保存名称、视图类型和查询配置。打开独立标签时，参数带上所属页面和块标识。独立标签用 \code{saveLocation} 保存关键词、选中项、顶部位置和看板滚动位置，用户滚动列表时不会改写正文里的视图配置。
+\begin{grid}{同一视图块的读取和保存}{P{.265}P{.225}P{.51}}{对象 & 查找依据 & 规则}
+\R{\code{observed} & 页面与块标识 & 多个订阅者复用读取结果。初值 \code{undefined} 表示正在读取，\code{null} 表示目标已失效。}
+\R{\code{pending} & 块标识 & 暂存提交中的配置。正文与标签使用同一份新配置，其他块保持原值。}
+\lastR{\code{viewBlockTitle} & 块名与页面标题 & 优先显示块名。名称为空时，组合页面标题和表格、看板或日历的类型名称。}
+\end{grid}
+\signature{VBK}{stageViewSettings}{stageViewSettings(blockId: string, view: BlockView): () => Promise<void>}
+修改分组后，标签发起块更新并登记新配置。返回的函数在保存结束时刷新观察该块的视图。若用户又修改了配置，旧请求的结束回调保留较新的配置。最后一个订阅者离开时注销通知监听。
+
+\topic{移动卡片}把“整理检索式”从“未开始”拖到“进行中”时，\unitref{TBL} 检查分组属性是否允许修改，调用 \code{pages.moveViewCards} 提交卡片、原分组和目标值。分组规则保持不变，涉及的页面按新的状态重新归组。
+\casecheck{3-6}{在独立标签改变分组，再查看正文里的同一看板，核对分组及滚动位置。}
+
+\clearpage
+\unit{CAL}{日历视图}{Knowledge/Calendar.svelte, Knowledge/RepeatMenu.svelte}
+\shot{calendar}{月视图和所选日期的任务列表}{}
+\topic{载入日历}日历默认按月展示，以 \code{schedule_date} 为日期，\code{schedule_start} 为开始时间，\code{task_status} 为状态。用户选择 12 月 16 日后，右侧列出当天的任务。切到周视图时，界面按一周的起止范围重新读取。
+\begin{grid}{日历操作与属性变更}{P{.205}P{.31}P{.485}}{操作 & 输入 & 处理结果}
+\R{查阅 & 布局、日期范围和筛选条件 & \code{calendarIndex} 的起点为首日，终点为末日的次日，区间含起点、不含终点。}
+\R{新建 & 选中日期或周视图中的时段 & 根据日期字段和当前视图生成初始属性，创建页面并进入标题编辑。}
+\R{改期 & 目标日期、时段与拖动模式 & 拖动时显示落点预览，松开指针后重读页面，计算需修改的日期或时间属性。}
+\lastR{完成或重开 & 状态字段和可选状态 & 根据选项的完成分组切换状态，写入成功后刷新任务标记。}
+\end{grid}
+\signature{CAL}{endDrag}{endDrag(event: PointerEvent): void}
+核对指针编号，读取最后一个有效落点并清除预览。拖动期间若布局或字段配置改变，就停止这次移动。\code{editPage} 在提交前重新读取属性，跳过已回收或只读页面，再按时区和拖动方式计算新值。
+
+\topic{重复日程}属性面板打开重复菜单时，\code{repeatState} 返回当前规则和进度。用户调整下一次日期与结束条件后保存规则，或携带规则版本请求停止。应用收到到期信号后请求服务处理实例，再按页面变化刷新日历。
+\casecheck{6-2}{把日程拖到另一天，核对起止时间。再切换布局或取消拖动，检查原值。}
+
+\clearpage
+\unit{OVW}{总览}{tabs/Overview.svelte}
+\shot{overview}{总览中的最近打开、待办和未读订阅}{}
+\topic{打开总览}最近打开和待办从页面索引取得数据，未读订阅由订阅接口提供。三列各自保存列表位置。用户读完一条订阅再回到总览时，未读列按新的条目标识更新，最近打开和待办仍停在先前的位置。
+\begin{grid}{总览的三类读取请求}{P{.24}P{.31}P{.45}}{方法 & 请求内容 & 成功后的处理}
+\R{\code{loadPages} & 状态、日期字段，最近页面标识和定位项 & 记录最近打开的页面和待办顺序，初始化任务行缓存，恢复两列的位置。}
+\R{\code{loadFeed} & 未读条件和定位条目 & 取得未读标识与首批条目。列表滚动后按标识补读。}
+\lastR{\code{loadDefinitions} & 当前工作区属性定义 & 分别筛选状态和日期类型，供标题菜单选择。缺失的字段需重新选择。}
+\end{grid}
+\signature{OVW}{loadPages}{loadPages(): Promise<void>}
+读取前递增 \code{pagesVersion}。收到结果时先确认组件仍在使用，且请求版本与当前版本一致。界面更新完成后，再把视口移回原锚点。任务列表通过 \code{pages.overviewRows} 补读行数据，未读列表通过 \code{feed.getRows} 补读条目。
+
+\topic{局部失败}三类请求分别保存 \code{pageError}、\code{feedError} 和 \code{definitionsError}。点击重试时重新执行出错的请求。图中的三列布局固定，需求 7-3 提出的面板定制还需增加布局参数和恢复逻辑。
+\casecheck{7-3}{切换待办字段，移除对应定义，再检查提示、重选入口和其他两列的内容。}
+
+\clearpage
+\unit{ATR}{属性管理}{Knowledge/AttributeManagement.svelte, Knowledge/AttributeManager.svelte}
+\shot[.9]{attributes}{状态属性的选项和完成分组}{}
+\topic{选择定义}左侧按内置属性和自定义属性列出定义。选中某一项后，右侧编辑该定义的副本 \code{draft}。图中“已完成”被勾选为完成状态，日历和待办据此区分任务是否完成。修改页面上的某个状态值由页面会话负责。
+\begin{grid}{属性定义的编辑规则}{P{.235}P{.28}P{.485}}{操作 & 初值或输入 & 编辑结果}
+\R{新建 & 文本类型，空元数据 & 以 \code{custom:} 和新标识组成定义编号。切换类型时转换相应的元数据。}
+\R{添加选项 & 独立标识、空名称 & 状态类型的新选项默认归入未完成组。界面把焦点移到新名称框。}
+\lastR{维护内置属性 & 内置定义 & 名称和类型保持固定，按定义开放可编辑的选项。删除入口用于自定义属性。}
+\end{grid}
+\signature{ATR}{apply}{apply(remove: boolean): Promise<void>}
+保存时把副本传给 \code{define}，删除时传入空值。需要确认时列出受影响的页面和属性值，用户取消后保留草稿。成功删除后清空草稿，正常保存后重新读取定义并选中原项。请求使用递增序号，早发晚到的旧结果不会覆盖已经采用的新定义。
+\casecheck{3-4}{删除一个已有页面使用的选项，分别检查取消、保存和重新打开后的内容。}
+
+\clearpage
+\unit{NTC}{通知与提醒}{Knowledge/TimerMenu.svelte, layout/NoticeCenter.svelte}
+\shot{notify}{通知中心的未读标记、提醒时间和页面入口}{}
+\topic{设置提醒}属性菜单按时间精度提供提前量。指定时分的任务可以选择准时、提前 5 分钟、15 分钟、30 分钟、1 小时或 1 天。日期型任务可以选当天早晨、提前 1 天或 1 周。当前选择由 \code{timers.settings} 按页面和属性返回。
+\signature{NTC}{toggle}{toggle(seconds: number): Promise<void>}
+以秒为单位传入提前量，按当前是否勾选确定启停值。操作通过 \code{write} 等待属性保存，再调用 \code{timers.set}。提交期间暂停重复点击。成功后重读选中值，失败时在菜单中显示原因。
+\begin{grid}{通知的读取与处理}{P{.215}P{.30}P{.485}}{时机 & 接口 & 界面行为}
+\R{通知中心收起 & \code{unreadCount} & 在侧栏显示未读数量。收到相关变更后更新数字。}
+\R{展开通知中心 & \code{notices} & 显示页面、属性、触发时间与已读状态。页面改名后更新标题。}
+\R{打开通知 & \code{readNotice} & 先将未读项标记为已读，再关闭通知中心，打开对应页面。}
+\lastR{管理记录 & \code{unreadNotice}、\code{clearNotice} 等 & 可逐条设为未读或清除，也可批量标为已读或清空通知。}
+\end{grid}
+\topic{区分两次提醒}通知键包含页面、属性、提前秒数和触发时间。同一任务既设了准时提醒又设了提前提醒时，用户可以分别处理两条记录。
+\casecheck{6-8}{核对未读数量，点击同一页面的两条不同通知，再清除其中一条。}
+
+\clearpage
+\unit{STG}{设置与关于}{tabs/Settings.svelte, tabs/Keybindings.svelte, tabs/About.svelte}
+\shot[.76]{settings}{设置页中的分类导航和外观选项}{}
+\topic{查找设置}输入关键词后，分类导航和设置列表按匹配项更新。选择分类可滚动到对应位置。设置页从应用偏好读取当前值，修改后交给 \unitref{SHL} 更新。下表列出新配置采用的部分初值。
+\begin{grid}{偏好项及输入范围}{P{.23}P{.29}P{.48}}{类别 & 初值 & 可选范围或校验}
+\R{外观 & 简体中文、浅色、15\,px & 主题可选浅色、深色或跟随系统。正文字号可选 14、15、16、18\,px。}
+\R{界面缩放与时间 & 100\%、系统时区 & 应用缩放从 80\% 到 150\%，步长 10\%。每周起始日可选周一或周日。}
+\R{文献与订阅 & 自动适配，60 分钟 & 可选原始尺寸、适合宽度或整页显示。来源可采用各自的刷新间隔。}
+\lastR{撤销与启动 & 无条数上限，恢复标签 & 自定义上限须为正的安全整数。启动选项包括打开最近工作区和恢复标签。}
+\end{grid}
+\signature{STG}{save}{save(next: UserKeybindings): Promise<void>}
+快捷键编辑器先检查冲突，用户确认替换后保存覆盖项。删除某个命令的覆盖项可恢复默认键位。保存结束后回到原行，失败时显示原因。“关于”页通过 \code{app.getInfo} 读取版本，信息就绪后启用复制按钮。
+\casecheck{7-10}{切换外观并录入冲突快捷键，分别检查取消、重置和重启后的设置。}

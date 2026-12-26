@@ -1,0 +1,36 @@
+\clearpage
+\subsection{设计单元与需求分配}
+表中标识可跳转到第 4 章的设计规格。需求栏省略前缀 LB-SRS-，同一需求由多个单元共同完成时，分别列在有关单元下。第 6 章按编号区分当前实现、协作和后续设计。
+\begin{grid}{窗口、导航与页面会话的需求分配}{P{.155}P{.21}P{.34}P{.295}}{标识 & 单元名称 & 主要职责 & 需求编号}
+\R{\hyperref[u:APP]{\id{P01-APP}} & 应用外壳 & 选择启动界面，协调切换、退出与恢复 & \hyperref[t:6-3]{6-3}、\hyperref[t:6-7]{6-7}、\hyperref[t:7-1]{7-1}、\hyperref[t:7-2]{7-2}、\hyperref[t:7-11]{7-11}、\hyperref[t:7-12]{7-12}、\hyperref[t:7-13]{7-13}、\hyperref[t:7-14]{7-14}、\hyperref[t:8-3]{8-3}、\hyperref[t:8-4]{8-4}、\hyperref[t:8-5]{8-5}、\hyperref[t:8-6]{8-6}}
+\R{\hyperref[u:SHL]{\id{P01-SHL}} & 外壳状态与偏好 & 管理侧栏、搜索入口和窗口外观 & \hyperref[t:7-10]{7-10}、\hyperref[t:7-14]{7-14}}
+\R{\hyperref[u:CMD]{\id{P01-CMD}} & 命令与导航 & 分派菜单、快捷键和页面定位请求 & \hyperref[t:2-2]{2-2}、\hyperref[t:2-3]{2-3}、\hyperref[t:2-9]{2-9}、\hyperref[t:3-1]{3-1}、\hyperref[t:4-1]{4-1}、\hyperref[t:5-3]{5-3}、\hyperref[t:6-8]{6-8}、\hyperref[t:7-4]{7-4}、\hyperref[t:7-9]{7-9}、\hyperref[t:7-10]{7-10}、\hyperref[t:8-1]{8-1}、\hyperref[t:8-2]{8-2}}
+\R{\hyperref[u:SBR]{\id{P01-SBR}} & 侧栏 & 按固定状态和共享标签列出页面 & \hyperref[t:3-5]{3-5}、\hyperref[t:3-6]{3-6}}
+\R{\hyperref[u:GSR]{\id{P01-GSR}} & 全局搜索 & 检索页面和命令，打开匹配项 & \hyperref[t:7-4]{7-4}、\hyperref[t:7-6]{7-6}}
+\R{\hyperref[u:VRG]{\id{P01-VRG}} & 视图注册表 & 选择组件、标题和撤销历史 & \hyperref[t:7-3]{7-3}、\hyperref[t:7-5]{7-5}、\hyperref[t:7-7]{7-7}、\hyperref[t:7-9]{7-9}}
+\R{\hyperref[u:TAB]{\id{P01-TAB}} & 标签布局 & 管理标签组、分屏树和访问顺序 & \hyperref[t:7-1]{7-1}、\hyperref[t:7-5]{7-5}、\hyperref[t:7-6]{7-6}、\hyperref[t:7-7]{7-7}、\hyperref[t:7-14]{7-14}}
+\R{\hyperref[u:VIS]{\id{P01-VIS}} & 标签读取协调 & 安排离开时保存与进入时重读 & \hyperref[t:4-3]{4-3}、\hyperref[t:7-8]{7-8}}
+\R{\hyperref[u:PSS]{\id{P01-PSS}} & 页面会话 & 持有快照，提交输入并处理确认 & \hyperref[t:2-5]{2-5}、\hyperref[t:3-2]{3-2}、\hyperref[t:3-3]{3-3}、\hyperref[t:3-7]{3-7}、\hyperref[t:3-8]{3-8}、\hyperref[t:4-3]{4-3}、\hyperref[t:4-5]{4-5}、\hyperref[t:7-8]{7-8}、\hyperref[t:7-9]{7-9}、\hyperref[t:8-6]{8-6}}
+\R{\hyperref[u:PWB]{\id{P01-PWB}} & 写入缓冲与回执 & 合并字段，匹配批次与通知 & \hyperref[t:4-3]{4-3}、\hyperref[t:7-8]{7-8}、\hyperref[t:7-9]{7-9}}
+\R{\hyperref[u:PSR]{\id{P01-PSR}} & 会话注册与写入协调 & 复用会话，等待编辑提交 & \hyperref[t:5-2]{5-2}、\hyperref[t:7-2]{7-2}、\hyperref[t:7-5]{7-5}、\hyperref[t:7-8]{7-8}、\hyperref[t:7-14]{7-14}、\hyperref[t:8-4]{8-4}、\hyperref[t:8-5]{8-5}、\hyperref[t:8-6]{8-6}}
+\lastR{\hyperref[u:CNF]{\id{P01-CNF}} & 确认与反馈 & 展示操作影响，收集决定和错误信息 & \hyperref[t:2-4]{2-4}、\hyperref[t:3-4]{3-4}、\hyperref[t:3-7]{3-7}、\hyperref[t:3-8]{3-8}、\hyperref[t:3-11]{3-11}、\hyperref[t:4-5]{4-5}、\hyperref[t:4-6]{4-6}、\hyperref[t:7-13]{7-13}、\hyperref[t:8-1]{8-1}、\hyperref[t:8-2]{8-2}、\hyperref[t:8-3]{8-3}}
+\end{grid}
+\clearpage
+\begin{grid}{页面、业务视图与基础组件的需求分配}{P{.155}P{.21}P{.34}P{.295}}{标识 & 单元名称 & 主要职责 & 需求编号}
+\R{\hyperref[u:PGV]{\id{P01-PGV}} & 页面视图 & 按页面类型装配正文与属性面板 & \hyperref[t:2-5]{2-5}、\hyperref[t:3-1]{3-1}、\hyperref[t:3-3]{3-3}、\hyperref[t:3-5]{3-5}、\hyperref[t:3-7]{3-7}、\hyperref[t:3-10]{3-10}、\hyperref[t:5-5]{5-5}、\hyperref[t:6-1]{6-1}、\hyperref[t:6-2]{6-2}、\hyperref[t:6-3]{6-3}、\hyperref[t:6-4]{6-4}、\hyperref[t:6-5]{6-5}、\hyperref[t:6-6]{6-6}}
+\R{\hyperref[u:EDT]{\id{P01-EDT}} & 编辑器 & 处理输入、选区、引用和块操作 & \hyperref[t:3-2]{3-2}、\hyperref[t:4-1]{4-1}、\hyperref[t:4-2]{4-2}、\hyperref[t:4-4]{4-4}、\hyperref[t:4-5]{4-5}、\hyperref[t:4-6]{4-6}、\hyperref[t:5-2]{5-2}、\hyperref[t:5-5]{5-5}}
+\R{\hyperref[u:DOC]{\id{P01-DOC}} & 文档映射 & 在块树与编辑文档间转换和比较 & \hyperref[t:3-2]{3-2}、\hyperref[t:4-2]{4-2}、\hyperref[t:4-3]{4-3}、\hyperref[t:4-4]{4-4}}
+\R{\hyperref[u:EXT]{\id{P01-EXT}} & 块扩展与节点视图 & 呈现引用、公式、代码及嵌入视图 & \hyperref[t:3-2]{3-2}、\hyperref[t:4-1]{4-1}}
+\R{\hyperref[u:MED]{\id{P01-MED}} & 媒体插入 & 跟踪插入位置、文件传输和取消 & \hyperref[t:2-1]{2-1}、\hyperref[t:3-2]{3-2}、\hyperref[t:7-11]{7-11}}
+\R{\hyperref[u:TBL]{\id{P01-TBL}} & 表格与看板 & 查询、分组和编辑页面集合 & \hyperref[t:2-1]{2-1}、\hyperref[t:2-7]{2-7}、\hyperref[t:2-9]{2-9}、\hyperref[t:3-3]{3-3}、\hyperref[t:3-6]{3-6}、\hyperref[t:3-8]{3-8}、\hyperref[t:3-9]{3-9}、\hyperref[t:3-10]{3-10}、\hyperref[t:3-11]{3-11}、\hyperref[t:6-1]{6-1}}
+\R{\hyperref[u:VBK]{\id{P01-VBK}} & 视图块标签 & 协调嵌入视图与独立标签的配置 & \hyperref[t:3-6]{3-6}}
+\R{\hyperref[u:CAL]{\id{P01-CAL}} & 日历视图 & 选择日期范围，创建日程并改期 & \hyperref[t:6-1]{6-1}、\hyperref[t:6-2]{6-2}、\hyperref[t:6-3]{6-3}}
+\R{\hyperref[u:OVW]{\id{P01-OVW}} & 总览 & 汇集最近页面、待办及未读条目 & \hyperref[t:1-8]{1-8}、\hyperref[t:7-3]{7-3}}
+\R{\hyperref[u:ATR]{\id{P01-ATR}} & 属性管理 & 编辑定义和选项，提交影响确认 & \hyperref[t:3-4]{3-4}、\hyperref[t:3-5]{3-5}}
+\R{\hyperref[u:NTC]{\id{P01-NTC}} & 通知与提醒 & 调整提醒规则，管理通知并跳转 & \hyperref[t:6-4]{6-4}、\hyperref[t:6-5]{6-5}、\hyperref[t:6-6]{6-6}、\hyperref[t:6-7]{6-7}、\hyperref[t:6-8]{6-8}}
+\R{\hyperref[u:STG]{\id{P01-STG}} & 设置与关于 & 管理偏好、快捷键与版本信息 & \hyperref[t:7-10]{7-10}}
+\R{\hyperref[u:PAP]{\id{P01-PAP}} & 文献面板 & 处理书目、附件、批注与阅读进度 & \hyperref[t:1-9]{1-9}、\hyperref[t:2-1]{2-1}、\hyperref[t:2-2]{2-2}、\hyperref[t:2-3]{2-3}、\hyperref[t:2-4]{2-4}、\hyperref[t:2-5]{2-5}、\hyperref[t:2-6]{2-6}、\hyperref[t:2-7]{2-7}、\hyperref[t:2-8]{2-8}、\hyperref[t:2-9]{2-9}、\hyperref[t:5-1]{5-1}、\hyperref[t:5-2]{5-2}、\hyperref[t:5-3]{5-3}、\hyperref[t:5-4]{5-4}、\hyperref[t:5-5]{5-5}}
+\R{\hyperref[u:RDR]{\id{P01-RDR}} & PDF 阅读器 & 绘制页面，转换选区并定位高亮 & \hyperref[t:2-8]{2-8}、\hyperref[t:5-1]{5-1}、\hyperref[t:5-3]{5-3}、\hyperref[t:5-4]{5-4}}
+\R{\hyperref[u:FEED]{\id{P01-FEED}} & 订阅视图 & 维护来源，阅读条目并手动入库 & \hyperref[t:1-1]{1-1}、\hyperref[t:1-2]{1-2}、\hyperref[t:1-3]{1-3}、\hyperref[t:1-4]{1-4}、\hyperref[t:1-5]{1-5}、\hyperref[t:1-6]{1-6}、\hyperref[t:1-7]{1-7}、\hyperref[t:1-8]{1-8}、\hyperref[t:1-9]{1-9}、\hyperref[t:7-11]{7-11}}
+\lastR{\hyperref[u:BAS]{\id{P01-BAS}} & 基础组件与样式 & 提供表单、弹窗、虚拟列表和主题 & \hyperref[t:1-1]{1-1}、\hyperref[t:7-10]{7-10}}
+\end{grid}

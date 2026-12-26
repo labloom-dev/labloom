@@ -1,0 +1,47 @@
+\clearpage
+\subsection{外部接口关系}
+主进程提供的数据操作经 P02 的 \code{AppAPI} 调用。渲染进程直接使用 P04 的共享类型和纯函数。以日历为例，组件先从属性定义中选择可用的日期字段，再通过页面接口请求当前月份的数据。
+\diagram{boundary}{页面会话、文献面板和日历使用的外部接口}
+\topic{接口编号}本节按 \code{shared/app.ts} 的分组列出主要操作。组名与方法名合在一起确定接口，如 \code{pages.get}。附录~\ref{chap:api} 列出完整的方法清单。调用默认异步返回，事件接口以监听函数为输入，返回注销函数。第 5 章给出消息字段及其含义。
+\begin{grid}{页面及文献相关的外部接口分配}{P{.19}P{.235}P{.255}P{.32}}{组名及调用方 & 方法 & 输入 & 结果及用途}
+\R{\code{pages}\newline PSS、VIS & \code{get}、\code{readObjects} & 页面标识、待读对象标识 & 返回页面快照或局部数据，更新受影响的块。}
+\R{\code{pages}\newline PSS、PWB & \code{commitEdit}、\code{onChanged} & 编辑批次、历史来源、可选凭据和写入编号 & 提交结果决定是否需要确认。变更事件通知相关视图。}
+\R{\code{pages}\newline TBL、VBK、CAL、OVW & \code{viewIndex}、\code{trashIndex}、\code{calendarIndex}、\code{overviewIndex} & 视图条件、列、分组、日期范围或最近页面 & 返回有序标识、分组范围或日历行，按需读取可见内容。}
+\R{\code{attributes}\newline ATR、PGV & \code{definitions}、\code{define} & 属性标识、定义或空值、可选凭据 & 返回定义列表、变更影响或空值。}
+\R{\code{history}\newline PSS、CMD & \code{state}、\code{apply}、\code{onChanged} & 历史来源、方向、可选写入编号 & 更新撤销与重做状态，回放后重读页面。}
+\lastR{\code{papers}\newline PAP、RDR & \code{resources}、\code{annotate}、\code{position} & 文献、附件、选区或阅读位置 & 返回资源或批注页标识。位置写入完成后结束请求。}
+\end{grid}
+\clearpage
+\begin{grid}{应用、文件和订阅相关的外部接口分配}{P{.19}P{.235}P{.255}P{.32}}{组名及调用方 & 方法 & 输入 & 结果及用途}
+\R{\code{app}\newline APP、CMD、STG & \code{editorStarted}、\code{beforeQuit}、\code{getInfo} & 就绪消息、保存前检查和释放回调 & 就绪采用单向消息。检查回调以布尔值表示是否阻止操作。关于页读取运行版本。}
+\R{\code{startup}\newline APP & \code{getState}、\code{chooseWorkspace}、\code{openRecent} & 选择动作或最近条目的索引和打开时间 & 依据启动状态进入主窗口，或在引导页提示原因。}
+\R{\code{startup}\newline APP、PSR & \code{backup}、\code{openBackup}、\code{onTransfer}、\code{onRecovery}、\code{submitRecovery} & 传输监听器、恢复请求编号、未保存的页面及布局 & 展示进度、备份结果和恢复报告。发生故障时提交现场内容。}
+\R{\code{workspace}\newline TAB & \code{loadTabs}、\code{loadNavigation}、\code{saveTabs} & 布局树、视图参数、侧栏展开组和最近页面 & 加载结果先校验，再作为当前布局。保存完成后更新本地比较基准。}
+\R{\code{settings}\newline SHL、STG & \code{get}、\code{update}、\code{flush}、\code{onChanged} & 偏好补丁、待写修订号或监听函数 & 获得设置快照和保存结果，用修订号识别旧响应。}
+\R{\code{attachments}\newline MED、PAP & \code{choose}、\code{stagePaths}、\code{uploadChunk}、\code{releaseHandoffs} & 类型、路径列表、传输编号与字节块、文件编号 & 返回路径、临时附件和逐项失败原因。业务处理结束后释放临时交接。}
+\R{\code{timers}\newline NTC、APP & \code{settings}、\code{set}、\code{notices}、\code{onOpenNotice} & 页面、时间属性、提前秒数、启用状态 & 返回提醒设置或通知列表。系统通知触发打开页面事件。}
+\lastR{\code{feed}\newline FEED、OVW & \code{getState}、\code{getRows}、\code{getItem}、\code{importItem}、\code{onChanged} & 查询条件、条目标识、入库选择、监听函数 & 返回来源和条目、阅读详情或入库结果。变更事件触发刷新。}
+\end{grid}
+\topic{共享规则}P04 的 \code{calendarDefinitions} 校验日历字段，\code{repairTableFields} 修复过期列与查询条件。界面还使用共享的块结构、属性格式和时间换算规则。读写附件时，媒体组件使用受管附件地址，PDF 阅读器通过文献接口获取字节。
+
+\topic{错误传递}跨进程调用失败时，界面根据错误种类和当前语言显示原因。可恢复的表单保留用户输入。批量处理报告具体失败项，供用户逐项重试。
+\clearpage
+\subsection{内部接口}
+下表按调用方和提供方列出内部接口。表中的提供方标识和函数名共同构成方法编号。例如，PSS 的 \code{flush} 记作 \id{P01-PSS-flush}。组件属性、回调以及类实例的局部状态见第 4 章。
+\begin{grid}{导航、视图与写入过程的内部接口}{P{.17}P{.265}P{.27}P{.295}}{调用方 & 提供方与接口 & 输入 & 返回值或状态变化}
+\R{APP、GSR & CMD \code{runCommand} & 命令、可选目标标签 & 调用对应命令处理器。}
+\R{SBR、NTC、GSR & CMD \code{openPage} & 页面、分屏选项和锚点 & 选择或新建标签，登记定位请求。}
+\R{TAB、CMD & VRG \code{definitionFor} & 视图类型键 & 返回组件和标题等定义。}
+\R{CMD & TAB \code{addTab}、\code{activateTab} & 组和标签对象，或已有标签标识 & 布尔值表示添加或激活是否成功。}
+\R{标签栏 & TAB \code{moveTab}、\code{splitGroup} & 目标组及序号，或组及分屏方向 & 返回移动结果，或新组标识和失败时的空值。}
+\R{标签栏、视图 & TAB \code{removeTab}、\code{setViewParams} & 标签标识、视图参数 & 前者返回是否受理，后者更新参数。}
+\R{APP & TAB \code{restoreTabs}、\code{persistTabs} & 保存时可传入布局快照 & 异步恢复或保存。失败由调用方处理。}
+\R{APP、PSS & VIS \code{changed}、\code{register}、\code{settled} & 变更、读取器或标签标识 & 分发更新，注册返回注销函数，等待就绪返回布尔值。}
+\R{PGV、PAP & PSR \code{session}、\code{inspectPage} & 标签、页面、历史来源 & 取得会话，借用者还会收到释放函数。}
+\R{EDT & DOC \code{pageDocument}、\code{documentEdit} & 页面或两版编辑文档 & 返回编辑器文档或块级差异。}
+\R{EDT、PSR & PSS \code{stage}、\code{flush} & 变化字段或无参数 & 暂存后安排写入，主动提交返回完成状态。}
+\R{PSS & PWB \code{checkpoint}、\code{submit}、\code{take} & 发送函数、通知所带的写入编号 & 固定撤销边界，返回提交结果或回执匹配结果。}
+\R{TBL、CAL、PAP、FEED & PSR \code{write} & 异步业务动作 & 等待现有写入完成，返回动作的结果。}
+\R{APP、TAB & PSR \code{saveAll}、\code{closeSession} & 关闭时传标签标识 & 返回保存结果，决定是否继续关闭。}
+\lastR{PSS、TBL、ATR & CNF \code{confirmChange}、\code{confirmed}、\code{define} & 影响预览、提交回调或属性定义 & 用户取消时返回假，确认后用本次凭据重试。}
+\end{grid}

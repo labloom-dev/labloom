@@ -1,0 +1,36 @@
+% !TeX program = xelatex
+% Fandol uses the default OpenType script table.
+\AddToHook{package/xeCJK/after}{\defaultCJKfontfeatures{}}
+\documentclass[UTF8,zihao=-4,a4paper,oneside,fontset=fandol]{ctexrep}
+\newcommand{\docid}{LB-DDD-0001-P01}
+\newcommand{\versionid}{0.2}
+\newcommand{\baseline}{2560556}
+\newcommand{\teamname}{知织项目组}
+\newcommand{\issuedate}{2026 年 12 月 16 日}
+\input{styles/document}
+\begin{document}
+\hypersetup{pageanchor=false}
+\input{frontmatter/cover}
+\pagenumbering{Roman}
+\hypersetup{pageanchor=true}
+\input{frontmatter/revisions}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01-scope}
+\input{chapters/02-references}
+\input{chapters/03-structure}
+\input{chapters/03-interfaces}
+\input{chapters/03-runtime}
+\input{chapters/03-constraints}
+\input{chapters/04-shell}
+\input{chapters/04-tabs}
+\input{chapters/04-sessions}
+\input{chapters/04-editor}
+\input{chapters/04-views}
+\input{chapters/04-reading}
+\input{chapters/04-base}
+\input{chapters/05-data}
+\input{chapters/06-trace}
+\input{chapters/appendix}
+\end{document}

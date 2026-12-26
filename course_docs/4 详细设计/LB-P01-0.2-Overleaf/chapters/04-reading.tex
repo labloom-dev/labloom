@@ -1,0 +1,73 @@
+\clearpage
+\section{文献与订阅}
+\unit{PAP}{文献面板}{Knowledge/PaperPanel.svelte, Knowledge/libraryImport.svelte.ts}
+\shot{papers}{文献库的题录列与导入入口}{}
+\topic{从文献库进入}文献库复用 \unitref{TBL} 的查询和行选择逻辑。打开第一行“检索结果的相关性判断”后，文献面板通过页面会话取得题录，按附件标识读取 PDF。用户可以在右侧面板切换书目信息和批注，正文阅读区由 \unitref{RDR} 提供。
+\begin{grid}{文献面板的状态和资源}{P{.265}P{.24}P{.495}}{成员 & 依据 & 更新规则}
+\R{\code{fileId}、\code{source} & 附件标识、文件数据 & 从 \code{paper_files} 选择文件。调用 \code{readFile} 后核对请求序号，避免显示上一个文件。}
+\R{\code{annotations} & 页面与附件标识 & 调用 \code{resources} 取得批注。当前选中项已移除时，清空选择并处理正在编辑的批注。}
+\R{\code{positions} & 附件标识 & 优先读取本次会话记下的位置，其次使用页面的 \code{reading_position}。}
+\lastR{\code{fileError}、\code{annotationError} & 异常信息 & 分别显示文件和批注的读取错误。打开加密 PDF 时提供密码输入框。}
+\end{grid}
+\signature{PAP}{savePosition}{savePosition(state: ReaderViewState, current: ReaderSource): void}
+根据发出事件的阅读源找回文件标识。附件仍属本文献且面板允许写入时，记录本地位置，再调用 \code{papers.position} 保存页码、缩放、旋转角度及两个方向的滚动偏移。
+\casecheck{2-8}{在同一文献的两个附件间切换，重开后核对各自的阅读位置。}
+
+\clearpage
+\subsubsection{导入、核对和导出书目}
+\signature{PAP}{importPaperFiles}{importPaperFiles(source: HistorySource, options: ImportOptions): Promise<void>}
+\code{source} 标识本次操作的历史来源。\code{options} 可带目标页、拖入路径以及导入后的选择回调。用户在文献页追加附件时已有目标页，在文献库导入新文献时需要先核对题录。
+\begin{grid}{不同入口的候选与写入过程}{P{.205}P{.31}P{.485}}{入口 & 准备过程 & 用户确认与结果}
+\R{追加 PDF & \code{stagePaths} 暂存选中文件 & \code{importPrepared} 将可用文件交给目标文献。逐项显示失败文件名及原因。}
+\R{新建文献 & 逐个暂存文件，调用 \code{recognizePDF} & 汇集候选和识别报告，进入重复检查。结束时释放本次文件交接记录。}
+\R{输入 DOI & 以 DOI 和请求标识调用 \code{metadata} & 取得候选后按相同的规则核对。查询失败时保留原因，用户可更正标识再试。}
+\R{导入 BibTeX & 选择书目文件，逐份调用 \code{readBibTeX} & 把可解析的记录送入重复检查。语法错误和未处理的记录列入导入报告。}
+\lastR{刷新书目 & 读出带 DOI 的条目并重新查询 & 对照当前字段与候选字段，按用户选择提交差异。预览过期时重新比较。}
+\end{grid}
+\signature{PAP}{confirmImport}{confirmImport(candidates: PaperCandidate[], source: HistorySource, options?: ConfirmOptions): Promise<ConfirmedImport | null>}
+\topic{重复检查}调用 \code{duplicates} 取得可能重复的文献和当前工作区的会话编号。用户可复用现有记录、单独创建或跳过。例如已有文献缺少期刊名，用户选中期刊名后，界面把这项差异和复用决定一同交给 \code{writeBibliographies}。提交时带上会话编号，避免把结果写入刚切换的工作区。全部跳过或取消时返回空值。
+
+\topic{提交结果}提交时若比较依据发生变化，界面重新展示差异。成功后用返回的页面标识定位文献。启用全文下载时，对新建、尚无 PDF 且有全文地址的条目发起下载。附件失败可单独重试，已建立的文献页仍可打开。
+
+\topic{导出范围}文献库按当前索引或选中项取得顺序，笔记按引用范围取得文献。执行 \code{exportPapers} 前先保存各会话。导出 BibTeX 时显示逐项报告，生成参考文献时先展示预览，空结果提示没有可导出的文献。
+\casecheck{2-4}{复用已有题录并补齐期刊名，核对原有作者和用户未选择的字段。}
+
+\clearpage
+\unit{RDR}{PDF 阅读器}{Reader/Reader.svelte, ../../shared/content/pdfText.ts}
+\shot[.93]{read}{原文第一段的高亮和右侧批注}{}
+\topic{建立选区}阅读器按页读取字符及边界。拖动时根据起止字符形成矩形，松开指针后按提取顺序串联中心落在矩形内的字符。引文非空且至少有一个矩形时，向文献面板交出文件标识、页码、矩形、引文、上下文和提取器版本。
+
+\topic{保存高亮}文献面板调用 \code{prepareAnnotation} 检查原文，再通过 \code{annotate} 建立批注。请求返回时，若用户仍在阅读同一文件，面板选中新批注并打开编辑器。改色调用 \code{changeAnnotation}，删除通过 \code{deleteAnnotation} 核对影响。
+\signature{RDR}{goToHighlight}{goToHighlight(item: PaperAnnotation): void}
+先核对文件和矩形。页面尚在恢复时保存待定位项。就绪后把首个矩形中心转换到视口坐标。中心已在可见区时保持位置，否则滚动到目标。绘制时将矩形两角分别转换到当前视口，以较小坐标为起点，用差值的绝对值计算宽高。
+
+\topic{锚点失效}需求 5-4 的手动修复流程尚待实现。设计上应保留原引文和笔记，让用户在同一文件中重选文字，核对新旧引文后再替换锚点。取消或中途换文件时保留原关联。
+\casecheck{5-3}{放大并旋转页面，从批注列表回到高亮，再从高亮进入对应批注。}
+
+\clearpage
+\unit{FEED}{订阅视图}{Feed/FeedView.svelte, Feed/SourceForm.svelte, Feed/operations.ts}
+\shot[.9]{form}{添加来源并设置自动刷新间隔}{}
+\topic{编辑来源}用户可直接填写订阅地址或网站地址，也可选用预设来源，或按 arXiv 分类和关键词生成地址。图中新来源启用了自动刷新，间隔为 1 小时。已有来源沿用自己的名称、地址和刷新设置。表单在检查地址期间暂停重复提交。
+\begin{grid}{来源状态与操作}{P{.22}P{.27}P{.51}}{状态或字段 & 取值 & 处理方式}
+\R{\code{autoRefresh} & 布尔值，新建时为真 & 开启后显示间隔选项。默认值取自应用偏好，初始为 60 分钟，范围为 15 至 1440 分钟。}
+\R{\code{status} & 启用、暂停、取消 & 暂停或恢复后更新列表，恢复时发起刷新。取消订阅前先询问用户。}
+\lastR{\code{lastChecked}、\code{lastRefreshed} & 时间或空值 & 区分最近尝试与最近成功的时间。刷新失败时仍能查阅原有条目。}
+\end{grid}
+\signature{FEED}{saveSubscription}{saveSubscription(api: Pick<FeedAPI, "resolveSource" | "saveSource" | "discardSource">, input: FeedSourceInput, write: Write): Promise<string | null>}
+先调用 \code{resolveSource} 检查地址。用户取消选择时返回空值。取得结果后，经 \code{write} 调用 \code{saveSource}。若保存失败，调用 \code{discardSource} 放弃本次解析结果，保留表单并显示原因。成功后关闭表单，在订阅动态中切换到对应来源。
+\casecheck{1-2}{输入无效地址并重试，再检查提交前来源已取消时的提示。}
+
+\clearpage
+\subsubsection{阅读条目和手动入库}
+\shot{feed}{订阅动态中的来源、条目和阅读区}{}
+\topic{选择条目}视图以来源、关键词、已读条件和顺序调用 \code{getState}，按每批 96 项补读列表。键盘连续移动时先改变选中项，在停止移动后延迟 150 毫秒打开详情。请求前后都核对序号、查询条件和条目标识，避免快速切换时显示另一篇文章。
+
+\topic{阅读与返回}详情通过 \code{sanitizeContent} 筛选可显示的标签、图片和链接。打开未读项后更新已读状态。即使它因此离开未读集合，\code{keep} 仍保留正在阅读的条目。切换到下一条前记录阅读进度，来源提供摘要时可通过原文入口继续阅读。
+\signature{FEED}{importItem}{importItem(id: string, replace = false): Promise<void>}
+\begin{grid}{手动入库和附件下载的结果}{P{.25}P{.31}P{.44}}{当前情况 & 方法或返回值 & 界面行为}
+\R{已有可用文献 & \code{preparePaperImport} 返回 \code{pageId} & 打开所关联的文献页，结束本次操作。}
+\R{返回题录候选 & \code{confirmImport}、\code{feed.importItem} & 复用文献面板的查重和字段确认过程，提交后更新条目关联。}
+\R{需要下载全文 & \code{downloadPDF} 为真 & 用条目标识合并并发下载，取得文件后调用 \code{papers.attachFile}。}
+\lastR{附件下载失败 & \code{pdfStatus = failed} & 重新读取当前详情，显示原因和重试入口。文献页与条目的关联仍然保留。}
+\end{grid}
+\casecheck{1-9}{取消重复项确认，再执行一次入库并模拟附件失败，检查文献页是否可达。}

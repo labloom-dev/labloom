@@ -1,0 +1,22 @@
+\begin{tikzpicture}
+\tikzset{c/.style={basebox,minimum width=4.35cm,minimum height=1.96cm,rectangle split,rectangle split parts=2,rectangle split part fill={pale,paper},inner sep=4pt,rectangle split draw splits=true}}
+\node[c] (app) at (0,0) {\heiti APP\quad 应用外壳\nodepart{second}\footnotesize startup / saving\\\ttfamily run() \quad saveBefore()};
+\node[c] (tab) at (5.65,0) {\heiti TAB\quad 标签布局\nodepart{second}\footnotesize groups / layout\\\ttfamily addTab() \quad removeTab()};
+\node[c] (vrg) at (11.3,0) {\heiti VRG\quad 视图注册表\nodepart{second}\footnotesize views\\\ttfamily definitionFor()};
+\node[c] (vis) at (0,-3.32) {\heiti VIS\quad 标签读取协调\nodepart{second}\footnotesize views / departures\\\ttfamily focus() \quad settled()};
+\node[c] (psr) at (5.65,-3.32) {\heiti PSR\quad 会话注册\nodepart{second}\footnotesize sessions / inspections\\\ttfamily session() \quad saveAll()};
+\node[c] (pgv) at (11.3,-3.32) {\heiti PGV\quad 页面视图\nodepart{second}\footnotesize current / page\\\ttfamily onparams()};
+\node[c] (wb) at (0,-6.64) {\heiti PWB\quad 写入缓冲\nodepart{second}\footnotesize dirty / retry\\\ttfamily checkpoint() \quad flush()};
+\node[c] (pss) at (5.65,-6.64) {\heiti PSS\quad 页面会话\nodepart{second}\footnotesize state / writes\\\ttfamily stage() \quad flush()};
+\node[c] (edt) at (11.3,-6.64) {\heiti EDT\quad 编辑器\nodepart{second}\footnotesize editor / session\\\ttfamily applyInput()};
+\draw[dep] (app) -- (tab);
+\draw[dep] (tab) -- (vrg);
+\draw[dep] (app) -- node[nm,right]{分发变更} (vis);
+\draw[dep] (tab) -- node[nm,right]{请求关闭} (psr);
+\draw[dep] (vrg) -- node[nm,left]{映射页面组件} (pgv);
+\draw[dep] (pgv) -- (psr);
+\draw[dep] (psr) -- node[nm,right]{建立会话} (pss);
+\draw[dep] (pgv) -- node[nm,left]{装配} (edt);
+\draw[dep] (edt) -- (pss);
+\draw[dep] (pss) -- (wb);
+\end{tikzpicture}

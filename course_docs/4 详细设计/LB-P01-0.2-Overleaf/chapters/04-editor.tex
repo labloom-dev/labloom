@@ -1,0 +1,78 @@
+\clearpage
+\section{页面与编辑器}
+\unit{PGV}{页面视图}{Knowledge/PageView.svelte}
+\shot{page}{文献筛选记录的正文与页面属性}{}
+\topic{打开页面}标签宿主传入 \code{tabId}、页面参数和历史来源。视图用 \code{params.page.id} 取得会话，从 \code{current.state.page} 读取正文和属性。用户在图中更改任务状态时，属性面板把新值交给同一会话的 \code{attr}，正文仍保留原来的光标位置。
+\begin{grid}{页面类型与组件选择}{P{.215}P{.265}P{.52}}{判断依据 & 显示组件 & 交互规则}
+\R{普通页或批注页 & \code{Editor} & 根据 \code{showProperties} 展开属性面板。容器宽度不超过 850 像素时，面板移到正文下方。}
+\R{\code{kind = paper} & \code{PaperPanel} & 文献面板负责安排附件、阅读区、属性和批注。}
+\R{\code{kind = feed} & \code{FeedView} & 按来源页标识列出条目，在标题下显示反向链接。}
+\lastR{已回收或已清除 & \code{PageStatus} 或 \code{TargetPicker} & 已回收的页面提供恢复入口。页面被清除后释放会话，用户可在原标签另选页面。}
+\end{grid}
+\signature{PGV}{onparams}{onparams(params: ViewParams["page"]): void}
+页面被清除或无法访问时，用户可以在原标签中选择另一页。选定后，视图释放旧会话，用新的页面标识替换参数中的 \code{page}，再调用标签宿主传入的 \code{onparams}。宿主通过 \code{setViewParams} 更新当前标签，原有的属性面板开关保持不变。取消选择时，标签仍显示原页不可用的提示。
+
+\topic{切换与重读}当 \code{readingTabs} 包含当前标签时，状态栏显示正在同步，属性区暂停接受操作。若会话仍有待保存内容或请求正在发送，视图在 \code{dirtyPages} 登记标签和页面标识。隐藏标签前记录可见时的内容高度，使滚动范围在切换期间保持稳定。
+\casecheck{3-10}{恢复回收站中的页面，再从已经打开的标签核对正文和属性是否重新可用。}
+
+\clearpage
+\unit{EDT}{编辑器}{Editor/Editor.svelte}
+\shot[.78]{menu}{输入斜线命令后筛选视图块}{}
+\signature{EDT}{insertSuggestion}{insertSuggestion(index: number): void}
+用户输入“/视图”后，菜单列出匹配项。按回车或点击条目时，编辑器检查选项、命令范围和输入法状态。组字期间先让输入法处理按键。选中看板后，编辑器删除命令文字，按属性定义生成看板配置，把空段落替换为视图块。若段落另有正文，就在段落后插入，并选中新块。
+
+\topic{记录输入}编辑器在 \code{onTransaction} 中更新书签和选区。文档发生变化时，交给 \unitref{DOC} 比较前后内容。由会话重读引起的事务带有 \code{remoteEdit} 标记，界面应用变化后结束处理。普通输入交给 \code{session.stage}。插入视图块前后各设置一次检查点，让用户能单独撤销这次插入。
+
+\topic{移除与删除}编辑可能移除引用时，\code{session.review} 先检查影响。出现预览后，编辑器用逆向步骤还原待确认的改动，保留期间发生的位置变化。用户同意后重放步骤，取消时保留原文。块菜单中的“删除”将所选块标识交给 \code{pages.deleteBlock}，由确认框列出受影响的位置。
+\signature{EDT}{paste}{paste(synced: boolean): Promise<void>}
+粘贴前先保存当前编辑。用户选择同步粘贴时，编辑器调用 \code{pages.syncBlocks} 读取原块，目标失效时提示无法同步。选择独立副本时按剪贴板内容生成新块。提交成功后把光标移到插入处。
+\casecheck{4-5}{移除带引用的块位置，取消预览后核对原文和后续输入。}
+
+\clearpage
+\unit{DOC}{文档映射}{Editor/document.ts, Editor/transactions.ts, Editor/reconcile.ts}
+存储层按标识组织块，编辑器按出现位置显示块。同一段摘要可以在正文和附录里各出现一次。映射层保留这两个位置，让编辑器能把指针落在正确的一处，也让页面会话能按标识合并更新。
+\begin{grid}{块与文档节点之间的转换}{P{.25}P{.265}P{.485}}{函数 & 输入和返回值 & 转换规则}
+\R{\code{pageDocument} & \code{PageRecord} 到 \code{JSONContent} & 按顶层顺序展开块。对有子项的块递归构造子树，保留块标识和折叠状态。}
+\R{\code{indexDoc} & 文档节点到 \code{BlockIndex} & 记录每个标识的全部节点及位置。同一文档实例可复用已建好的索引。}
+\R{\code{blockData} & 文档节点到 \code{ContentBlock} & 读取块种类、内容和子项标识，把代码行、表格等节点转换成相应的内容结构。}
+\lastR{\code{patchDocument} & 编辑器当前状态及页面数据 & 把重读结果应用到文档，按位置映射调整选区，保留未受影响的节点。}
+\end{grid}
+\signature{DOC}{documentEdit}{documentEdit(before: DocNode, after: DocNode): DocumentEdit}
+\topic{差量计算}先为前后两版文档建立索引。遍历新索引时，每个标识取首个位置的节点，旧节点与新节点是同一对象时直接跳过。其余节点转换为块数据，新增或内容有变的块进入 \code{blocks}。最后逐项比较顶层标识序列。长度或顺序发生变化时，结果中带上新的 \code{pageChildren}。
+\begin{grid}{同一块出现在两处时的处理示例}{P{.225}P{.315}P{.46}}{用户操作 & 操作前后的标识 & 提交或显示结果}
+\R{修改同步内容 & 两处均使用 B & 标识插件协调两个位置的内容，差量中 B 出现一次。}
+\R{取消第二处同步 & 第二处由 B 改为 C & 为该位置分配新标识，子块沿用原标识。修改 C 的正文后，B 保留原文。}
+\R{移除第二处 & 父块的子项中少一个 B & 更新父块或顶层顺序。第一处仍可打开 B。}
+\lastR{删除 B & 提交 B 的标识 & 通过页面接口预览各处影响，按确认结果重读页面。}
+\end{grid}
+\casecheck{4-4}{在一处取消同步，再分别修改父块和子块，核对两处正文及子块的变化。}
+
+\clearpage
+\unit{EXT}{块扩展与节点视图}{Editor/viewNode.svelte.ts, Editor/formulaRender.ts, Editor/diagramRender.ts}
+\shot[.94]{formula}{正文中的公式与检索指标说明}{}
+\topic{节点职责}编辑器把块标识和内容交给对应的节点视图。引用节点按目标标识打开页面或块，代码块保留逐行文本，公式节点在源码与排版结果之间切换。读者看到的公式图形和嵌入视图由节点生成，页面保存原始表达式和视图配置。
+\signature{EXT}{renderFormula}{renderFormula(source: string, displayMode: boolean): FormulaResult}
+\code{displayMode} 区分行内与独立显示。函数按模式和源码查找缓存，命中时把此项移到末尾。未命中时调用 KaTeX，关闭受信任命令，返回 HTML 与 MathML，遇到语法错误则返回可显示的原因。缓存已有 4096 项时先移除最久未用的一项。
+\begin{grid}{节点视图的装载与更新}{P{.22}P{.29}P{.49}}{对象 & 触发条件 & 处理}
+\R{公式 & 进入或接近可见区 & 优先渲染可见公式，提前准备附近的公式。源码变更后更新对应请求。}
+\R{图表 & 源码或主题变化 & \code{queueDiagram} 排队渲染。检查外部图片引用，用严格模式生成 SVG，检查尺寸后显示。}
+\lastR{嵌入视图 & 进入上下各扩一屏的范围 & \code{viewNodes} 先预留高度，再挂载 \code{InlineView}。节点销毁时注销观察并卸载组件。}
+\end{grid}
+\casecheck{3-2}{输入并修改公式，检查错误反馈、滚动回看和再次打开时的显示。}
+
+\clearpage
+\unit{MED}{媒体插入}{Editor/mediaInsert.ts}
+用户可以从块菜单选文件，也可以把图片粘贴或拖进正文。文件传输期间，用户可能继续打字。\code{MediaInsertions} 为每次操作保存插入位置和传输进度，等文件准备好后，在更新过的位置插入内容。
+\begin{grid}{媒体插入任务的成员}{P{.245}P{.285}P{.47}}{成员 & 类型或初值 & 用途}
+\R{\code{anchor} & \code{MediaAnchor} & 拖放使用文档位置，粘贴和菜单使用选区书签。斜线命令还附带文字及起止位置。}
+\R{\code{cancel}、\code{transfer} & 取消控制器，传输标识初始为空 & 取消当前文件传输，过滤属于其他任务的进度事件。}
+\R{\code{files}、\code{failures} & 两个空数组 & 分别登记待释放的文件和逐项失败原因。}
+\lastR{\code{committing} & 初值为假 & 提交开始后固定本次差量，停止移动该任务的插入位置。}
+\end{grid}
+\signature{MED}{run}{run(editor: Editor, anchor: MediaAnchor, prepare: (job: MediaJob) => Promise<Insertion | undefined>): Promise<void>}
+\topic{准备文件}把任务放入 \code{jobs}，订阅 \code{onTransferProgress}。\code{collect} 逐个处理输入，为每个文件分配新的传输标识，记录序号、总数和字节数。路径输入由附件接口复制，内存中的图片按数据流分段上传。单项失败时保存文件名和原因，继续处理后面的文件。
+
+\topic{确定位置}每次文档改变后，\code{map} 按事务映射调整位置或书签。若以斜线命令发起，插入时先核对原范围内的文字。文字仍相同时删除命令。空段落可以直接替换，普通段落中间的粘贴会把正文分成左右两段，媒体块放在两段之间。
+
+\topic{提交与释放}通过 \code{session.action} 再次检查编辑器、页面及只读状态，计算差量，调用 \code{pages.commitEdit}。用户取消时，控制器通知正在传输的文件停止。无论成功、失败或取消，都移除任务、注销进度监听，并调用 \code{releaseHandoffs} 释放暂存文件的交接记录。
+\casecheck{7-11}{插入多份文件，传输时编辑前文并取消任务，核对进度、实际落点和错误列表。}

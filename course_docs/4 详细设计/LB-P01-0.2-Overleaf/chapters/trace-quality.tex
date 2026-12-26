@@ -1,0 +1,85 @@
+\clearpage
+\section{界面和外部接口要求}
+下表列出各项要求在界面上的检查位置。需求编号省略 NFR-，测试用例编号省略 LB-ST-。接口检查涉及其他包时，表中给出 P01 负责传入或接收的内容。
+\begin{grid}{可用性和跨包接口的检查位置}{P{.119}P{.232}P{.453}P{.196}}{要求 & P01 单元 & 观察内容 & 测试用例}
+\R{\id{UI01} & \unitref{BAS}、\unitref{CMD}、\unitref{STG} & 键盘操作、焦点、文字提示、语言和主题切换。 & 7-10、P08}
+\R{\id{UI02} & \unitref{EDT}、\unitref{EXT}、\unitref{DOC} & 引用和同步块的外观，复制、移除与删除的范围提示。 & UI02}
+\R{\id{UI03} & \unitref{APP}、\unitref{PSS}、\unitref{MED} & 进度、保存失败与部分失败的显示优先级。 & 7-11、7-8}
+\R{\id{UI04} & \unitref{PGV}、\unitref{TBL}、\unitref{CAL} & 从表格和日历打开同一页，核对标识及属性。 & UI04}
+\R{\id{UI05} & \unitref{EXT}、\unitref{TBL}、\unitref{CNF} & 引用的展开与收起，回收操作的文字入口和影响预览。 & UI05、4-1}
+\R{\id{UI06} & \unitref{GSR}、\unitref{CMD} & 搜索范围、匹配摘要、空结果和位置跳转。 & 7-4}
+\R{\id{I01} & \unitref{FEED}、\unitref{PAP} & 展示来源刷新、书目获取、取消和网络错误。 & 1-5、2-2}
+\R{\id{I02} & \unitref{RDR}、\unitref{PAP} & 传入 PDF 数据，处理密码、字符选区和坐标换算。 & 2-8、P02、Q04}
+\R{\id{I03} & \unitref{PSR}、\unitref{MED}、\unitref{APP} & 在保存、附件复制、回收和备份后接收服务结果。 & 8-4、3-8、2-1}
+\R{\id{I04} & \unitref{APP}、\unitref{STG}、\unitref{NTC} & 文件和目录选择、系统通知、语言与时区设置。 & I04、P08、7-10}
+\lastR{\id{I05} & \unitref{PAP}、\unitref{CMD}、\unitref{APP} & 区分书目文件、可恢复页面包与完整工作区备份。 & 2-1、2-3、2-9、P01、8-3}
+\end{grid}
+\topic{接口核对方法}例如核对 I02 时，先从 \unitref{PAP} 找到附件读取和解锁入口，再查 \unitref{RDR} 的选区与旋转处理。文件读取失败时观察面板提示，位置偏差用性能用例 P02 测量。
+
+\topic{尚待补充的入口}UI05 中的回收关系网络与 UI06 中的跨文献全文检索分别见需求 3-9 和 7-4。I05 中的页面包交换与局部恢复按需求 8-1 至 8-3 单独验收。
+
+\clearpage
+\section{性能与运行条件}
+第 3 章列出时延、帧率、资源占用等目标。下表按文档 [3] 的用例编号说明取样位置，便于测试时判断应记录哪个界面事件。
+\begin{grid}{性能验收与观察点}{P{.119}P{.232}P{.453}P{.196}}{要求 & P01 单元 & 观察内容 & 测试用例}
+\R{\id{P01} & \unitref{PAP}、\unitref{DOC}、\unitref{APP} & 核对导入前后的业务标识、作者顺序、正文及附件关联。 & P01}
+\R{\id{P02} & \unitref{RDR}、\unitref{CAL}、\unitref{NTC} & 核对时区和日期，测量同一 PDF 选区的边界偏差。 & P02}
+\R{\id{P03} & \unitref{EDT}、\unitref{PSS}、\unitref{PWB} & 分别记录首次反馈和停止输入后的保存时间。 & P03}
+\R{\id{P04} & \unitref{APP}、\unitref{TAB}、\unitref{VIS} & 从启动到可操作，从切换到可输入，记录大页面的滚动帧率。 & P04}
+\R{\id{P05} & \unitref{GSR}、\unitref{PSS} & 记录搜索首批结果和新提交内容首次可检索的时刻。 & P05}
+\R{\id{P06} & \unitref{RDR}、\unitref{PAP} & 本地 PDF 首屏绘制及相邻页切换。 & P06}
+\R{\id{P07} & \unitref{NTC}、\unitref{MED}、\unitref{FEED} & 分开记录到期派发、应用内通知和长任务进度。 & P07}
+\R{\id{P08} & \unitref{BAS}、\unitref{APP}、\unitref{STG} & 核对三种运行平台的显示、缩放、输入、时区和离线操作。 & P08}
+\R{\id{P09} & \unitref{TAB}、\unitref{VIS}、\unitref{STG} & 标签稳定后的内存、空闲 CPU 和历史上限。 & P09}
+\lastR{\id{P10} & \unitref{TAB}、\unitref{TBL}、\unitref{FEED} & 检查代表性工作区的列表、恢复标签数量和空间不足反馈。 & P10}
+\end{grid}
+\topic{显示缩放}P08 要求在 100\% 至 200\% 的缩放环境中检查显示。设置页提供的应用内缩放为 80\% 至 150\%。测试时分别记下系统缩放、应用缩放和 PDF 缩放，检查窗口缩小时确认、取消与恢复操作是否仍可见。
+
+\topic{容量与压力}常规样本用千块页记录首次可编辑时间，用万块页记录滚动和跨块选择。十万块单页用于探索性压力测试，应单独报告现象、样本数和耗时。
+
+\topic{时间测量}先在时钟连续运行时记录到期偏差，再关闭并重新打开应用，记录错过提醒的补发时间。两组样本分开统计。
+
+\clearpage
+\section{质量与数据要求}
+数据一致性由相关包共同保证。界面负责呈现影响范围，提交用户选择，并根据服务返回的结果继续操作或保留现场。
+\begin{grid}{质量、数据约束与界面响应}{P{.119}P{.232}P{.453}P{.196}}{要求 & P01 单元 & 观察内容 & 测试用例}
+\R{\id{Q01} & \unitref{PSS}、\unitref{PWB} & 以成功提交的版本核对重开后的正文。 & Q01}
+\R{\id{Q02} & \unitref{CNF}、\unitref{APP}、\unitref{PAP} & 显示失败对象和原因，提供可行的后续操作。 & Q02}
+\R{\id{Q03} & \unitref{APP}、\unitref{PSR} & 备份或恢复失败后保留原工作区和处理入口。 & Q03}
+\R{\id{Q04} & \unitref{FEED}、\unitref{RDR}、\unitref{EXT} & 重建订阅正文，检查 PDF 和图表内容的访问范围。 & Q04}
+\R{\id{Q05} & \unitref{CMD}、\unitref{MED} & 通过受控接口打开链接和选择文件，显示拒绝原因。 & Q05}
+\R{\id{Q06} & \unitref{CNF}、\unitref{APP} & 展示批量操作范围，核对保护备份和再次确认。 & Q06}
+\R{\id{Q07} & \unitref{FEED}、\unitref{PAP} & 由来源配置或用户操作发起网络请求。 & Q07}
+\R{\id{Q08} & \unitref{APP}、\unitref{CNF} & 区分权限失败、恢复目录和可供查看的诊断内容。 & Q08}
+\R{\id{Q09} & \unitref{APP}、\unitref{STG} & 启动与重开不主动连接 WebDAV 服务。 & Q09}
+\R{\id{D01} & \unitref{APP}、\unitref{TAB}、\unitref{FEED} & 按工作区恢复布局和已读状态，附件使用受管标识。 & D01}
+\R{\id{D02} & \unitref{DOC}、\unitref{RDR}、\unitref{PGV} & 以稳定标识呈现同步位置、引用和批注锚点。 & D02}
+\R{\id{D03} & \unitref{PSS}、\unitref{CNF}、\unitref{MED} & 确认影响后按提交结果处理正文和附件关联。 & 3-8、2-1、4-6}
+\R{\id{D04} & \unitref{MED}、\unitref{PAP}、\unitref{PSS} & 分别读取各页的附件及批注，核对撤销后关联。 & D04、4-6}
+\R{\id{D05} & \unitref{APP}、\unitref{PSR} & 版本不兼容时显示原因，保留原工作区入口。 & D05、8-5}
+\lastR{\id{D06} & \unitref{APP}、\unitref{CNF} & 区分工作区身份和路径，覆盖前核对修订与预览。 & D06、8-3}
+\end{grid}
+
+
+\clearpage
+\section{设计约束与维护}
+界面单元与接口之间的关系还可用于代码审查。下表说明从界面侧检查架构约束、可维护性和交付材料时的起点。
+\begin{grid}{设计约束及维护要求的检查位置}{P{.119}P{.232}P{.453}P{.196}}{要求 & P01 单元 & 观察内容 & 测试用例}
+\R{\id{C01} & \unitref{APP}、\unitref{CMD}、\unitref{PSR} & 核对应用入口、命令分派和业务写入经由的公开接口。 & C01}
+\R{\id{C02} & \unitref{DOC}、\unitref{TBL}、\unitref{CAL} & 核对正文、表格、日历使用相同的页面标识和属性定义。 & UI04、UI02、3-3}
+\R{\id{C03} & \unitref{APP}、\unitref{PSR} & 断网打开本地资料，检查工作区切换与占用提示。 & D06、Q09}
+\R{\id{O01} & \unitref{PSS}、\unitref{VIS}、\unitref{PAP} & 按需求编号定位组件、共享数据和处理方法。 & O01}
+\R{\id{O02} & \unitref{CMD}、\unitref{CNF} & 检查规划中的页面包阅读材料及缺失附件提示。 & O02}
+\R{\id{O03} & \unitref{APP}、\unitref{PSS}、\unitref{FEED} & 模拟时钟、订阅响应和写入失败，比较重复操作的结果。 & O03、3-7、7-9、8-3、7-2}
+\lastR{\id{O04} & \unitref{STG}、\unitref{CMD} & 核对发布版本、开源许可清单和操作帮助入口。 & O04}
+\end{grid}
+\subsection{从需求定位到方法}
+以 \id{LB-SRS-7-8} 的自动保存为例。先在第 6.1 节找到该行，进入 \unitref{PSS} 的 \code{flush}，查看会话何时尝试提交。若输入已登记但提交内容不符，再进入 \unitref{PWB}，对照发送批次和当前字段。
+
+若编辑器中显示新值、另一标签仍显示旧值，应同时查看 \unitref{VIS} 的待读集合与第 5 章的 \code{KnowledgeChange}。查看写入编号时，要区分发起提交的会话与其他读取该页的会话。
+
+\subsection{从异常核对预期结果}
+测试用例 \testref{7-8} 的实例 B 关注写入失败后的可见内容，实例 C 关注另一标签重读期间的输入与撤销。前者需要比较本地输入和已保存版本，后者需要记录离开、进入、重读完成三个时点。两种情况可以用同一页的两个标签分别复现。
+
+\topic{测试材料}涉及清空、恢复或中断写入的用例使用可重复建立的工作区副本。每次保存原始页面标识、关联附件和可见状态，便于对照操作前后的结果。
+
