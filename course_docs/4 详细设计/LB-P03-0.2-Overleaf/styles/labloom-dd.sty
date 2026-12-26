@@ -1,0 +1,166 @@
+% 知织（Labloom）CSCI详细设计说明书 版式与公用命令
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{styles/labloom-dd}[2026/12/01 Labloom detailed design]
+
+% ---------- 页面与字体 ----------
+\RequirePackage[a4paper,top=2.6cm,bottom=2.4cm,left=2.6cm,right=2.4cm,headheight=15pt]{geometry}
+\RequirePackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular}[Extension=.otf,Scale=0.92,BoldFont=lmmonolt10-bold.otf]
+\linespread{1.35}
+\setlength{\parskip}{2pt}
+
+\RequirePackage{xcolor}
+\definecolor{lbline}{HTML}{444444}
+\definecolor{lbfill}{HTML}{F2F2F2}
+\definecolor{lbhead}{HTML}{E4E4E4}
+
+% ---------- 标题格式：1 范围 / 1.1 标识 ----------
+\ctexset{
+  chapter = {
+    name = {,},
+    number = \arabic{chapter},
+    format = \heiti\zihao{3}\bfseries,
+    aftername = \quad,
+    beforeskip = 12pt,
+    afterskip = 18pt,
+    pagestyle = lbdoc
+  },
+  section = {
+    format = \heiti\zihao{4}\bfseries,
+    aftername = \quad,
+    beforeskip = 12pt,
+    afterskip = 6pt
+  },
+  subsection = {
+    format = \heiti\zihao{-4}\bfseries,
+    aftername = \quad,
+    beforeskip = 10pt,
+    afterskip = 4pt
+  },
+  subsubsection = {
+    format = \heiti\zihao{-4},
+    aftername = \quad,
+    beforeskip = 8pt,
+    afterskip = 3pt
+  },
+  paragraph = {
+    format = \heiti\zihao{5},
+    aftername = \quad,
+    runin = false,
+    beforeskip = 6pt,
+    afterskip = 2pt
+  },
+  subparagraph = {
+    format = \heiti\zihao{5},
+    aftername = \quad,
+    runin = false,
+    indent = 0pt,
+    beforeskip = 6pt,
+    afterskip = 2pt
+  }
+}
+\setcounter{secnumdepth}{5}
+\setcounter{tocdepth}{2}
+
+% ---------- 页眉页脚 ----------
+\RequirePackage{fancyhdr}
+\fancypagestyle{lbdoc}{
+  \fancyhf{}
+  \fancyhead[L]{\small 知织（Labloom）CSCI详细设计说明书}
+  \fancyhead[R]{\small \lbdocid}
+  \fancyfoot[C]{\small \thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+}
+\pagestyle{lbdoc}
+
+
+% ---------- 图表编号：图3.1-1、表3.1-1 ----------
+\RequirePackage{caption}
+\captionsetup{font=small,labelsep=space,skip=4pt}
+\captionsetup[table]{position=top}
+\counterwithin*{figure}{chapter}
+\counterwithin*{table}{chapter}
+\counterwithin*{figure}{section}
+\counterwithin*{table}{section}
+% 章下无节时按章编号（图2-1），否则按节编号（图3.1-1）
+\newcommand{\lbfloatprefix}{\ifnum\value{section}=0 \thechapter\else\thesection\fi}
+\renewcommand{\thefigure}{\lbfloatprefix-\arabic{figure}}
+\renewcommand{\thetable}{\lbfloatprefix-\arabic{table}}
+
+% ---------- 表格 ----------
+\RequirePackage{array}
+\RequirePackage{longtable}
+
+\RequirePackage{colortbl}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{6pt}
+\renewcommand{\arraystretch}{1.25}
+% P{比例}：按版心宽度分配的左对齐列，各列比例之和取 1
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep-1.55\arrayrulewidth\relax}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep-1.55\arrayrulewidth\relax}}
+% dtable{标题}{列格式}{表头}：跨页网格表，续页重复表头
+\newenvironment{dtable}[3]{%
+  \par\small
+  \begin{longtable}{#2}
+    \caption{#1}\\
+    \hline\rowcolor{lbhead} #3 \\ \hline
+    \endfirsthead
+    \multicolumn{1}{l}{\footnotesize 续表}\\
+    \hline\rowcolor{lbhead} #3 \\ \hline
+    \endhead
+    \hline
+    \endfoot
+    \hline
+    \endlastfoot
+}{%
+  \end{longtable}%
+}
+
+% ---------- 代码标识符（可在下划线、点、斜杠处断行） ----------
+\RequirePackage[obeyspaces,spaces]{url}
+\def\UrlBreaks{\do\.\do\/\do\_\do\-\do\(\do\,\do\:\do\<\do\|}
+\def\UrlFont{\ttfamily\small}
+\DeclareUrlCommand\code{\def\UrlFont{\ttfamily}}
+\DeclareUrlCommand\file{\def\UrlFont{\ttfamily}}
+% 含中文的路径不能用 url 命令（其按数学字符排版），改用普通等宽字体
+\newcommand{\cjkpath}[1]{\texttt{\detokenize{#1}}}
+
+% ---------- 引用文档：\docref{键} 输出 [序号] ----------
+\newcounter{lbref}
+\newcommand{\refdoc}[1]{\refstepcounter{lbref}\label{#1}[\thelbref]}
+\newcommand{\docref}[1]{[\ref{#1}]}
+
+% ---------- 列表 ----------
+\RequirePackage{enumitem}
+\setlist{nosep,leftmargin=2em}
+
+% \blk{...}：段首方括号标签，对应模板中的【系统背景】等
+\newcommand{\blk}[1]{\par\noindent{\heiti 【#1】}\par}
+
+% ---------- 方法说明（模板4.X.2.6） ----------
+% \begin{method}{名称}{唯一标识符} … \end{method}，内部用 \mitem{原型} 后接内容
+\newenvironment{method}[2]{%
+  \par\smallskip\noindent{\heiti 【名称】}\code{#1}\quad{\small 标识：\code{#2}}\par
+  \begin{list}{}{\leftmargin=1.5em\itemsep=1pt\parsep=0pt\topsep=1pt}
+}{%
+  \end{list}\smallskip
+}
+\newcommand{\mitem}[1]{\item[]{\heiti 【#1】}}
+
+% ---------- 图 ----------
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.multipart,shapes.misc,fit,calc,backgrounds,matrix}
+
+\input{styles/uml-tikz.tex}
+
+% ---------- 超链接与书签 ----------
+\RequirePackage[hidelinks,bookmarksnumbered,bookmarksopen]{hyperref}
+\renewcommand{\theHfigure}{\thesection.\arabic{figure}}
+\renewcommand{\theHtable}{\thesection.\arabic{table}}
+
+\RequirePackage{xurl}
+\endinput

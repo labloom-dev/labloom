@@ -1,0 +1,12 @@
+% 依据模块之间的直接调用，将 21 个实现单元按业务职责分组。
+\begin{tikzpicture}[font=\small]
+  \node[cls=3.6cm] (app) at (0,0) {\umlname{module}{会话与启动}\nodepart{second}
+    应用入口、启动、会话\\退出流程、应用设置};
+  \node[cls=3.6cm] (business) at (5,0) {\umlname{module}{业务服务}\nodepart{second}
+    订阅、文献、附件\\定时、调度、工作区设置};
+  \node[cls=3.6cm] (knowledge) at (10,0) {\umlname{module / class}{知识服务}\nodepart{second}
+    记录、视图、属性、编辑、草稿、提交、保留、永久删除、历史、变更通知};
+  \draw[dep] (app) -- node[lab,above]{初始化} (business);
+  \draw[dep] (business) -- node[lab,above]{读写} (knowledge);
+  \draw[dep] (app.south) -- ++(0,-0.85) -| node[lab,pos=0.25]{初始化记录、清理孤立对象} (knowledge.south);
+\end{tikzpicture}

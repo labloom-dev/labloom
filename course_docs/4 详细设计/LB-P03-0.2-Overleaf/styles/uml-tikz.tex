@@ -1,0 +1,40 @@
+% UML 图元：包、类（模块）、依赖与关联
+\tikzset{
+  lbbase/.style={draw=lbline, fill=lbfill, line width=0.5pt, font=\small, align=center},
+  % 包：带标签页的矩形
+  pkg/.style={lbbase, minimum height=0.95cm, minimum width=2.7cm, inner sep=5pt,
+    append after command={\pgfextra{%
+      \draw[draw=lbline, fill=lbfill, line width=0.5pt]
+        (\tikzlastnode.north west) rectangle ++(0.75,0.2);}}},
+  % 外部包（本图所述 CSCI 之外）
+  extpkg/.style={pkg, fill=white, dashed},
+  % 类或模块：两栏
+  cls/.style={lbbase, rectangle split, rectangle split parts=2,
+    rectangle split part fill={lbhead,lbfill}, inner sep=3.5pt, text width=#1},
+  cls/.default=3.6cm,
+  % 只有名称的类
+  cls1/.style={lbbase, fill=lbhead, inner sep=4pt, minimum height=0.8cm, text width=#1},
+  cls1/.default=3.2cm,
+  % 外部类（其他包提供）
+  extcls/.style={cls1=#1, fill=white, dashed},
+  extcls/.default=3.2cm,
+  % 依赖（使用方指向提供方）
+  dep/.style={-{Straight Barb[length=5pt]}, dashed, draw=lbline, line width=0.5pt},
+  % 关联与调用
+  rel/.style={-{Straight Barb[length=5pt]}, draw=lbline, line width=0.5pt},
+  % 组合（菱形在整体一端）
+  comp/.style={{Diamond[length=7pt,width=5pt]}-, draw=lbline, line width=0.5pt},
+  % 连线标注
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center},
+  % 包含若干类的分组框
+  group/.style={draw=lbline!70, dashed, rounded corners=2pt, inner sep=7pt},
+  grouplabel/.style={font=\scriptsize\heiti, anchor=south west, inner sep=2pt},
+  % 活动图
+  act/.style={lbbase, rounded corners=6pt, minimum height=0.75cm, inner sep=4pt, text width=#1},
+  act/.default=3.4cm,
+  decision/.style={lbbase, diamond, aspect=2, inner sep=1pt, font=\scriptsize},
+  startnode/.style={circle, fill=lbline, minimum size=8pt, inner sep=0pt},
+  endnode/.style={circle, draw=lbline, double, double distance=1.5pt, fill=lbline, minimum size=8pt, inner sep=0pt}
+}
+% \umlcls[选项]{名称}{构造型}{类名}{方法} → 两栏类框
+\newcommand{\umlname}[2]{{\scriptsize «#1»}\\{\bfseries #2}}
