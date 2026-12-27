@@ -1,9 +1,10 @@
 import { pageHistory, workspaceHistory } from "./support/history";
-import { knowledgeServices, historyServices, paperServices, purgeServices, session, type Knowledge, type History, type Papers, type Purge } from "./support/session";
+import { knowledgeServices, historyServices, paperServices, purgeServices, session, type Knowledge, type History, type Papers, type Purge, events } from "./support/session";
 import { hasFailure } from "./failures";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, unlinkSync, writeFileSync } from "node:fs";
+import fs, { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { createWorkspace, openWorkspace } from "./support/session";
@@ -301,6 +302,56 @@ test("a failed permanent deletion rolls back rows and keeps every page's history
     assert.deepEqual(history.state(pageHistory(other.id)), before);
     assert.deepEqual(history.state(workspaceHistory), trash);
 });
+test("a staged attachment that cannot be unlinked leaves committed deletion and notifications intact", async t => {
+    const { service, purge, papers, id, file, info, path } = await annotated(t);
+    const second = join(info.path, "second.pdf");
+    writeFileSync(second, readFileSync(path));
+    await papers.importFile(second, id);
+    const directory = join(info.path, "attachments");
+    const removed = readdirSync(directory);
+    assert.equal(removed.length, 2);
+    confirm(token => service.trash([id], workspaceHistory, token));
+    const changed: string[] = [];
+    t.after(events.subscribe(event => {
+        if (event.type === "knowledge") changed.push(...(event.change.purged ?? []));
+    }));
+    const unlink = fs.unlinkSync;
+    const log = t.mock.method(console, "error", () => {});
+    const blocked = t.mock.method(fs, "unlinkSync", (name: fs.PathLike) => {
+        if (String(name).startsWith(file + ".purge-")) throw Object.assign(new Error("File still in use"), { code: "EACCES" });
+        unlink(name);
+    });
+    syncBuiltinESMExports();
+    try {
+        assert.ok(erase(purge, [id]).includes(id));
+        assert.ok(changed.includes(id));
+        assert.equal(service.resolve({ kind: "page", id }), null);
+        const [staged] = readdirSync(directory);
+        assert.deepEqual(readdirSync(directory), [staged]);
+        assert.ok(staged.startsWith(removed.find(name => file.endsWith(name))! + ".purge-"));
+        assert.equal(log.mock.callCount(), 1);
+    }
+    finally {
+        blocked.mock.restore();
+        syncBuiltinESMExports();
+    }
+    session.close();
+    openWorkspace(info.path);
+    assert.deepEqual(readdirSync(directory), []);
+    assert.equal(knowledgeServices().resolve({ kind: "page", id }), null);
+});
+
+test("opening restores a staged attachment when the permanent deletion did not commit", async t => {
+    const { file, info, id } = await annotated(t);
+    const content = readFileSync(file), staged = file + ".purge-" + randomUUID();
+    session.close();
+    renameSync(file, staged);
+    openWorkspace(info.path);
+    assert.equal(existsSync(staged), false);
+    assert.deepEqual(readFileSync(file), content);
+    assert.equal((await paperServices().resources(id)).files.length, 1);
+});
+
 test("menus and default dispatch share a translated command table", () => {
     const zh = createI18n("zh-CN"), en = createI18n("en");
     const menus = commandMenus("win");
