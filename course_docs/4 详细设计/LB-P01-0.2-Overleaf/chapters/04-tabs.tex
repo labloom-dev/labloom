@@ -14,14 +14,16 @@
 \R{\code{feed} & \code{FeedView} & 订阅动态 & 是 & 工作区}
 \R{\code{settings} & \code{Settings} & 应用设置 & 是 & 工作区}
 \R{\code{keybindings} & \code{Keybindings} & 键盘快捷方式 & 否 & 工作区}
+\R{\code{help} & \code{Help} & 使用帮助 & 否 & 工作区}
+\R{\code{licenses} & \code{Licenses} & 第三方许可 & 否 & 工作区}
 \lastR{\code{about} & \code{About} & 版本信息 & 否 & 工作区}
 \end{grid}
 \signature{VRG}{definitionFor}{definitionFor<K extends keyof ViewParams>(type: K): Definition<K>}
-例如，\code{definitionFor("papers")} 返回表格组件和文献库标题。标题栏根据定义加入表格操作。切到回收站时，宿主复用同一种组件，改用回收范围和相应的操作菜单。设置、快捷键和关于三个页面由 \code{Standalone} 适配标签宿主。
+例如，\code{definitionFor("papers")} 返回表格组件和文献库标题。标题栏根据定义加入表格操作。切到回收站时，宿主复用同一种组件，改用回收范围和相应的操作菜单。设置、快捷键、帮助、许可和关于页面由 \code{Standalone} 适配标签宿主。
 
 \topic{标题更新}页面标签通过 \code{pageTitle} 订阅读取结果。用户改标题时，页面会话发布新值，较早发出的查询不能再用旧标题覆盖它。内置视图的标题跟随当前语言变化。
 
-\topic{历史来源}对页面和视图块的业务修改归入所属页。其他注册项提供工作区历史来源，是否可撤销还要查询当前历史状态。普通的切换标签操作记录在浏览顺序中。
+\topic{历史来源}对页面和视图块的业务修改归入所属页。其他注册项提供工作区历史来源，是否可撤销还要查询当前历史状态。\code{navigateTabs} 按全局顺序前进或后退，跳过已关闭的标签。重启后重新记录。
 \casecheck{7-9}{同一页面在两个标签里打开时，核对两处撤销之后显示的内容。}
 
 \clearpage
@@ -36,7 +38,7 @@
 \lastR{\code{setViewParams} & 标签、视图参数 & 找到标签后替换参数，随后由外壳安排布局保存。}
 \end{grid}
 \signature{TAB}{removeTab}{removeTab(id: TabID): boolean}
-存在该标签时返回真，并启动异步关闭。重复请求复用同一关闭任务。\code{closeOne} 等待会话保存成功，随后把视图、原组和序号记入关闭记录，再清除锚点。若关闭的是活动项，优先选择右侧相邻项，其次选择左侧项。保存失败时标签保留在原组。
+存在该标签时返回真，并启动异步关闭。重复请求复用同一关闭任务。\code{closeOne} 等待会话保存成功，随后把视图、原组和序号记入关闭记录，再清除锚点。若关闭的是活动项，优先选择右侧相邻项，其次选择左侧项。保存失败时标签保留在原组。\code{closeGroup} 依次关闭组内标签，全部关闭后移除该组，唯一的标签组保留。
 \casecheck{7-5}{跨组移动、连续请求关闭和关闭前保存失败时，核对标签顺序与未保存标记。}
 
 \clearpage

@@ -27,7 +27,7 @@
 \signature{PAP}{confirmImport}{confirmImport(candidates: PaperCandidate[], source: HistorySource, options?: ConfirmOptions): Promise<ConfirmedImport | null>}
 \topic{重复检查}调用 \code{duplicates} 取得可能重复的文献和当前工作区的会话编号。用户可复用现有记录、单独创建或跳过。例如已有文献缺少期刊名，用户选中期刊名后，界面把这项差异和复用决定一同交给 \code{writeBibliographies}。提交时带上会话编号，避免把结果写入刚切换的工作区。全部跳过或取消时返回空值。
 
-\topic{提交结果}提交时若比较依据发生变化，界面重新展示差异。成功后用返回的页面标识定位文献。启用全文下载时，对新建、尚无 PDF 且有全文地址的条目发起下载。附件失败可单独重试，已建立的文献页仍可打开。
+\topic{提交结果}提交时若比较依据变化，界面重新展示差异。成功后按返回的页面标识定位文献。下载时优先用已知地址，缺少地址才调用 \code{papers.findPDF} 查找论文网页。未找到时自动任务跳过，手动下载提示无可用文件。书目保留，可重试。
 
 \topic{导出范围}文献库按当前索引或选中项取得顺序，笔记按引用范围取得文献。执行 \code{exportPapers} 前先保存各会话。导出 BibTeX 时显示逐项报告，生成参考文献时先展示预览，空结果提示没有可导出的文献。
 \casecheck{2-4}{复用已有题录并补齐期刊名，核对原有作者和用户未选择的字段。}
@@ -35,13 +35,15 @@
 \clearpage
 \unit{RDR}{PDF 阅读器}{Reader/Reader.svelte, ../../shared/content/pdfText.ts}
 \shot[.93]{read}{原文第一段的高亮和右侧批注}{}
+\topic{文内查找}阅读器通过 PDF.js 的 \code{PDFFindController} 在当前文件中定位匹配项。切换文件时重置查找对象，结果不进入工作区全局搜索。
+
 \topic{建立选区}阅读器按页读取字符及边界。拖动时根据起止字符形成矩形，松开指针后按提取顺序串联中心落在矩形内的字符。引文非空且至少有一个矩形时，向文献面板交出文件标识、页码、矩形、引文、上下文和提取器版本。
 
 \topic{保存高亮}文献面板调用 \code{prepareAnnotation} 检查原文，再通过 \code{annotate} 建立批注。请求返回时，若用户仍在阅读同一文件，面板选中新批注并打开编辑器。改色调用 \code{changeAnnotation}，删除通过 \code{deleteAnnotation} 核对影响。
 \signature{RDR}{goToHighlight}{goToHighlight(item: PaperAnnotation): void}
 先核对文件和矩形。页面尚在恢复时保存待定位项。就绪后把首个矩形中心转换到视口坐标。中心已在可见区时保持位置，否则滚动到目标。绘制时将矩形两角分别转换到当前视口，以较小坐标为起点，用差值的绝对值计算宽高。
 
-\topic{锚点失效}需求 5-4 的手动修复流程尚待实现。设计上应保留原引文和笔记，让用户在同一文件中重选文字，核对新旧引文后再替换锚点。取消或中途换文件时保留原关联。
+\topic{锚点失效}文字与区域高亮均可调整范围，\code{moveAnnotation} 提交原位置和新选区。批注页可“定位原文”。附件移除后，文献侧栏单列相关批注。失效锚点的手动修复（5-4）列入后续版本。
 \casecheck{5-3}{放大并旋转页面，从批注列表回到高亮，再从高亮进入对应批注。}
 
 \clearpage

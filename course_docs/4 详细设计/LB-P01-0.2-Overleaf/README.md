@@ -1,15 +1,15 @@
 # 知织（Labloom）界面表示包详细设计说明书
 
-本目录是 LB-P01 的 0.2 版独立分册，文档编号为 LB-DDD-0001-P01。主文件为 `LB-P01.tex`。正文采用课程 CSCI 详细设计说明书模板的六章结构，另有术语和公开接口两个附录。
+本目录是 LB-P01 的 0.3 版独立分册，文档编号为 LB-DDD-0001-P01。主文件为 `LB-P01.tex`。正文采用课程 CSCI 详细设计说明书模板的六章结构，另有术语和公开接口两个附录。
 
 ## 编译
 
 在 Overleaf 中将 ZIP 导入为新项目，主文档选 `LB-P01.tex`，编译器选 XeLaTeX。中文使用 Fandol 字体。插图、封面、目录样式和各章源文件随项目提供。
 
-本地可在本目录执行以下命令。生成的 PDF 和 SyncTeX 文件位于 `.build/`。
+本地可在本目录执行以下命令。生成的 PDF 和 SyncTeX 文件位于 `../../../.local/course-docs/LB-P01/`。
 
 ```sh
-latexmk -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error -outdir=.build LB-P01.tex
+latexmk -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error -outdir=../../../.local/course-docs/LB-P01 LB-P01.tex
 ```
 
 若直接使用 XeLaTeX，请重复编译到页码、交叉引用和长表列宽稳定。源文件使用 UTF-8。编译需要含 ctex、Fandol、TeX Gyre、Latin Modern、TikZ 和 latexmk 的 TeX Live 环境。
@@ -32,8 +32,8 @@ latexmk -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error -outdir=.bui
 
 ## 资料范围
 
-分册采用需求 0.5、概要设计 1.8、系统测试用例及记录表 0.4 和仓库提交 `2560556`。初稿分给 P01 的 62 项功能需求保留原编号。为便于联调，第 6 章还列出计划刷新、条目归并、完整备份的界面配合工作，以及页面包导出、导入和局部恢复的规划，共对应当前需求表的 68 项。非功能要求另按 43 个编号追踪。
+分册采用需求 0.6、概要设计 1.9、系统测试用例及记录表 0.7 和仓库提交 `5d5163a`。第 6 章追踪 68 项功能需求及 43 项非功能要求。5-4、7-13、8-3 和 7-4 的 PDF 全文检索列入后续版本。附录 B 按 13 组列出 173 个方法。
 
-章节写法参考仓库 `docs/问题求解实战示例/4 详细设计/往届详细设计例子/` 中王浩立和李天夫的界面包分册。界面预览用知织的 Svelte 组件在 Chromium 中渲染，采用模拟的 AppAPI、演示工作区和示例 PDF。为完整呈现恢复对话框的列表圆点，截图时将列表起始缩进调到 24 像素。操作截图与核对场景用于解释设计，实际测试结果以系统测试记录为准。
+章节写法参考仓库 `course_docs/4 详细设计/示例/` 中王浩立和李天夫的界面包分册。沿用 0.2 版的界面预览，使用知织的 Svelte 组件在 Chromium 中渲染，采用模拟的 AppAPI、演示工作区和示例 PDF。为完整呈现恢复对话框的列表圆点，截图时将列表起始缩进调到 24 像素。操作截图与核对场景用于解释设计，实际测试结果以系统测试记录为准。
 
 更新图后应先查看导出 PDF 中的整图，再放大核对文字、图标、连线、箭头及边框。

@@ -1,5 +1,5 @@
 \section{窗口、工作区与设置}
-表中按 \code{AppAPI} 的 11 个分组列出 140 个方法，包含请求、单向消息和事件订阅。组名及方法名与 \code{shared/} 下相应目录的 \code{ipc.ts} 一致。“调用单元”指发起操作或接收事件的主要单元。
+表中按 \code{AppAPI} 的 13 个分组列出 173 个方法，包含请求、单向消息和事件订阅。组名及方法名与 \code{shared/} 下相应目录的 \code{ipc.ts} 一致。“调用单元”指发起操作或接收事件的主要单元。
 \begin{grid}{窗口、工作区与设置的接口分配}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
 \R{\code{app} & \code{getInfo} & \unitref{STG} & 返回应用、运行环境及操作系统版本。}
 \R{\code{app} & \code{onCommand}、\code{openDevTools}、\code{toggleFullscreen}、\code{quit} & \unitref{APP}、\unitref{CMD} & 接收菜单命令，发送开发工具、全屏及退出请求。}
@@ -70,10 +70,30 @@
 \R{\code{feed} & \code{preparePaperImport}、\code{importItem} & \unitref{FEED}、\unitref{PAP} & 检查已有文献或获取候选，提交选择并读取入库结果和下载标记。}
 \R{\code{feed} & \code{fetchPDF}、\code{openItem} & \unitref{FEED} & 下载条目关联的 PDF，或请求在外部打开原文。}
 \R{\code{feed} & \code{onChanged} & \unitref{FEED}、\unitref{OVW} & 接收订阅更新信号，重新加载可见列表和未读摘要。}
-\R{\code{timers} & \code{settings}、\code{set} & \unitref{NTC}、\unitref{PGV} & 读取页面的提醒设置。按页面、时间属性和提前秒数启用或停用。}
+\R{\code{timers} & \code{settings}、\code{set} & \unitref{NTC}、\unitref{PGV} & 读取页面的提醒设置。按提醒编号新建、修改、启用或停用，时刻可为提前量或指定时间。}
 \R{\code{timers} & \code{notices}、\code{unreadCount} & \unitref{NTC} & 展开时取得通知记录，收起时读取未读总数。}
-\R{\code{timers} & \code{readNotice}、\code{unreadNotice}、\code{readAllNotices} & \unitref{NTC} & 按通知键更新一项的阅读状态，或把全部通知标为已读。}
+\R{\code{timers} & \code{readNotice}、\code{unreadNotice}、\code{readAllNotices} & \unitref{NTC} & 按通知编号更新一项的阅读状态，或把全部通知标为已读。}
 \R{\code{timers} & \code{clearNotice}、\code{clearAllNotices} & \unitref{NTC} & 清除指定通知或全部通知记录，随后刷新显示。}
 \lastR{\code{timers} & \code{onOpenNotice} & \unitref{APP}、\unitref{NTC} & 接收用户点击系统通知时传来的页面标识，打开对应页面。}
 \end{grid}
 
+
+\clearpage
+\section{工作区管理、后台操作与页面交换}
+\begin{grid}{工作区、页面与文件操作的补充接口}{P{.155}P{.315}P{.16}P{.37}}{接口组 & 方法 & 调用单元 & 输入与结果}
+\R{\code{app} & \code{hasChromiumLicense}、\code{openChromiumLicense} & \unitref{STG} & 查询 Chromium 许可是否可用，打开许可文件。}
+\R{\code{startup} & \code{createLocation}、\code{browseCreateLocation}、\code{previewCreateWorkspace} & \unitref{APP} & 读取、选择父目录，按名称预览新路径。}
+\R{\code{startup} & \code{createWorkspace}、\code{closeWorkspace} & \unitref{APP} & 在父目录下新建子工作区或关闭活动工作区。}
+\R{\code{workspace} & \code{listSavedViews}、\code{onSavedViewsChanged} & \unitref{SBR}、\unitref{TBL} & 读取已保存视图并订阅列表变化。}
+\R{\code{workspace} & \code{createSavedView}、\code{updateSavedView}、\code{copySavedView} & \unitref{TBL} & 创建、更新或复制查询及列配置。}
+\R{\code{workspace} & \code{renameSavedView}、\code{pinSavedView}、\code{deleteSavedView} & \unitref{TBL}、\unitref{SBR} & 按标识重命名、固定或删除视图。}
+\R{\code{settings} & \code{change} & \unitref{STG} & 提交补丁，取得影响预览或确认后的结果。}
+\R{\code{pages} & \code{relatedPages}、\code{restoreRelated} & \unitref{TBL} & 读取关联页，按选中集合与凭据预览或恢复。}
+\R{\code{papers} & \code{findPDF} & \unitref{PAP} & 按文献、会话与请求标识查找 PDF，未找到时返回空值。}
+\R{\code{papers} & \code{moveAnnotation} & \unitref{PAP}、\unitref{RDR} & 按原位置、新选区和模式调整高亮范围。}
+\R{\code{timers} & \code{preview}、\code{remove}、\code{systemDeliveryFailed} & \unitref{NTC} & 预览到期时间、移除指定提醒、读取系统通知投递失败标志。}
+\R{\code{operations} & \code{list}、\code{onChange}、\code{space} & \unitref{APP} & 读取和订阅操作列表，查询空间占用。}
+\R{\code{operations} & \code{cancel}、\code{clearFinished} & \unitref{APP} & 按标识请求取消，或清除已结束的操作。}
+\R{\code{pagePackage} & \code{range}、\code{save} & \unitref{CMD}、\unitref{CNF} & 预览导出范围，保存完整包或阅读副本。}
+\lastR{\code{pagePackage} & \code{open}、\code{confirm}、\code{discard} & \unitref{CMD}、\unitref{CNF} & 打开文件，通过凭据提交或放弃导入。}
+\end{grid}

@@ -12,11 +12,11 @@
 \R{\id{I02} & \unitref{RDR}、\unitref{PAP} & 传入 PDF 数据，处理密码、字符选区和坐标换算。 & 2-8、P02、Q04}
 \R{\id{I03} & \unitref{PSR}、\unitref{MED}、\unitref{APP} & 在保存、附件复制、回收和备份后接收服务结果。 & 8-4、3-8、2-1}
 \R{\id{I04} & \unitref{APP}、\unitref{STG}、\unitref{NTC} & 文件和目录选择、系统通知、语言与时区设置。 & I04、P08、7-10}
-\lastR{\id{I05} & \unitref{PAP}、\unitref{CMD}、\unitref{APP} & 区分书目文件、可恢复页面包与完整工作区备份。 & 2-1、2-3、2-9、P01、8-3}
+\lastR{\id{I05} & \unitref{PAP}、\unitref{CMD}、\unitref{APP} & 区分书目文件、可恢复页面包与完整工作区备份。 & 2-1、2-3、2-9、8-1、8-2}
 \end{grid}
 \topic{接口核对方法}例如核对 I02 时，先从 \unitref{PAP} 找到附件读取和解锁入口，再查 \unitref{RDR} 的选区与旋转处理。文件读取失败时观察面板提示，位置偏差用性能用例 P02 测量。
 
-\topic{尚待补充的入口}UI05 中的回收关系网络与 UI06 中的跨文献全文检索分别见需求 3-9 和 7-4。I05 中的页面包交换与局部恢复按需求 8-1 至 8-3 单独验收。
+\topic{验收范围}UI05 按 3-9、3-10 核对关联查看和勾选恢复。UI06 检查标题、正文及属性命中。I05 核对页面包导出与新副本导入。PDF 全文检索和按原身份局部恢复均属后续版本。
 
 \clearpage
 \section{性能与运行条件}
@@ -48,7 +48,7 @@
 \R{\id{Q03} & \unitref{APP}、\unitref{PSR} & 备份或恢复失败后保留原工作区和处理入口。 & Q03}
 \R{\id{Q04} & \unitref{FEED}、\unitref{RDR}、\unitref{EXT} & 重建订阅正文，检查 PDF 和图表内容的访问范围。 & Q04}
 \R{\id{Q05} & \unitref{CMD}、\unitref{MED} & 通过受控接口打开链接和选择文件，显示拒绝原因。 & Q05}
-\R{\id{Q06} & \unitref{CNF}、\unitref{APP} & 展示批量操作范围，核对保护备份和再次确认。 & Q06}
+\R{\id{Q06} & \unitref{CNF}、\unitref{APP} & 展示批量操作的对象和后果，确认前允许取消。 & Q06}
 \R{\id{Q07} & \unitref{FEED}、\unitref{PAP} & 由来源配置或用户操作发起网络请求。 & Q07}
 \R{\id{Q08} & \unitref{APP}、\unitref{CNF} & 区分权限失败、恢复目录和可供查看的诊断内容。 & Q08}
 \R{\id{Q09} & \unitref{APP}、\unitref{STG} & 启动与重开不主动连接 WebDAV 服务。 & Q09}
@@ -69,7 +69,7 @@
 \R{\id{C02} & \unitref{DOC}、\unitref{TBL}、\unitref{CAL} & 核对正文、表格、日历使用相同的页面标识和属性定义。 & UI04、UI02、3-3}
 \R{\id{C03} & \unitref{APP}、\unitref{PSR} & 断网打开本地资料，检查工作区切换与占用提示。 & D06、Q09}
 \R{\id{O01} & \unitref{PSS}、\unitref{VIS}、\unitref{PAP} & 按需求编号定位组件、共享数据和处理方法。 & O01}
-\R{\id{O02} & \unitref{CMD}、\unitref{CNF} & 检查规划中的页面包阅读材料及缺失附件提示。 & O02}
+\R{\id{O02} & \unitref{CMD}、\unitref{CNF} & 检查页面包的阅读副本及缺失附件提示。 & O02}
 \R{\id{O03} & \unitref{APP}、\unitref{PSS}、\unitref{FEED} & 模拟时钟、订阅响应和写入失败，比较重复操作的结果。 & O03、3-7、7-9、8-3、7-2}
 \lastR{\id{O04} & \unitref{STG}、\unitref{CMD} & 核对发布版本、开源许可清单和操作帮助入口。 & O04}
 \end{grid}
@@ -82,4 +82,3 @@
 测试用例 \testref{7-8} 的实例 B 关注写入失败后的可见内容，实例 C 关注另一标签重读期间的输入与撤销。前者需要比较本地输入和已保存版本，后者需要记录离开、进入、重读完成三个时点。两种情况可以用同一页的两个标签分别复现。
 
 \topic{测试材料}涉及清空、恢复或中断写入的用例使用可重复建立的工作区副本。每次保存原始页面标识、关联附件和可见状态，便于对照操作前后的结果。
-

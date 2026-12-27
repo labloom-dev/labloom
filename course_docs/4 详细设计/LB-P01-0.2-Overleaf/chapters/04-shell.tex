@@ -9,7 +9,7 @@
 \lastR{\code{NavBar}、\code{Sidebar}、\code{Main} & \code{pending}、\code{windowFocused} & 就绪后接管导航和编辑。操作进行中阻止重复进入选择流程。}
 \end{grid}
 \signature{APP}{run}{run(action: () => Promise<StartupState>): Promise<void>}
-用户点击“打开工作区”时，\code{chooseWorkspace} 将选择目录的操作交给 \code{run}。首次进入就绪状态前，外壳调用 \code{restoreTabs}。组件挂载后通知主进程编辑器已启动，并请求处理到期的重复任务。若工作区已打开，后续操作出错时在原窗口显示原因。引导阶段出错则保留最近记录与重试入口。
+用户点击“打开工作区”时，\code{chooseWorkspace} 将选择目录的操作交给 \code{run}。首次进入就绪状态前，外壳调用 \code{restoreTabs}。组件挂载后通知主进程编辑器已启动，并请求处理到期的重复任务。若工作区已打开，后续操作出错时在原窗口显示原因。引导阶段出错则保留最近记录与重试入口。 创建时先选父目录并输入名称，预览子目录路径。同名目录即使为空也不能使用。
 \casecheck{7-1}{选择空目录、错误目录或取消选择，检查启动状态和重试入口。}
 
 \clearpage
@@ -35,7 +35,7 @@
 \lastR{\code{pending}、\code{rejected} & 计数为零、空补丁 & 偏好队列记录未完成的请求，并保留失败时需要重发的字段。}
 \end{grid}
 \signature{SHL}{savePreferences}{savePreferences(patch?: PreferencePatch): Promise<void>}
-\topic{提交与重试}以用户将主题改为深色为例，组件调用 \code{savePreferences}，传入含 \code{appearance.theme} 的补丁。函数更新响应式状态并设置根节点的主题标记。当前请求排到队尾，执行时合并先前未写入的字段，再调用 \code{settings.update}。保存失败后，界面保留用户选择和具体错误。再次保存时一并提交未完成的补丁。
+\topic{提交与重试}以用户将主题改为深色为例，组件调用 \code{savePreferences}，传入含 \code{appearance.theme} 的补丁。函数更新响应式状态并设置根节点的主题标记。当前请求排到队尾，执行时合并先前未写入的字段，再调用 \code{settings.update}。保存失败后，界面保留用户选择和具体错误。再次保存时一并提交未完成的补丁。 对可能丢失撤销记录或使提醒失效的修改，\code{settings.change} 先返回影响及凭据，确认后再提交。
 
 \signature{SHL}{persistPanel}{persistPanel(): void}
 \topic{处理连续拖动}每次提交宽度和折叠状态都产生递增序号。界面先按修订号筛选快照，等最近一次请求结束后再应用已保存的布局。即使较早的响应延迟到达，侧栏也不会跳回用户拖动前的宽度。
@@ -67,7 +67,7 @@
 \lastR{\code{SidebarGroup} & \code{rows}、\code{offset}、\code{generation}、\code{more} & 每组保留自己的行、偏移和查询序号。展开状态随工作区导航保存。}
 \end{grid}
 \signature{SBR}{load}{load(reset: boolean): Promise<void>}
-展开分组时从首批开始查询，继续加载时沿用偏移量。常规请求每批取 40 条，有筛选词时按每批 200 条读取并匹配标题。旧请求返回时检查查询序号。收到变更后，\code{refreshRows} 结合已有标识更新列表，读取异常由相应分组显示。
+展开分组时从首批开始查询，继续加载时沿用偏移量。常规请求每批取 40 条，有筛选词时按每批 200 条读取并匹配标题。固定视图按名称匹配。筛选时展开匹配组，隐藏空组，无结果时显示提示。临时折叠按组记录，清空筛选后恢复原展开状态。旧请求返回时检查查询序号。收到变更后，\code{refreshRows} 结合已有标识更新列表，读取异常由相应分组显示。
 \casecheck{3-6}{展开分组后筛选、置顶或重命名页面，再检查各入口指向的页面标识。}
 
 \clearpage
@@ -82,3 +82,19 @@
 \signature{GSR}{load}{load(current: Lookup, append: boolean): Promise<void>}
 输入停顿 120 毫秒后发起查询。若用户在结果返回前按回车，\code{choose} 把这次选择保存在当前查询对象中。结果就绪后再处理回车，避免打开上一组结果。取消查询时清理计时器，读取出错时展示原因并解除等待状态。关闭弹层时，原控件仍在窗口中就把焦点还给它。
 \casecheck{7-4}{依次查找标题、正文和属性值，再清空输入，核对结果类型和最近页面。}
+
+\clearpage
+\subsubsection{浏览历史与后台操作}
+\signature{TAB}{clearHistory}{clearHistory(): Promise<void>}
+标题栏的前进与后退共用打开标签的访问顺序。“清空浏览历史”要求用户确认。函数先保存最近访问为空的布局，保存成功后清除内存中的最近访问与导航记录，再以当前标签为起点。保存失败时保留原记录。撤销和重做使用独立的历史来源。
+
+\topic{操作列表}外壳读取 \code{operations.list}，用 \code{onChange} 接收更新。列表按条目数或字节数显示进度。等待和运行中的项目可以取消，进入写入阶段后不再允许取消。清除已结束项只改变列表，重试从原功能入口发起。\code{space} 单独查询工作区占用。
+\casecheck{7-11}{同时刷新订阅与导入附件，取消其中一项，核对另一项的进度和结果。}
+
+\subsubsection{页面包导出与新副本导入}
+\signature{CMD}{choosePagePackage}{choosePagePackage(ids: string[]): Promise<void>}
+\code{Knowledge/pagePackage.svelte.ts} 保存对话框状态。选择根页后，界面将关联深度与排除项交给 \code{pagePackage.range} 重新计算范围。核对后调用 \code{save}。缺少附件时显示受影响的页面，允许另存只含阅读材料的文件。
+
+\signature{CNF}{importPagePackage}{importPagePackage(): Promise<void>}
+打开文件后，\code{pagePackage.open} 返回取消、问题列表或预览。确认时，界面把预览凭据交给写入队列中的 \code{confirm}。用户关闭预览时调用 \code{discard}。导入完成后按新标识打开页面，原工作区的同名页保持不变。
+\casecheck{8-2}{导入含共享块、包外引用和提醒的页面包，核对内部链接、新副本标识与停用状态。}

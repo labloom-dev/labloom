@@ -2,7 +2,7 @@
 \section{业务视图}
 \unit{TBL}{表格与看板}{Knowledge/Table.svelte, Knowledge/BoardGrid.svelte}
 \shot{library}{知识库按修改时间排列页面}{}
-\topic{确定范围}表格按视图类型选择知识库、文献库、回收站或用户视图。图中的知识库同时列出笔记和文献。用户选择标签、修改关键词或切换排序方式后，表格重新请求索引。索引确定行的顺序，可见区域决定本次需要补读的列值。
+\topic{确定范围}表格按视图类型选择知识库、文献库、回收站或用户视图。图中的知识库同时列出笔记和文献。用户选择标签、修改关键词或切换排序方式后，表格重新请求索引。已保存视图按 \code{viewId} 取名称，自动保存查询与列配置，可复制、重命名、固定或删除。临时视图不写入已保存列表。
 \begin{grid}{表格的查询状态}{P{.245}P{.27}P{.485}}{状态 & 内容 & 更新方式}
 \R{\code{index} & 页面标识、标题、分组 & \code{viewIndex} 返回索引和首批数据。回收站改用 \code{trashIndex}。}
 \R{\code{rows}、\code{loading} & 行缓存、在途标识集合 & 首批数据写入缓存。滚动时排除已在读取的行和无需刷新的行。}
@@ -25,7 +25,7 @@
 \signature{TBL}{remove}{remove(all = false): void}
 只读时停止操作。清空前检查当前查询是否结束，随后按入口选择回收或永久删除。图中若搜索“检索式”，永久删除所选页针对所选记录，清空回收站仍须核对全部三页。用户取消后页面保持原状。
 
-\topic{关系查看}现有回收站支持检索列表和打开页面详情。需求 3-9 中的关系网络还需增加入口，按选中页展示关联对象，并支持从关系节点返回详情。
+\topic{关系查看}选中回收页后，\code{RelatedPages} 调用 \code{pages.relatedPages} 逐层读取关联页。恢复时，\code{restoreRelated} 返回直接选择、自动随同和可选项。只有手动删除的关联页可勾选，默认不选。变更选择后重新预览，确认时提交勾选标识与最新凭据，恢复到知识库。
 \casecheck{3-11}{分别执行所选删除、清空和取消，核对预览中的页面集合与实际范围。}
 
 \clearpage
@@ -71,7 +71,7 @@
 \signature{OVW}{loadPages}{loadPages(): Promise<void>}
 读取前递增 \code{pagesVersion}。收到结果时先确认组件仍在使用，且请求版本与当前版本一致。界面更新完成后，再把视口移回原锚点。任务列表通过 \code{pages.overviewRows} 补读行数据，未读列表通过 \code{feed.getRows} 补读条目。
 
-\topic{局部失败}三类请求分别保存 \code{pageError}、\code{feedError} 和 \code{definitionsError}。点击重试时重新执行出错的请求。图中的三列布局固定，需求 7-3 提出的面板定制还需增加布局参数和恢复逻辑。
+\topic{局部失败}三类请求分别保存 \code{pageError}、\code{feedError} 和 \code{definitionsError}。点击重试时重新执行出错的请求。总览固定显示最近打开、待办和未读订阅。视图菜单提供“选择状态属性”和“选择日期属性”。
 \casecheck{7-3}{切换待办字段，移除对应定义，再检查提示、重选入口和其他两列的内容。}
 
 \clearpage
@@ -89,17 +89,17 @@
 
 \clearpage
 \unit{NTC}{通知与提醒}{Knowledge/TimerMenu.svelte, layout/NoticeCenter.svelte}
-\shot{notify}{通知中心的未读标记、提醒时间和页面入口}{}
-\topic{设置提醒}属性菜单按时间精度提供提前量。指定时分的任务可以选择准时、提前 5 分钟、15 分钟、30 分钟、1 小时或 1 天。日期型任务可以选当天早晨、提前 1 天或 1 周。当前选择由 \code{timers.settings} 按页面和属性返回。
-\signature{NTC}{toggle}{toggle(seconds: number): Promise<void>}
-以秒为单位传入提前量，按当前是否勾选确定启停值。操作通过 \code{write} 等待属性保存，再调用 \code{timers.set}。提交期间暂停重复点击。成功后重读选中值，失败时在菜单中显示原因。
+\shot[.66]{notify}{通知中心的未读标记、提醒时间和页面入口}{}
+\topic{设置提醒}属性菜单用 \code{timers.settings} 列出各条提醒及其状态，可逐条编辑、启停或移除。指定时分的任务可以选择准时、提前 5 分钟、15 分钟、30 分钟、1 小时或 1 天。日期型任务可以选当天的日期提醒时刻、提前 1 天或 1 周。两者都可以填写提前的分钟数，或直接指定提醒时间。
+\signature{NTC}{save}{save(value: ReminderTiming, id: string | undefined, expected: number): Promise<void>}
+选定时刻后，菜单用 \code{timers.preview} 显示预计的提醒时间。日期为空或时间已过时不能保存。保存时传入提醒时刻、所编辑提醒的编号和预览结果，新建时编号为空。操作通过 \code{write} 等待属性保存，再调用 \code{timers.set}，预计时间已变化时由服务拒绝。移除提醒须再次确认，调用 \code{timers.remove}，已有通知不受影响。成功后重读列表，失败时在菜单中显示原因。
 \begin{grid}{通知的读取与处理}{P{.215}P{.30}P{.485}}{时机 & 接口 & 界面行为}
 \R{通知中心收起 & \code{unreadCount} & 在侧栏显示未读数量。收到相关变更后更新数字。}
 \R{展开通知中心 & \code{notices} & 显示页面、属性、触发时间与已读状态。页面改名后更新标题。}
 \R{打开通知 & \code{readNotice} & 先将未读项标记为已读，再关闭通知中心，打开对应页面。}
 \lastR{管理记录 & \code{unreadNotice}、\code{clearNotice} 等 & 可逐条设为未读或清除，也可批量标为已读或清空通知。}
 \end{grid}
-\topic{区分两次提醒}通知键包含页面、属性、提前秒数和触发时间。同一任务既设了准时提醒又设了提前提醒时，用户可以分别处理两条记录。
+\topic{区分两次提醒}每条通知有独立编号，标为已读、未读或清除时按编号操作。属性名称和触发时的取值随通知保存，之后修改日期或移除提醒，原有通知保持不变。同一任务既设了准时提醒又设了提前提醒时，用户可以分别处理两条记录。
 \casecheck{6-8}{核对未读数量，点击同一页面的两条不同通知，再清除其中一条。}
 
 \clearpage

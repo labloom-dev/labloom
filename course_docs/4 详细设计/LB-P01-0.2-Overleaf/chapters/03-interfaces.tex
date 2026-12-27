@@ -19,7 +19,7 @@
 \R{\code{workspace}\newline TAB & \code{loadTabs}、\code{loadNavigation}、\code{saveTabs} & 布局树、视图参数、侧栏展开组和最近页面 & 加载结果先校验，再作为当前布局。保存完成后更新本地比较基准。}
 \R{\code{settings}\newline SHL、STG & \code{get}、\code{update}、\code{flush}、\code{onChanged} & 偏好补丁、待写修订号或监听函数 & 获得设置快照和保存结果，用修订号识别旧响应。}
 \R{\code{attachments}\newline MED、PAP & \code{choose}、\code{stagePaths}、\code{uploadChunk}、\code{releaseHandoffs} & 类型、路径列表、传输编号与字节块、文件编号 & 返回路径、临时附件和逐项失败原因。业务处理结束后释放临时交接。}
-\R{\code{timers}\newline NTC、APP & \code{settings}、\code{set}、\code{notices}、\code{onOpenNotice} & 页面、时间属性、提前秒数、启用状态 & 返回提醒设置或通知列表。系统通知触发打开页面事件。}
+\R{\code{timers}\newline NTC、APP & \code{settings}、\code{set}、\code{notices}、\code{onOpenNotice} & 页面、时间属性、提醒时刻、启用状态、可选的提醒编号 & 返回提醒设置或通知列表。系统通知触发打开页面事件。}
 \lastR{\code{feed}\newline FEED、OVW & \code{getState}、\code{getRows}、\code{getItem}、\code{importItem}、\code{onChanged} & 查询条件、条目标识、入库选择、监听函数 & 返回来源和条目、阅读详情或入库结果。变更事件触发刷新。}
 \end{grid}
 \topic{共享规则}P04 的 \code{calendarDefinitions} 校验日历字段，\code{repairTableFields} 修复过期列与查询条件。界面还使用共享的块结构、属性格式和时间换算规则。读写附件时，媒体组件使用受管附件地址，PDF 阅读器通过文献接口获取字节。

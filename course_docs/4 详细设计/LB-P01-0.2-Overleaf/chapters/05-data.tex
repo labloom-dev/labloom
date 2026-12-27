@@ -40,7 +40,8 @@
 \R{\code{ReadingPosition} & \code{page}、\code{scale}、\code{rotation}、\code{left}、\code{top} & 按附件保存。缩放可以是数值或适配方式，恢复时先核对附件。}
 \R{\code{FeedQuery} & 来源、关键词、已读筛选、顺序、关注条件与保留项 & 改动条件后重新请求索引。保留项用于继续显示刚刚读过的条目。}
 \R{\code{FeedItemDetail} & 题名、来源、正文、摘要、阅读进度、文献关联及 PDF 状态 & 订阅正文按允许的标签重建。文献状态和文件下载状态分开显示。}
-\lastR{\code{NoticeKey} & \code{pageId}、\code{attrId}、\code{leadSeconds}、\code{firedAt} & 前两项指明提醒对象，后两项区分提前量和触发批次。标记已读、未读或清除时均使用完整键。}
+\R{\code{ReminderTiming} & \code{kind}，以及 \code{leadSeconds} 或 \code{at} & 相对提醒保存提前秒数，绝对提醒保存指定的时刻。预览和保存提醒时传入。}
+\lastR{\code{NoticeKey} & \code{id} & 通知的独立编号。标记已读、未读或清除时，按编号找到对应的通知。}
 \end{grid}
 \begin{grid}{窗口与主进程交换的状态}{P{.275}P{.285}P{.44}}{类型 & 主要字段 & 传递时机与处理}
 \R{\code{StartupState} & 最近工作区、状态和错误 & 启动或切换后按 \code{ready} 或 \code{needs-workspace} 进入主界面或选择界面。}

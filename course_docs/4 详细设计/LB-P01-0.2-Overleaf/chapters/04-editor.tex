@@ -21,7 +21,7 @@
 \signature{EDT}{insertSuggestion}{insertSuggestion(index: number): void}
 用户输入“/视图”后，菜单列出匹配项。按回车或点击条目时，编辑器检查选项、命令范围和输入法状态。组字期间先让输入法处理按键。选中看板后，编辑器删除命令文字，按属性定义生成看板配置，把空段落替换为视图块。若段落另有正文，就在段落后插入，并选中新块。
 
-\topic{记录输入}编辑器在 \code{onTransaction} 中更新书签和选区。文档发生变化时，交给 \unitref{DOC} 比较前后内容。由会话重读引起的事务带有 \code{remoteEdit} 标记，界面应用变化后结束处理。普通输入交给 \code{session.stage}。插入视图块前后各设置一次检查点，让用户能单独撤销这次插入。
+\topic{记录输入}编辑器在 \code{onTransaction} 中更新书签和选区。文档发生变化时，交给 \unitref{DOC} 比较前后内容。由会话重读引起的事务带有 \code{remoteEdit} 标记，界面应用变化后结束处理。普通输入交给 \code{session.stage}。插入视图块前后分别设置检查点。块菜单的“在下方添加块”在最后一个所选块的子树后插入同级空段落，聚焦新段落，整次插入可单独撤销。
 
 \topic{移除与删除}编辑可能移除引用时，\code{session.review} 先检查影响。出现预览后，编辑器用逆向步骤还原待确认的改动，保留期间发生的位置变化。用户同意后重放步骤，取消时保留原文。块菜单中的“删除”将所选块标识交给 \code{pages.deleteBlock}，由确认框列出受影响的位置。
 \signature{EDT}{paste}{paste(synced: boolean): Promise<void>}

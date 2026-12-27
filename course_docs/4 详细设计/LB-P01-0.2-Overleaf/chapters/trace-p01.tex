@@ -33,27 +33,27 @@
 \R{\leavevmode\phantomsection\label{t:3-3}\id{LB-SRS-3-3}\newline LB-ST-3-3 & 编辑页面属性值 & \unitref{PGV}、\unitref{PSS}、\unitref{TBL} & 从页面或表格编辑属性，保留失败提示。}
 \R{\leavevmode\phantomsection\label{t:3-4}\id{LB-SRS-3-4}\newline LB-ST-3-4 & 维护自定义属性定义 & \unitref{ATR}、\unitref{CNF} & 修改定义，列出影响范围并确认。}
 \R{\leavevmode\phantomsection\label{t:3-5}\id{LB-SRS-3-5}\newline LB-ST-3-5 & 管理共享标签 & \unitref{ATR}、\unitref{SBR}、\unitref{PGV} & 维护共享标签选项，按标签查找页面。}
-\R{\leavevmode\phantomsection\label{t:3-6}\id{LB-SRS-3-6}\newline LB-ST-3-6 & 组织知识库和常用入口 & \unitref{SBR}、\unitref{TBL}、\unitref{VBK} & 用固定入口、分组和视图块组织页面。}
+\R{\leavevmode\phantomsection\label{t:3-6}\id{LB-SRS-3-6}\newline LB-ST-3-6 & 组织知识库和常用入口 & \unitref{SBR}、\unitref{TBL}、\unitref{VBK} & 固定页面和已保存视图，编辑视图时自动保存配置。}
 \R{\leavevmode\phantomsection\label{t:3-7}\id{LB-SRS-3-7}\newline LB-ST-3-7 & 调整页面独立性 & \unitref{PGV}、\unitref{PSS}、\unitref{CNF} & 调整独立保留属性，核对将被回收的对象。}
 \R{\leavevmode\phantomsection\label{t:3-8}\id{LB-SRS-3-8}\newline LB-ST-3-8 & 删除页面并计算回收影响 & \unitref{TBL}、\unitref{CNF}、\unitref{PSS} & 展示回收预览，确认后更新列表。}
-\R{\leavevmode\phantomsection\label{t:3-9}\id{LB-SRS-3-9}\newline LB-ST-3-9 & 查看回收关系网络 & \unitref{TBL} & 部分。回收站已提供列表、检索和详情，关系网络待补充。}
-\R{\leavevmode\phantomsection\label{t:3-10}\id{LB-SRS-3-10}\newline LB-ST-3-10 & 恢复回收页面 & \unitref{TBL}、\unitref{PGV} & 部分。支持恢复选中页，指定恢复入口及依赖选择待补充。}
+\R{\leavevmode\phantomsection\label{t:3-9}\id{LB-SRS-3-9}\newline LB-ST-3-9 & 查看回收关系网络 & \unitref{TBL} & 查看关联页面，逐层展开并跳转到详情。}
+\R{\leavevmode\phantomsection\label{t:3-10}\id{LB-SRS-3-10}\newline LB-ST-3-10 & 恢复回收页面 & \unitref{TBL}、\unitref{PGV} & 核对自动恢复项，勾选其他关联页后恢复到知识库。}
 \lastR{\leavevmode\phantomsection\label{t:3-11}\id{LB-SRS-3-11}\newline LB-ST-3-11 & 永久删除回收页面 & \unitref{TBL}、\unitref{CNF} & 核对页面和关联影响后确认永久删除。}
 \end{grid}
 \input{chapters/check-3}
 \clearpage
 \subsection{引用、同步块与阅读批注}
 \begin{grid}{引用、同步块与阅读批注的需求与测试用例}{P{.177}P{.239}P{.209}P{.375}}{需求与用例 & 需求名称 & P01 单元 & 界面行为与适用范围}
-\R{\leavevmode\phantomsection\label{t:4-1}\id{LB-SRS-4-1}\newline LB-ST-4-1 & 插入和配置引用 & \unitref{EDT}、\unitref{EXT}、\unitref{CMD} & 选择引用目标，渲染引用并跳转。}
+\R{\leavevmode\phantomsection\label{t:4-1}\id{LB-SRS-4-1}\newline LB-ST-4-1 & 插入和配置引用 & \unitref{EDT}、\unitref{EXT}、\unitref{CMD} & 选择或新建目标，设置引用的大小、展开和属性显示。}
 \R{\leavevmode\phantomsection\label{t:4-2}\id{LB-SRS-4-2}\newline LB-ST-4-2 & 插入同步块 & \unitref{EDT}、\unitref{DOC} & 选择已有块，复用块标识插入新位置。}
 \R{\leavevmode\phantomsection\label{t:4-3}\id{LB-SRS-4-3}\newline LB-ST-4-3 & 在同步位置编辑块 & \unitref{DOC}、\unitref{PSS}、\unitref{PWB}、\unitref{VIS} & 合并同一块的多个显示位置，通知其他会话重读。}
 \R{\leavevmode\phantomsection\label{t:4-4}\id{LB-SRS-4-4}\newline LB-ST-4-4 & 为当前块创建独立副本 & \unitref{EDT}、\unitref{DOC} & 当前块取得新标识，子块继续沿用原标识。}
 \R{\leavevmode\phantomsection\label{t:4-5}\id{LB-SRS-4-5}\newline LB-ST-4-5 & 移除当前位置 & \unitref{EDT}、\unitref{PSS}、\unitref{CNF} & 说明移除的位置和后续回收影响。}
 \R{\leavevmode\phantomsection\label{t:4-6}\id{LB-SRS-4-6}\newline LB-ST-4-6 & 删除块的所有使用位置 & \unitref{EDT}、\unitref{CNF} & 确认受影响的页面、位置及引用后删除。}
-\R{\leavevmode\phantomsection\label{t:5-1}\id{LB-SRS-5-1}\newline LB-ST-5-1 & 创建修改或删除高亮 & \unitref{PAP}、\unitref{RDR} & 将选区转换为矩形，支持改色和删除。}
+\R{\leavevmode\phantomsection\label{t:5-1}\id{LB-SRS-5-1}\newline LB-ST-5-1 & 创建修改或删除高亮 & \unitref{PAP}、\unitref{RDR} & 创建文字或区域高亮，调整范围、改色或删除。}
 \R{\leavevmode\phantomsection\label{t:5-2}\id{LB-SRS-5-2}\newline LB-ST-5-2 & 创建和编辑批注页 & \unitref{PAP}、\unitref{EDT}、\unitref{PSR} & 借用页面会话编辑批注内容并保存。}
 \R{\leavevmode\phantomsection\label{t:5-3}\id{LB-SRS-5-3}\newline LB-ST-5-3 & 在原文与批注间双向定位 & \unitref{PAP}、\unitref{RDR}、\unitref{CMD} & 在批注页与原文件选区间跳转。}
-\R{\leavevmode\phantomsection\label{t:5-4}\id{LB-SRS-5-4}\newline LB-ST-5-4 & 手动修复批注锚点 & \unitref{PAP}、\unitref{RDR} & 规划。重选失效锚点并确认替换。}
+\R{\leavevmode\phantomsection\label{t:5-4}\id{LB-SRS-5-4}\newline LB-ST-5-4 & 手动修复批注锚点 & \unitref{PAP}、\unitref{RDR} & 后续版本。保留失效锚点的修复需求。}
 \lastR{\leavevmode\phantomsection\label{t:5-5}\id{LB-SRS-5-5}\newline LB-ST-5-5 & 组织阅读笔记 & \unitref{PAP}、\unitref{PGV}、\unitref{EDT} & 在阅读时编辑批注，通过引用组织笔记。}
 \end{grid}
 \input{chapters/check-4}
@@ -74,27 +74,27 @@
 \subsection{工作区导航与通用交互}
 \begin{grid}{工作区导航与通用交互的需求与测试用例}{P{.177}P{.239}P{.209}P{.375}}{需求与用例 & 需求名称 & P01 单元 & 界面行为与适用范围}
 \R{\leavevmode\phantomsection\label{t:7-1}\id{LB-SRS-7-1}\newline LB-ST-7-1 & 打开工作区 & \unitref{APP}、\unitref{TAB} & 选择目录或最近工作区，恢复导航。}
-\R{\leavevmode\phantomsection\label{t:7-2}\id{LB-SRS-7-2}\newline LB-ST-7-2 & 切换工作区 & \unitref{APP}、\unitref{PSR} & 切换前处理待保存输入，失败时保留处理入口。}
-\R{\leavevmode\phantomsection\label{t:7-3}\id{LB-SRS-7-3}\newline LB-ST-7-3 & 查看和配置总览页 & \unitref{OVW}、\unitref{VRG} & 部分。总览读取状态和日期字段，面板布局定制待补充。}
-\R{\leavevmode\phantomsection\label{t:7-4}\id{LB-SRS-7-4}\newline LB-ST-7-4 & 执行全局搜索 & \unitref{GSR}、\unitref{CMD} & 部分。检索页面、正文和属性，跨文献 PDF 全文检索待补充。}
-\R{\leavevmode\phantomsection\label{t:7-5}\id{LB-SRS-7-5}\newline LB-ST-7-5 & 管理标签页及关闭状态 & \unitref{TAB}、\unitref{VRG}、\unitref{PSR} & 移动、拆分和关闭标签，处理保存失败。}
-\R{\leavevmode\phantomsection\label{t:7-6}\id{LB-SRS-7-6}\newline LB-ST-7-6 & 使用和清理浏览历史 & \unitref{TAB}、\unitref{GSR} & 部分。可在标签间前进和后退，逐标签访问记录与清理待补充。}
+\R{\leavevmode\phantomsection\label{t:7-2}\id{LB-SRS-7-2}\newline LB-ST-7-2 & 切换工作区 & \unitref{APP}、\unitref{PSR} & 先保存输入，切换失败时尝试重开原目录。}
+\R{\leavevmode\phantomsection\label{t:7-3}\id{LB-SRS-7-3}\newline LB-ST-7-3 & 查看总览页 & \unitref{OVW}、\unitref{VRG} & 查看最近打开、待办和未读订阅，选择状态与日期属性。}
+\R{\leavevmode\phantomsection\label{t:7-4}\id{LB-SRS-7-4}\newline LB-ST-7-4 & 执行全局搜索 & \unitref{GSR}、\unitref{CMD} & 检索页面标题、正文和属性。PDF 全文检索列入后续版本。}
+\R{\leavevmode\phantomsection\label{t:7-5}\id{LB-SRS-7-5}\newline LB-ST-7-5 & 管理标签页及关闭状态 & \unitref{TAB}、\unitref{VRG}、\unitref{PSR} & 移动或关闭标签，关闭组时先处理组内各标签。}
+\R{\leavevmode\phantomsection\label{t:7-6}\id{LB-SRS-7-6}\newline LB-ST-7-6 & 使用和清理浏览历史 & \unitref{TAB}、\unitref{GSR} & 跨标签前进、后退，一并清空浏览记录与最近访问。}
 \R{\leavevmode\phantomsection\label{t:7-7}\id{LB-SRS-7-7}\newline LB-ST-7-7 & 重开后恢复标签页 & \unitref{TAB}、\unitref{VRG} & 读取布局，校验组、标签与视图参数。}
 \R{\leavevmode\phantomsection\label{t:7-8}\id{LB-SRS-7-8}\newline LB-ST-7-8 & 自动保存编辑 & \unitref{VIS}、\unitref{PSS}、\unitref{PWB}、\unitref{PSR} & 暂存、提交和重读，失败时保留输入。}
 \R{\leavevmode\phantomsection\label{t:7-9}\id{LB-SRS-7-9}\newline LB-ST-7-9 & 安全撤销和重做 & \unitref{CMD}、\unitref{VRG}、\unitref{PSS}、\unitref{PWB} & 按历史来源撤销或重做，重读受影响对象。}
-\R{\leavevmode\phantomsection\label{t:7-10}\id{LB-SRS-7-10}\newline LB-ST-7-10 & 管理应用偏好 & \unitref{SHL}、\unitref{STG}、\unitref{CMD}、\unitref{BAS} & 预览外观，保存应用偏好及快捷键。}
-\R{\leavevmode\phantomsection\label{t:7-11}\id{LB-SRS-7-11}\newline LB-ST-7-11 & 查看和控制后台操作 & \unitref{MED}、\unitref{FEED}、\unitref{APP} & 部分。各任务分别反馈进度，统一的任务控制和空间统计待补充。}
-\R{\leavevmode\phantomsection\label{t:7-12}\id{LB-SRS-7-12}\newline LB-ST-7-12 & 创建工作区 & \unitref{APP} & 选择创建目录，按启动状态进入工作区。}
-\R{\leavevmode\phantomsection\label{t:7-13}\id{LB-SRS-7-13}\newline LB-ST-7-13 & 清空当前工作区 & \unitref{APP}、\unitref{CNF} & 规划。完成保护备份后再次确认整库清空范围。}
+\R{\leavevmode\phantomsection\label{t:7-10}\id{LB-SRS-7-10}\newline LB-ST-7-10 & 管理应用偏好 & \unitref{SHL}、\unitref{STG}、\unitref{CMD}、\unitref{BAS} & 更改偏好，若影响撤销记录或提醒则先确认。}
+\R{\leavevmode\phantomsection\label{t:7-11}\id{LB-SRS-7-11}\newline LB-ST-7-11 & 查看和控制后台操作 & \unitref{MED}、\unitref{FEED}、\unitref{APP} & 查看进度与空间占用，取消可中止项或清除已结束项。}
+\R{\leavevmode\phantomsection\label{t:7-12}\id{LB-SRS-7-12}\newline LB-ST-7-12 & 创建工作区 & \unitref{APP} & 选择父目录，输入名称，预览新子目录并创建。}
+\R{\leavevmode\phantomsection\label{t:7-13}\id{LB-SRS-7-13}\newline LB-ST-7-13 & 清空当前工作区 & \unitref{APP}、\unitref{CNF} & 后续版本。清空操作仅在回收站内提供。}
 \lastR{\leavevmode\phantomsection\label{t:7-14}\id{LB-SRS-7-14}\newline LB-ST-7-14 & 退出应用 & \unitref{APP}、\unitref{PSR}、\unitref{SHL}、\unitref{TAB} & 退出前处理偏好、页面和布局，回报能否继续。}
 \end{grid}
 \input{chapters/check-6}
 \clearpage
 \subsection{页面包、备份与故障恢复}
 \begin{grid}{页面包、备份与故障恢复的需求与测试用例}{P{.177}P{.239}P{.209}P{.375}}{需求与用例 & 需求名称 & P01 单元 & 界面行为与适用范围}
-\R{\leavevmode\phantomsection\label{t:8-1}\id{LB-SRS-8-1}\newline LB-ST-8-1 & 导出可恢复页面包 & \unitref{CMD}、\unitref{CNF} & 规划。预览导出范围和关联附件，选择目标目录。}
-\R{\leavevmode\phantomsection\label{t:8-2}\id{LB-SRS-8-2}\newline LB-ST-8-2 & 将页面包导入为新副本 & \unitref{CMD}、\unitref{CNF} & 规划。检查页面包，预览新副本和导入报告。}
-\R{\leavevmode\phantomsection\label{t:8-3}\id{LB-SRS-8-3}\newline LB-ST-8-3 & 按原身份局部恢复页面包 & \unitref{APP}、\unitref{CNF} & 规划。核对来源与覆盖差异后确认局部恢复。}
+\R{\leavevmode\phantomsection\label{t:8-1}\id{LB-SRS-8-1}\newline LB-ST-8-1 & 导出可恢复页面包 & \unitref{CMD}、\unitref{CNF} & 选择关联深度，核对附件，导出含阅读副本的 ZIP。}
+\R{\leavevmode\phantomsection\label{t:8-2}\id{LB-SRS-8-2}\newline LB-ST-8-2 & 将页面包导入为新副本 & \unitref{CMD}、\unitref{CNF} & 校验并预览，确认后打开新副本，导入的提醒停用。}
+\R{\leavevmode\phantomsection\label{t:8-3}\id{LB-SRS-8-3}\newline LB-ST-8-3 & 按原身份局部恢复页面包 & \unitref{APP}、\unitref{CNF} & 后续版本。本版只导入新副本。}
 \R{\leavevmode\phantomsection\label{t:8-4}\id{LB-SRS-8-4}\newline LB-ST-8-4 & 备份完整工作区 & \unitref{APP}、\unitref{PSR} & 协作。备份前保存，展示进度、取消入口和结果。}
 \R{\leavevmode\phantomsection\label{t:8-5}\id{LB-SRS-8-5}\newline LB-ST-8-5 & 校验并打开备份工作区 & \unitref{APP}、\unitref{PSR} & 打开备份，依据校验结果进入工作区或显示失败原因。}
 \lastR{\leavevmode\phantomsection\label{t:8-6}\id{LB-SRS-8-6}\newline LB-ST-8-6 & 数据库故障保护与用户重启 & \unitref{APP}、\unitref{PSR}、\unitref{PSS} & 停止写入，提交未保存内容并展示恢复材料及重启入口。}
