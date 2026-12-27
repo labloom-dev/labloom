@@ -92,6 +92,7 @@
 % ---------- 表格 ----------
 \RequirePackage{array}
 \RequirePackage{longtable}
+\RequirePackage{needspace}
 
 \RequirePackage{colortbl}
 \setlength{\LTpre}{4pt}
@@ -122,14 +123,14 @@
 \RequirePackage[obeyspaces,spaces]{url}
 \def\UrlBreaks{\do\.\do\/\do\_\do\-\do\(\do\,\do\:\do\<\do\|}
 \def\UrlFont{\ttfamily\small}
-\DeclareUrlCommand\code{\def\UrlFont{\ttfamily}}
+\DeclareUrlCommand\code{\def\UrlFont{\ttfamily\small}}
 \DeclareUrlCommand\file{\def\UrlFont{\ttfamily}}
 % 含中文的路径不能用 url 命令（其按数学字符排版），改用普通等宽字体
 \newcommand{\cjkpath}[1]{\texttt{\detokenize{#1}}}
 
 % ---------- 引用文档：\docref{键} 输出 [序号] ----------
 \newcounter{lbref}
-\newcommand{\refdoc}[1]{\refstepcounter{lbref}\label{#1}[\thelbref]}
+\newcommand{\refdoc}[1]{\leavevmode\refstepcounter{lbref}\label{#1}[\thelbref]}
 \newcommand{\docref}[1]{[\ref{#1}]}
 
 % ---------- 列表 ----------
@@ -163,4 +164,5 @@
 \renewcommand{\theHtable}{\thesection.\arabic{table}}
 
 \RequirePackage{xurl}
+\DeclareUrlCommand\prototype{\def\UrlFont{\ttfamily\small}\def\UrlBreaks{\do\(\do\,\do\:\do\<\do\|\do\=}}
 \endinput
