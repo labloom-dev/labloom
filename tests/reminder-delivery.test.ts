@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { type Notification } from "electron";
 import { events, knowledgeServices, openTest, session } from "./support/session";
 import * as scheduler from "../main/knowledge/scheduler";
@@ -67,7 +68,7 @@ test("the nearest alarm follows earlier inserts, postponement, cancellation, res
 
 test("system notifications group a batch, degrade independently, and isolate stale clicks", async t => {
     let now = Date.UTC(2026, 11, 10) / 1000;
-    const shown: Stub[] = [], opened: (string | null)[] = [];
+    const shown: WeakRef<Stub>[] = [], opened: (string | null)[] = [];
     class Stub extends EventEmitter {
         static supported = true;
         static throws = false;
@@ -79,7 +80,7 @@ test("system notifications group a batch, degrade independently, and isolate sta
         }
         show(): void {
             if (Stub.throws) throw new Error("delivery failed");
-            shown.push(this);
+            shown.push(new WeakRef(this));
             this.emit("show");
         }
     }
@@ -101,12 +102,19 @@ test("system notifications group a batch, degrade independently, and isolate sta
     }
     await batch("first", "second");
     assert.equal(shown.length, 1);
-    assert.match(shown[0].options.body, /2/);
-    shown[0].emit("click");
+    assert.match(shown[0].deref()!.options.body, /2/);
+    shown[0].deref()!.emit("click");
     assert.deepEqual(opened, [null]);
     assert.equal(k.timers.unreadCount(), 2);
     await batch("single");
-    shown[1].emit("click");
+    shown[1].deref()!.emit("close", { reason: "timedOut" });
+    if (globalThis.gc) {
+        await setImmediate();
+        globalThis.gc();
+    }
+    const timedOut = shown[1].deref();
+    assert.ok(timedOut, "a timed-out notification is held for a later click");
+    timedOut.emit("click");
     assert.deepEqual(opened, [null, k.timers.notices().find(row => row.title === "single")!.pageId]);
     assert.equal(k.timers.unreadCount(), 2);
     settings.update({ reminders: { systemNotifications: false } });
@@ -120,7 +128,7 @@ test("system notifications group a batch, degrade independently, and isolate sta
     Stub.supported = true;
     await batch("restored");
     assert.equal(reminders.systemDeliveryFailed(), false);
-    shown[2].emit("failed");
+    shown[2].deref()!.emit("failed");
     assert.equal(reminders.systemDeliveryFailed(), true);
     const log = t.mock.method(console, "error", () => {});
     Stub.throws = true;
@@ -129,8 +137,10 @@ test("system notifications group a batch, degrade independently, and isolate sta
     assert.equal(k.timers.notices().length, 7);
     Stub.throws = false;
     await batch("stale");
+    const stale = shown[3].deref()!;
+    stale.emit("close");
     openTest(t);
-    shown[3].emit("click");
+    stale.emit("click");
     assert.equal(opened.length, 2);
     assert.equal(k.timers.unreadCount(), 0);
 });
