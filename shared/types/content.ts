@@ -162,6 +162,7 @@ export type ChangePreview = {
     token: string;
     recycled: NamedPage[];
     direct: NamedPage[];
+    selected?: string[];
     deletedBlocks: { id: string; excerpt: string; pages: number; positions: number; links: number }[];
     owners?: NamedPage[];
     sharedRemoval?: true;

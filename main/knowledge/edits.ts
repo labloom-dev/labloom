@@ -311,7 +311,7 @@ export function trash(ids: string[], source: HistorySource, confirmation?: strin
         const lost = retention.previewTrash(selected);
         const token = fingerprint({ action: { trash: selected }, ids: lost });
         const recycled = lost.length ? summaries.all(JSON.stringify(lost)) as ChangePreview["recycled"] : [];
-        const preview: ChangePreview = { direct, recycled, token, deletedBlocks: [], causes: ["attribute:deleted"] };
+        const preview: ChangePreview = { direct, recycled, selected, token, deletedBlocks: [], causes: ["attribute:deleted"] };
         if (confirmation !== token) return { status: "confirmation", preview };
         const plan = new EditChanges();
         for (const id of selected) {

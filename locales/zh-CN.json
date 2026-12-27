@@ -624,6 +624,11 @@
         "recycleOne": "将把1个页面移入回收站。",
         "purgeOne": "将永久删除1个页面，无法撤销。",
         "affectedPages": "受影响的页面",
+        "selectedPages": "所选页面",
+        "alsoRecycledPages": "会一起移入回收站的页面",
+        "alsoPurgedPages": "会一起永久删除的页面",
+        "changedAttributePages": "属性值会改变的页面",
+        "attributeRecycledPages": "会移入回收站的页面",
         "ownerPages": "包含此内容的页面",
         "recycledPages": "移入回收站的页面"
     },

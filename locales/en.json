@@ -624,6 +624,11 @@
         "recycleOne": "Move one page to the recycle bin.",
         "purgeOne": "Permanently delete one page. This cannot be undone.",
         "affectedPages": "Affected pages",
+        "selectedPages": "Selected pages",
+        "alsoRecycledPages": "Pages that will also be moved to the recycle bin",
+        "alsoPurgedPages": "Pages that will also be permanently deleted",
+        "changedAttributePages": "Pages whose attribute values will change",
+        "attributeRecycledPages": "Pages that will be moved to the recycle bin",
         "ownerPages": "Pages containing this content",
         "recycledPages": "Pages moved to the recycle bin"
     },

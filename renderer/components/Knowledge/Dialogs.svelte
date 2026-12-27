@@ -52,9 +52,9 @@
             {#if request.owners.length}
                 {@render pageNames(t("dialog.ownerPages"), request.owners, true)}
             {/if}
-            {#if names.length}
-                {@render pageNames(t(request.owners.length ? "dialog.recycledPages" : "dialog.affectedPages"), names, request.owners.length > 0)}
-            {/if}
+            {#each request.groups as group (group.label)}
+                {@render pageNames(t(group.label), group.names, request.groups.length > 1 || request.owners.length > 0)}
+            {/each}
         </ConfirmDialog>
     {/key}
 {/if}
@@ -133,7 +133,6 @@
     import VirtualRows from "../base/VirtualRows.svelte";
 
     const request = $derived(confirmation.current);
-    const names = $derived(request?.names ?? []);
     const clearError = (): void => {
         knowledgeState.error = "";
     };

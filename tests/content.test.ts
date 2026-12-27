@@ -230,12 +230,22 @@ test("a structural save writes once and a confirmation rolls back its attempted 
     const pending = service.commitEdit(remove, source);
     assert.equal(pending.status, "confirmation");
     assert.deepEqual(pending.preview.recycled.map(page => page.id), [child.id]);
+    assert.equal(Object.hasOwn(pending.preview, "selected"), false);
     assert.equal(writes, 2);
     assert.deepEqual(service.get(parent.id).children, children);
     assert.equal(service.get(child.id).attributes.deleted, false);
     assert.equal(service.commitEdit(remove, source, pending.preview.token).status, "saved");
     assert.equal(writes, 3);
     assert.equal(service.get(child.id).attributes.deleted, true);
+});
+
+test("turning off independent retention previews affected pages without a user selection", t => {
+    const { service } = fixture(t), page = service.create("editable", "Independent");
+    const result = service.commitEdit({ pageId: page.id, batch: 0, blocks: [], attributes: { independent: false } }, pageHistory(page.id));
+    assert.equal(result.status, "confirmation");
+    assert.equal(Object.hasOwn(result.preview, "selected"), false);
+    assert.deepEqual(result.preview.direct.map(item => item.id), [page.id]);
+    assert.equal(service.flags(page.id).independent, true);
 });
 
 test("reference cycles lose retention together and only after the complete preview is confirmed", t => {
@@ -250,6 +260,7 @@ test("reference cycles lose retention together and only after the complete previ
     const pending = trash();
     assert.equal(pending.status, "confirmation");
     if (pending.status !== "confirmation") return;
+    assert.deepEqual(pending.preview.selected, [root.id]);
     assert.deepEqual(new Set(pending.preview.recycled.map(page => page.id)), new Set([a.id, b.id]));
     assert.equal(snapshot(service), before);
     assert.deepEqual(database.prepare("SELECT last_modified_at FROM workspace_meta").get(), timestamp);
@@ -453,6 +464,7 @@ test("reference deletion names its target, omits zero counts and lists all recyc
     assert.equal(result.status, "confirmation");
     assert.equal(confirmationText(result.preview), "指向「E」的链接引用将从1个页面的1个位置消失。\n将把2个页面移入回收站。");
     assert.deepEqual(recycledPageNames(result.preview), ["E", "F"]);
+    assert.equal(Object.hasOwn(result.preview, "selected"), false);
     assert.equal(remove(result.preview.token).status, "saved");
     for (const page of [e, f]) assert.equal(service.get(page.id).attributes.deleted, true);
 });
