@@ -402,10 +402,10 @@
 <script lang="ts">
     import { actionIcons, commandIcons } from "../utils/commandIcons";
     import { onMount, tick, untrack } from "svelte";
+    import { SvelteMap } from "svelte/reactivity";
     import { calendarShortcuts as keys, isComposingKey } from "../../../shared/content/commands";
     import { nowSeconds, secondsPerDay, secondsToDay, secondsToMonth, startOfWeek, validTimeSeconds } from "../../../shared/content/time";
     import { type AttributeValue, type AttributeType } from "../../../shared/types/attributes";
-    import { type PageRecord } from "../../../shared/types/content";
     import { calendarDateTypes, calendarDefinitions, calendarField, defaultCalendar, type CalendarSettings, type CalendarPage } from "../../../shared/workspace/calendar";
     import { calendarClock, calendarCreation, calendarCreationPoint, calendarDuration, calendarEdit, calendarPoint, calendarSnap, type CalendarPoint } from "../../../shared/workspace/calendarTime";
     import { repairFilterPages, repairViewQuery, type ViewCondition } from "../../../shared/workspace/query";
@@ -496,11 +496,13 @@
     const displayed = $derived(response?.layout === layout ? response.period : period);
     const weekDays = $derived(Array.from({ length: 7 }, (_, i) => displayed + i * secondsPerDay));
     const heading = $derived(layout === "month" ? secondsToMonth(displayed) : `${secondsToDay(displayed)}–${secondsToDay(weekDays[6])}`);
-    let retained = $state.raw<CalendarPage>();
+    const retained = new SvelteMap<string, { page: CalendarPage; saved: boolean }>();
     const noPages: CalendarPage[] = [];
     const pages = $derived.by(() => {
         const rows = response?.layout === layout ? response.rows : noPages;
-        return retained && !rows.some(page => page.id === retained?.id) ? [...rows, retained] : rows;
+        if (!retained.size) return rows;
+        const waiting = [...retained.values()].map(item => item.page).filter(page => !rows.some(row => row.id === page.id));
+        return [...rows, ...waiting];
     });
     const pageIndex = $derived(new Map(pages.map(page => [page.id, page])));
     const byDay = $derived.by(() => {
@@ -642,16 +644,19 @@
             const key = lookupKey, at = period, mode = layout;
             const days = mode === "month" ? pickerRows("day", at, weekStartsOn).flat().filter(date => date !== null) : [at, at + 6 * secondsPerDay];
             const { date, start, end, status } = settings;
+            // Only a read started after a creation was saved can settle its temporary card.
+            const saved = [...retained.values()].filter(item => item.saved).map(item => item.page.id);
             const result = await window.api.pages.calendarIndex(copyData({ session, pageId: user?.pageId, language, keyword: applied,
                 conditions: lookupQuery.conditions, date, start, end, status, from: days[0], to: days.at(-1)! + secondsPerDay }));
             if (!alive || key !== lookupKey) return;
             if (missing.size || result.missingPages?.length) missing = new Set(result.missingPages);
             names = result.names ?? {};
             response = { key, period: at, layout: mode, rows: result.rows };
+            for (const id of saved) retained.delete(id);
             if (selected.size) {
                 const visible = new Set(result.rows.map(item => item.id));
-                if ([...selected].some(id => !visible.has(id) && id !== retained?.id))
-                    selected = new Set([...selected].filter(id => visible.has(id) || id === retained?.id));
+                const next = [...selected].filter(id => visible.has(id) || retained.has(id));
+                if (next.length !== selected.size) selected = new Set(next);
             }
             error = "";
         }
@@ -843,7 +848,7 @@
         }
     }
 
-    let draft = $state.raw<{ id: string; day: number; value: string; creation: Promise<PageRecord> }>();
+    let draft = $state<{ id: string; day: number; value: string; source: HistorySource; creation: NonNullable<ReturnType<typeof calendarCreation>> }>();
     $effect(() => {
         const edit = draft, current = week;
         void columns;
@@ -851,56 +856,67 @@
     });
     function newPage(): void {
         if (readonly || pending || busy || draft) return;
-        void perform(async () => {
-            const first = period, to = layout === "month" ? shiftPickerPage("day", first, 1) : first + 7 * secondsPerDay;
-            const point = layout === "month" && selectedDay !== undefined ? { day: selectedDay, minute: 0 } : calendarCreationPoint(precision, first, to, clock,
-                selectedDay !== undefined && (precision === "day" || minute !== undefined) ? { day: selectedDay, minute: minute ?? 0 } : undefined);
-            const creation = calendarCreation({ ...settings, conditions: query.conditions }, defs, point, zone, now, weekStartsOn, user?.pageId);
-            const { date, start, end, status } = fields;
-            if (!creation || !date) return;
+        const first = period, to = layout === "month" ? shiftPickerPage("day", first, 1) : first + 7 * secondsPerDay;
+        const point = layout === "month" && selectedDay !== undefined ? { day: selectedDay, minute: 0 } : calendarCreationPoint(precision, first, to, clock,
+            selectedDay !== undefined && (precision === "day" || minute !== undefined) ? { day: selectedDay, minute: minute ?? 0 } : undefined);
+        const creation = calendarCreation({ ...settings, conditions: query.conditions }, defs, point, zone, now, weekStartsOn, user?.pageId);
+        const { date, start, end, status } = fields;
+        if (!creation || !date) return;
+        const { kind, initial } = creation, source = props.source;
+        const id = crypto.randomUUID();
+        if (layout === "month") {
             busy = true;
-            const { kind, initial } = creation;
-            const id = crypto.randomUUID();
-            const request = write(() => window.api.pages.create(props.source, "", copyData(initial), undefined, kind, { id, writeId: crypto.randomUUID() }));
-            try {
-                if (layout === "month") {
-                    await request;
+            void perform(async () => {
+                try {
+                    await write(() => window.api.pages.create(source, "", initial, undefined, kind, { id, writeId: crypto.randomUUID() }));
                     open(id);
                 }
-                else {
-                    if (!weekDays.includes(point.day)) anchor = point.day;
-                    day = point.day;
-                    minute = precision === "day" ? undefined : Math.floor(point.minute / step) * step;
-                    active = id;
-                    selected = new Set([id]);
-                    const number = (def?: AttributeDefinition): number | null => def && typeof initial[def.id] === "number" ? initial[def.id] as number : null;
-                    retained = { id, kind, title: "", date: initial[date.id] as number, start: number(start), end: number(end),
-                        status: status && typeof initial[status.id] === "string" ? initial[status.id] as string : null, hasStatus: !!status, pinned: !!initial.pinned };
-                    draft = { id, day: point.day, value: "", creation: request };
-                    await request;
+                finally {
+                    busy = false;
                 }
-            }
-            catch (problem) {
-                if (draft?.id === id) draft = undefined;
-                if (retained?.id === id) retained = undefined;
-                if (selected.has(id)) selected = new Set([...selected].filter(value => value !== id));
-                throw problem;
-            }
-            finally {
-                busy = false;
-            }
-        });
+            });
+            return;
+        }
+        if (!weekDays.includes(point.day)) anchor = point.day;
+        day = point.day;
+        minute = precision === "day" ? undefined : Math.floor(point.minute / step) * step;
+        active = id;
+        selected = new Set([id]);
+        const number = (def?: AttributeDefinition): number | null => def && typeof initial[def.id] === "number" ? initial[def.id] as number : null;
+        retained.set(id, { saved: false, page: { id, kind, title: "", date: initial[date.id] as number, start: number(start), end: number(end),
+            status: status && typeof initial[status.id] === "string" ? initial[status.id] as string : null, hasStatus: !!status, pinned: !!initial.pinned } });
+        draft = { id, day: point.day, value: "", source, creation };
     }
     async function finishTitle(save: boolean, focus: boolean): Promise<void> {
         const edit = draft;
         if (!edit) return;
         draft = undefined;
-        if (save && !readonly && edit.value !== "") await perform(async () => {
-            await edit.creation;
-            await write(() => confirmed(token => window.api.pages.rename(edit.id, edit.value, props.source, token)));
-        });
-        if (retained?.id === edit.id) retained = undefined;
-        refresh?.();
+        if (save && !readonly) {
+            const temporary = { ...retained.get(edit.id)!.page, title: edit.value };
+            retained.set(edit.id, { page: temporary, saved: false });
+            busy = true;
+            try {
+                const { kind, initial } = edit.creation;
+                await write(() => window.api.pages.create(copyData(edit.source), edit.value, copyData(initial), undefined, kind,
+                    { id: edit.id, writeId: crypto.randomUUID() }));
+                retained.set(edit.id, { page: temporary, saved: true });
+                error = "";
+                refresh?.();
+            }
+            catch (problem) {
+                error = failure(problem);
+                draft = edit;
+                return;
+            }
+            finally {
+                busy = false;
+            }
+        }
+        else {
+            retained.delete(edit.id);
+            if (active === edit.id) active = undefined;
+            if (selected.has(edit.id)) selected = new Set([...selected].filter(id => id !== edit.id));
+        }
         if (focus) await tick().then(focusView);
     }
     function removePages(ids: string[]): void {
