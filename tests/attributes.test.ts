@@ -24,6 +24,29 @@ function fixture(t: TestContext, clock?: () => number): ReturnType<typeof create
     return { ...workspace, id, service: attributeServices() };
 }
 
+test("stale definition edits are rejected before preview, conversion, removal, or option replacement", t => {
+    const { service } = fixture(t), { setDefinition } = knowledgeServices();
+    const id = "custom:" + randomUUID(), option = { id: randomUUID(), name: "Old name" };
+    setDefinition(id, { id, type: "select", name: "Labels", metadata: { options: [option] } });
+    const original = service.definition(id);
+    const conversion = { ...original, type: "multiselect" as const };
+    const preview = setDefinition(id, conversion, undefined, "preview", original)!;
+    const renamed = { ...original, metadata: { options: [{ ...option, name: "New name" }] } };
+    assert.equal(setDefinition(id, renamed, undefined, undefined, original), null);
+    for (const attempt of [
+        () => setDefinition(id, original, undefined, undefined, original),
+        () => setDefinition(id, null, undefined, undefined, original),
+        () => setDefinition(id, conversion, undefined, "preview", original),
+        () => setDefinition(id, conversion, preview.token, "backup", original),
+        () => setDefinition(id, { ...original, metadata: { options: [option, { id: randomUUID(), name: "Added tag" }] } }, undefined, undefined, original)
+    ]) assert.throws(attempt, hasFailure("attribute-definition-stale"));
+    const latest = service.definition(id);
+    assert.equal(latest.metadata.options?.[0].name, "New name");
+    assert.equal(setDefinition(id, null, undefined, undefined, latest), null);
+    assert.throws(() => setDefinition(id, original, undefined, undefined, original), hasFailure("attribute-missing"));
+    assert.throws(() => service.definition(id), hasFailure("attribute-missing"));
+});
+
 test("generic attributes preserve scalar types, null versus absent, and atomic validation", t => {
     const { id, service } = fixture(t);
     const text = `custom:${randomUUID()}`, number = `custom:${randomUUID()}`;

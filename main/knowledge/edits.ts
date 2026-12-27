@@ -488,10 +488,13 @@ function completedOption(definition: AttributeDefinition | undefined, value: Att
     return definition?.type === "status" && !!definition.metadata.options?.some(option => option.id === value && option.group === "complete");
 }
 
-export function setDefinition(id: string, definition: AttributeDefinition | null, token?: string, mode?: AttributeDefinitionMode): AttributeImpact | null {
+export function setDefinition(id: string, definition: AttributeDefinition | null, token?: string, mode?: AttributeDefinitionMode, expected?: AttributeDefinition): AttributeImpact | null {
     workspace.requireWorkspace();
     try {
         commit.run({ history: false, confirmation: token }, context => {
+            if (expected && fingerprint(attributes.definition(id)) !== fingerprint(expected)) {
+                throw new LabloomError({ kind: "attribute-definition-stale" });
+            }
             const change = attributes.prepareDefinitionChange(id, definition);
             const { impact, before: previous, next, owners, values } = change;
             if (!impact.conversion) for (const page of impact.pages) data.writable(page.id);

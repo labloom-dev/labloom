@@ -90,6 +90,7 @@
         "feed-paused": "This source is paused. Resume it before refreshing.",
         "feed-cancelled-refresh": "This subscription is cancelled. Resume it before refreshing.",
         "attribute-missing": "The attribute definition was not found.",
+        "attribute-definition-stale": "This attribute was changed elsewhere. The latest version has been loaded. Please make your changes again.",
         "page-unavailable": "The page was not found or its type is unsupported.",
         "attribute-unsupported-builtin": "This page type does not support that built-in attribute.",
         "attribute-invalid-detach": "Built-in attributes cannot be removed. An attribute cannot be written and removed together.",

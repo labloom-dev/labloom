@@ -317,12 +317,22 @@
     const retyping = $derived(!!origin && !!draft && origin.type !== draft.type);
     const preserves = $derived(!!origin && !!draft && retainsValues(origin.type, draft.type));
 
+    // Adopt external changes while the selected definition has no local edits.
+    $effect(() => {
+        if (busy || !origin || !draft || JSON.stringify(draft) !== JSON.stringify(origin)) return;
+        const latest = definitions.find(item => item.id === origin?.id) ?? null;
+        if (JSON.stringify(latest) !== JSON.stringify(origin)) {
+            origin = copyData(latest);
+            draft = copyData(latest);
+        }
+    });
+
     $effect(() => {
         impact = null;
         previewChanged = false;
         previewLoading = false;
-        if (!retyping || !draft) return;
-        const value = copyData(draft);
+        if (!retyping || !draft || !origin) return;
+        const value = copyData(draft), expected = origin;
         try {
             validateDefinition(value);
         }
@@ -333,11 +343,11 @@
         previewLoading = true;
         const timer = setTimeout(async () => {
             try {
-                const result = await window.api.attributes.define(value.id, value, undefined, "preview");
+                const result = await window.api.attributes.define(value.id, value, undefined, "preview", expected);
                 if (current) updatePreview(result);
             }
             catch (problem) {
-                if (current) error = failure(problem);
+                if (current) await editFailed(problem, value.id, expected);
             }
             finally {
                 if (current) previewLoading = false;
@@ -360,7 +370,7 @@
 
     function select(value: AttributeDefinition): void {
         if (draft?.id === value.id && (!error || error.kind !== "attribute-conversion-stale")) return;
-        origin = value;
+        origin = copyData(value);
         draft = copyData(value);
         error = "";
     }
@@ -412,11 +422,11 @@
             else await reviewConversion();
             return;
         }
-        const id = draft.id, value = remove ? null : copyData(draft);
+        const id = draft.id, value = remove ? null : copyData(draft), expected = origin;
         busy = true;
         error = "";
         try {
-            if (!await write(() => define(id, value))) return;
+            if (!await write(() => define(id, value, expected ?? undefined))) return;
             if (remove) {
                 draft = null;
                 origin = null;
@@ -425,7 +435,7 @@
             await refresh(id);
         }
         catch (problem) {
-            error = failure(problem);
+            await editFailed(problem, id, expected);
         }
         finally {
             busy = false;
@@ -443,17 +453,17 @@
     }
 
     async function reviewConversion(): Promise<void> {
-        if (!draft) return;
-        const value = copyData(draft);
+        if (!draft || !origin) return;
+        const value = copyData(draft), expected = origin;
         busy = true;
         error = "";
         try {
             validateDefinition(value);
-            if (!impact?.conversion) updatePreview(await write(() => window.api.attributes.define(value.id, value, undefined, "preview")));
+            if (!impact?.conversion) updatePreview(await write(() => window.api.attributes.define(value.id, value, undefined, "preview", expected)));
             if (impact?.conversion?.mode === "reset") conversionOpen = true;
         }
         catch (problem) {
-            error = failure(problem);
+            await editFailed(problem, value.id, expected);
         }
         finally {
             busy = false;
@@ -461,12 +471,12 @@
     }
 
     async function convert(backup: boolean): Promise<void> {
-        if (!draft || !impact?.conversion || busy) return;
-        const value = copyData(draft), token = impact.token;
+        if (!draft || !origin || !impact?.conversion || busy) return;
+        const value = copyData(draft), token = impact.token, expected = origin;
         busy = true;
         error = "";
         try {
-            const result = await write(() => window.api.attributes.define(value.id, value, token, backup ? "backup" : undefined));
+            const result = await write(() => window.api.attributes.define(value.id, value, token, backup ? "backup" : undefined, expected));
             if (result) {
                 previewChanged = true;
                 updatePreview(result);
@@ -477,17 +487,36 @@
             await refresh(value.id);
         }
         catch (problem) {
-            error = failure(problem);
+            await editFailed(problem, value.id, expected);
         }
         finally {
             busy = false;
         }
     }
 
+    async function editFailed(problem: unknown, id: string, expected: AttributeDefinition | null): Promise<void> {
+        if (draft?.id !== id || origin !== expected) return;
+        const cause = failure(problem);
+        if (cause.kind === "attribute-definition-stale" || cause.kind === "attribute-missing") {
+            conversionOpen = false;
+            try {
+                const latest = (await readDefinitions()).find(item => item.id === id) ?? null;
+                if (draft?.id !== id || origin !== expected) return;
+                origin = copyData(latest);
+                draft = copyData(latest);
+                error = latest ? cause : { kind: "attribute-missing" };
+            }
+            catch (reloadError) {
+                if (draft?.id === id && origin === expected) error = failure(reloadError);
+            }
+        }
+        else error = cause;
+    }
+
     async function refresh(id: string): Promise<void> {
         const saved = (await readDefinitions()).find(item => item.id === id);
         if (!saved) throw new LabloomError({ kind: "attribute-missing" });
-        origin = saved;
+        origin = copyData(saved);
         draft = copyData(saved);
         if (!propertyName(saved).toLocaleLowerCase().includes(needle)) query = "";
         await tick();

@@ -38,15 +38,15 @@ export async function confirmed(commit: (token?: string) => Promise<CommitResult
     }
     return true;
 }
-export async function define(id: string, value: AttributeDefinition | null): Promise<boolean> {
-    let impact = await window.api.attributes.define(id, value);
+export async function define(id: string, value: AttributeDefinition | null, expected?: AttributeDefinition): Promise<boolean> {
+    let impact = await window.api.attributes.define(id, value, undefined, undefined, expected);
     while (impact) {
         if (impact.conversion) throw new LabloomError({ kind: "attribute-conversion-stale" });
         const { pages, recycled, token } = impact;
         if (!await ask(() => i18n.t("dialog.sharedAttribute"),
             () => i18n.t("dialog.attributeImpact") + (recycled?.length ? "\n" + i18n.t("dialog.attributeRecycle", { count: recycled.length }) : ""),
             [...pages, ...(recycled ?? [])].map(page => page.title), value === null)) return false;
-        impact = await window.api.attributes.define(id, value, token);
+        impact = await window.api.attributes.define(id, value, token, undefined, expected);
     }
     return true;
 }

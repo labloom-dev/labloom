@@ -90,6 +90,7 @@
         "feed-paused": "此来源已暂停，恢复后才能刷新。",
         "feed-cancelled-refresh": "此订阅已取消，恢复订阅后才能刷新。",
         "attribute-missing": "属性定义不存在。",
+        "attribute-definition-stale": "这个属性刚在别处改过，已载入最新内容，请重新修改。",
         "page-unavailable": "页面不存在或类型不受支持。",
         "attribute-unsupported-builtin": "此页面类型不支持该内置属性。",
         "attribute-invalid-detach": "内置属性不能移除，也不能同时写入和移除属性。",

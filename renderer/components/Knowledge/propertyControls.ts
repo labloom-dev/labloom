@@ -12,7 +12,7 @@ const defaults = {
     manage: () => {
         navigation.openDestination("attributes");
     },
-    saveDefinition: (value: AttributeDefinition) => sessions.write(() => confirmation.define(value.id, value)),
+    saveDefinition: (value: AttributeDefinition, expected?: AttributeDefinition) => sessions.write(() => confirmation.define(value.id, value, expected)),
     files: (ids?: string[]) => window.api.papers.files(ids),
     openFile: (id: string) => window.api.papers.openFile(id),
     reminders: (page: string) => window.api.timers.settings(page),
