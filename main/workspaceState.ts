@@ -74,7 +74,7 @@ export function observeDatabaseFailure(session: WorkspaceState | undefined, caus
     const workspace = current = { ...session, generation: ++generation, controller: new AbortController() };
     fault = {
         workspace, time: Date.now(), code: sqliteFaultCode(first) ?? code, detail: diagnostic(first),
-        error: error.kind === "workspace-corrupt" ? { ...error, kind: "workspace-corrupt-live" } : error
+        error: error.kind === "database-corrupt" ? { ...error, kind: "workspace-corrupt-live" } : error
     };
     try {
         session.database.pragma("query_only = ON");

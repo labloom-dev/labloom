@@ -16,6 +16,9 @@ type Details = {
     "page-package-containment-cycle": { entry: string };
     "page-package-reference-missing": { entry: string; target: string };
     "page-package-version": { version: number };
+    "workspace-format-newer": { version: number; supported: number };
+    "workspace-format-unsupported": { version: number; supported: number };
+    "workspace-format-schema": { version: number; supported: number };
     "workspace-not-workspace": { path: string };
     "workspace-folder-missing": { path: string };
     "workspace-create-exists": { path: string };
@@ -84,7 +87,7 @@ export function toFailureInfo(error: unknown): FailureInfo {
         case "SQLITE_READONLY": return { kind: "database-readonly", diagnostic: detail };
         case "SQLITE_IOERR": return { kind: "database-io", diagnostic: detail };
         case "ENOSPC": case "SQLITE_FULL": return { kind: "disk-full", diagnostic: detail };
-        case "SQLITE_NOTADB": case "SQLITE_CORRUPT": return { kind: "workspace-corrupt", diagnostic: detail };
+        case "SQLITE_NOTADB": case "SQLITE_CORRUPT": return { kind: "database-corrupt", diagnostic: detail };
         default: return { kind: "unexpected", diagnostic: detail };
     }
 }

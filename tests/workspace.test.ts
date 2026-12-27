@@ -98,7 +98,7 @@ test("new workspaces contain the core and feed tables and reopen without changin
     assert.equal(existsSync(join(info.path, "backups")), false);
 });
 
-const incompatible = { kind: "workspace-incompatible" };
+const incompatible = { kind: "workspace-format-schema", version: baselineVersion, supported: baselineVersion };
 
 function files(root: string): Record<string, Buffer> {
     return Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && !(entry.name === "workspace.lock" && entry.parentPath === root))
@@ -119,7 +119,7 @@ test("schema drift is rejected read-only even when the format marker is current"
         database.exec(sql);
         session.close();
         const before = files(info.path), metadata = statSync(join(info.path, "workspace.sqlite"));
-        assert.throws(() => openWorkspace(info.path), hasFailure("workspace-incompatible"));
+        assert.throws(() => openWorkspace(info.path), hasFailure("workspace-format-schema"));
         assert.deepEqual(files(info.path), before);
         assert.equal(statSync(join(info.path, "workspace.sqlite")).mtimeMs, metadata.mtimeMs);
         assert.equal(existsSync(join(info.path, "backups")), false);
@@ -130,12 +130,12 @@ test("identity, application, format, and attachments are validated without chang
     const mismatched = fresh(t);
     session.close();
     assert.throws(() => openWorkspace(mismatched.info.path, randomUUID()), hasFailure("workspace-changed"));
-    for (const version of [0, 17, baselineVersion + 1]) {
+    for (const version of [0, 103, baselineVersion + 1]) {
         const { database, info } = fresh(t);
         database.pragma(`user_version = ${version}`);
         session.close();
         const before = files(info.path);
-        assert.throws(() => openWorkspace(info.path), hasFailure("workspace-incompatible"));
+        assert.throws(() => openWorkspace(info.path), hasFailure(version > baselineVersion ? "workspace-format-newer" : "workspace-format-unsupported"));
         assert.deepEqual(files(info.path), before);
     }
     const foreign = fresh(t);

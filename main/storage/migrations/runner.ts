@@ -33,14 +33,21 @@ export function supportsDatabaseVersion(version: unknown): boolean {
     return version === 1 || version === 2 || version === baselineVersion;
 }
 
+export function unsupportedDatabaseVersion(version: number): LabloomError {
+    return new LabloomError({
+        kind: version > baselineVersion ? "workspace-format-newer" : "workspace-format-unsupported",
+        version, supported: baselineVersion
+    });
+}
+
 export function validateBaseline(database: Database.Database, allowUpgrade = false): void {
-    const version = database.pragma("user_version", { simple: true });
+    const version = Number(database.pragma("user_version", { simple: true }));
     if (allowUpgrade && (version === 1 || version === 2)) {
         const hash = createHash("sha256").update(schemaDefinition(database)).digest("hex");
-        if (hash !== (version === 1 ? versionOneSchemaHash : versionTwoSchemaHash)) throw new LabloomError({ kind: "workspace-incompatible" });
+        if (hash !== (version === 1 ? versionOneSchemaHash : versionTwoSchemaHash)) throw new LabloomError({ kind: "workspace-format-schema", version, supported: baselineVersion });
         return;
     }
-    if (version !== baselineVersion) throw new LabloomError({ kind: "workspace-incompatible" });
+    if (version !== baselineVersion) throw unsupportedDatabaseVersion(version);
     if (expectedSchema === undefined) {
         const reference = new Database(":memory:");
         try {
@@ -51,7 +58,7 @@ export function validateBaseline(database: Database.Database, allowUpgrade = fal
             reference.close();
         }
     }
-    if (schemaDefinition(database) !== expectedSchema) throw new LabloomError({ kind: "workspace-incompatible" });
+    if (schemaDefinition(database) !== expectedSchema) throw new LabloomError({ kind: "workspace-format-schema", version, supported: baselineVersion });
 }
 
 export function upgradeDatabase(database: Database.Database): void {
@@ -60,7 +67,8 @@ export function upgradeDatabase(database: Database.Database): void {
         validateBaseline(database, true);
         if (database.pragma("user_version", { simple: true }) === 1) upgradeReminders(database);
         const schedule = baselineSql.split("\n--> statement-breakpoint\n").find(statement => statement.startsWith("CREATE TABLE `feed_schedule`"));
-        if (!schedule) throw new LabloomError({ kind: "workspace-incompatible", diagnostic: "Missing feed schedule baseline" });
+        // Internal assertion: the generated baseline always contains the schedule table.
+        if (!schedule) throw new Error("Missing feed schedule baseline");
         database.exec(schedule);
         // Formats 1 and 2 represented manual refresh by discarding the interval.
         database.exec(`INSERT INTO feed_schedule(source_id,automatic)

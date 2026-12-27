@@ -58,7 +58,7 @@ export function activate(workspace: OpenWorkspace, options: state.SessionOptions
         });
         const observed = state.requireWorkspace();
         observeSQLite(workspace.database, error => state.observeDatabaseFailure(observed, error), () => state.guardSQLiteWrite(workspace.database));
-        attachments.recoverDownloads();
+        attachments.recoverFiles();
         records.initialize();
         workspaceSettings.initialize();
         commit.run({ history: false, cleanup: true }, context => {

@@ -37,7 +37,10 @@ export function initialize(open: (pageId: string | null) => void, SystemNotifica
                 body: single ? single.body : t("notice.summary", { count: batch.length })
             });
             visible.add(notification);
-            notification.once("close", release);
+            notification.on("close", event => {
+                // A timed-out banner can still be activated from the notification center.
+                if (event?.reason === "userCanceled" || event?.reason === "applicationHidden") release();
+            });
             notification.once("show", () => delivery(session, false));
             notification.once("failed", () => {
                 release();

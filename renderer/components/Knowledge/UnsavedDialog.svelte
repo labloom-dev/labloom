@@ -54,7 +54,7 @@
     import Dialog from "../base/Dialog.svelte";
 
     type Props = {
-        action: SaveAction;
+        action: SaveAction | "tab";
         reason: FailureInfo;
         pages: string[];
         snapshot: () => UnsavedContent;

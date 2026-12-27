@@ -63,7 +63,7 @@ test("application failures contain kinds and data, while filesystem, SQLite and 
     const expected = new LabloomError({ kind: "attribute-invalid-value", attrId: "A", name: "A", type: "boolean" });
     assert.equal(expected.message, "attribute-invalid-value");
     assert.deepEqual(toFailureInfo(expected), expected.failure);
-    for (const [code, kind] of [["EACCES", "file-access-denied"], ["EPERM", "file-access-denied"], ["SQLITE_READONLY", "database-readonly"], ["ENOSPC", "disk-full"], ["SQLITE_CORRUPT", "workspace-corrupt"]]) {
+    for (const [code, kind] of [["EACCES", "file-access-denied"], ["EPERM", "file-access-denied"], ["SQLITE_READONLY", "database-readonly"], ["ENOSPC", "disk-full"], ["SQLITE_CORRUPT", "database-corrupt"]]) {
         const external = Object.assign(new Error("unaltered native message"), { code });
         assert.deepEqual(toFailureInfo(external), { kind, diagnostic: "unaltered native message" });
     }
@@ -124,18 +124,18 @@ test("startup distinguishes a non-workspace folder, a missing folder and an inco
         assert.deepEqual(states.map(state => state.status === "needs-workspace" ? state.attemptedPath : null), [empty, missing, old.info.path]);
         assert.equal(a.kind, "workspace-not-workspace");
         assert.equal(b.kind, "workspace-folder-missing");
-        assert.equal(c.kind, "workspace-incompatible");
+        assert.equal(c.kind, "workspace-format-schema");
         const translate = translator(language), messages = [a, b, c].map(info => failureText(translate, info, language));
         assert.equal(new Set(messages).size, 3);
         if (language === "zh-CN") {
             assert.equal(messages[0], "这个文件夹不是 Labloom 工作区。");
             assert.ok(messages[1].startsWith("找不到工作区文件夹"));
-            assert.ok(messages[2].includes("旧版本"));
+            assert.ok(messages[2].includes("数据库结构与格式 3 不符"));
         }
         else {
             assert.equal(messages[0], "This folder is not a Labloom workspace.");
             assert.ok(messages[1].startsWith("The workspace folder could not be found"));
-            assert.ok(messages[2].includes("incompatible"));
+            assert.ok(messages[2].includes("database schema does not match format 3"));
             assert.ok(messages.every(text => !/[\u4e00-\u9fff]/.test(text)));
         }
         assert.deepEqual(readdirSync(empty), []);
@@ -153,7 +153,7 @@ test("English startup language survives an app restart with an incompatible last
     writeFileSync(join(profile, "settings.json"), JSON.stringify({ ...defaultSettings, appearance: { ...defaultSettings.appearance, language: "en" }, recentWorkspaces: [{ ...workspace.info, openedAt: 1 }] }));
     const startup = startupServices(profile);
     t.after(() => startup.close());
-    assert.equal(failure(startup.restore()).kind, "workspace-incompatible");
+    assert.equal(failure(startup.restore()).kind, "workspace-format-schema");
     assert.equal(settings.get().settings.appearance.language, "en");
 });
 

@@ -45,14 +45,14 @@ export function setTabView(tabId: string, view: Tab["view"]): void {
     if (tab) tab.view = view;
 }
 
-const closingTabs = new Map<TabID, Promise<void>>();
+const closingTabs = new Map<TabID, Promise<boolean>>();
 export function removeTab(id: TabID): boolean {
     if (!findTabGroup(id)) return false;
     void closeOne(id);
     return true;
 }
 
-function closeOne(id: TabID): Promise<void> {
+function closeOne(id: TabID): Promise<boolean> {
     const existing = closingTabs.get(id);
     if (existing) return existing;
     function remove(): void {
@@ -68,10 +68,11 @@ function closeOne(id: TabID): Promise<void> {
     }
     if (!tabLifecycle.close) {
         remove();
-        return Promise.resolve();
+        return Promise.resolve(true);
     }
     const operation = tabLifecycle.close(id).then(saved => {
         if (saved) remove();
+        return saved;
     }).finally(() => closingTabs.delete(id));
     closingTabs.set(id, operation);
     return operation;
@@ -87,7 +88,7 @@ export function tabsToClose(group: TabGroup, id: TabID | null, scope: TabClose):
 }
 
 export async function closeTabs(ids: TabID[]): Promise<void> {
-    for (const id of ids) await closeOne(id);
+    for (const id of ids) if (findTabGroup(id) && !await closeOne(id)) return;
 }
 
 export function reopenTab(targetGroup: GroupID): TabID | undefined {
@@ -208,7 +209,7 @@ export async function closeGroup(id: GroupID): Promise<boolean> {
     const source = findGroup(id);
     if (!source || state.tabState.groups.length === 1) return false;
     for (const tabId of tabsToClose(source, null, "all")) {
-        if (findTabGroup(tabId)?.id === id) await closeOne(tabId);
+        if (findTabGroup(tabId)?.id === id && !await closeOne(tabId)) return false;
     }
     if (!findGroup(id) || source.tabs.length || state.tabState.groups.length === 1) return false;
     const order = collectGroups(state.tabState.layout);

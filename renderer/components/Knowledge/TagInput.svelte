@@ -88,7 +88,11 @@
         busy = true;
         try {
             const tag = row.create ? { id: crypto.randomUUID(), name: query.trim() } : row;
-            if (row.create && !await services.saveDefinition({ ...copyData(definition), metadata: { ...copyData(definition.metadata), options: [...copyData(options), { id: tag.id, name: query.trim() }] } })) return;
+            if (row.create) {
+                const expected = copyData(definition);
+                const updated = { ...expected, metadata: { ...expected.metadata, options: [...(expected.metadata.options ?? []), { id: tag.id, name: query.trim() }] } };
+                if (!await services.saveDefinition(updated, expected)) return;
+            }
             onchange([...selected, tag.id]);
             open = false;
             error = "";

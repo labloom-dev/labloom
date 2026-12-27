@@ -34,7 +34,7 @@ function fixture(t: TestContext): ReturnType<typeof session.open> {
 
 test("extended SQLite diagnostics preserve the specific fault group", () => {
     for (const [code, kind] of [
-        ["SQLITE_CORRUPT_VTAB", "workspace-corrupt"], ["SQLITE_NOTADB", "workspace-corrupt"],
+        ["SQLITE_CORRUPT_VTAB", "database-corrupt"], ["SQLITE_NOTADB", "database-corrupt"],
         ["SQLITE_IOERR_READ", "database-io"], ["SQLITE_FULL", "disk-full"],
         ["SQLITE_READONLY_DBMOVED", "database-readonly"], ["SQLITE_CANTOPEN_ISDIR", "file-access-denied"]
     ] as const) {

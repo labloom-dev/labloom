@@ -85,7 +85,7 @@ test("generation replaces the baseline after definition changes and old workspac
     assert.match(cli(root, ["generate"]), /no files written/);
     assert.deepEqual(savedFiles(directory), generated);
     const { openWorkspace, closeWorkspace } = await import(pathToFileURL(join(root, "main/storage/workspace.ts")).href);
-    assert.throws(() => openWorkspace(old), { message: "workspace-incompatible" });
+    assert.throws(() => openWorkspace(old), { message: "workspace-format-schema" });
     assert.deepEqual(savedFiles(old), before);
     assert.equal(existsSync(join(old, "backups")), false);
     const fresh = join(root, "fresh");
@@ -148,7 +148,7 @@ test("full schema validation rejects removal of deferred checking even when fore
         database.pragma("user_version=" + baselineVersion);
         assert.deepEqual(database.pragma("foreign_key_list(sync_refs)"), reference.pragma("foreign_key_list(sync_refs)"));
         const before = database.serialize();
-        assert.throws(() => validateBaseline(database), { message: "workspace-incompatible" });
+        assert.throws(() => validateBaseline(database), { message: "workspace-format-schema" });
         assert.deepEqual(database.serialize(), before);
     }
     finally {

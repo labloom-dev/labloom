@@ -1,15 +1,17 @@
 {#snippet editCell(entry: TablePage, id: string, contents: import("svelte").Snippet)}
     {#if editing?.entry.key === entry.key && editing.column === id}
         {@const sequence = editing.sequence}
-        <TableCellEditor
-            label={label(id)}
-            definition={id === "title" ? undefined : defs.get(id)}
-            value={editing.value}
-            {contents}
-            onchange={editValue}
-            onstage={ids => stageFiles(sequence, ids)}
-            onfinish={(save, focus, step) => void finishEdit(save, focus, step)}
-        />
+        {#key sequence}
+            <TableCellEditor
+                label={label(id)}
+                definition={id === "title" ? undefined : defs.get(id)}
+                value={editing.value}
+                {contents}
+                onchange={editValue}
+                onstage={ids => stageFiles(sequence, ids)}
+                onfinish={(save, focus, step) => void finishEdit(save, focus, step)}
+            />
+        {/key}
     {:else}
         {@render contents()}
     {/if}
@@ -586,7 +588,10 @@
     let editing = $state.raw<CellDraft>();
     let editSequence = 0;
     const creationWrites = new SvelteSet<string>();
-    let pendingCreation = $state.raw<{ id: string; request: Promise<PageSummary> }>();
+    let pendingCreation = $state.raw<{
+        id: string; kind: PageSummary["kind"]; initial: PageSummary["attributes"]; source: HistorySource;
+        request?: Promise<PageSummary>;
+    }>();
 
     let bodyWidth = $state(0);
     let detail = $state("");
@@ -1005,7 +1010,7 @@
     function open(ids: string[], side: boolean): void {
         ids.forEach((id, i) => {
             const show = (): void => openPage(id, { currentGroup: true, otherGroup: side && i === 0 });
-            if (pendingCreation?.id === id) void pendingCreation.request.then(show, () => {});
+            if (pendingCreation?.id === id) void pendingCreation.request?.then(show, () => {});
             else show();
         });
     }
@@ -1079,37 +1084,49 @@
         if (value !== undefined && !board) toggleGroup(value, false);
         return true;
     }
-    function newRow(): void {
-        if (trash || readonly) return;
+    async function newRow(): Promise<void> {
+        if (trash || readonly || busy || pendingCreation) return;
+        if (editing && !await finishEdit(true)) return;
         const criteria = criteriaKey, value = groupForNew();
         const { kind, initial } = viewCreation(user ? resolveCurrentPage(query, user.pageId) : query, defs, zone, nowSeconds(), currentWeekStart(), value, paper ? "paper" : undefined);
-        void operate(async () => {
-            const id = crypto.randomUUID(), writeId = crypto.randomUUID();
-            creationWrites.add(writeId);
-            const request = write(() => window.api.pages.create(props.source, "", copyData(initial), undefined, kind, { id, writeId }));
-            pendingCreation = { id, request };
-            try {
-                // Mount the title field while the page and its initial attributes are saved.
-                if (retainPages([{ id, kind, title: "", excerpt: "", attributes: initial }], criteria, value)) {
-                    await tick();
-                    const entry = (boardGrid ?? grid)?.focusPage(id);
-                    if (entry) beginEdit(entry, "title");
-                }
-                const page = await request;
-                if (alive && layout.ids.has(page.id)) rows.set(page.id, page);
-            }
-            catch (problem) {
-                creationWrites.delete(writeId);
-                if (editing?.entry.id === id) void finishEdit(false, true);
-                retained = { ...retained, rows: retained.rows.filter(row => row.id !== id) };
-                rows.delete(id);
-                if (selected.has(id)) selected = new SvelteSet([...selected].filter(page => page !== id));
-                throw problem;
-            }
-            finally {
-                pendingCreation = undefined;
-            }
-        });
+        const id = crypto.randomUUID();
+        if (!retainPages([{ id, kind, title: "", excerpt: "", attributes: initial }], criteria, value)) return;
+        pendingCreation = { id, kind, initial, source: props.source };
+        await tick();
+        const entry = (boardGrid ?? grid)?.focusPage(id);
+        if (entry) beginEdit(entry, "title");
+        else discardNewRow(id);
+    }
+    function discardNewRow(id: string): void {
+        pendingCreation = undefined;
+        retained = { ...retained, rows: retained.rows.filter(row => row.id !== id) };
+        rows.delete(id);
+        if (selected.has(id)) selected = new SvelteSet([...selected].filter(page => page !== id));
+    }
+    async function createRow(edit: CellDraft, creation: NonNullable<typeof pendingCreation>): Promise<boolean> {
+        const { id, kind, source, initial } = creation;
+        const writeId = crypto.randomUUID();
+        busy = true;
+        creationWrites.add(writeId);
+        try {
+            const request = write(() => window.api.pages.create(source, String(edit.value), copyData(initial), undefined, kind, { id, writeId }));
+            pendingCreation = { ...creation, request };
+            const page = await request;
+            pendingCreation = undefined;
+            if (alive && layout.ids.has(id)) rows.set(id, page);
+            error = "";
+            return true;
+        }
+        catch (problem) {
+            creationWrites.delete(writeId);
+            pendingCreation = creation;
+            error = failure(problem);
+            if (alive && layout.ids.has(id)) editing = { ...edit, sequence: ++editSequence };
+            return false;
+        }
+        finally {
+            busy = false;
+        }
     }
     async function placeImported(ids: string[], criteria: string, value?: GroupValue): Promise<void> {
         if (!ids.length || !alive || criteria !== criteriaKey) return;
@@ -1151,7 +1168,8 @@
     }
     function beginEdit(entry: TablePage, column: string): void {
         const page = rows.get(entry.id);
-        if (!page || !editable(page, column) || editing?.entry.key === entry.key && editing.column === column) return;
+        if (!page || !editable(page, column) || editing?.entry.key === entry.key && editing.column === column ||
+            pendingCreation && (pendingCreation.request || pendingCreation.id !== entry.id || column !== "title")) return;
         if (editing) void finishEdit(true);
         if (page.kind === "feed" && isFeedSetting(column)) {
             void sourceDialog.editSetting(page.id, column);
@@ -1175,11 +1193,16 @@
         const edit = editing;
         if (!edit) return true;
         editing = undefined;
-        if (focus) focusView();
         const { column, value, entry, handoffs } = edit;
         let saved = true;
+        const creation = pendingCreation?.id === entry.id ? pendingCreation : undefined;
+        if (creation) {
+            if (save && !readonly) saved = await createRow(edit, creation);
+            else discardNewRow(entry.id);
+        }
+        if (focus && saved) focusView();
         try {
-            if (save && JSON.stringify(edit.original) !== JSON.stringify(value)) {
+            if (!creation && save && JSON.stringify(edit.original) !== JSON.stringify(value)) {
                 const source = props.source;
                 saved = await write(() => confirmed(token => column === "title" ? window.api.pages.rename(entry.id, String(value), source, token)
                     : window.api.pages.commitEdit({ pageId: entry.id, batch: 0, blocks: [], attributes: { [column]: copyData(value) } }, source, token)));

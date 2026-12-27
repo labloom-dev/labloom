@@ -122,7 +122,7 @@
     const holdingSave = $derived(!!saving && saving.action !== "backup");
     let unsaved = $state.raw<{
         id: string;
-        action: SaveAction;
+        action: SaveAction | "tab";
         reason: FailureInfo;
         pages: string[];
         snapshot: () => UnsavedContent;
@@ -164,6 +164,7 @@
     }
     async function saveBefore(action: SaveAction, id: string): Promise<boolean> {
         const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (unsaved?.action === "tab") finishSave(true);
         saving = { id, action, focus };
         focus?.blur();
         let reason: FailureInfo | undefined;
@@ -251,8 +252,8 @@
         if (workspaceError && knowledgeState.error === workspaceError) knowledgeState.error = "";
         workspaceError = undefined;
     }
-    function showWorkspaceError(error: FailureInfo): void {
-        knowledgeState.error = error;
+    function showWorkspaceError(error: FailureInfo, attemptedPath?: string): void {
+        knowledgeState.error = { ...error, attemptedPath };
         workspaceError = knowledgeState.error;
     }
     async function run(action: () => Promise<StartupState>): Promise<void> {
@@ -281,7 +282,7 @@
                     window.api.app.editorStarted();
                     processRepeats();
                 }
-                if (next.error) showWorkspaceError(next.error);
+                if (next.error) showWorkspaceError(next.error, next.attemptedPath);
             }
         }
         catch (error) {
@@ -355,7 +356,14 @@
         });
         tabLifecycle.close = async id => {
             try {
-                return await closeSession(id);
+                if (saving || unsaved) return false;
+                return await closeSession(id, reason => {
+                    if (saving || unsaved) return Promise.resolve(true);
+                    const snapshot = (): UnsavedContent => ({ pages: unsavedPages(id) });
+                    return new Promise(resolve => unsaved = {
+                        id, action: "tab", reason, pages: snapshot().pages.map(page => page.title), snapshot, resolve
+                    });
+                });
             }
             catch (error) {
                 knowledgeState.error = failure(error);

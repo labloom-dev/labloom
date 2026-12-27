@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { createReadStream, createWriteStream, lstatSync, readdirSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { lstat, open, realpath, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -106,8 +106,34 @@ export function release(): void {
     handedOut.clear();
 }
 
-export function recoverDownloads(): void {
-    transfer.discardInterrupted(join(workspace.root(), "attachments"));
+export function recoverFiles(): void {
+    const { db, info } = workspace.requireWorkspace();
+    const directory = join(info.path, "attachments");
+    transfer.discardInterrupted(directory);
+    try {
+        const recorded = db.$client.prepare("SELECT 1 FROM attachments WHERE stored_name=?");
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            const split = entry.name.lastIndexOf(".purge-");
+            if (!entry.isFile() || split < 0 || !validUUID(entry.name.slice(split + ".purge-".length))) continue;
+            const name = entry.name.slice(0, split);
+            try {
+                const original = attachmentPath(info.path, name);
+                const staged = join(directory, entry.name);
+                if (recorded.get(name) && !fileExists(original)) renameSync(staged, original);
+                else unlinkSync(staged);
+            }
+            catch (error) {
+                console.error("Could not recover staged attachment", entry.name, error);
+            }
+        }
+    }
+    catch (error) {
+        console.error("Could not scan for staged attachments", error);
+    }
+}
+
+function fileExists(path: string): boolean {
+    return !!lstatSync(path, { throwIfNoEntry: false });
 }
 
 function publish(path: string, info: metadata.Metadata, session: workspace.WorkspaceState, signal: AbortSignal): MediaFile {
@@ -327,7 +353,7 @@ export function holdFileCleanup(db: WorkspaceDatabase): () => void {
     };
 }
 
-/** Collect irreversible garbage together; failed deletion restores rows and bytes. */
+/** Stage file removals before committing, then remove the staged files. */
 export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: (cleanup: (blocks: string[]) => string[]) => T, onlyFiles?: Set<string>): T {
     const moved: { from: string; to: string }[] = [];
     let result: T;
@@ -338,7 +364,7 @@ export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: 
             for (const file of unreferencedFiles(db)) {
                 if (handedOut.has(file.id) || onlyFiles && !onlyFiles.has(file.id)) continue;
                 const from = attachmentPath(root, file.storedName), to = from + ".purge-" + randomUUID();
-                if (existsSync(from)) {
+                if (fileExists(from)) {
                     renameSync(from, to);
                     moved.push({ from, to });
                 }
@@ -349,9 +375,23 @@ export function withFileCleanup<T>(db: WorkspaceDatabase, root: string, action: 
         }))();
     }
     catch (error) {
-        for (const file of moved.reverse()) renameSync(file.to, file.from);
+        for (const file of moved.reverse()) {
+            try {
+                renameSync(file.to, file.from);
+            }
+            catch (restoreError) {
+                console.error("Could not restore staged attachment", file.to, restoreError);
+            }
+        }
         throw error;
     }
-    for (const file of moved) unlinkSync(file.to);
+    for (const file of moved) {
+        try {
+            unlinkSync(file.to);
+        }
+        catch (error) {
+            console.error("Could not delete staged attachment", file.to, error);
+        }
+    }
     return result;
 }

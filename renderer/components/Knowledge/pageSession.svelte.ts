@@ -183,7 +183,9 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
         }
         if (publish) state.page = { ...page };
     }
+    let released = false;
     function schedule(): void {
+        if (released) return;
         clearTimeout(timer);
         state.dirty = writes.hasUnsavedChanges() || !!reviewing;
         if (state.dirty && !composing && !reviewing && !recoveryState.recoveryState.current) timer = setTimeout(() => void drain(false), 600);
@@ -193,7 +195,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     function stage(edit: Fields): void {
         const page = state.page;
-        if (!page) return;
+        if (released || !page) return;
         for (const block of edit.blocks) if (!page.blocks[block.id]) newBlocks.add(block.id);
         const structural = (edit.pageChildren && changedChildren(page.children, edit.pageChildren))
             || edit.blocks.some(block => changedChildren(page.blocks[block.id]?.children ?? [], block.children));
@@ -205,6 +207,7 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     let saves = 0;
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
     async function drain(all = true): Promise<boolean> {
+        if (released) return true;
         clearTimeout(timer);
         if (composing) return false;
         if (!writes.hasUnsavedChanges()) return true;
@@ -462,6 +465,8 @@ export function makeSession(tabId: string, pageId: string, source: HistorySource
     }
     return {
         tabId, source, input, release() {
+            if (released) return;
+            released = true;
             clearTimeout(timer);
             stopHistory();
             release();

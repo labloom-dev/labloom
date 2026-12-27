@@ -5,7 +5,7 @@ import { LabloomError, diagnostic } from "../../shared/failure";
 import { type FileDigest, type TransferProgress, type WorkspaceBackup } from "../../shared/workspace/backup";
 import { validUUID } from "../../shared/attrs/values";
 import { checkWorkspace } from "../storage/checkWorkspace";
-import { supportsDatabaseVersion } from "../storage/migrations/runner";
+import { supportsDatabaseVersion, unsupportedDatabaseVersion } from "../storage/migrations/runner";
 import { attachmentPath } from "../storage/files";
 import { checkNewWorkspace, workspaceDirectory } from "../storage/workspace";
 import { backupDatabaseName, backupManifestName } from "./createBackup";
@@ -45,7 +45,7 @@ export async function inspectBackup(path: string, parser: BackupParser, signal: 
     catch (error) {
         throw new LabloomError({ kind: "backup-manifest-invalid", diagnostic: backupManifestName + ": " + diagnostic(error) });
     }
-    if (!supportsDatabaseVersion(manifest.databaseVersion)) throw new LabloomError({ kind: "workspace-incompatible" });
+    if (!supportsDatabaseVersion(manifest.databaseVersion)) throw unsupportedDatabaseVersion(manifest.databaseVersion);
     const media = join(root, "attachments");
     await backupDirectory(media);
     const names = new Set<string>(), folded = new Set<string>();
