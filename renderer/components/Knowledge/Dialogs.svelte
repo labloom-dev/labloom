@@ -22,6 +22,7 @@
         <div class="toast" class:error role={error ? "alert" : "status"}>
             <div>
                 {error ? message(error) : knowledgeState.notice}
+                {#if error && error.attemptedPath}<div class="diagnostic">{error.attemptedPath}</div>{/if}
                 {#if error && error.diagnostic}
                     <details>
                         <summary>{t("dialog.details")}</summary>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -16,6 +16,8 @@ import { closeWorkspace } from "../main/storage/workspace";
 import { backupDatabaseName, backupManifestName, createBackup } from "../main/workspace/createBackup";
 import { inspectBackup, looksLikeBackup, prepareBackup } from "../main/workspace/restoreBackup";
 import { parseBackup } from "../main/startup/ipc";
+import { createI18n, type Translate } from "../shared/i18n";
+import { failureText, toFailureInfo } from "../shared/failure";
 import { type WorkspaceBackup } from "../shared/workspace/backup";
 import { pageHistory, workspaceHistory } from "./support/history";
 import { feedServices } from "./support/session";
@@ -252,7 +254,7 @@ test("backup preflight and restore leave the source and target workspace untouch
         { expected: "backup-file-invalid", alter(_root, manifest) {
             manifest.attachments.push({ ...manifest.attachments[0], name: "ASSET.txt" });
         } },
-        { expected: "workspace-incompatible", alter(_root, manifest) {
+        { expected: "workspace-format-newer", alter(_root, manifest) {
             manifest.databaseVersion += 1;
         } },
         { expected: "backup-database-mismatch", alter(root, manifest) {
@@ -285,6 +287,52 @@ test("backup preflight and restore leave the source and target workspace untouch
     mkdirSync(inside);
     await assert.rejects(prepareBackup(checked, inside, { signal }), hasFailure("backup-location-inside"));
     assert.deepEqual(fingerprints(origin), current);
+});
+
+test("opening a workspace or backup reports its incompatible format in both languages without changing the source", async t => {
+    const { origin, backup } = await fixture(t);
+    session.close();
+    for (const { version, sql, kind, zh, en } of [
+        { version: 103, sql: "", kind: "workspace-format-newer", zh: "格式 103，当前支持格式 3", en: "format 103, currently supported format 3" },
+        { version: 0, sql: "", kind: "workspace-format-unsupported", zh: "格式 0，当前支持格式 3", en: "format 0, currently supported format 3" },
+        { version: baselineVersion, sql: "DROP INDEX page_attrs_by_value;", kind: "workspace-format-schema",
+            zh: "数据库结构与格式 3 不符", en: "database schema does not match format 3" }
+    ] as const) {
+        const workspace = folder(), source = folder(), destination = folder();
+        cpSync(origin, workspace, { recursive: true });
+        cpSync(backup, source, { recursive: true });
+        const manifestPath = join(source, backupManifestName);
+        const manifest: WorkspaceBackup = JSON.parse(readFileSync(manifestPath, "utf8"));
+        manifest.databaseVersion = version;
+        for (const file of [join(workspace, "workspace.sqlite"), join(source, backupDatabaseName)]) {
+            const db = new Database(file);
+            db.exec(sql + "PRAGMA user_version=" + version);
+            db.close();
+        }
+        const backupFile = join(source, backupDatabaseName);
+        manifest.database = { size: statSync(backupFile).size, sha256: hash(backupFile) };
+        writeFileSync(manifestPath, JSON.stringify(manifest));
+        const workspaceFile = join(workspace, "workspace.sqlite");
+        const before = [hash(workspaceFile), fingerprints(source)];
+        const check = (error: unknown): boolean => {
+            const failure = toFailureInfo(error);
+            assert.equal(failure.kind, kind);
+            assert.deepEqual(failure, { kind, version, supported: baselineVersion });
+            for (const language of ["zh-CN", "en"] as const) {
+                const locale = createI18n(language), t: Translate = (key, args) => locale.t(key, args);
+                assert.ok(failureText(t, failure, language).includes(language === "en" ? en : zh));
+            }
+            return true;
+        };
+        assert.throws(() => session.prepare(workspace, "open"), check);
+        const signal = new AbortController().signal;
+        await assert.rejects(async () => {
+            const checked = await inspectBackup(source, parseBackup, signal);
+            await prepareBackup(checked, destination, { signal });
+        }, check);
+        assert.deepEqual([hash(workspaceFile), fingerprints(source)], before);
+        assert.deepEqual(readdirSync(destination), []);
+    }
 });
 
 test("backup preflight does not follow a linked attachments directory", async t => {

@@ -195,12 +195,19 @@ export function openWorkspace(path: string, expectedId?: string, options: { defe
     let database: Database.Database | undefined;
     try {
         // Reject incompatible workspaces before opening a writable connection.
-        const reader = new Database(databasePath, { readonly: true, fileMustExist: true });
         try {
-            validateWorkspace(reader, root, expectedId);
+            const reader = new Database(databasePath, { readonly: true, fileMustExist: true });
+            try {
+                validateWorkspace(reader, root, expectedId);
+            }
+            finally {
+                reader.close();
+            }
         }
-        finally {
-            reader.close();
+        catch (error) {
+            const failure = toFailureInfo(error);
+            if (failure.kind === "database-corrupt") throw new LabloomError({ ...failure, kind: "workspace-corrupt" }, { cause: error });
+            throw error;
         }
         database = new Database(databasePath, { fileMustExist: true });
         database.pragma("foreign_keys = ON");

@@ -251,8 +251,8 @@
         if (workspaceError && knowledgeState.error === workspaceError) knowledgeState.error = "";
         workspaceError = undefined;
     }
-    function showWorkspaceError(error: FailureInfo): void {
-        knowledgeState.error = error;
+    function showWorkspaceError(error: FailureInfo, attemptedPath?: string): void {
+        knowledgeState.error = { ...error, attemptedPath };
         workspaceError = knowledgeState.error;
     }
     async function run(action: () => Promise<StartupState>): Promise<void> {
@@ -281,7 +281,7 @@
                     window.api.app.editorStarted();
                     processRepeats();
                 }
-                if (next.error) showWorkspaceError(next.error);
+                if (next.error) showWorkspaceError(next.error, next.attemptedPath);
             }
         }
         catch (error) {

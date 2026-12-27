@@ -100,7 +100,7 @@ test("invalid targets and occupied workspaces leave the session and recent list 
     const db = new Database(join(target, "workspace.sqlite"), { fileMustExist: true });
     db.pragma("user_version = 4096");
     db.close();
-    assert.equal((await startup.change(target, "open", hooks())).error?.kind, "workspace-incompatible");
+    assert.equal((await startup.change(target, "open", hooks())).error?.kind, "workspace-format-newer");
     assert.equal(session.getPath(), origin);
     assert.deepEqual(settings.get().settings.recentWorkspaces, expected);
 });

@@ -1,7 +1,8 @@
+import { type FailureInfo } from "../../../shared/failure";
 import { type KnowledgeChange } from "../../../shared/types/content";
 import * as i18n from "../../i18n.svelte";
 
-export const knowledgeState = $state<{ change: KnowledgeChange & { seq: number }; error: i18n.ErrorValue; notice: string; busy: boolean }>({
+export const knowledgeState = $state<{ change: KnowledgeChange & { seq: number }; error: "" | (FailureInfo & { attemptedPath?: string }); notice: string; busy: boolean }>({
     change: { pages: [], blocks: [], seq: 0 }, error: "", notice: "", busy: false
 });
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
