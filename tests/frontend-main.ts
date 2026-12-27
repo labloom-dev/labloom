@@ -25,6 +25,7 @@ import { checkCommandIcons } from "./support/frontendIcons";
 import { checkPaperPDF } from "./support/frontendPaperPDF";
 import { checkShellDensity } from "./support/frontendShell";
 import { checkSyncedEdits } from "./support/frontendSync";
+import { checkTestFindings } from "./support/frontendFindings";
 
 const root = process.env.LABLOOM_TEST_ROOT!;
 const output = process.env.LABLOOM_UI_OUTPUT;
@@ -542,6 +543,7 @@ async function run(): Promise<void> {
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
         await checkSyncedEdits({ js, wait, insert }, root);
         await checkPaperPDF({ js, wait });
+        await checkTestFindings({ js, wait }, root);
         await js("nav.openPage(f.page)");
         await wait("edit()?.isContentEditable && body()");
         const target = await js<string>("tab().id");
