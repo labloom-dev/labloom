@@ -563,6 +563,7 @@
         "layoutInJSON": "The unsaved tab layout is included in the JSON file.",
         "backupBlocked": "All changes must be saved before backing up.",
         "discard": {
+            "tab": "Discard and Close Tab",
             "close": "Discard and Close Workspace",
             "quit": "Discard and quit",
             "switch": "Discard and switch",

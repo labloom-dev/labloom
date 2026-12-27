@@ -564,6 +564,7 @@
         "backupBlocked": "备份前必须保存全部更改。",
         "discard": {
             "close": "放弃并关闭工作区",
+            "tab": "放弃并关闭标签页",
             "quit": "放弃并退出",
             "switch": "放弃并切换",
             "restart": "放弃并重新启动"

@@ -1,6 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import { type HistorySource } from "../../../shared/history/ipc";
-import { LabloomError } from "../../../shared/failure";
+import { LabloomError, type FailureInfo } from "../../../shared/failure";
 import * as i18n from "../../i18n.svelte";
 import * as activity from "../Tab/activity.svelte";
 import * as state from "../Tab/state.svelte";
@@ -74,13 +74,14 @@ function sessionsFor(tabId?: string): pageSession.PageSession[] {
 
 async function flushPages(tabId?: string): Promise<void> {
     window.dispatchEvent(new Event("workspace-flush"));
-    await Promise.all(sessionsFor(tabId).map(async value => {
+    const saves = sessionsFor(tabId).map(async value => {
         // Buffered keystrokes become page edits when a visit finishes reading.
         if (value.input.isWaiting() && (!await activity.settleTab(value.tabId) || value.input.isWaiting())) {
             throw new LabloomError({ kind: "page-pending-input" });
         }
         if (!await value.flush()) throw new LabloomError(value.state.error || { kind: "page-composing" });
-    }));
+    });
+    await waitForSaves(saves, tabId);
 }
 export function write<T>(action: () => Promise<T>): Promise<T> {
     if (recoveryState.recoveryState.current) return Promise.reject(new LabloomError({ kind: "workspace-saving-stopped" }));
@@ -88,11 +89,23 @@ export function write<T>(action: () => Promise<T>): Promise<T> {
     const ready = Promise.all([flushPages(), ...pendingWrites()]);
     return trackWrite(ready.then(action));
 }
-export async function saveAll(tabId?: string): Promise<boolean> {
+async function waitForSaves(saves: Promise<unknown>[], tabId?: string): Promise<void> {
+    if (tabId === undefined) {
+        await Promise.all(saves);
+        return;
+    }
+    // Finish all in-flight saves before a scoped discard can release their sessions.
+    const rejected = (await Promise.allSettled(saves)).find(result => result.status === "rejected");
+    if (rejected) throw rejected.reason;
+}
+async function flushUntilSaved(tabId?: string): Promise<void> {
+    do {
+        await waitForSaves([flushPages(tabId), ...pendingWrites()], tabId);
+    } while (pendingWrites().length || sessionsFor(tabId).some(value => value.state.dirty || value.input.isWaiting()));
+}
+export async function saveAll(): Promise<boolean> {
     try {
-        do {
-            await Promise.all([flushPages(tabId), ...pendingWrites()]);
-        } while (pendingWrites().length || sessionsFor(tabId).some(value => value.state.dirty || value.input.isWaiting()));
+        await flushUntilSaved();
         return true;
     }
     catch (error) {
@@ -100,8 +113,8 @@ export async function saveAll(tabId?: string): Promise<boolean> {
         return false;
     }
 }
-export function unsavedPages(): UnsavedPage[] {
-    return [...sessions.values()].flatMap(value => value.unsaved() ?? []);
+export function unsavedPages(tabId?: string): UnsavedPage[] {
+    return sessionsFor(tabId).flatMap(value => value.unsaved() ?? []);
 }
 export function reschedulePages(): void {
     for (const value of sessions.values()) value.reschedule();
@@ -109,11 +122,19 @@ export function reschedulePages(): void {
         if (value.input.isWaiting()) void activity.settleTab(value.tabId);
     }
 }
-export async function closeSession(tabId: string): Promise<boolean> {
+export async function closeSession(tabId: string, stay: (reason: FailureInfo) => Promise<boolean>): Promise<boolean> {
     const active = document.activeElement;
     const group = state.tabState.groups.find(group => group.id === state.tabState.focusedGroupId);
     if (group?.activeTabId === tabId && active instanceof HTMLInputElement && active.closest(".formula-input")) active.blur();
-    if (!await saveAll(tabId)) return false;
+    try {
+        if (recoveryState.recoveryState.current && unsavedPages(tabId).length) {
+            throw new LabloomError({ kind: "workspace-saving-stopped" });
+        }
+        await flushUntilSaved(tabId);
+    }
+    catch (error) {
+        if (await stay(i18n.failure(error))) return false;
+    }
     for (const value of sessionsFor(tabId)) value.release();
     return true;
 }

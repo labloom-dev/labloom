@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { registerAttachmentProtocol } from "../main/attachments/protocol";
@@ -368,9 +368,14 @@ async function run(): Promise<void> {
         console.log("Tab drag: same content is unchanged, tab bar reorders, Escape clears, other content moves");
 
         const closeButton = first + " .group-header [data-group-close]";
+        const closeOrder = await order();
+        const remaining = closeOrder.slice(closeOrder.indexOf(failedTab));
         await js(`click(${JSON.stringify(closeButton)})`);
-        await wait(`tabState.groups.find(g => g.id === ${JSON.stringify(firstGroup)})?.tabs.map(t => t.id).join() === ${JSON.stringify(failedTab)}`);
+        await wait(`tabState.groups.find(g => g.id === ${JSON.stringify(firstGroup)})?.tabs.map(t => t.id).join() === ${JSON.stringify(remaining.join())}`);
+        await wait("all('.ui-dialog button').some(b => b.textContent.trim() === '返回')");
         await shot("01-tab-group-refused");
+        await js("all('.ui-dialog button').find(b => b.textContent.trim() === '返回').click()");
+        await wait("!find('.ui-dialog')");
         saveMode = "normal";
         await js(`click(${JSON.stringify(closeButton)})`);
         await wait("tabState.groups.length === 1 && !find('.group-header [data-group-close]')");
@@ -537,6 +542,51 @@ async function run(): Promise<void> {
         await checkCommandIcons({ js, wait, shot, mouse, key, insert }, getInfo().id);
         await checkSyncedEdits({ js, wait, insert }, root);
         await checkPaperPDF({ js, wait });
+        await js("nav.openPage(f.page)");
+        await wait("edit()?.isContentEditable && body()");
+        const target = await js<string>("tab().id");
+        await js("nav.openPage(f.page, { duplicate: true })");
+        await wait("tab().id !== " + JSON.stringify(target) + " && edit()?.isContentEditable");
+        const duplicate = await js<string>("tab().id");
+        saveMode = "fail";
+        const input = async (id: string, value: string): Promise<void> => {
+            await js(`(async () => {
+                const { mountedSession } = await import('/components/Knowledge/pageSessions.ts');
+                mountedSession(${JSON.stringify(id)}, f.page).attr('priority', ${JSON.stringify(value)});
+            })()`);
+        };
+        await input(target, "high");
+        await input(duplicate, "low");
+        const trailing = await js<string>("nav.openDestination('settings').id");
+        const batch = JSON.stringify([target, trailing]);
+        await js(`void tabsApi.closeTabs(${batch})`);
+        await wait("all('.ui-dialog button').some(b => b.textContent.trim() === '放弃并关闭标签页')");
+        assert.deepEqual(await js("all('.ui-dialog li').map(e => e.textContent)"), ["项目笔记"]);
+        const copyDir = join(root, "unsaved");
+        mkdirSync(copyDir);
+        const choose = dialog.showOpenDialog;
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [copyDir] });
+        try {
+            await js("all('.ui-dialog button').find(b => b.textContent.includes('保存副本')).click()");
+            await wait("find('.ui-dialog')?.innerText.includes('副本保存位置')");
+        }
+        finally {
+            dialog.showOpenDialog = choose;
+        }
+        await key("Escape");
+        await wait("!all('.ui-dialog button').some(b => b.textContent.trim() === '放弃并关闭标签页')");
+        assert.ok(await js(`group().tabs.some(t => t.id === ${JSON.stringify(trailing)})`));
+        await js(`void tabsApi.closeTabs(${batch})`);
+        await wait("all('.ui-dialog button').some(b => b.textContent.trim() === '放弃并关闭标签页')");
+        await js("all('.ui-dialog button').find(b => b.textContent.trim() === '放弃并关闭标签页').click()");
+        await wait(`group().tabs.every(t => !${batch}.includes(t.id))`);
+        assert.equal(await js(`import('/components/Knowledge/pageSessions.ts').then(m =>
+            m.unsavedPages(${JSON.stringify(duplicate)})[0]?.batches.at(-1)?.attributes?.priority)`), "low");
+        assert.notEqual(knowledgeServices().get(fixture.page).attributes.priority, "high");
+        saveMode = "normal";
+        await js(`void tabsApi.removeTab(${JSON.stringify(duplicate)})`);
+        await wait(`group().tabs.every(t => t.id !== ${JSON.stringify(duplicate)})`);
+        console.log("Failed tab close keeps duplicate edits and stops a batch on Escape");
     }
     finally {
         win.destroy();
